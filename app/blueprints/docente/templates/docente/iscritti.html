@@ -1,0 +1,25 @@
+{% extends "academy/base.html" %}
+{% block titolo %}Elenco iscritti{% endblock %}
+{% block contenuto %}
+<h1>Elenco iscritti</h1>
+{% include "docente/_menu.html" %}
+<div class="msa-kpis">
+  <div class="msa-card"><div class="l">Account allievi</div><div class="v">{{ righe | length }}</div></div>
+  <div class="msa-card" style="border-top-color:var(--f-arancio)"><div class="l">Mai entrati</div><div class="v">{{ righe | selectattr('mai_entrato') | list | length }}</div></div>
+  <div class="msa-card" style="border-top-color:var(--f-arancio)"><div class="l">Password provvisoria da cambiare</div><div class="v">{{ righe | selectattr('provvisoria') | list | length }}</div></div>
+</div>
+<p><a href="{{ url_for('docente.iscritti', formato='csv') }}">⬇ Scarica per Excel (CSV)</a> · <a href="{{ url_for('docente.nuovo_allievo') }}">+ Nuovo allievo</a> · <a href="{{ url_for('privati.docente') }}">Iscritti ai corsi online a pagamento</a></p>
+{% if righe %}
+<div class="msa-scroll"><table class="msa-tab">
+  <tr><th>Nome</th><th>Nome utente</th><th>Email</th><th>Gruppo</th><th>Creato</th><th>Ultimo accesso</th><th class="n">Sessioni</th><th>Stato</th><th>Corsi online</th></tr>
+  {% for r in righe %}
+  <tr style="{{ '' if r.u.attivo else 'opacity:.55' }}">
+    <td><a href="{{ url_for('docente.allievo', uid=r.u.id) }}">{{ r.u.nome }}</a></td><td>{{ r.u.username }}</td><td>{{ r.u.email }}</td><td>{{ r.gruppo }}</td>
+    <td>{{ ora_italiana(r.u.creato) }}</td><td>{{ ora_italiana(r.u.ultimo_accesso) if r.u.ultimo_accesso else '—' }}</td><td class="n">{{ r.sessioni }}</td>
+    <td>{% if not r.u.attivo %}disattivato{% elif r.mai_entrato %}<strong style="color:#b42318">mai entrato</strong>{% elif r.provvisoria %}password provvisoria{% else %}ok{% endif %}</td><td>{{ r.corsi }}</td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% else %}<p>Nessun account allievo: <a href="{{ url_for('docente.nuovo_allievo') }}">crea il primo</a>.</p>{% endif %}
+<p style="font-size:12px;color:var(--f-attenuato)">Qui compaiono solo gli utenti creati sul portale. Chi lavora con un file offline (.html aperto dal computer) non e' collegato al portale e non compare finche' non entra con il suo account.</p>
+{% endblock %}

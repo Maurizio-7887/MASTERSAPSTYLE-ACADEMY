@@ -9,7 +9,7 @@ from urllib.parse import quote
 from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
 
 from ...accesso import solo_docente, utente_corrente
-from ...db import GRUPPI, ROMA, AvanzamentoGuida, ArchivioLavoro, DiarioAzione, Consegna, GruppoAllievo, Impostazione, Sessione, StatoLavoro, Utente, adesso, costo_orario_generale, db, ora_italiana
+from ...db import GRUPPI, ROMA, Iscrizione, AvanzamentoGuida, ArchivioLavoro, DiarioAzione, Consegna, GruppoAllievo, Impostazione, Sessione, StatoLavoro, Utente, adesso, costo_orario_generale, db, ora_italiana
 from ...pagine import LAB_SLOTS, VERSIONI
 
 LAVORI = {'erp-ft': 'Sistema integrato', **{v: 'Archivio storico · ' + v for v in VERSIONI}, **{k: 'Archivio laboratorio · ' + v for k, v in LAB_SLOTS.items() if k != 'erp-ft'}}
@@ -71,6 +71,31 @@ def righe_allievi(dal=None, al=None, anche_disattivi=True, gruppo=None):
                     "costo": costo(x["secondi"], tar), "da_correggere": da_corr.get(u.id, 0),
                     "guida": checkpoints.get(u.id), "gruppo": gr})
     return out
+
+
+@bp.route("/iscritti")
+def iscritti():
+    """Elenco di tutti gli iscritti con account (aula ed Executive online): chi esiste, chi non e' mai entrato,
+    chi ha ancora la password provvisoria. ?formato=csv per Excel."""
+    gruppi = dict(db.session.query(GruppoAllievo.utente_id, GruppoAllievo.gruppo).all())
+    isc = {}
+    for i in Iscrizione.query.all():
+        isc.setdefault(i.utente_id, []).append("%s (%s)" % (i.corso, i.stato))
+    righe = []
+    for u in Utente.query.filter_by(ruolo="allievo").order_by(Utente.creato.desc()).all():
+        righe.append({"u": u, "gruppo": GRUPPI.get(gruppi.get(u.id, "aula"), "Aula"), "corsi": ", ".join(isc.get(u.id, [])),
+                      "mai_entrato": u.ultimo_accesso is None, "provvisoria": bool(u.deve_cambiare_password),
+                      "sessioni": u.sessioni.count()})
+    if request.args.get("formato") == "csv":
+        buf = io.StringIO()
+        w = csv.writer(buf, delimiter=";")
+        w.writerow(["Nome", "Nome utente", "Email", "Gruppo", "Attivo", "Creato", "Ultimo accesso", "Sessioni", "Password provvisoria da cambiare", "Corsi online"])
+        for r in righe:
+            u = r["u"]
+            w.writerow([u.nome, u.username, u.email, r["gruppo"], "si" if u.attivo else "no", ora_italiana(u.creato),
+                        ora_italiana(u.ultimo_accesso) if u.ultimo_accesso else "mai", r["sessioni"], "si" if r["provvisoria"] else "no", r["corsi"]])
+        return Response("\ufeff" + buf.getvalue(), mimetype="text/csv", headers={"Content-Disposition": "attachment; filename=iscritti.csv"})
+    return render_template("docente/iscritti.html", righe=righe)
 
 
 @bp.route("/")
