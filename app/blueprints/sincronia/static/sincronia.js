@@ -8,6 +8,19 @@
   'use strict';
   var C = window.MSA_SYNC;
   if (!C) return;
+  // ── solo online: senza connessione il lavoro non arriva al server e il docente non lo vede; si blocca la pagina finché torna la rete
+  var velo = null;
+  var controllaRete = function () {
+    var giu = typeof navigator !== 'undefined' && navigator.onLine === false;
+    if (giu && !velo && document.body) {
+      velo = document.createElement('div');
+      velo.setAttribute('style', 'position:fixed;inset:0;z-index:2147483647;background:rgba(28,43,61,.96);color:#fff;display:grid;place-items:center;text-align:center;font:18px/1.5 system-ui,sans-serif');
+      velo.innerHTML = '<div style="max-width:520px;padding:28px"><h2 style="margin:0 0 10px">Sei offline</h2><p>Questo programma si usa solo online: senza connessione il lavoro non viene registrato sul server. Ricollegati a internet: la pagina riparte da sola e non perdi quello che hai già salvato.</p></div>';
+      document.body.appendChild(velo);
+    } else if (!giu && velo) { velo.remove(); velo = null; }
+  };
+  window.addEventListener('offline', controllaRete); window.addEventListener('online', controllaRete);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', controllaRete); else controllaRete();
   var rete = typeof window.fetch === 'function';
   var ls; try { ls = window.localStorage; } catch (e) { ls = null; }
 

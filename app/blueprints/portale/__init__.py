@@ -32,10 +32,6 @@ MATERIALI = [
      "testo": "Acquisto, produzione, vendita, chiusura costi e banca: percorso integrato con magazzino attivo dall'apertura."},
     {"file": "Guida-esercizio-integrato.pdf", "titolo": "Esercizio guidato passo passo (PDF)",
      "testo": "Dalla costituzione al saldo IRES: tre ordini di produzione, RiBa, anticipo su fattura, factoring, chiusura e riapertura."},
-    {"file": "ferro-transenne-vuoto-file-unico.html", "titolo": "Simulatore offline — versione vuota (file unico)",
-     "testo": "Lo stesso programma in un solo file HTML da scaricare e aprire senza internet."},
-    {"file": "ferro-transenne-completo-file-unico.html", "titolo": "Simulatore offline — versione completa (file unico)",
-     "testo": "Versione con clienti di esempio, in un solo file HTML."},
 ]
 SCHEDE_TUTTO = [("impostazioni", "impostazioni"), ("pianificazione", "budget"), ("pianificazione", "previsionale"),
                 ("contabilita", "fi"), ("contabilita", "registrazione"), ("vendite_acquisti", "sdmm"), ("produzione", "pp"),
@@ -185,8 +181,14 @@ def tutto(versione):
 
 @bp.route("/materiali/<path:file>")
 def materiale(file):
-    if file not in {x["file"] for x in MATERIALI}:
+    if file not in {x["file"] for x in MATERIALI} | {"ferro-transenne-vuoto-file-unico.html", "ferro-transenne-completo-file-unico.html"}:
         abort(404)
+    if file.endswith(".html"):
+        # le copie offline non si danno agli allievi: si lavora solo online, dove il docente vede e corregge tutto
+        from ...accesso import utente_corrente
+        u = utente_corrente()
+        if u is None or not u.docente:
+            abort(403)
     return send_from_directory(STATIC / "docs", file, as_attachment=file.endswith((".html", ".docx")))
 
 

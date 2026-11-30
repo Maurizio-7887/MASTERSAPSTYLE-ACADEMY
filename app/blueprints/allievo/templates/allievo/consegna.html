@@ -20,8 +20,8 @@
   </select>
   <label for="nota">Messaggio per il docente (facoltativo)</label>
   <textarea id="nota" name="nota" placeholder="Dubbi, passaggi che non ti tornano, cosa vuoi che controlli…"></textarea>
-  <label for="backup">Oppure carica un backup JSON (se hai lavorato con il file offline)</label>
-  <input id="backup" name="backup" type="file" accept=".json,application/json">
+  {% if utente_corrente().docente %}<label for="backup">Backup JSON (solo docente)</label>
+  <input id="backup" name="backup" type="file" accept=".json,application/json">{% endif %}
   <button class="msa-btn" type="submit">📤 Consegna</button>
   <a class="msa-btn sec" href="{{ url_for('allievo.area') }}">Annulla</a>
 </form>

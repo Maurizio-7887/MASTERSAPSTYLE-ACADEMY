@@ -58,6 +58,9 @@ def consegna():
             abort(400)
         dati = None
         f = request.files.get("backup")
+        if f and f.filename and not u.docente:
+            flash("Si consegna solo il lavoro fatto online: i file salvati sul computer non vengono accettati. Lavora nel simulatore del portale e poi consegna.", "errore")
+            return redirect(url_for("allievo.consegna"))
         if f and f.filename:
             try:
                 testo = f.read().decode("utf-8")
