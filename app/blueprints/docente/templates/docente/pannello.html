@@ -26,6 +26,8 @@
 </table></div>
 {% else %}<p>Nessuna consegna in attesa. 👍</p>{% endif %}
 
+{% if senza_account %}<div class="msa-card" style="border-top-color:#b42318;margin:10px 0"><strong>{{ senza_account | length }} iscritti a MasterExecutive senza account qui</strong> (non li vedi nel pannello): {{ senza_account | map(attribute='email') | join(', ') }}.
+  <a href="{{ url_for('docente.iscritti') }}">Vai all'elenco e crea gli account →</a></div>{% endif %}
 <h2>Allievi</h2>
 <p style="font-size:14px">Mostra: <a href="{{ url_for('docente.pannello') }}" style="{{ 'font-weight:700' if not gruppo }}">tutti</a>
 {% for k, v in gruppi.items() %} · <a href="{{ url_for('docente.pannello', gruppo=k) }}" style="{{ 'font-weight:700' if gruppo == k }}">{{ v }}</a>{% endfor %}</p>

@@ -73,6 +73,34 @@ def righe_allievi(dal=None, al=None, anche_disattivi=True, gruppo=None):
     return out
 
 
+EXECUTIVE_URL_DEFAULT = "https://web-production-d641f.up.railway.app"
+
+
+_CACHE_EXA = {"t": 0, "dati": None}
+
+
+def iscritti_executive():
+    """Iscritti a MasterExecutive Academy letti dal loro sito (server-to-server, cache 30 s). Ritorna (lista, errore)."""
+    import os
+    import time
+    if _CACHE_EXA["dati"] is not None and time.time() - _CACHE_EXA["t"] < 30:
+        return [dict(o) for o in _CACHE_EXA["dati"]], None
+    import requests
+    chiave = os.environ.get("EXECUTIVE_API_KEY", "")
+    if len(chiave) < 24:
+        return [], "EXECUTIVE_API_KEY non impostata su questo servizio."
+    base = (os.environ.get("EXECUTIVE_URL") or EXECUTIVE_URL_DEFAULT).rstrip("/")
+    try:
+        r = requests.get(base + "/api/iscritti", headers={"X-Api-Key": chiave}, timeout=8)
+        if r.status_code != 200:
+            return [], "MasterExecutive ha risposto %s (aggiornare e ridistribuire anche MasterExecutive)." % r.status_code
+        dati = r.json().get("iscritti", [])
+        _CACHE_EXA.update(t=time.time(), dati=dati)
+        return [dict(o) for o in dati], None
+    except Exception as e:  # rete o JSON
+        return [], "MasterExecutive non raggiungibile: %s" % e.__class__.__name__
+
+
 @bp.route("/iscritti")
 def iscritti():
     """Elenco di tutti gli iscritti con account (aula ed Executive online): chi esiste, chi non e' mai entrato,
@@ -86,6 +114,13 @@ def iscritti():
         righe.append({"u": u, "gruppo": GRUPPI.get(gruppi.get(u.id, "aula"), "Aula"), "corsi": ", ".join(isc.get(u.id, [])),
                       "mai_entrato": u.ultimo_accesso is None, "provvisoria": bool(u.deve_cambiare_password),
                       "sessioni": u.sessioni.count()})
+    online, errore_online = iscritti_executive()
+    per_email = {(r["u"].email or "").lower(): r for r in righe}
+    for o in online:
+        r = per_email.get((o.get("email") or "").lower())
+        o["account"] = r["u"] if r else None
+        o["nome_completo"] = (o.get("nome", "") + " " + o.get("cognome", "")).strip()
+    senza_account = [o for o in online if not o["account"]]
     if request.args.get("formato") == "csv":
         buf = io.StringIO()
         w = csv.writer(buf, delimiter=";")
@@ -94,8 +129,38 @@ def iscritti():
             u = r["u"]
             w.writerow([u.nome, u.username, u.email, r["gruppo"], "si" if u.attivo else "no", ora_italiana(u.creato),
                         ora_italiana(u.ultimo_accesso) if u.ultimo_accesso else "mai", r["sessioni"], "si" if r["provvisoria"] else "no", r["corsi"]])
+        for o in senza_account:
+            w.writerow([o["nome_completo"], "(nessun account)", o.get("email"), "Executive Assistant (online)", "si", o.get("iscritto_il") or "", "mai", 0, "", "MasterExecutive %s%%" % (o.get("percent") or 0)])
         return Response("\ufeff" + buf.getvalue(), mimetype="text/csv", headers={"Content-Disposition": "attachment; filename=iscritti.csv"})
-    return render_template("docente/iscritti.html", righe=righe)
+    return render_template("docente/iscritti.html", righe=righe, online=online, senza_account=senza_account, errore_online=errore_online)
+
+
+@bp.post("/iscritti/crea-account")
+def crea_account_executive():
+    """Crea l'account del gestionale per un iscritto MasterExecutive (nome utente + password provvisoria mostrati una sola volta)."""
+    email = (request.form.get("email") or "").strip().lower()
+    nome = (request.form.get("nome") or "").strip()[:120]
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) or not nome:
+        flash("Dati dell'iscritto non validi.", "warn")
+        return redirect(url_for("docente.iscritti"))
+    if Utente.query.filter_by(email=email).first():
+        flash("Esiste già un account con %s." % email, "warn")
+        return redirect(url_for("docente.iscritti"))
+    base = "exa-" + (re.sub(r"[^a-z0-9.-]", "-", email.split("@", 1)[0])[:34].strip(".-") or "allievo")
+    username = base
+    for n in range(1, 100):
+        if not Utente.query.filter_by(username=username).first():
+            break
+        username = "%s-%d" % (base[:54], n)
+    pw = _password_temporanea()
+    u = Utente(username=username, nome=nome, email=email, ruolo="allievo", attivo=True, deve_cambiare_password=True)
+    u.imposta_password(pw)
+    db.session.add(u)
+    db.session.flush()
+    db.session.add(GruppoAllievo(utente_id=u.id, gruppo="executive", origine="MasterExecutive Academy"))
+    db.session.commit()
+    flash("Account creato per %s — nome utente: %s · password provvisoria: %s (annotala ora, non verrà più mostrata)." % (nome, username, pw), "ok")
+    return redirect(url_for("docente.iscritti"))
 
 
 @bp.route("/")
@@ -109,7 +174,10 @@ def pannello():
     recenti = Consegna.query.filter_by(stato="corretta").order_by(Consegna.corretta_il.desc()).limit(10).all()
     oggi = _data(datetime.now(ROMA).strftime("%Y-%m-%d"))
     collegati = Utente.query.filter(Utente.ruolo == "allievo", Utente.ultimo_accesso >= adesso() - timedelta(minutes=5)).count()
-    return render_template("docente/pannello.html", righe=righe, consegne=consegne, recenti=recenti, esercizi=ESERCIZI,
+    _online, _err = iscritti_executive()
+    _emails = {(e or "").lower() for (e,) in db.session.query(Utente.email).filter_by(ruolo="allievo").all()}
+    senza_account = [o for o in _online if (o.get("email") or "").lower() not in _emails]
+    return render_template("docente/pannello.html", senza_account=senza_account, righe=righe, consegne=consegne, recenti=recenti, esercizi=ESERCIZI,
                            tot_secondi=sum(r["secondi"] for r in righe), tot_costo=round(sum(r["costo"] for r in righe), 2),
                            oggi=sum(x["secondi"] for x in tempi(oggi).values()), collegati=collegati,
                            tariffa=costo_orario_generale(), gruppo=gruppo, gruppi=GRUPPI)

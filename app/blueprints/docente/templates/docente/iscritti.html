@@ -9,6 +9,23 @@
   <div class="msa-card" style="border-top-color:var(--f-arancio)"><div class="l">Password provvisoria da cambiare</div><div class="v">{{ righe | selectattr('provvisoria') | list | length }}</div></div>
 </div>
 <p><a href="{{ url_for('docente.iscritti', formato='csv') }}">⬇ Scarica per Excel (CSV)</a> · <a href="{{ url_for('docente.nuovo_allievo') }}">+ Nuovo allievo</a> · <a href="{{ url_for('privati.docente') }}">Iscritti ai corsi online a pagamento</a></p>
+<h2>Iscritti a MasterExecutive Academy (online)</h2>
+{% if errore_online %}<p style="color:#b42318"><strong>Elenco non letto:</strong> {{ errore_online }}</p>
+{% else %}
+<p>{{ online | length }} iscritti sul sito MasterExecutive · <strong style="color:#b42318">{{ senza_account | length }} senza account in questo gestionale</strong> (non possono ancora essere seguiti nel pannello).</p>
+{% if online %}<div class="msa-scroll"><table class="msa-tab">
+  <tr><th>Nome</th><th>Email</th><th>Piano</th><th>Iscritto il</th><th class="n">Avanz. corso</th><th>Account gestionale</th></tr>
+  {% for o in online %}
+  <tr><td>{{ o.nome_completo }}</td><td>{{ o.email }}</td><td>{{ o.piano }}</td><td>{{ (o.iscritto_il or '')[:10] }}</td><td class="n">{{ o.percent if o.percent is not none else '—' }}%</td>
+    <td>{% if o.account %}<a href="{{ url_for('docente.allievo', uid=o.account.id) }}">{{ o.account.username }}</a>{% else %}
+      <form method="post" action="{{ url_for('docente.crea_account_executive') }}" style="display:inline">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="email" value="{{ o.email }}"><input type="hidden" name="nome" value="{{ o.nome_completo or o.email }}">
+        <button type="submit">Crea account</button></form>{% endif %}</td></tr>
+  {% endfor %}
+</table></div>{% endif %}
+{% endif %}
+<h2>Account nel gestionale</h2>
 {% if righe %}
 <div class="msa-scroll"><table class="msa-tab">
   <tr><th>Nome</th><th>Nome utente</th><th>Email</th><th>Gruppo</th><th>Creato</th><th>Ultimo accesso</th><th class="n">Sessioni</th><th>Stato</th><th>Corsi online</th></tr>
