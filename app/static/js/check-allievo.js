@@ -67,7 +67,7 @@
       var err = azioniSu(pos).filter(function (v) { return v.tipo === 'errore'; });
       var cl = azioniSu(pos).filter(function (v) { return v.tipo === 'clic'; });
       motivi.push({grave: true, i: pos, titolo: '❌ Il passo ' + (pos + 1) + ' non è ancora registrato nei suoi dati',
-        testo: '«' + esc(cur.p.titolo) + '». ' + (err.length ? 'Il programma le ha risposto con ' + err.length + ' errore/i: l’ultimo è «<b>' + esc(err[0].testo) + '</b>».'
+        testo: '«' + esc(cur.p.titolo) + '». ' + (err.length ? 'Il programma le ha risposto con ' + err.length + ' errore/i: l’ultimo è «<b>' + esc(err[0].testo) + '</b>».' + (err.length > 1 && err[err.length - 1].testo !== err[0].testo ? ' Il PRIMO errore di questo passo, di solito la vera causa, è «<b>' + esc(err[err.length - 1].testo) + '</b>».' : '')
           : cl.length ? 'Ha premuto ' + cl.length + ' pulsanti su questo passo (ultimo: «' + esc(cl[0].testo) + '») ma l’operazione richiesta non risulta registrata: probabilmente un valore diverso da quello indicato o il pulsante di un altro riquadro.'
           : 'Nel diario non risultano pulsanti premuti su questo passo: non ha ancora fatto l’operazione (o non ha aperto la schermata giusta).')});
     }

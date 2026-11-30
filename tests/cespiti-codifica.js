@@ -63,7 +63,7 @@ const base = {data: '2027-01-01', inFunzione: '2027-01-01', descrizione: 'Piegat
   assert.throws(() => CE.manutenzione({cespite: c.codice, data: '2026-12-31', tipo: 'Controllo', nota: 'Esempio'}), /acquisto/);
   assert.throws(() => CE.manutenzione({cespite: c.codice, data: '2027-08-20', tipo: 'Altro', nota: 'Esempio'}), /tipo/);
   assert.throws(() => CE.manutenzione({cespite: c.codice, data: '2027-08-20', tipo: 'Controllo', nota: ''}), /Descrivi/);
-  c.cessione = {data: '2028-01-01'};
+  c.cessione = {data: '2028-01-01', contabile: '9', fattura: 'CS-1'};
   assert.throws(() => CE.manutenzione({cespite: c.codice, data: '2028-02-01', tipo: 'Controllo', nota: 'Esempio'}), /cessione/);
 }
 {
@@ -119,5 +119,30 @@ const base = {data: '2027-01-01', inFunzione: '2027-01-01', descrizione: 'Piegat
       nodes['#macchina'].onchange.call({value: 'CE-0001'});
     }
   }
+}
+{
+  // Cessione rifiutata a metà (es. IVA già liquidata): il bene resta in uso, senza quote né numeri consumati; nessuno stato «ceduto» fantasma.
+  const {CE, S, N, docs, counters} = ambiente();
+  CE.acquista(base);
+  S.numeri = counters;   // come nel sistema vero: i contatori stanno nello stato
+  const c = S.cespiti[0];
+  const post = N.post;
+  let n = 0;
+  N.post = d => { if (d.tipo === 'CESSIONE_CESPITE') throw Error('Registrazione IVA bloccata: il periodo è già stato liquidato.'); return post(d); };
+  assert.throws(() => CE.cedi({cespite: 'CE-0001', data: '2027-12-22', prezzo: 10500, cliente: 'C600'}), /IVA bloccata/);
+  assert.equal(c.cessione, null); assert.equal(c.ammortamenti.length, 0);
+  assert.equal(JSON.stringify(counters).includes('fatturaServizi'), false, 'il numero della fattura di cessione non è stato consumato');
+  N.post = post;
+  CE.cedi({cespite: 'CE-0001', data: '2027-12-22', prezzo: 10500, cliente: 'C600'});   // al secondo tentativo funziona
+  assert.ok(c.cessione.contabile && c.cessione.fattura);
+}
+{
+  // Stato salvato da una versione precedente: cessione a metà (solo la data, nessuna scrittura) → il bene torna selezionabile.
+  const {CE, S} = ambiente();
+  CE.acquista(base);
+  S.cespiti[0].cessione = {data: '2027-12-22'};
+  assert.equal(CE.elenco()[0].cessione, null);
+  CE.cedi({cespite: 'CE-0001', data: '2027-12-22', prezzo: 11000, cliente: 'C600'});
+  assert.ok(S.cespiti[0].cessione.contabile);
 }
 console.log('OK cespiti: codici automatici, legacy, dati tecnici, manutenzioni non contabili, registro storico, quote/civilistico/fiscale, cessione e rendering.');

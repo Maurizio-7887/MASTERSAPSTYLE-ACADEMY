@@ -9,7 +9,13 @@ window.CE4 = (function () {
   var CLASSI = {IMP: {nome: 'Impianti e macchinari', conto: '01', fondo: '02', aliquota: 10}, MEZ: {nome: 'Mezzi di movimentazione interna (carrelli)', conto: '03', fondo: '04', aliquota: 20},
     // negozio (Executive Assistant): coefficienti ministeriali del commercio; stessi conti 01-04, che nel negozio hanno questi nomi
     ARR: {nome: 'Mobili e arredi del negozio', conto: '01', fondo: '02', aliquota: 15, negozio: true}, EDP: {nome: 'Macchine d’ufficio elettroniche (computer, registratore di cassa)', conto: '03', fondo: '04', aliquota: 20, negozio: true}};
-  var C = function () { var s = S(); s.cespiti = s.cespiti || []; return s.cespiti; };
+  // Una cessione rifiutata a metà (bug delle versioni precedenti) lasciava il bene «ceduto» senza scrittura: non si vedeva più
+  // nell'elenco e non si poteva più vendere. Qui lo si rimette in uso: la quota di ammortamento già registrata resta valida.
+  var C = function () {
+    var s = S(); s.cespiti = s.cespiti || [];
+    s.cespiti.forEach(function (c) { if (c.cessione && !c.cessione.contabile && !c.cessione.fattura) c.cessione = null; });
+    return s.cespiti;
+  };
   var mese = function (d) { return +d.slice(0, 4) * 12 + (+d.slice(5, 7)) - 1; };
   var trova = function (cod) { var c = C().find(function (x) { return x.codice === String(cod); }); if (!c) throw Error('Cespite ' + cod + ' inesistente.'); return c; };
   // Campi facoltativi: i salvataggi precedenti restano validi, senza migrazioni contabili.
@@ -89,6 +95,19 @@ window.CE4 = (function () {
     if (data < c.inFunzione) throw Error('Data di cessione anteriore all\'entrata in funzione.');
     if ((c.ammortamenti || []).some(function (a) { return a.data > data; })) throw Error('Cessione retrodatata: esiste già un ammortamento registrato dopo la data di vendita. Storna prima AFAB successivo e poi registra la cessione, così il fondo non comprende quote maturate dopo l\'uscita.');
     var cli = n.cliente(i.cliente), prezzo = i.prezzo == null || i.prezzo === '' ? 0 : L.num(i.prezzo, 'Prezzo di vendita', 0), ivaP = i.iva == null || i.iva === '' ? 22 : L.num(i.iva, 'IVA %', 0), iva = r2(prezzo * ivaP / 100);
+    // Tutto o niente: se una qualunque scrittura viene rifiutata (mese chiuso, IVA già liquidata, imposte già determinate…)
+    // il bene torna com'era, senza quote né numeri consumati, e l'errore arriva all'allievo.
+    var st = S(), fotoNumeri = st.numeri ? Object.assign({}, st.numeri) : null, nReg = (st.registrazioni || []).length, idProssimo = st.prossimoIdRegistrazione, nAmm = c.ammortamenti.length;
+    try { return eseguiCessione(c, cl, cli, prezzo, ivaP, iva, data, i, n); }
+    catch (e) {
+      c.cessione = null; c.ammortamenti.length = nAmm;
+      if (st.registrazioni) st.registrazioni.length = nReg;
+      if (idProssimo != null) st.prossimoIdRegistrazione = idProssimo;
+      if (fotoNumeri) { Object.keys(st.numeri).forEach(function (k) { if (!(k in fotoNumeri)) delete st.numeri[k]; }); Object.keys(fotoNumeri).forEach(function (k) { st.numeri[k] = fotoNumeri[k]; }); }
+      throw e;
+    }
+  }
+  function eseguiCessione(c, cl, cli, prezzo, ivaP, iva, data, i, n) {
     c.cessione = {data: data};   // fissa il mese di uscita per la quota
     var q = quota(c, data), ra = null;
     if (q.importo > 0.004) {
