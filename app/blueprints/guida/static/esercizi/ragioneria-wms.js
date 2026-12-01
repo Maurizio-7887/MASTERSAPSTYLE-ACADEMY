@@ -29,7 +29,7 @@
   var co = function(h) { var m=(h.S.costing || {}).cpm; return m && m.versione==='cpm-centri-v1' ? m : null; };
   var evento = function(h,tipo) { var p=produzione(h); return !!p && p.eventi.some(function(e){return e.tipo===tipo && !e.stornato;}); };
   var saldo = function(h,c,alla) { return Math.round((h.S.registrazioni || []).reduce(function(s,r){if(alla && r.data>alla)return s;return s+(r.righe || []).filter(function(x){return x.conto===c;}).reduce(function(t,x){return t+(x.dareAvere==='DARE'?x.importo:-x.importo);},0);},0)*100)/100; };
-  var cesp = function(h,d) { return (h.S.cespiti || []).find(function(c){return c.descrizione===d && c.acquisto==='2027-05-03';}); };
+  var cesp = function(h,d) { return (h.S.cespiti || []).find(function(c){return String(c.descrizione||"").trim().toLowerCase()===String(d).toLowerCase() && c.acquisto==='2027-05-03';}); };
   var serv = function(h,c) { return (h.S.fattureServizi || []).find(function(f){return f.cliente===c && f.data==='2027-05-10';}); };
   var riba = function(h) { var f=serv(h,'C200');return !!f && ((h.S.tes || {}).riba || []).find(function(x){return x.fattura===f.numero;}); };
   var fact = function(h) { var f=serv(h,'C100');return !!f && ((h.S.tes || {}).factoring || []).find(function(x){return x.fattura===f.numero;}); };

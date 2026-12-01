@@ -93,7 +93,7 @@
   var fxDoc = function(h,lato,partner,importo,data) { return (((h.S.fx||{}).documenti)||[]).find(function(d){ return d.lato===lato && d.partner===partner && Math.abs(d.importo-importo)<0.005 && d.data===data && !d.stornata; }); };
   var reg = function(h,tipo,data) { return regs(h).some(function(r){return r.tipo===tipo && (!data || r.data===data);}); };
   var saldo = function(h,c,alla,partner) { return Math.round(regs(h).reduce(function(s,r){if(alla && r.data>alla)return s;if(r.chiusura==='stato patrimoniale'||r.chiusura==='epilogo'||r.chiusura==='riapertura')return s;return s+(r.righe || []).filter(function(x){return x.conto===c && (!partner || x.partner===partner);}).reduce(function(t,x){return t+(x.dareAvere==='DARE'?x.importo:-x.importo);},0);},0)*100)/100; };
-  var cesp = function(h,d) { return (h.S.cespiti || []).find(function(c){return c.descrizione===d;}); };
+  var cesp = function(h,d) { return (h.S.cespiti || []).find(function(c){return String(c.descrizione||"").trim().toLowerCase()===String(d).toLowerCase();}); };
   // F-90: la spunta deve seguire il documento e il cespite REALMENTE salvati,
   // non un'etichetta digitata con identici accenti/spazi rispetto alla guida.
   // Mai convalidare soltanto il costo: potrebbe essere un altro bene.
