@@ -295,6 +295,36 @@ def check(uid):
     return render_template("docente/check.html", u=u, g=g, guide=guide, lavoro=lavoro, ck=ck, es=ck["esercizio"])
 
 
+@bp.route("/allievo/<int:uid>/pulizia-cespiti", methods=["GET", "POST"])
+def pulizia_cespiti(uid):
+    """🧹 Toglie i cespiti comprati per errore (o annulla una vendita sbagliata) nel lavoro salvato dell'allievo. Copia di sicurezza prima."""
+    import json
+    from .pulizia import PuliziaRifiutata, analizza, pulisci
+    u = _allievo(uid)
+    lavori = StatoLavoro.query.filter_by(utente_id=uid).order_by(StatoLavoro.aggiornato.desc()).all()
+    con_cespiti = [x for x in lavori if '"cespiti"' in (x.dati or "")]
+    versione = request.values.get("versione") or (con_cespiti[0].versione if con_cespiti else (lavori[0].versione if lavori else ""))
+    st = next((x for x in lavori if x.versione == versione), None)
+    if request.method == "POST":
+        if st is None:
+            flash("Lavoro non trovato.", "errore")
+            return redirect(url_for("docente.pulizia_cespiti", uid=uid))
+        o = json.loads(st.dati)
+        try:
+            riepilogo = pulisci(o, request.form.getlist("elimina"), request.form.getlist("annulla"))
+        except PuliziaRifiutata as e:
+            flash(f"Pulizia NON fatta: {e}", "errore")
+            return redirect(url_for("docente.pulizia_cespiti", uid=uid, versione=versione))
+        db.session.add(ArchivioLavoro(utente_id=u.id, versione=versione, dati=st.dati, motivo="prima della pulizia dei cespiti (docente)"))
+        st.dati, st.rev, st.aggiornato = json.dumps(o, ensure_ascii=False, separators=(",", ":")), st.rev + 1, adesso()
+        db.session.commit()
+        flash("Pulizia fatta. " + " · ".join(riepilogo) + f". {u.nome} deve chiudere il programma e riaprirlo (o premere F5). "
+              "La copia di prima è nell'archivio: si ripristina da «Passa il lavoro».", "ok")
+        return redirect(url_for("docente.pulizia_cespiti", uid=uid, versione=versione))
+    righe = analizza(json.loads(st.dati)) if st else []
+    return render_template("docente/pulizia_cespiti.html", u=u, st=st, lavori=lavori, versione=versione, righe=righe, nomi=LAVORI)
+
+
 @bp.route("/allievo/<int:uid>/monitoraggio/<int:gid>/nota", methods=["POST"])
 def annota_passo(uid, gid):
     """La nota docente non modifica le scritture e non sposta l'allievo."""
@@ -621,7 +651,13 @@ def ripristina(aid):
         db.session.add(StatoLavoro(utente_id=a.utente_id, versione=a.versione, dati=a.dati, rev=1))
     else:
         db.session.add(ArchivioLavoro(utente_id=a.utente_id, versione=a.versione, dati=dest.dati, motivo=f"prima del ripristino {ora_italiana(adesso())}"))
-        dest.dati, dest.rev, dest.aggiornato = a.dati, dest.rev + 1, adesso()
+        import json
+        from .pulizia import segna
+        try:
+            dati = json.dumps(segna(json.loads(a.dati), "ripristino dall'archivio"), ensure_ascii=False, separators=(",", ":"))
+        except (ValueError, TypeError, AttributeError):
+            dati = a.dati
+        dest.dati, dest.rev, dest.aggiornato = dati, dest.rev + 1, adesso()
     db.session.commit()
     flash(f"Ripristinato il lavoro di {u.nome} del {ora_italiana(a.creato)}.", "ok")
     return redirect(url_for("docente.passa", versione=a.versione))

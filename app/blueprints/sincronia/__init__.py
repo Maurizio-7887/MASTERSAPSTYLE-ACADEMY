@@ -12,6 +12,7 @@ from datetime import timedelta
 
 from ...db import ArchivioLavoro, DiarioAzione, Sessione, StatoLavoro, adesso, db
 from ...pagine import LAB_SLOTS, VERSIONI
+from ..docente.pulizia import marca
 
 SLOT_VALIDI = set(VERSIONI) | set(LAB_SLOTS) | {
     "erp-ft-doc-pistoia", "erp-ft-doc-firenze", "erp-ft-doc-dic-pistoia", "erp-ft-doc-dic-firenze", "erp-ft-doc-pianificazione"
@@ -154,6 +155,11 @@ def stato(versione):
         s = StatoLavoro(utente_id=u.id, versione=versione, dati=dati, rev=1)
         db.session.add(s)
     elif s.dati != dati:
+        # il docente ha corretto il lavoro sul server: una pagina rimasta aperta con i dati di prima non lo sovrascrive
+        m = marca(s.dati)
+        if m and marca(dati) != m and corpo.get("azzera") is not True:
+            db.session.rollback()
+            return jsonify(errore="lavoro corretto dal docente: ricarica la pagina", rev=s.rev, stato=s.dati), 409
         if not proteggi_e_sostituisci(u, s, dati, esplicito=corpo.get("azzera") is True):
             db.session.rollback()
             return jsonify(errore="stato incompleto: il lavoro salvato è stato protetto", rev=s.rev, stato=s.dati), 409

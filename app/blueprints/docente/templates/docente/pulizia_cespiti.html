@@ -1,0 +1,41 @@
+{% extends "academy/base.html" %}
+{% block titolo %}Pulizia cespiti · {{ u.nome }}{% endblock %}
+{% block contenuto %}
+<h1>🧹 Pulizia cespiti — {{ u.nome }}</h1>
+{% include "docente/_menu.html" %}
+<p><a href="{{ url_for('docente.allievo', uid=u.id) }}">← Scheda allievo</a> · <a href="{{ url_for('docente.check', uid=u.id) }}">⚡ Check rapido</a></p>
+<section class="msa-card">
+  <p>Per quando l'allievo ha comprato cespiti in più (copie del bene della guida) o ha venduto il bene sbagliato.
+     <b>Elimina</b> = il cespite sparisce con acquisto, ammortamenti propri e vendita, come se non fosse mai stato comprato.
+     <b>Annulla solo la vendita</b> = il bene torna in uso e l'allievo può rifare la cessione.</p>
+  <p style="font-size:13px;color:#555">Prima di cambiare qualcosa il lavoro attuale va in archivio (ripristinabile da «Passa il lavoro»).
+     Se un documento è già pagato/incassato, liquidato o il mese è chiuso, la pulizia viene rifiutata con il motivo.
+     Dopo la pulizia l'allievo deve chiudere e riaprire il programma (F5): un browser rimasto aperto con i dati vecchi non li può più risalvare.</p>
+  {% if lavori|length > 1 %}<p style="font-size:13px">Lavoro: {% for x in lavori %}<a href="{{ url_for('docente.pulizia_cespiti', uid=u.id, versione=x.versione) }}">{% if x.versione == versione %}<b>{{ nomi.get(x.versione, x.versione) }}</b>{% else %}{{ nomi.get(x.versione, x.versione) }}{% endif %}</a> {% endfor %}</p>{% endif %}
+  {% if not st %}
+  <p>Nessun lavoro salvato sul server.</p>
+  {% elif not righe %}
+  <p>In questo lavoro non ci sono cespiti.</p>
+  {% else %}
+  <p>Dati salvati {{ ora_italiana(st.aggiornato) }} (revisione {{ st.rev }}). Le righe <span style="background:#fff3cd">gialle</span> hanno la stessa descrizione di un cespite precedente: probabilmente copie comprate per errore.</p>
+  <form method="post" onsubmit="return confirm('Confermi la pulizia dei cespiti selezionati?');">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="versione" value="{{ versione }}">
+    <table class="msa-tabella" style="width:100%;font-size:13px">
+      <tr><th>Elimina</th><th>Annulla solo la vendita</th><th>Cespite</th><th>Acquisto</th><th>Stato</th><th>Documenti contabili collegati</th></tr>
+      {% for c in righe %}
+      <tr{% if c.copia %} style="background:#fff3cd"{% endif %}>
+        <td style="text-align:center"><input type="checkbox" name="elimina" value="{{ c.codice }}"{% if c.copia %} checked{% endif %}></td>
+        <td style="text-align:center">{% if c.ceduto %}<input type="checkbox" name="annulla" value="{{ c.codice }}">{% else %}—{% endif %}</td>
+        <td><b>{{ c.codice }}</b> {{ c.descrizione }}{% if c.copia %}<br><small>⚠️ copia</small>{% endif %}</td>
+        <td>{{ c.acquisto }} · fattura {{ c.fattura }} · {{ c.costo }} €</td>
+        <td>{% if c.ceduto %}venduto il {{ c.cessione.data }} ({{ c.cessione.fattura }}){% else %}in uso{% endif %}</td>
+        <td>{% for r in c.scritture %}<div>{{ r.numero }} · {{ r.data }} · {{ r.tipo }}</div>{% endfor %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    <p><button type="submit" class="msa-bottone">🧹 Esegui la pulizia</button></p>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

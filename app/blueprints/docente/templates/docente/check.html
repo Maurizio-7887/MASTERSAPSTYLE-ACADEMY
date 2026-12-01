@@ -3,7 +3,7 @@
 {% block contenuto %}
 <h1>⚡ Check rapido — {{ u.nome }}</h1>
 {% include "docente/_menu.html" %}
-<p><a href="{{ url_for('docente.allievo', uid=u.id) }}">← Scheda allievo</a> · <a href="{{ url_for('docente.monitoraggio', uid=u.id) }}">🔎 Avanzamento completo e note</a></p>
+<p><a href="{{ url_for('docente.allievo', uid=u.id) }}">← Scheda allievo</a> · <a href="{{ url_for('docente.monitoraggio', uid=u.id) }}">🔎 Avanzamento completo e note</a> · <a href="{{ url_for('docente.pulizia_cespiti', uid=u.id) }}">🧹 Pulizia cespiti</a></p>
 <section class="msa-card">
   {% if g %}
   <p><b>Esercizio:</b> {{ g.esercizio }} · <b>fermo al passo {{ g.posizione + 1 }}</b> di {{ g.totale }} (il più avanti raggiunto: {{ g.posizione_massima + 1 }}) ·
