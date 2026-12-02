@@ -58,7 +58,7 @@ Esercizio guidato **«Executive Assistant: quattro mesi di un negozio di informa
 
 # Corsi online per privati (ottobre 2026)
 
-ERP in stile SAP (80 ore) e Magazzino e Magazziniere 5.0 (60 ore) si vendono ai privati come le altre Academy:
+ERP in stile SAP (80 ore) e Magazzino e Magazziniere 5.0 (66 ore, con il laboratorio RFID INT10) si vendono ai privati come le altre Academy:
 
 - pagine pubbliche con il programma: `/corsi/erp`, `/corsi/magazzino` (dati in `app/corsi_privati.py`);
 - iscrizione con prova gratuita (`/corsi/<corso>/iscriviti`): nome utente = email; aperti programma e prime lezioni

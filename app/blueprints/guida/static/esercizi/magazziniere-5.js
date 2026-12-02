@@ -1,5 +1,5 @@
 /* Esercitazione «Magazziniere 5.0: un mese di magazzino» (gennaio 2027) sul sistema integrato S/4 con il WMS.
-   Corso Magazzino e Magazziniere 5.0 (60 ore) con la struttura FORMAS in quattro unità:
+   Corso Magazzino e Magazziniere 5.0 (60 ore di esercizio guidato originale; il corso in vendita è di 66 ore con il laboratorio RFID) con la struttura FORMAS in quattro unità:
    UF 8 contabilità di magazzino (MIGO, MIRO, differenze prezzo, consumi, WIP, rottamazioni, resi, valorizzazione),
    UF 9 inventari fisici e contabili, UF 10 sistemi informativi (WMS con SD, MM e PP), UF 11 innovazione (slotting, ondate, RFID, KPI).
    Si parte dal «Percorso logistico»: azienda già avviata con prodotti finiti a scaffale, nessuna costituzione né cespiti.
