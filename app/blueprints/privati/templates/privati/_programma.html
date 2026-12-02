@@ -6,6 +6,9 @@
     <h3 style="margin:6px 0">{{ m[0] }}</h3>
     <p style="font-size:13px;margin:0 0 8px">{{ m[2] }}</p>
     {% if links %}
+      {% if slug == 'magazzino' and m[0][:3] == 'INT' %}
+        <div style="font-size:13px">🧪 {% if not prova %}<a href="{{ url_for('privati.laboratorio_integrativo', nome=m[0][:5]|lower) }}" target="_blank" rel="noopener">Apri il laboratorio</a>{% else %}🔒 Laboratorio riservato agli iscritti{% endif %}</div>
+      {% endif %}
       {% for s in m[3] %}{% set aperta = (not prova) or (s in c.gratis) %}
         <div style="font-size:13px">🎓 {% if aperta %}<a href="{{ url_for('formazione.' ~ s.replace('-', '_'), versione='vuoto') }}">{{ caso_titolo(s) }}</a>{% else %}<span title="Si apre con l'iscrizione">🔒 {{ caso_titolo(s) }}</span>{% endif %}</div>
       {% endfor %}
