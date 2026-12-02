@@ -162,6 +162,44 @@ def uf9_materiale(versione, nome):
     return send_from_directory(Path(__file__).resolve().parent / "materiali_uf9", file, as_attachment=scarica)
 
 
+# INT10 RFID & Smart Warehouse: nome → (file, solo docente, da scaricare, descrizione)
+MATERIALI_INT10 = {
+    "simulatore": ("INT10_RFID_REV5_Allievi.html", False, False, "Simulatore RFID REV. 5 animato (si usa online)"),
+    "manuale": ("Manuale_RFID_Allievi.pdf", False, True, "Manuale RFID per gli allievi (PDF)"),
+    "slide": ("Slide_RFID_Smart_Warehouse_INT10.pptx", False, True, "Slide RFID Smart Warehouse (PowerPoint)"),
+    "correttore": ("Correttore_Docente_INT10_REV5.html", True, False, "Correttore REV. 5 (solo docente)"),
+    "manuale-docente": ("Manuale_Scolastico_RFID_Illustrato.pdf", True, True, "Manuale scolastico illustrato (solo docente)"),
+}
+
+
+@bp.route("/<versione>/int10-rfid")
+def int10_rfid(versione):
+    """Pagina del blocco RFID & Smart Warehouse (INT10) del corso Magazziniere 5.0."""
+    from ...accesso import utente_corrente
+    if versione not in VERSIONI:
+        abort(404)
+    u = utente_corrente()
+    voci = [(n, v[3]) for n, v in MATERIALI_INT10.items() if not v[1] or (u is not None and u.docente)]
+    return render_template("portale/int10_rfid.html", versione=versione, moduli=MODULI, modulo_attivo=None,
+                           login_url=url_for("accessi.accesso", prossima=request.path), voci=voci, collegato=u is not None, docente=bool(u is not None and u.docente))
+
+
+@bp.route("/<versione>/int10-rfid/materiali/<nome>")
+def int10_materiale(versione, nome):
+    """Materiali INT10: allievi con accesso; correttore e manuale illustrato solo docente."""
+    from pathlib import Path
+    from ...accesso import utente_corrente
+    voce = MATERIALI_INT10.get(nome)
+    if versione not in VERSIONI or voce is None:
+        abort(404)
+    u = utente_corrente()
+    if u is None:
+        return redirect(url_for("accessi.accesso", prossima=request.path))
+    if voce[1] and not u.docente:
+        abort(403)
+    return send_from_directory(Path(__file__).resolve().parent / "materiali_int10", voce[0], as_attachment=voce[2])
+
+
 @bp.route("/<versione>/tutto")
 def tutto(versione):
     """Tutte le schede in una pagina, come il file originale: serve ai test e a chi preferisce le linguette."""
