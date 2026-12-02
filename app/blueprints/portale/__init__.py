@@ -1,7 +1,7 @@
 """Blueprint «Portale» — pagina iniziale, materiali e pagina unica di verifica."""
 import json
 
-from flask import Blueprint, abort, g, redirect, render_template, request, send_from_directory, url_for, session
+from flask import Blueprint, Response, abort, g, jsonify, redirect, render_template, request, send_from_directory, url_for, session
 
 from ...accesso import corsi_assegnati, utente_corrente
 from ...pagine import ATTIVITA, MODULI, VERSIONI, app_modulo, modulo
@@ -184,11 +184,64 @@ def int10_rfid(versione):
                            login_url=url_for("accessi.accesso", prossima=request.path), voci=voci, collegato=u is not None, docente=bool(u is not None and u.docente))
 
 
+INT10_SLOT = "int10-rfid"   # chiave in StatoLavoro: il lavoro RFID segue l'allievo, non il browser
+_FINE_GUARDIA = "})();\n</script>\n"
+
+
+def _int10_leggi(u):
+    from ...db import StatoLavoro
+    r = StatoLavoro.query.filter_by(utente_id=u.id, versione=INT10_SLOT).first()
+    if r is None:
+        return None, None, None
+    try:
+        o = json.loads(r.dati)
+    except ValueError:
+        return None, None, r
+    return o.get("stato"), o.get("inviato"), r
+
+
+def _int10_pagina(nome, u):
+    """Il file HTML con la guardia online e il collegamento al database: salvataggio automatico e invio al docente."""
+    from pathlib import Path
+    from ...accesso import csrf_token
+    voce = MATERIALI_INT10[nome]
+    html = (Path(__file__).resolve().parent / "materiali_int10" / voce[0]).read_text(encoding="utf-8")
+    i = html.index(_FINE_GUARDIA) + len(_FINE_GUARDIA)
+    if nome == "simulatore":
+        stato = inviato = None
+        if not u.docente:
+            stato, inviato, _ = _int10_leggi(u)
+        cfg = {"csrf": csrf_token(), "attivo": not u.docente, "stato": stato, "inviato": inviato}
+        cfg["url"] = "/api/int10-rfid/stato"
+        js = ("<script>(function(){var C=" + json.dumps(cfg).replace("</", "<\\/") + ";var K='MC_INT10_v5';"
+              "if(!C.attivo)return;try{if(C.stato)localStorage.setItem(K,typeof C.stato==='string'?C.stato:JSON.stringify(C.stato));else localStorage.removeItem(K)}catch(e){}"
+              "var t=null,o=Storage.prototype.setItem;function manda(inv){var d;try{d=localStorage.getItem(K)}catch(e){}if(!d)return Promise.resolve();"
+              "return fetch(C.url,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF':C.csrf},body:JSON.stringify({stato:d,invia:!!inv})}).then(function(r){return r.json()})}"
+              "Storage.prototype.setItem=function(k,v){o.apply(this,arguments);if(k===K){clearTimeout(t);t=setTimeout(function(){manda(false)},1500)}};"
+              "window.INT10_invia=function(){if(!confirm('Inviare il lavoro al docente? Potrai continuare e inviare di nuovo.'))return;"
+              "manda(true).then(function(r){alert(r&&r.ok?'Lavoro inviato al docente.':'Invio non riuscito: riprova.')}).catch(function(){alert('Invio non riuscito: sei online?')})};"
+              "if(C.inviato){document.addEventListener('DOMContentLoaded',function(){var b=document.createElement('div');b.style.cssText='background:#e3f4e1;color:#1d5a1b;padding:8px 14px;font:14px system-ui';"
+              "b.textContent='Ultimo invio al docente: '+C.inviato;document.body.insertBefore(b,document.body.firstChild)})}})();</script>\n")
+        html = html[:i] + js + html[i:]
+        html = html.replace('onclick="download()">Esporta JSON<', 'onclick="INT10_invia()">Invia al docente<')
+    elif nome == "correttore":
+        url = request.path.rsplit("/materiali/", 1)[0] + "/lavori"
+        js = ("<script>(function(){var U=" + json.dumps(url) + ";document.addEventListener('DOMContentLoaded',function(){var c=document.querySelector('.controls');if(!c)return;"
+              "fetch(U+'.json',{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(L){var s=document.createElement('select');s.innerHTML='<option value=\"\">— lavori inviati dagli allievi ('+L.length+') —</option>'+"
+              "L.map(function(x){return '<option value=\"'+x.id+'\">'+x.nome.replace(/</g,'')+' · '+(x.inviato||'non inviato, salvato '+x.aggiornato)+'</option>'}).join('');"
+              "var l=document.createElement('label');l.textContent='Lavoro online ';l.appendChild(s);c.insertBefore(l,c.children[1]);"
+              "s.onchange=function(){if(!s.value)return;var x=L.filter(function(y){return String(y.id)===s.value})[0];document.getElementById('student').value=x.nome;"
+              "fetch(U+'/'+x.id+'.json',{credentials:'same-origin'}).then(function(r){return r.text()}).then(function(t){var dt=new DataTransfer();dt.items.add(new File([t],'consegna.json'));"
+              "var f=document.getElementById('file');f.files=dt.files;f.onchange({target:f})})}})})})();</script>\n")
+        html = html[:i] + js + html[i:]
+    html = html.replace("Nessun dato viene inviato online.", "Scegli un lavoro inviato dagli allievi nell'elenco online, oppure carica un file JSON.")
+    return html
+
+
 @bp.route("/<versione>/int10-rfid/materiali/<nome>")
 def int10_materiale(versione, nome):
     """Materiali INT10: allievi con accesso; correttore e manuale illustrato solo docente."""
     from pathlib import Path
-    from ...accesso import utente_corrente
     voce = MATERIALI_INT10.get(nome)
     if versione not in VERSIONI or voce is None:
         abort(404)
@@ -197,7 +250,65 @@ def int10_materiale(versione, nome):
         return redirect(url_for("accessi.accesso", prossima=request.path))
     if voce[1] and not u.docente:
         abort(403)
+    if nome in ("simulatore", "correttore"):
+        r = Response(_int10_pagina(nome, u), mimetype="text/html")
+        r.headers["Cache-Control"] = "no-store"
+        return r
     return send_from_directory(Path(__file__).resolve().parent / "materiali_int10", voce[0], as_attachment=voce[2])
+
+
+@bp.route("/api/int10-rfid/stato", methods=["POST"])
+def int10_stato():
+    """Salva il lavoro RFID dell'allievo (automatico) e, con invia=true, lo segna come consegnato al docente."""
+    from ...accesso import csrf_valido
+    from ...db import StatoLavoro, adesso, db
+    u = utente_corrente()
+    if u is None or u.docente:
+        return {"ok": False}, 403
+    corpo = request.get_json(silent=True) or {}
+    if not csrf_valido(request.headers.get("X-CSRF") or corpo.get("csrf")):
+        return {"ok": False}, 403
+    dati = corpo.get("stato")
+    if not isinstance(dati, str) or len(dati) > 2_000_000:
+        return {"ok": False}, 400
+    try:
+        if not isinstance(json.loads(dati), dict):
+            raise ValueError
+    except ValueError:
+        return {"ok": False}, 400
+    _, inviato, r = _int10_leggi(u)
+    if corpo.get("invia"):
+        inviato = adesso().strftime("%d/%m/%Y %H:%M")
+    blob = json.dumps({"stato": dati, "inviato": inviato})
+    if r is None:
+        db.session.add(StatoLavoro(utente_id=u.id, versione=INT10_SLOT, dati=blob))
+    else:
+        r.dati, r.rev, r.aggiornato = blob, r.rev + 1, adesso()
+    db.session.commit()
+    return {"ok": True, "inviato": inviato}
+
+
+@bp.route("/<versione>/int10-rfid/lavori.json")
+@bp.route("/<versione>/int10-rfid/lavori/<int:uid>.json")
+def int10_lavori(versione, uid=None):
+    """Solo docente: elenco dei lavori RFID degli allievi e contenuto di uno di essi."""
+    from ...db import StatoLavoro, Utente
+    u = utente_corrente()
+    if u is None or not u.docente:
+        abort(403)
+    if uid is not None:
+        r = StatoLavoro.query.filter_by(utente_id=uid, versione=INT10_SLOT).first_or_404()
+        return Response(json.loads(r.dati).get("stato") or "{}", mimetype="application/json")
+    righe = []
+    for r in StatoLavoro.query.filter_by(versione=INT10_SLOT).order_by(StatoLavoro.aggiornato.desc()).all():
+        ut = Utente.query.get(r.utente_id)
+        try:
+            inv = json.loads(r.dati).get("inviato")
+        except ValueError:
+            inv = None
+        righe.append({"id": r.utente_id, "nome": (getattr(ut, "nome", None) or getattr(ut, "username", "?")),
+                      "inviato": inv, "aggiornato": r.aggiornato.strftime("%d/%m/%Y %H:%M")})
+    return jsonify(righe)
 
 
 @bp.route("/<versione>/tutto")

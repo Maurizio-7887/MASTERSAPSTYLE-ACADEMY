@@ -6,8 +6,8 @@
 .r-lista{list-style:none;padding:0;margin:18px 0}.r-lista li{background:#fff;border:1px solid #d4dfe9;border-radius:10px;padding:14px 16px;margin:10px 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
 .r-lista a{background:#17486f;color:#fff;text-decoration:none;border-radius:8px;padding:10px 16px;font-weight:700}.r-doc{border-left:4px solid #d18a1f;background:#fff8ed;padding:10px 14px;border-radius:6px}.r-avviso{background:#fdecea;border:1px solid #e5a9a3;border-radius:8px;padding:12px}</style></head><body>
 <main class="r-main"><div class="r-top"><a href="{{ url_for('portale.lezioni_magazzino', versione=versione, percorso='firenze') }}">← Lezioni di magazzino</a><h1>RFID &amp; Smart Warehouse (INT10)</h1>
-<p>Blocco del corso Magazziniere 5.0 su tag, lettori e inventario RFID. Il simulatore si usa solo online, dentro il portale.</p></div>
+<p>Blocco del corso Magazziniere 5.0 su tag, lettori e inventario RFID. Il simulatore si usa solo online, dentro il portale: il lavoro si salva da solo e si invia al docente con «Invia al docente».</p></div>
 {% if not collegato %}<p class="r-avviso">I materiali sono riservati agli iscritti: <a href="{{ login_url }}">accedi con il tuo nome utente</a> e torna a questa pagina.</p>{% endif %}
 <ul class="r-lista">{% for nome, titolo in voci %}<li><span>{{ titolo }}</span>{% if collegato %}<a href="{{ url_for('portale.int10_materiale', versione=versione, nome=nome) }}" {% if nome in ('simulatore','correttore') %}target="_blank" rel="noopener"{% endif %}>Apri</a>{% endif %}</li>{% endfor %}</ul>
-{% if docente %}<p class="r-doc">Il correttore e il manuale illustrato contengono le soluzioni: sono visibili solo a te come docente.</p>{% endif %}
+{% if docente %}<p class="r-doc">Il correttore e il manuale illustrato contengono le soluzioni: sono visibili solo a te come docente. Il correttore elenca i lavori inviati dagli allievi: li scegli dal menu, senza file da scambiare.</p>{% endif %}
 </main></body></html>
