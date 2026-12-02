@@ -224,6 +224,8 @@ def _int10_pagina(nome, u):
               "b.textContent='Ultimo invio al docente: '+C.inviato;document.body.insertBefore(b,document.body.firstChild)})}})();</script>\n")
         html = html[:i] + js + html[i:]
         html = html.replace('onclick="download()">Esporta JSON<', 'onclick="INT10_invia()">Invia al docente<')
+        guida = (Path(__file__).resolve().parent / "materiali_int10" / "guida_int10.js").read_text(encoding="utf-8")
+        html = html.replace("</html>", "<script>" + guida + "</script></html>")
     elif nome == "correttore":
         url = request.path.rsplit("/materiali/", 1)[0] + "/lavori"
         js = ("<script>(function(){var U=" + json.dumps(url) + ";document.addEventListener('DOMContentLoaded',function(){var c=document.querySelector('.controls');if(!c)return;"
