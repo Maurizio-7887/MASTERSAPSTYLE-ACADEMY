@@ -337,3 +337,34 @@ def azzera_tentativi(iid):
     db.session.commit()
     flash(f"Tentativi d'esame azzerati ({n}).", "ok")
     return redirect(url_for(".docente"))
+
+
+# Laboratori integrativi del solo corso commerciale Magazziniere 5.0.
+@bp.route("/magazzino/laboratori/<nome>")
+def laboratorio_integrativo(nome):
+    from pathlib import Path
+    from flask import send_from_directory
+    u = utente_corrente()
+    if u is None:
+        return redirect(url_for("accessi.accesso", prossima=request.path))
+    if not u.docente and not _attiva(u, "magazzino"):
+        abort(403)
+    files = {
+        "int01": "INT01_Magazzino_Fisico.html",
+        "int02": "INT02_Barcode_Lotti_Scadenze.html",
+        "int03": "INT03_Stoccaggio_WMS.html",
+        "int04": "INT04_Picking_Packing.html",
+        "int05": "INT05_Caricamento_Trasporti.html",
+        "int06": "INT06_Pianificazione_Scorte.html",
+        "int07": "INT07_Sicurezza_Magazzino.html",
+        "int08": "INT08_Dashboard_KPI.html",
+        "int09": "INT09_Prova_Pratica_Finale.html",
+        "correttore": "Correttore_Docente_INT09.html",
+    }
+    if nome not in files:
+        abort(404)
+    if nome == "correttore" and not u.docente:
+        abort(403)
+    response = send_from_directory(Path(__file__).resolve().parent.parent / "portale" / "materiali_integrativi", files[nome])
+    response.headers["Cache-Control"] = "no-store"
+    return response
