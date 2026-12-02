@@ -141,7 +141,7 @@ LEZIONI["flussi"] = {
 PERCORSI = {
   "firenze": {
     "titolo": "Firenze · Innovazione digitale del magazzino · 30 ore",
-    "descrizione": "Otto lezioni introduttive compatte, concentrate su digitalizzazione, mappa, RF, interoperabilità SD/MM/PP, spedizioni smart, inventario, valorizzazione essenziale e innovazione. Nessun quiz Dare/Avere.",
+    "descrizione": "Otto lezioni introduttive compatte, concentrate su digitalizzazione, mappa, RF, interoperabilità SD/MM/PP, spedizioni smart, inventario, valorizzazione essenziale e innovazione. Nessun quiz Dare/Avere. Include il laboratorio RFID & Smart Warehouse (INT10, 6 ore).",
     "esercizio": "dicembre-magazzino-30",   # Dicembre in magazzino · essenziale (chi aveva iniziato firenze-30 lo continua)
     "ordine": [
       "fondamenti",
@@ -156,7 +156,7 @@ PERCORSI = {
   },
   "pistoia": {
     "titolo": "Pistoia · Magazziniere 5.0 · UF 8, 9, 10, 11",
-    "descrizione": "Percorso approfondito: contabilità di magazzino, inventari, sistemi informativi e innovazione, con esercitazioni complete.",
+    "descrizione": "Percorso approfondito: contabilità di magazzino, inventari, sistemi informativi e innovazione, con esercitazioni complete e il laboratorio RFID & Smart Warehouse (INT10, 6 ore).",
     "esercizio": "dicembre-magazzino",   # Dicembre in magazzino completo (chi aveva iniziato magazziniere-5 lo continua)
     "ordine": [
       "fondamenti",

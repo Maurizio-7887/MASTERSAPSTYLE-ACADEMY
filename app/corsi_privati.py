@@ -56,6 +56,10 @@ MODULI_MAG = [
     ("UF 11 · Innovazione del magazzino 5.0", 3.5,
      "Slotting, ondate di prelievo e cross-docking, varco RFID e KPI del magazzino.",
      ["magazziniere-cammina", "misurare-magazzino", "rfid-automazione"], [("erp_innovazione.slotting", "Slotting"), ("erp_innovazione.ondate", "Ondate"), ("erp_innovazione.rfid", "Varco RFID"), ("erp_innovazione.kpi", "KPI")]),
+    ("UF 11 bis · Laboratorio RFID & Smart Warehouse (INT10)", 6,
+     "Il varco con quattro antenne e i tag per metallo, l'associazione tag-collo-DDT, il ricevimento con movimento 101, lo stoccaggio, l'inventario con lettore portatile, "
+     "la spedizione con movimento 601 e la prova finale di otto quesiti: simulatore animato con guida passo passo, lavoro salvato online e consegna al docente.",
+     ["rfid-automazione"], [("portale.int10_rfid", "Laboratorio RFID (INT10)")]),
     ("Esercizio «Magazziniere 5.0: un mese di magazzino»", 3,
      "Oltre 60 passi controllati in automatico nel sistema integrato e la ricostruzione delle scritture, con la consegna finale.",
      [], [("erp_magazzino.monitor", "Apri l'esercizio passo passo")]),
@@ -79,7 +83,7 @@ CORSI = {
         "gratis": ["valorizzazione", "dove-merce", "inventario-differenze"],
         "scm": True,
         "sottotitolo": "Un mese nel magazzino di Ferro & Transenne in quattro unità (contabilità di magazzino, inventari, WMS e spedizioni, "
-                       "innovazione 5.0), più i 16 moduli di scorte, KPI e lean della MasterSupplyChain Academy.",
+                       "innovazione 5.0 con il laboratorio RFID & Smart Warehouse), più i 16 moduli di scorte, KPI e lean della MasterSupplyChain Academy.",
     },
 }
 for _c in CORSI.values():
@@ -132,6 +136,9 @@ DOMANDE_ERP = [
 ]
 
 DOMANDE_MAG = [(d[1], d[2], d[3], d[4]) for d in VERIFICA] + [
+    ("In un varco RFID, due letture dello stesso tag indicano…", ["Due colli diversi", "Un solo collo letto due volte: il duplicato si ignora", "Un errore del DDT", "Un collo estraneo"], 1, "L'identificativo univoco conta una volta."),
+    ("Perché sulle transenne di ferro serve un tag «on-metal»?", ["Costa meno", "Il metallo altera la lettura dei tag standard per cartone", "Lo richiede l'IVA", "Pesa meno"], 1, "Il metallo riflette e assorbe le onde: tag e posizione vanno provati sul campo."),
+    ("Il varco RFID ha letto tutti i colli del DDT. Prima del movimento 101 occorre ancora…", ["Nulla, la lettura basta", "Il controllo fisico e documentale di integrità e quantità", "Cancellare il DDT", "Rifare l'inventario"], 1, "Il varco non vede danni né quantità sbagliate dentro il collo."),
     ("Il FEFO fa uscire per primo…", ["Il lotto entrato per primo", "Il lotto che scade per primo", "Il lotto più grande", "Il lotto più vicino alla porta"], 1, "First expired, first out."),
     ("La conta cieca significa che chi conta…", ["Non vede la giacenza del sistema", "Conta senza luce", "Conta solo i pallet", "Non firma la lista"], 0, "Così non si «aggiusta» la conta."),
     ("Lo slotting mette vicino alle baie…", ["Gli articoli meno richiesti", "Gli articoli con più prelievi", "I pallet vuoti", "La merce bloccata"], 1, "Meno metri percorsi."),

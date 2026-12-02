@@ -10,7 +10,7 @@ from app.corsi_privati import CORSI, DOMANDE
 from app.blueprints.formazione import CASO
 from app.db import db, Attestato, Iscrizione, StatoLavoro, TentativoEsame, Utente
 
-assert CORSI["erp"]["ore"] == 80 and CORSI["magazzino"]["ore"] == 60
+assert CORSI["erp"]["ore"] == 80 and CORSI["magazzino"]["ore"] == 66
 for slug, c in CORSI.items():
     for m in c["moduli"]:
         for s in m[3]:
