@@ -1,0 +1,18 @@
+{% extends "academy/base.html" %}
+{% block titolo %}Lavori RFID (INT10){% endblock %}
+{% block contenuto %}
+<h1>Lavori RFID &amp; Smart Warehouse (INT10)</h1>
+{% include "docente/_menu.html" %}
+<p>Un allievo compare qui appena apre il simulatore e fa la prima azione. Il tempo è quello di collegamento reale sulla pagina RFID. Le anomalie sono le letture sbagliate o i comandi bloccati registrati dal simulatore.</p>
+<div class="msa-scroll"><table class="msa-tab">
+<tr><th>Allievo</th>{% for n in passi %}<th>{{ n }}</th>{% endfor %}<th class="n">Quesiti</th><th class="n">Anomalie</th><th class="n">Tempo</th><th>Ultimo salvataggio</th><th>Inviato</th><th></th></tr>
+{% for x in righe %}
+<tr><td><a href="{{ url_for('docente.allievo', uid=x.u.id) }}">{{ x.u.nome }}</a></td>
+{% for f in x.fatti %}<td style="text-align:center">{{ '✅' if f else '·' }}</td>{% endfor %}
+<td class="n">{{ x.risposte }}/8</td><td class="n">{{ x.anomalie }}</td><td class="n">{{ durata(x.secondi) }}</td>
+<td>{{ ora_italiana(x.aggiornato) }}</td><td>{{ x.inviato or '—' }}</td>
+<td><a class="msa-btn" href="{{ url_for('portale.int10_materiale', versione='vuoto', nome='correttore', utente=x.u.id) }}" target="_blank" rel="noopener">Correggi</a></td></tr>
+{% else %}<tr><td colspan="{{ passi|length + 6 }}">Nessun allievo ha ancora lavorato sul blocco RFID.</td></tr>{% endfor %}
+</table></div>
+{% if mai %}<h2>Non hanno ancora iniziato</h2><p>{% for u in mai %}{{ u.nome }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+{% endblock %}

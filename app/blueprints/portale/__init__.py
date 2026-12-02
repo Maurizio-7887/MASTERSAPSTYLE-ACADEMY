@@ -220,6 +220,9 @@ def _int10_pagina(nome, u):
               "Storage.prototype.setItem=function(k,v){o.apply(this,arguments);if(k===K){clearTimeout(t);t=setTimeout(function(){manda(false)},1500)}};"
               "window.INT10_invia=function(){if(!confirm('Inviare il lavoro al docente? Potrai continuare e inviare di nuovo.'))return;"
               "manda(true).then(function(r){alert(r&&r.ok?'Lavoro inviato al docente.':'Invio non riuscito: riprova.')}).catch(function(){alert('Invio non riuscito: sei online?')})};"
+              "var ult=Date.now();['click','keydown','mousemove','touchstart'].forEach(function(e){document.addEventListener(e,function(){ult=Date.now()},{passive:true})});"
+              "function batti(){if(document.visibilityState==='hidden'||Date.now()-ult>600000)return;fetch('/api/battito',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF':C.csrf},body:JSON.stringify({pagina:'int10-rfid'})}).catch(function(){})}"
+              "batti();setInterval(batti,60000);"
               "if(C.inviato){document.addEventListener('DOMContentLoaded',function(){var b=document.createElement('div');b.style.cssText='background:#e3f4e1;color:#1d5a1b;padding:8px 14px;font:14px system-ui';"
               "b.textContent='Ultimo invio al docente: '+C.inviato;document.body.insertBefore(b,document.body.firstChild)})}})();</script>\n")
         html = html[:i] + js + html[i:]
@@ -232,6 +235,7 @@ def _int10_pagina(nome, u):
               "fetch(U+'.json',{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(L){var s=document.createElement('select');s.innerHTML='<option value=\"\">— lavori inviati dagli allievi ('+L.length+') —</option>'+"
               "L.map(function(x){return '<option value=\"'+x.id+'\">'+x.nome.replace(/</g,'')+' · '+(x.inviato||'non inviato, salvato '+x.aggiornato)+'</option>'}).join('');"
               "var l=document.createElement('label');l.textContent='Lavoro online ';l.appendChild(s);c.insertBefore(l,c.children[1]);"
+              "var qs=new URLSearchParams(location.search).get('utente');if(qs){s.value=qs;setTimeout(function(){s.onchange()},0)}"
               "s.onchange=function(){if(!s.value)return;var x=L.filter(function(y){return String(y.id)===s.value})[0];document.getElementById('student').value=x.nome;"
               "fetch(U+'/'+x.id+'.json',{credentials:'same-origin'}).then(function(r){return r.text()}).then(function(t){var dt=new DataTransfer();dt.items.add(new File([t],'consegna.json'));"
               "var f=document.getElementById('file');f.files=dt.files;f.onchange({target:f})})}})})})();</script>\n")
@@ -263,7 +267,7 @@ def int10_materiale(versione, nome):
 def int10_stato():
     """Salva il lavoro RFID dell'allievo (automatico) e, con invia=true, lo segna come consegnato al docente."""
     from ...accesso import csrf_valido
-    from ...db import StatoLavoro, adesso, db
+    from ...db import StatoLavoro, adesso, db, ora_italiana
     u = utente_corrente()
     if u is None or u.docente:
         return {"ok": False}, 403
@@ -280,7 +284,7 @@ def int10_stato():
         return {"ok": False}, 400
     _, inviato, r = _int10_leggi(u)
     if corpo.get("invia"):
-        inviato = adesso().strftime("%d/%m/%Y %H:%M")
+        inviato = ora_italiana(adesso())
     blob = json.dumps({"stato": dati, "inviato": inviato})
     if r is None:
         db.session.add(StatoLavoro(utente_id=u.id, versione=INT10_SLOT, dati=blob))

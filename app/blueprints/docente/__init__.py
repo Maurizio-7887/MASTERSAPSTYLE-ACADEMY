@@ -537,6 +537,32 @@ def backup(cid):
     return Response(c.dati, mimetype="application/json", headers={"Content-Disposition": f'attachment; filename="{nome}"'})
 
 
+@bp.route("/rfid")
+def rfid_pannello():
+    """Lavori del blocco RFID (INT10): chi ha lavorato, a che punto è, quanto tempo, anomalie, invio al docente."""
+    import json as _j
+    from ...db import Sessione, StatoLavoro
+    from ..portale import INT10_SLOT
+    passi = [("configured", "Antenne"), ("linked", "Associazioni"), ("received", "101 entrata"), ("stored", "Stoccaggio"),
+             ("inventory", "Inventario"), ("shipped", "601 uscita"), ("final", "Prova")]
+    righe = []
+    for r in StatoLavoro.query.filter_by(versione=INT10_SLOT).order_by(StatoLavoro.aggiornato.desc()).all():
+        u = Utente.query.get(r.utente_id)
+        try:
+            blob = _j.loads(r.dati)
+            st = _j.loads(blob.get("stato") or "{}")
+        except ValueError:
+            continue
+        log = st.get("log") or []
+        fatti = [bool(st.get(k)) for k, _ in passi]
+        sec = sum(x.secondi_attivi for x in Sessione.query.filter_by(utente_id=r.utente_id, ultima_pagina="int10-rfid").all())
+        righe.append({"u": u, "fatti": fatti, "n": sum(fatti), "anomalie": sum(1 for x in log if "ANOMALIA" in x or "BLOCCATO" in x),
+                      "risposte": len(st.get("answers") or {}), "secondi": sec, "aggiornato": r.aggiornato, "inviato": blob.get("inviato")})
+    inizio = {x.id for x in Utente.query.filter_by(ruolo="allievo").all()} - {x["u"].id for x in righe if x["u"]}
+    mai = Utente.query.filter(Utente.id.in_(inizio)).order_by(Utente.nome).all() if inizio else []
+    return render_template("docente/rfid.html", righe=righe, passi=[n for _, n in passi], mai=mai)
+
+
 @bp.route("/tempi")
 def tempi_pagina():
     dal_s, al_s = request.args.get("dal") or "", request.args.get("al") or ""
