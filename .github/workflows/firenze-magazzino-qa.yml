@@ -18,6 +18,10 @@ on:
       - 'tests/test_magazzino_lezioni.py'
       - 'tests/guida_blocco_avanzamento.js'
       - 'tests/esercizio-magazziniere.js'
+      - 'app/blueprints/privati/**'
+      - 'app/corsi_privati.py'
+      - 'tests/test_corsi_privati.py'
+      - 'tests/test_integrativi_magazzino.py'
       - 'package.json'
       - '.github/workflows/firenze-magazzino-qa.yml'
   workflow_dispatch:
@@ -43,3 +47,9 @@ jobs:
       - name: Docente Pistoia e Firenze con archivi indipendenti
         if: always()
         run: python -m tests.test_docente_magazzino_isolato
+
+      - name: Commercial warehouse enrollment and laboratory routes
+        if: always()
+        run: |
+          python -m tests.test_corsi_privati
+          python -m tests.test_integrativi_magazzino
