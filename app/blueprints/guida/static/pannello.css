@@ -238,3 +238,20 @@ input.msa-g-brilla,select.msa-g-brilla,textarea.msa-g-brilla{background-color:#F
 #msa-g-bolla .msa-gb-reale,.msa-g-reale{background:#fff8dc;border-left:4px solid #FFC83D;border-radius:6px;padding:6px 9px;margin:0 0 7px;font-size:13px;line-height:1.4;color:#16213E}
 #msa-g-bolla .msa-gb-reale span,.msa-g-reale span{display:block;font-size:10.5px;font-weight:800;letter-spacing:.05em;color:#8a5a00;margin-bottom:1px}
 .msa-g-reale{margin:8px 0}
+
+/* Scheda del passo: stessa chiarezza del correttore del docente */
+.msa-scheda{margin:10px 0}
+.msa-sc{border-left:6px solid #0a6ed1;background:#EAF3FB;border-radius:8px;padding:10px 14px;margin:0 0 10px;font-size:15px;line-height:1.5;color:#16213E}
+.msa-sc h4{margin:0 0 6px;font-size:13.5px;letter-spacing:.05em;font-weight:800;color:#0b3d78}
+.msa-sc h4 small{font-weight:600;letter-spacing:0;color:#46597a}
+.msa-sc p{margin:0}
+.msa-sc ol,.msa-sc ul{margin:0;padding-left:22px}
+.msa-sc li{margin:0 0 8px}
+.msa-sc li small{display:block;font-size:12.5px;color:#46597a}
+.msa-sc li b{font-weight:700}
+.msa-sc code{display:inline-block;margin:2px 0 0 6px;padding:2px 9px;background:#fff;border:1px solid #9cc2e8;border-radius:6px;font:700 14.5px ui-monospace,Consolas,monospace;color:#0b3d78;user-select:all}
+.msa-sc-fai{border-color:#0a6ed1}
+.msa-sc-att{border-color:#d97706;background:#FFF4DB}.msa-sc-att h4{color:#8a4b00}
+.msa-sc-ris{border-color:#1e9e5a;background:#E7F6EC}.msa-sc-ris h4{color:#13683a}
+.msa-sc-dove{border-color:#7c3aed;background:#F1ECFD}.msa-sc-dove h4{color:#4c1d95}
+.msa-scheda-box>summary{cursor:pointer;font-weight:700;padding:6px 2px}

@@ -461,6 +461,7 @@
     var nascosto = E.verificaRagioneria && p.contabile && !st;
     if (p.grande && !(semplice() && GENERICO.test(p.grande))) h += '<div class="msa-g-grande"><span>A CHE COSA SERVE QUESTO PASSO</span>' + esc(p.grande) + '</div>';
     if (p.reale) h += '<div class="msa-g-reale"><span>💡 PERCHÉ LO FACCIAMO (nella vita vera)</span>' + esc(p.reale) + '</div>';
+    h += schedaPasso(p, st, nascosto);
     if (p.mappa) h += semplice() ? mappaHtml(p.mappa).replace(/^<div class="msa-g-mappa"><b>([\s\S]*?)<\/b>/, '<details class="msa-g-mappa"><summary>$1</summary>').replace(/<\/div>$/, '</details>') : mappaHtml(p.mappa);
     if (p.fai && !(p.punti && p.punti.length)) {
       // versione semplice: in una frase, cosa fai (clic per clic), cosa devi vedere; il resto a scomparsa
@@ -873,6 +874,32 @@
   function nascondiBolla() { if (tickPunti.el) posizionaBolla(tickPunti.el); }   // compatibilità: ora la si riposiziona soltanto
   // Contenuto della nuvoletta = COPIA del suggeritore «Ora tocca a te» del pannello, con in testa che cosa stiamo facendo.
   function cortoB(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); if (t.length <= n) return t; t = t.slice(0, n - 1); return t.replace(/\s+\S*$/, '') + '…'; }
+
+  // ── SCHEDA DEL PASSO: dove andare, che cosa fare (con i valori), che cosa devi vedere, attenzione ──
+  // Stessa chiarezza del correttore del docente: sempre visibile, a caratteri grandi, un blocco per domanda.
+  function schedaPasso(p, fatto, nascosto) {
+    var fai = p.fai || [], righe = '', att = [];
+    fai.forEach(function (f) {
+      if (f && f.fai) {
+        if (/^ATTENZIONE$/i.test(String(f.dove || '').trim())) { att.push(f.fai); return; }
+        righe += '<li><small>' + esc(f.dove || '') + '</small><b>' + esc(f.fai) + '</b>' + (f.valore ? '<code>' + esc(f.valore) + '</code>' : '') + '</li>';
+      } else if (Array.isArray(f)) righe += '<li><small>' + esc(f[0] || '') + '</small><b>' + esc(f.slice(1).join(': ')) + '</b></li>';
+      else if (f) righe += '<li><b>' + esc(f) + '</b></li>';
+    });
+    if (fai.length && !(p.punti && p.punti.length)) righe = '';   // qui sotto c'è già la lista con le spunte
+    else if (!righe && p.campi && p.campi.length) righe = p.campi.map(function (c) { return '<li><small>' + esc(c[0]) + '</small><code>' + esc(c[1]) + '</code></li>'; }).join('');
+    (p.punti || []).forEach(function (d) { if (d.dove === 'ATTENZIONE' && d.nome && att.indexOf(d.nome) < 0) att.push(d.nome); });
+    if (!righe && !p.percorso && !p.attesa && !att.length) return '';
+    var h = '<div class="msa-scheda">';
+    if (p.percorso) h += '<div class="msa-sc msa-sc-dove"><h4>📍 DOVE</h4><p>' + esc(p.percorso) + '</p></div>';
+    if (righe) h += '<div class="msa-sc msa-sc-fai"><h4>✍️ COSA FARE <small>(i valori da usare)</small></h4><ol>' + righe + '</ol></div>';
+    if (att.length) h += '<div class="msa-sc msa-sc-att"><h4>⚠️ ATTENZIONE</h4><ul>' + att.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul></div>';
+    var vedi = (p.vedi && p.vedi.length ? p.vedi : []).filter(function (v) { return v && v !== p.attesa; });
+    if (p.attesa && !nascosto) h += '<div class="msa-sc msa-sc-ris"><h4>✅ RISULTATO ATTESO</h4><p>' + esc(p.attesa) + '</p>' + (vedi.length ? '<ul>' + vedi.map(function (v) { return '<li>' + esc(v) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
+    else if (vedi.length && !nascosto) h += '<div class="msa-sc msa-sc-ris"><h4>✅ COSA DEVI VEDERE</h4><ul>' + vedi.map(function (v) { return '<li>' + esc(v) + '</li>'; }).join('') + '</ul></div>';
+    h += '</div>';
+    return fatto ? '<details class="msa-scheda-box"><summary>📋 Scheda del passo (già fatto)</summary>' + h + '</details>' : h;
+  }
   function bollaApri(p) {
     return '<div class="msa-gb-dove">📌 Passo ' + (pos + 1) + ' di ' + N + ' · ' + esc(cortoB(p.titolo || '', 60)) + '</div>' +
       '<div class="msa-gb-fai">🎯 Premi <b>«Apri ➜»</b>: questo passo si fa in un’altra schermata</div>' +
