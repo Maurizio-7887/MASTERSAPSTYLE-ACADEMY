@@ -35,6 +35,8 @@
 {% set spieg = {'s4-integrato':'s4-integrato','guidato-dic-2026':'guidato-dic-2026','executive-assistant':'executive-assistant','hmlv-disaccoppiamento':'laboratori-produzione','rem-trattore':'laboratori-produzione','pianificazione-forecast':'pianificazione-forecast'} %}
 {% if guida.esercizio in spieg %}<script src="{{ url_for('guida.static', filename='esercizi/spiegazioni/' ~ spieg[guida.esercizio] ~ '.js') }}"></script>
 <script src="{{ url_for('guida.static', filename='esercizi/spiegazioni/applica.js') }}"></script>{% endif %}
+{# Dicembre in magazzino: «sei in… ora stai facendo…» su ogni passo e pistola RF legata al compito mostrato #}
+{% if guida.esercizio in ['dicembre-magazzino', 'dicembre-magazzino-30'] %}<script src="{{ url_for('guida.static', filename='esercizi/scena-magazzino.js') }}"></script>{% endif %}
 {# luce su OGNI passo: dove l'esercizio non ha i punti scritti a mano, li crea dai campi del passo #}
 <script src="{{ url_for('guida.static', filename='esercizi/luce-automatica.js') }}"></script>
 {# «perché lo facciamo»: la frase concreta per ogni passo e per ogni casella/pulsante, accanto a «cosa stiamo facendo» #}
