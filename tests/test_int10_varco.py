@@ -21,7 +21,7 @@ ok(an.post("/api/int10-varco/stato", json={"stato": "{}"}).status_code in (302, 
 d = docente()
 sim = d.get(V + "?percorso=pistoia").get_data(as_text=True)
 ok("SOLO ONLINE" in sim and "file:" in sim, "il varco ha il blocco file://")
-for m in ("Taratura del varco", "Arrivo DDT 1203", "Inventario con lettore portatile", "Prova finale", "Soluzione (solo docente)", "msa-bolla", "msa-glow"):
+for m in ("Taratura del varco", "Arrivo DDT 1203", "Inventario con lettore portatile", "Prova finale", "Soluzione (solo docente)", "msa-bolla", "msa-glow", "F4 CONFERMA", "F1 CONTA", "SSCC (Serial Shipping Container Code)", "MIGO", "LX02", "Q.RILEVATA"):
     ok(m in sim, f"varco contiene: {m}")
 fir = d.get(V + "?percorso=firenze").get_data(as_text=True)
 ok('"percorso": "firenze"' in fir, "percorso Firenze passato al varco")
