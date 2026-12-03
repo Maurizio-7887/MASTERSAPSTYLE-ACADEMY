@@ -209,4 +209,14 @@
 }};
   window.MSA_PERCHE['dicembre-magazzino'] = P;
   window.MSA_PERCHE['dicembre-magazzino-30'] = P;
+  window.MSA_PERCHE['dicembre-wms'] = P;          // gli stessi passi di magazzino dell'esercizio completo con ragioneria
+  window.MSA_PERCHE['completo-formas'] = P;
+  // due passi che avevano ancora il testo generico «ESEGUI: …»
+  var X = {
+    'Prepara l’inventario periodico: perimetro, cut-off e documenti': {g: 'PREPARIAMO L’INVENTARIO PRIMA DI CONTARE: decidiamo che cosa si conta, fino a quale momento e con quali documenti.', a: 'Hai deciso il perimetro (tutto il ferro, i semilavorati e i prodotti finiti), il momento di chiusura (cut-off, fine giornata del 31/12/2026) e i documenti (lista di conta numerata e cieca). In questo passo non si registra niente.'},
+    'Ammanco di ferro: cerca la causa e fatti autorizzare la rettifica': {g: 'CERCHIAMO LA CAUSA DEL FERRO MANCANTE prima di rettificare la giacenza.', a: 'Hai trovato il documento che spiega l’ammanco di ferro, l’autorizzazione del responsabile e le causali da scrivere. Per il kit mancante nessun documento spiega il pezzo: lo annoti come ammanco inspiegato. Non si registra ancora la rettifica.'}
+  };
+  window.MSA_PERCHE_PASSI = window.MSA_PERCHE_PASSI || {};
+  window.MSA_PERCHE_PASSI['dicembre-magazzino'] = X;
+  window.MSA_PERCHE_PASSI['dicembre-magazzino-30'] = X;
 })();

@@ -34,4 +34,15 @@ for (const cod of ['dicembre-magazzino', 'dicembre-magazzino-30']) {
     ok(/Perché:/.test(tx) && t.includes(q.reale.slice(0, 40)), 'il blocco 1 mostra il «Perché» con la frase del passo');
   }
 }
+// Magazziniere 5.0 (Pistoia) e Firenze 30 ore: nessun passo con il testo generico «COSA IMPARI…» o «Verifica nel modulo operativo…»
+for (const cod of ['magazziniere-5', 'firenze-30']) {
+  const w = new JSDOM('<!doctype html><body></body>', {url: 'https://sim.local/', runScripts: 'outside-only'}).window;
+  if (cod === 'firenze-30') w.eval(read(G + 'esercizi/magazziniere-5.js'));
+  w.eval(read(G + 'esercizi/' + cod + '.js'));
+  ['dicembre-magazzino-perche.js', 'magazziniere-perche.js', 'applica-perche.js'].forEach(f => w.eval(read(G + 'esercizi/spiegazioni/' + f)));
+  const E = w.MSA_ESERCIZIO, gen = /^COSA IMPARI:|^INNOVAZIONE DIGITALE:|^ESEGUI:/, attGen = /^Verifica nel modulo operativo/;
+  ok(E.passi.every(p => p.reale && p.grande && !gen.test(p.grande)), cod + ': ogni passo spiega cosa facciamo e perché: ' + E.passi.filter(p => !p.reale || gen.test(p.grande || 'COSA IMPARI:')).map(p => p.titolo).join(' | '));
+  ok(E.passi.every(p => (p.attesa && !attGen.test(p.attesa)) || (p.vedi && p.vedi.length)), cod + ': ogni passo dice il risultato atteso: ' + E.passi.filter(p => !(p.attesa && !attGen.test(p.attesa)) && !(p.vedi && p.vedi.length)).map(p => p.titolo).join(' | '));
+  if (cod === 'firenze-30') ok(!E.passi.some(p => /scrittur|\bDare\b|\bAvere\b/.test([p.grande, p.reale].join(' '))), 'firenze-30: nessuna ragioneria nei testi «cosa facciamo» e «perché»');
+}
 console.log('✓ suggeritore magazzino: spiega il perché di passi, caselle e pulsanti — ' + checks + ' controlli');
