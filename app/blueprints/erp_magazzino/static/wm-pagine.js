@@ -112,7 +112,7 @@
         if (!sel) corpo = '<p class="lab-nota" style="font-size:17px">✓ Nessun compito aperto. Ottimo lavoro!</p>';
         else {
           var parz = sel.tipo === 'PICK' || sel.tipo === 'STAGING';
-          corpo = '<div class="rf-compito"><h3>' + WM.TIPI_COMPITO[sel.tipo] + ' · compito ' + sel.numero + '</h3>' +
+          corpo = '<div class="lab-esito" style="border:2px solid #e5a000;padding:12px"><b>🎯 Compito già selezionato: non premere Prendi.</b><p>Prendi cambia soltanto il compito visualizzato. Per registrare il movimento, compila le caselle qui sotto e premi Conferma il compito. Dopo la conferma passa al prossimo compito.</p><p><b>1. Origine:</b> scrivi <code>' + e(sel.da) + '</code><br><b>2. Unità di carico:</b> scrivi <code>' + e(sel.udc || sel.mat) + '</code><br><b>3. Quantità:</b> ' + n0(sel.qta) + ' ' + um(sel.mat) + (parz ? ' (modifica solo se il prelievo effettivo è diverso)' : ' (già impostata, non modificarla)') + '<br><b>4. Destinazione:</b> scrivi <code>' + e(sel.a) + '</code></p></div><div class="rf-compito"><h3>' + WM.TIPI_COMPITO[sel.tipo] + ' · compito ' + sel.numero + '</h3>' +
             '<div class="rf-riga"><span>Da</span><b>' + sel.da + '</b></div><div class="rf-riga"><span>UdC / materiale</span><b>' + (sel.udc || '—') + ' · ' + sel.mat + '</b></div>' +
             '<div class="rf-riga"><span>Quantità</span><b>' + n0(sel.qta) + ' ' + um(sel.mat) + '</b></div><div class="rf-riga"><span>A</span><b>' + sel.a + '</b></div></div>' +
             '<div class="rf-campo"><label>1 · Leggi l\'ubicazione di ORIGINE<input id="rf-da" autocomplete="off" data-atteso="' + sel.da + '"></label></div>' +
@@ -163,7 +163,7 @@
         });
       });
       if (campi[0]) campi[0].focus();
-      radice.querySelectorAll('[data-prendi]').forEach(function (b) { b.onclick = function () { radice.dataset.compito = b.dataset.prendi; rendi(); }; });
+      radice.querySelectorAll('[data-prendi]').forEach(function (b) { b.onclick = function () { radice.dataset.compito = b.dataset.prendi; rendi(); var primo = radice.querySelector('#rf-da'); if (primo) { primo.focus(); primo.scrollIntoView({block:'center'}); } }; });
       var okb = radice.querySelector('#rf-ok');
       if (okb) okb.onclick = function () {
         var out = radice.querySelector('#rf-esito'), g = function (id) { return radice.querySelector(id).value; };
