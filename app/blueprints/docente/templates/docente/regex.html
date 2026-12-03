@@ -1,0 +1,22 @@
+{% extends "academy/base.html" %}
+{% block titolo %}Lavori REGEX (INT11){% endblock %}
+{% block contenuto %}
+<h1>Lavori REGEX · riconoscimento documenti (INT11)</h1>
+{% include "docente/_menu.html" %}
+<p>Un allievo compare qui appena scrive la prima regola. Gli esercizi si correggono da soli: qui vedi quanti ne ha fatti giusti, quanti tentativi sbagliati ha fatto, quante volte ha chiesto il suggerimento e il tempo di collegamento reale. Apri «Dettaglio» per leggere le regole che ha scritto. Le soluzioni le vedi aprendo il laboratorio con il tuo accesso da docente.</p>
+<p><a class="msa-btn" href="{{ url_for('portale.int11_materiale', versione='vuoto') }}" target="_blank" rel="noopener">Apri il laboratorio con le soluzioni</a></p>
+<div class="msa-scroll"><table class="msa-tab">
+<tr><th>Allievo</th><th>Lezioni</th><th class="n">Esercizi giusti</th><th class="n">Tentativi sbagliati</th><th class="n">Suggerimenti</th><th class="n">Tempo</th><th>Ultimo salvataggio</th><th>Inviato</th></tr>
+{% for x in righe %}
+<tr><td><a href="{{ url_for('docente.allievo', uid=x.u.id) }}">{{ x.u.nome }}</a></td>
+<td>{% for f in x.lez %}{{ '✅' if f else '·' }} {% endfor %}</td>
+<td class="n">{{ x.ok }}/{{ x.tot }}</td><td class="n">{{ x.err }}</td><td class="n">{{ x.aiuti }}</td><td class="n">{{ durata(x.secondi) }}</td>
+<td>{{ ora_italiana(x.aggiornato) }}</td><td>{{ x.inviato or '—' }}</td></tr>
+<tr><td colspan="8"><details><summary>Dettaglio di {{ x.u.nome }}</summary>
+<table class="msa-tab"><tr><th>Esercizio</th><th>Esito</th><th class="n">Tentativi sbagliati</th><th>Regola scritta</th></tr>
+{% for k, v in x.dettaglio %}<tr><td>{{ k }}</td><td>{{ '✅' if v.ok else '·' }}</td><td class="n">{{ v.n or 0 }}</td><td><code>{{ v.rx or '' }}</code></td></tr>{% endfor %}
+</table></details></td></tr>
+{% else %}<tr><td colspan="8">Nessun allievo ha ancora lavorato sul blocco REGEX.</td></tr>{% endfor %}
+</table></div>
+{% if mai %}<h2>Non hanno ancora iniziato</h2><p>{% for u in mai %}{{ u.nome }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+{% endblock %}

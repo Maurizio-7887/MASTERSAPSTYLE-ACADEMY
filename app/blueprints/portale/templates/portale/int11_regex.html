@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="{{ url_for('static',filename='css/fiori.css') }}">
+<title>Riconoscimento documenti con REGEX (INT11) · Magazziniere 5.0</title>
+<style>.r-main{max-width:900px;margin:auto;padding:20px 15px 80px;font:16px/1.6 system-ui,sans-serif;color:#1b3348}.r-top{background:#133f62;color:#fff;border-radius:14px;padding:22px}.r-top h1{color:#fff;margin:4px 0 8px}.r-top a{color:#e8f3ff}
+.r-card{background:#fff;border:1px solid #d4dfe9;border-radius:10px;padding:14px 16px;margin:14px 0}.r-card a.go{display:inline-block;background:#17486f;color:#fff;text-decoration:none;border-radius:8px;padding:10px 16px;font-weight:700}.r-avviso{background:#fdecea;border:1px solid #e5a9a3;border-radius:8px;padding:12px}.r-doc{border-left:4px solid #d18a1f;background:#fff8ed;padding:10px 14px;border-radius:6px}</style></head><body>
+<main class="r-main"><div class="r-top"><a href="{{ url_for('portale.lezioni_magazzino', versione=versione, percorso=percorso) }}">← Lezioni di magazzino</a><h1>Riconoscimento automatico dei documenti con REGEX (INT11)</h1>
+<p>Come un programma legge da solo numero, data, partita IVA e totale di un DDT o di una fattura, e come li controlla. Si usa solo online: gli esercizi si correggono da soli, il lavoro si salva e si invia al docente con «Invia al docente».</p></div>
+{% if not collegato %}<p class="r-avviso">Il laboratorio è riservato agli iscritti: <a href="{{ login_url }}">accedi con il tuo nome utente</a> e torna a questa pagina.</p>{% endif %}
+<div class="r-card"><strong>{{ 'Versione Firenze · 30 ore (semplice): 4 lezioni' if percorso == 'firenze' else 'Versione Pistoia · completa: 6 lezioni, con controlli, OCR e XML' }}</strong>
+<p style="margin:6px 0">Le lezioni: che cos'è una REGEX · leggere i campi · classificare il documento{{ '' if percorso == 'firenze' else ' · i controlli · quando la REGEX non basta' }} · prova finale. Ogni passaggio parte da un esempio concreto del magazzino (pali, segnali, transenne). Il collegamento con l'RFID è nel blocco INT10: il DDT letto qui si confronta con i colli letti dal varco.</p>
+{% if collegato %}<a class="go" href="{{ url_for('portale.int11_materiale', versione=versione, percorso=percorso) }}" target="_blank" rel="noopener">Apri il laboratorio REGEX</a>{% endif %}</div>
+<p class="r-doc">I documenti sono sintetici, inventati per la didattica. Le fatture elettroniche italiane si leggono dall'XML del Sistema di Interscambio, non con REGEX: lo vedrai nel laboratorio.{% if docente %} Come docente, nel laboratorio vedi anche le soluzioni; il pannello «Lavori REGEX» del menu docente mostra chi ha lavorato.{% endif %}</p>
+</main></body></html>

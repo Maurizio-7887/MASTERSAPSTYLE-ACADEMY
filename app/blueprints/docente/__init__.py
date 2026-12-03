@@ -563,6 +563,30 @@ def rfid_pannello():
     return render_template("docente/rfid.html", righe=righe, passi=[n for _, n in passi], mai=mai)
 
 
+@bp.route("/regex")
+def regex_pannello():
+    """Lavori del blocco REGEX (INT11): per ogni allievo lezioni fatte, esercizi giusti, tentativi sbagliati, tempo, invio; dettaglio con le regole scritte."""
+    import json as _j
+    from ...db import Sessione, StatoLavoro
+    from ..portale import INT11_SLOT
+    righe = []
+    for r in StatoLavoro.query.filter_by(versione=INT11_SLOT).order_by(StatoLavoro.aggiornato.desc()).all():
+        u = Utente.query.get(r.utente_id)
+        try:
+            blob = _j.loads(r.dati)
+            st = _j.loads(blob.get("stato") or "{}")
+        except ValueError:
+            continue
+        ex = st.get("ex") or {}
+        sec = sum(x.secondi_attivi for x in Sessione.query.filter_by(utente_id=r.utente_id, ultima_pagina="int11-regex").all())
+        righe.append({"u": u, "lez": st.get("lez") or [], "ok": st.get("n_ok", 0), "tot": st.get("n_tot", 0), "err": st.get("err", 0),
+                      "aiuti": st.get("aiuti", 0), "secondi": sec, "aggiornato": r.aggiornato, "inviato": blob.get("inviato"),
+                      "dettaglio": sorted((k, v) for k, v in ex.items() if isinstance(v, dict))})
+    inizio = {x.id for x in Utente.query.filter_by(ruolo="allievo").all()} - {x["u"].id for x in righe if x["u"]}
+    mai = Utente.query.filter(Utente.id.in_(inizio)).order_by(Utente.nome).all() if inizio else []
+    return render_template("docente/regex.html", righe=righe, mai=mai)
+
+
 @bp.route("/tempi")
 def tempi_pagina():
     dal_s, al_s = request.args.get("dal") or "", request.args.get("al") or ""

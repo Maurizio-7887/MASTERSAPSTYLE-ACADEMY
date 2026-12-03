@@ -1,0 +1,128 @@
+<!doctype html><html lang="it"><meta charset="utf-8">
+<script>/* SOLO ONLINE: aperto da un file sul computer (file://) questo programma non funziona. */
+(function(){if(location.protocol!=='file:')return;var u='https://portale-production-ee37.up.railway.app/';
+document.documentElement.innerHTML='<head><meta charset="utf-8"><title>Solo online</title></head><body style="font-family:system-ui,sans-serif;background:#1c2b3d;color:#fff;margin:0;display:grid;place-items:center;min-height:100vh"><div style="max-width:560px;padding:32px;text-align:center"><h1 style="margin:0 0 12px">Questo programma si usa solo online</h1><p style="font-size:18px;line-height:1.5">La copia scaricata sul computer è disattivata: il lavoro non verrebbe registrato e il docente non potrebbe vederlo né correggerlo.</p><p><a style="display:inline-block;background:#c4881e;color:#fff;padding:12px 22px;border-radius:8px;font-weight:700;text-decoration:none" href="'+u+'">Entra nel portale online</a></p></div></body>';
+try{window.stop();}catch(e){}})();
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>INT-11 | Riconoscimento documenti con REGEX</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#edf2f5;color:#17384e}
+header{background:#133f62;color:#fff;padding:14px 20px}header h1{margin:0;font-size:21px}header p{margin:4px 0 0;font-size:14px;opacity:.9}
+nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px;background:#dbe7ef}nav button{border:1px solid #9db4c4;background:#fff;border-radius:8px;padding:8px 12px;cursor:pointer;font:inherit;font-size:14px}
+nav button.on{background:#17486f;color:#fff}nav button.fatta:after{content:" ✅"}
+main{max-width:980px;margin:auto;padding:16px 14px 90px}.box{background:#fff;border:1px solid #c7d6e1;border-radius:10px;padding:14px 16px;margin:12px 0}
+.teoria{border-left:5px solid #17486f}.esempio{border-left:5px solid #2e8b57;background:#f1faf4}.onesta{border-left:5px solid #c4881e;background:#fff8ed;font-size:14px}
+pre.doc{background:#fbfcfd;border:1px solid #b9c8d3;border-radius:8px;padding:12px;font:13px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow:auto;max-height:340px;margin:8px 0}
+mark{background:#ffd75a;padding:0 1px;border-radius:2px}input.rx{width:100%;font:15px ui-monospace,Consolas,monospace;padding:9px;border:2px solid #7a97ad;border-radius:8px}
+button.az{background:#17486f;color:#fff;border:0;border-radius:8px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;margin:6px 6px 0 0}button.az:hover{filter:brightness(1.15)}button.sec{background:#fff;color:#17486f;border:2px solid #17486f}
+.ok{color:#1d6b32;font-weight:700}.ko{color:#a8321f;font-weight:700}.ris{margin-top:6px;font-size:14px}.sol{background:#fdf3d8;border:1px dashed #c4881e;padding:8px 10px;border-radius:6px;font-size:14px;margin-top:8px}
+label.opt{display:block;padding:7px 10px;border:1px solid #c7d6e1;border-radius:8px;margin:5px 0;cursor:pointer}label.opt:hover{background:#eef5fa}
+table.t{border-collapse:collapse;font-size:14px}table.t td,table.t th{border:1px solid #b9c8d3;padding:4px 9px}.fisso{position:fixed;right:12px;bottom:12px;display:flex;gap:8px;z-index:50}
+.fisso button{border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+</style>
+<header><h1>INT-11 · Riconoscimento automatico dei documenti con REGEX</h1><p id="sotto">Magazziniere 5.0 · documenti sintetici di «Ferro &amp; Transenne» (pali, segnali, transenne)</p></header>
+<nav id="nav"></nav><main id="m"></main>
+<div class="fisso"><button id="msa-guida-btn" onclick="GUIDA_toggle()">Guida: ACCESA</button><button id="btn-invia" style="background:#2e8b57;color:#fff" onclick="INT11_invia()">Invia al docente</button></div>
+<script>
+(function(){
+var C=window.INT11_CFG||{};var PIST=C.percorso!=='firenze';var DOC=!!C.docente;
+var KEY='MC_INT11_v1';var s;
+function carica(){try{s=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){s=null}if(!s||typeof s!=='object')s={};
+ s.module='INT11';s.step=s.step||0;s.ex=s.ex||{};s.err=s.err||0;s.t0=s.t0||Date.now()}
+carica();
+function salva(){s.n_ok=Object.keys(s.ex).filter(function(k){return s.ex[k].ok}).length;s.n_tot=ESERCIZI().length;
+ s.lez=LEZ().map(function(l){return l.es.every(function(id){return s.ex[id]&&s.ex[id].ok})});
+ try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+/* ---------- documenti sintetici ---------- */
+var D={
+ddt:'DOCUMENTO DI TRASPORTO n. 8841 del 28/10/2026\nCausale del trasporto: Vendita\n\nCEDENTE / MITTENTE\nFerramenta Tiberina S.r.l.\nP.IVA IT02345678912\n\nCESSIONARIO / DESTINATARIO\nSegnaletica Demo S.r.l.\nP.IVA IT01234567897\nDestinazione: Via Roma 1, 06100 Perugia (PG)\n\nRif. ordine n. OA-2026/0412\nVettore: Trasporti Appennino Snc\nColli: 24\nPeso lordo: 612 kg\n\nPalo tubolare Ø60 h 3 m       12 pz\nSegnale triangolare 90 cm      8 pz\nTransenna estensibile 2 m      4 pz',
+fp:'FATTURA N. 2026/0457\nData fattura: 03/11/2026\n\nCEDENTE / PRESTATORE\nFerramenta Tiberina S.r.l.\nVia dell\'Artigianato 12, 06012 Città di Castello (PG)\nP.IVA IT02345678912\n\nCESSIONARIO / COMMITTENTE\nSegnaletica Demo S.r.l.\nVia Roma 1, 06100 Perugia (PG)\nP.IVA IT01234567897\n\nRif. ordine n. OA-2026/0412   DDT n. 8841 del 28/10/2026\n\nDescrizione                         Q.tà   Prezzo   Importo\nPalo tubolare Ø60 h 3 m              12    38,50    462,00\nSegnale triangolare 90 cm cl.2        8    22,00    176,00\nTransenna estensibile 2 m             4    64,00    256,00\n\nImponibile: € 894,00\nIVA 22%: € 196,68\nTotale documento: € 1.090,68\nScadenza: 03/01/2027\nIBAN: IT61K0538703000000000123456',
+oc:'ORDINE CLIENTE n. 2026-118 del 02/11/2026\n\nCLIENTE\nImpresa Edile Bianchi S.r.l.\nP.IVA IT03456789027\n\nFORNITORE\nSegnaletica Demo S.r.l.\nP.IVA IT01234567897\n\nData consegna richiesta: 20/11/2026\n\nSegnale triangolare 90 cm cl.2   30 pz\nPalo tubolare Ø60 h 3 m          30 pz\n\nTotale ordine: € 1.500,00 + IVA',
+fpe:'FATTURA N. 2026/0458\nData fattura: 04/11/2026\n\nCEDENTE / PRESTATORE\nFerramenta Tiberina S.r.l.\nP.IVA IT02345678912\n\nImponibile: € 894,00\nIVA 22%: € 196,68\nTotale documento: € 1.109,68',
+ocr:'FATTURA N. 2O26/O459\nDala fatlura: 05/11/2026\n\nCEDENTE\nFerramenta Tiberina S.r.l.\nP.1VA IT0234567B912\n\nlmponibile: € 1.2OO,OO\nIVA 22%: € 264,OO\nTotale docurnento: € 1.464,OO',
+fn1:'FATTURA n. 2026/0612\nData: 14/11/2026\n\nCedente: Zincatura Valnerina S.p.A.  P.IVA IT04567890123\nCessionario: Segnaletica Demo S.r.l.  P.IVA IT01234567897\n\nZincatura pali Ø60 (lotto 12)\n\nImponibile: € 2.350,00\nIVA 22%: € 517,00\nTotale fattura: € 2.867,00\nScadenza: 14/01/2027',
+fn2:'DDT n. 9120 del 12/11/2026\nMittente: Zincatura Valnerina S.p.A.\nDestinatario: Segnaletica Demo S.r.l.\nRif. ordine n. OA-2026/0431\nVettore: Corriere Umbro Srl\nColli: 8\nPeso lordo: 214 kg'};
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function estrai(rx,txt){var re=new RegExp(rx,'gm'),out=[],m;while((m=re.exec(txt))){out.push(m[1]!==undefined?m[1]:m[0]);if(m[0]==='')re.lastIndex++;if(out.length>60)break}return out}
+function evidenzia(rx,txt){try{var re=new RegExp(rx,'gm'),o='',p=0,m,n=0;while((m=re.exec(txt))&&n++<80){if(m[0]===''){re.lastIndex++;continue}o+=esc(txt.slice(p,m.index))+'<mark>'+esc(m[0])+'</mark>';p=m.index+m[0].length}return o+esc(txt.slice(p))}catch(e){return esc(txt)}}
+function pivaOk(p){if(!/^\d{11}$/.test(p))return false;var t=0,d,i;for(i=0;i<10;i++){d=+p[i];if(i%2===1){d*=2;if(d>9)d-=9}t+=d}return (10-t%10)%10===+p[10]}
+var eur=function(x){return parseFloat(x.replace(/\./g,'').replace(',','.'))};
+/* ---------- esercizi: rx (scrivi la regola) · cls (classifica) · sc (scelta) ---------- */
+var EX={
+e1:{t:'rx',doc:'ddt',q:'Estrai il <b>numero del DDT</b> (solo il numero). Nel documento ci sono tanti altri numeri: Colli, peso, ordine… la regola deve prendere solo quello giusto.',exp:['8841'],hint:'Parti dalle parole che stanno prima del numero: «DOCUMENTO DI TRASPORTO n. » e poi le cifre tra parentesi tonde.',sol:'DOCUMENTO DI TRASPORTO n\\. (\\d+)'},
+e2:{t:'rx',doc:'fp',q:'Estrai la <b>data della fattura</b> (gg/mm/aaaa). Attenzione: nel documento ci sono più date.',exp:['03/11/2026'],hint:'Ancora alla scritta «Data fattura: » e poi \\d{2}/\\d{2}/\\d{4}.',sol:'Data fattura: (\\d{2}/\\d{2}/\\d{4})'},
+e3:{t:'rx',doc:'fp',q:'Estrai <b>tutte e due le partite IVA</b> (undici cifre dopo «IT»). Una sola regola, deve trovarne due.',exp:['02345678912','01234567897'],hint:'«P\\.IVA IT» seguito da (\\d{11}). Il punto va protetto con la barra rovesciata.',sol:'P\\.IVA IT(\\d{11})'},
+e4:{t:'rx',doc:'fp',q:'Estrai il <b>totale documento</b> così come è scritto (con punto delle migliaia e virgola).',exp:['1.090,68'],hint:'Dopo «Totale documento: € »: cifre, eventuale punto delle migliaia, virgola, due decimali.',sol:'Totale documento: € (\\d{1,3}(?:\\.\\d{3})*,\\d{2})'},
+e5:{t:'cls',docs:['ddt','fp','oc'],q:'Scrivi una regola che <b>riconosce solo il DDT</b>: deve trovare qualcosa nel DDT e NON trovare niente nella fattura e nell\'ordine. Così il programma smista i documenti.',hint:'Il DDT inizia con «DOCUMENTO DI TRASPORTO»: ancorala all\'inizio riga con ^.',sol:'^DOCUMENTO DI TRASPORTO'},
+e6a:{t:'sc',q:'Controllo di <b>quadratura</b> sulla fattura 2026/0458: Imponibile + IVA deve essere uguale al Totale. Che cosa risulta?',show:function(){var t=D.fpe,i=eur(estrai('Imponibile: € ([\\d.,]+)',t)[0]),v=eur(estrai('IVA 22%: € ([\\d.,]+)',t)[0]),tot=eur(estrai('Totale documento: € ([\\d.,]+)',t)[0]);return '<pre class="doc">'+esc(D.fpe)+'</pre><p>La REGEX ha letto: imponibile '+i.toFixed(2)+' + IVA '+v.toFixed(2)+' = '+(i+v).toFixed(2)+' · totale scritto '+tot.toFixed(2)+'.</p>'},o:['Quadra: il documento è corretto','Non quadra: differenza di 19,00 € → la fattura va bloccata e verificata','Non si può controllare con un programma'],ok:1,sol:'Non quadra: 894,00 + 196,68 = 1.090,68, ma il totale scritto è 1.109,68. Il programma non corregge da solo: blocca e avvisa.'},
+e6b:{t:'sc',q:'Il programma controlla anche che la <b>partita IVA</b> sia valida (cifra di controllo). La REGEX dice solo «sono 11 cifre»: <code>02345678913</code> è accettata?',show:function(){return '<p>Controllo della cifra di controllo: 02345678912 → <b>'+(pivaOk('02345678912')?'valida':'non valida')+'</b> · 02345678913 → <b>'+(pivaOk('02345678913')?'valida':'non valida')+'</b></p>'},o:['Sì, ha 11 cifre quindi è valida','No: la REGEX controlla la forma, la cifra di controllo va calcolata a parte','Dipende dal colore del documento'],ok:1,sol:'La REGEX verifica la forma (11 cifre), non la correttezza: serve un calcolo separato.'},
+e7a:{t:'sc',q:'Questa fattura arriva da una <b>scansione</b> e l\'OCR ha confuso zeri con «O» e «l» con «i». Le tue REGEX dei campi non trovano più nulla. Che cosa fa un programma serio?',show:function(){return '<pre class="doc">'+esc(D.ocr)+'</pre>'},o:['Inventa i valori mancanti','Segna il documento «da verificare a mano» e non registra nulla da solo','Registra comunque quello che trova'],ok:1,sol:'Con lettura incerta non si registra: si manda a una persona. Si può migliorare l\'OCR o rendere le regole più tolleranti, ma senza promettere il 100%.'},
+e7b:{t:'sc',q:'Le <b>fatture elettroniche italiane</b> arrivano dal Sistema di Interscambio. Come si leggono nel modo giusto?',o:['Con REGEX sul PDF','Dall\'XML FatturaPA, che ha i campi già separati e con nome','Stampandole e ricopiando'],ok:1,sol:'Il PDF di cortesia non è il documento fiscale: si legge l\'XML. La REGEX serve per documenti senza struttura (DDT, ordini, PDF dei fornitori).'},
+f1:{t:'rx',doc:'fn1',q:'<b>PROVA</b> · documento nuovo, scritto in modo diverso: estrai il <b>numero della fattura</b>. Non hai più la regola di prima: adattala.',exp:['2026/0612'],hint:'Qui è scritto «FATTURA n. » con la n minuscola: la maiuscola/minuscola conta. Il numero contiene anche una barra.',sol:'FATTURA n\\. (\\d{4}/\\d+)'},
+f2:{t:'rx',doc:'fn1',q:'<b>PROVA</b> · stesso documento: estrai il <b>totale</b>. Qui la scritta è diversa da prima.',exp:['2.867,00'],hint:'Questa volta è «Totale fattura: €», non «Totale documento».',sol:'Totale fattura: € (\\d{1,3}(?:\\.\\d{3})*,\\d{2})'}
+};
+if(PIST){EX.f3={t:'rx',doc:'fn2',q:'<b>PROVA</b> · DDT nuovo: estrai il <b>numero di colli</b>. Poi, con l\'RFID (INT10), il magazziniere confronterà questo numero con i colli letti dal varco.',exp:['8'],hint:'«Colli: » seguito dalle cifre.',sol:'Colli: (\\d+)'};
+ EX.q1={t:'sc',q:'Una REGEX scritta per «Totale documento» legge una fattura che dice «Totale fattura». Che cosa succede?',o:['Trova comunque il valore','Non trova nulla: va scritta una regola per ogni dicitura (o una regola con alternative)','Trova un valore sbagliato sempre'],ok:1,sol:'La REGEX è letterale: se la dicitura cambia, non trova. Si usano alternative: Totale (?:documento|fattura).'};
+ EX.q2={t:'sc',q:'Differenza di sintassi tra JavaScript (browser) e Python: i gruppi con nome si scrivono…',o:['JavaScript (?<nome>…) · Python (?P<nome>…)','Sono identici','Python non ha gruppi con nome'],ok:0,sol:'JS: (?<nome>…); Python: (?P<nome>…). Anche i flag cambiano: JS /g /m, Python re.MULTILINE e re.findall.'}}
+var LEZ_TUTTE=[
+ {n:'Che cos\'è una REGEX',es:['e1'],t:'Una <b>REGEX</b> (espressione regolare) è una riga di simboli che descrive «la forma» di un testo: «le parole DOCUMENTO DI TRASPORTO n., poi delle cifre». Il programma la usa per trovare il numero del DDT dentro il documento, senza che nessuno lo ricopi.',e:'Esempio concreto: arriva il PDF del DDT del camion di pali e segnali. La regola <code>DOCUMENTO DI TRASPORTO n\\. (\\d+)</code> estrae 8841; il magazziniere lo confronta con i colli letti dal varco RFID (blocco INT10). Le parentesi tonde dicono «questo è il pezzo che voglio». <code>\\d</code> = una cifra, <code>+</code> = una o più, <code>\\.</code> = un punto vero.'},
+ {n:'Leggere i campi',es:['e2','e3','e4'],t:'Ogni campo (data, partita IVA, totale) ha la sua regola. Regole utili: <code>\\d{11}</code> undici cifre; <code>(?:…)</code> gruppo che non si estrae; <code>*</code> zero o più; <code>^</code> inizio riga.',e:'Esempio: la fattura del fornitore di ferro. Dalla stessa riga «Totale documento: € 1.090,68» il programma prende 1.090,68 e lo confronta con il totale dell\'ordine di acquisto.',nota:'JavaScript e Python: i simboli di base (\\d, +, *, [ ]) sono uguali; cambiano i gruppi con nome e il modo di chiamare la regola. Qui stai usando la sintassi JavaScript, quella del browser.'},
+ {n:'Classificare il documento',es:['e5'],t:'Prima di leggere i campi bisogna sapere <b>che documento è</b>: fattura, DDT o ordine. Si fa con una regola sull\'intestazione. Una regola buona trova il suo documento e <b>non</b> trova gli altri.',e:'Esempio: in cassetta arrivano 30 PDF al giorno. Il programma smista i DDT verso il magazzino, le fatture verso la contabilità e gli ordini verso le vendite.'},
+ {n:'I controlli',es:['e6a','e6b'],pist:true,t:'Leggere non basta: bisogna <b>controllare</b>. Quadratura (imponibile + IVA = totale), partita IVA con cifra di controllo, duplicati (stesso numero e stesso fornitore già archiviato). Senza controlli, un errore di lettura entra nei conti.',e:'Esempio: se la fattura del fornitore di ferro è scritta male, il programma la ferma prima che qualcuno la paghi due volte.'},
+ {n:'Quando la REGEX non basta',es:['e7a','e7b'],pist:true,t:'La REGEX funziona su testo pulito. Su una scansione serve l\'<b>OCR</b>, che può sbagliare: allora il documento non va registrato da solo. Le fatture elettroniche italiane si leggono dall\'<b>XML</b> del Sistema di Interscambio, non con REGEX.',e:'Esempio: un DDT fotografato col telefono sul bancale bagnato: l\'OCR legge «8B41» invece di 8841.',nota:'I dati di questo laboratorio sono sintetici e la riga «da verificare a mano» è sempre una scelta dell\'azienda; la responsabilità sulle scritture resta dell\'azienda e del commercialista. L\'RFID qui non è stato provato su lettori veri: le portate delle antenne sono indicative.'},
+ {n:'Prova finale',es:PIST?['f1','f2','f3','q1','q2']:['f1','f2'],t:'Due documenti nuovi, scritti in modo diverso. Non hai più la regola pronta: adattala. Questa è la prova che consegni al docente.',e:'Esempio: il fornitore cambia il modello di fattura e scrive «Totale fattura» al posto di «Totale documento». Chi sa scrivere REGEX corregge la regola in due minuti.'}];
+function LEZ(){return LEZ_TUTTE.filter(function(l){return PIST||!l.pist})}
+function ESERCIZI(){var o=[];LEZ().forEach(function(l){l.es.forEach(function(id){if(EX[id])o.push(id)})});return o}
+LEZ_TUTTE.forEach(function(l){l.es=l.es.filter(function(id){return EX[id]})});
+/* ---------- interfaccia ---------- */
+function vai(i){s.step=i;salva();disegna()}window.INT11_vai=vai;
+function nav(){var L=LEZ();document.getElementById('nav').innerHTML=L.map(function(l,i){var f=l.es.every(function(id){return s.ex[id]&&s.ex[id].ok});
+ return '<button class="'+(i===s.step?'on ':'')+(f?'fatta':'')+'" onclick="INT11_vai('+i+')">'+(i+1)+'. '+l.n+'</button>'}).join('')}
+function esHtml(id){var x=EX[id],st=s.ex[id]||{},h='<div class="box" id="ex-'+id+'"><p>'+x.q+'</p>';
+ if(x.t==='rx'){h+='<pre class="doc" id="doc-'+id+'">'+evidenzia(st.rx||'',D[x.doc])+'</pre><input class="rx" id="rx-'+id+'" placeholder="scrivi qui la REGEX" value="'+esc(st.rx||'').replace(/"/g,'&quot;')+'" oninput="INT11_prova(\''+id+'\',true)" spellcheck="false" autocomplete="off">'
+  +'<button class="az" onclick="INT11_prova(\''+id+'\')">Verifica</button><button class="az sec" onclick="INT11_aiuto(\''+id+'\')">Suggerimento</button>'}
+ else if(x.t==='cls'){h+=x.docs.map(function(d){return '<pre class="doc" style="max-height:130px">'+esc(D[d].split('\n').slice(0,5).join('\n'))+'\n…</pre>'}).join('')+'<input class="rx" id="rx-'+id+'" placeholder="scrivi qui la REGEX" value="'+esc(st.rx||'').replace(/"/g,'&quot;')+'" spellcheck="false" autocomplete="off"><button class="az" onclick="INT11_prova(\''+id+'\')">Verifica</button><button class="az sec" onclick="INT11_aiuto(\''+id+'\')">Suggerimento</button>'}
+ else{if(x.show)h+=x.show();h+=x.o.map(function(o,k){return '<label class="opt"><input type="radio" name="sc-'+id+'" onchange="INT11_scelta(\''+id+'\','+k+')"'+(st.k===k?' checked':'')+'> '+o+'</label>'}).join('')}
+ h+='<div class="ris" id="ris-'+id+'">'+(st.ok?'<span class="ok">✔ Corretto</span>':(st.n?'<span class="ko">Non ancora: riprova ('+st.n+' tentativi)</span>':''))+'</div>';
+ if(DOC)h+='<div class="sol"><b>Soluzione (solo docente):</b> <code>'+esc(x.sol||'')+'</code></div>';return h+'</div>'}
+function disegna(){nav();var L=LEZ(),l=L[s.step]||L[0],i=L.indexOf(l);
+ var h='<div class="box teoria"><h2 style="margin-top:0">'+(i+1)+'. '+l.n+'</h2><p>'+l.t+'</p></div><div class="box esempio"><b>Esempio reale</b><br>'+l.e+'</div>';
+ if(l.nota)h+='<div class="box onesta"><b>Da sapere:</b> '+l.nota+'</div>';
+ h+=l.es.map(esHtml).join('');
+ h+='<p>'+(i>0?'<button class="az sec" onclick="INT11_vai('+(i-1)+')">← Indietro</button>':'')+(i<L.length-1?'<button class="az" id="btn-avanti" onclick="INT11_vai('+(i+1)+')">Avanti →</button>':'')+'</p>';
+ document.getElementById('m').innerHTML=h;mostra()}
+function segna(id,ok){var st=s.ex[id]=s.ex[id]||{n:0};st.n=(st.n||0)+(ok?0:1);if(!ok)s.err++;if(ok)st.ok=true;(s.log=s.log||[]).push((ok?'OK ':'ANOMALIA ')+id);if(s.log.length>200)s.log.shift()}
+window.INT11_prova=function(id,solo){var x=EX[id],el=document.getElementById('rx-'+id),rx=el.value;s.ex[id]=s.ex[id]||{n:0};s.ex[id].rx=rx;
+ var ris=document.getElementById('ris-'+id);
+ try{new RegExp(rx)}catch(e){if(!solo)ris.innerHTML='<span class="ko">La REGEX non è scritta bene: '+esc(e.message)+'</span>';salva();return}
+ if(x.t==='rx'){document.getElementById('doc-'+id).innerHTML=evidenzia(rx,D[x.doc]);if(solo){salva();return}
+  var got=estrai(rx,D[x.doc]),ok=rx&&JSON.stringify(got)===JSON.stringify(x.exp);segna(id,ok);
+  ris.innerHTML=ok?'<span class="ok">✔ Corretto: ha estratto '+esc(got.join(' · '))+'</span>':'<span class="ko">Ha estratto: '+(got.length?esc(got.join(' · ')):'niente')+'. Deve estrarre: '+esc(x.exp.join(' · '))+'</span>'}
+ else{if(!rx)return;var a=new RegExp(rx,'m'),t=x.docs.map(function(d){return a.test(D[d])}),ok=t[0]&&!t[1]&&!t[2];segna(id,ok);
+  ris.innerHTML=(ok?'<span class="ok">✔ Corretto</span> ':'<span class="ko">Non ancora.</span> ')+'DDT: '+(t[0]?'trovato':'non trovato')+' · Fattura: '+(t[1]?'trovata (sbagliato)':'non trovata')+' · Ordine: '+(t[2]?'trovato (sbagliato)':'non trovato')}
+ salva();nav();mostra()};
+window.INT11_scelta=function(id,k){var x=EX[id],ok=k===x.ok;s.ex[id]=s.ex[id]||{n:0};s.ex[id].k=k;if(!s.ex[id].ok)segna(id,ok);
+ document.getElementById('ris-'+id).innerHTML=ok?'<span class="ok">✔ Corretto.</span> '+esc(x.sol):'<span class="ko">Non è questa: rileggi e riprova.</span>';salva();nav();mostra()};
+window.INT11_aiuto=function(id){var r=document.getElementById('ris-'+id);r.innerHTML='<span>💡 '+EX[id].hint+'</span>';s.aiuti=(s.aiuti||0)+1;salva()};
+/* ---------- guida a nuvoletta ---------- */
+var GK='MC_INT11_guida',bolla=null,ultimo='';
+function guidaOn(){try{return localStorage.getItem(GK)!=='off'}catch(e){return true}}
+window.GUIDA_toggle=function(){try{localStorage.setItem(GK,guidaOn()?'off':'on')}catch(e){}mostra()};
+var st0=document.createElement('style');st0.textContent='.msa-glow{outline:4px solid #ffca45!important;outline-offset:3px;box-shadow:0 0 0 7px rgba(255,202,69,.4),0 0 24px 8px rgba(255,202,69,.75)!important;animation:msaPulse 1.3s ease-in-out infinite;border-radius:6px}@keyframes msaPulse{50%{box-shadow:0 0 0 11px rgba(255,202,69,.25),0 0 34px 14px rgba(255,202,69,.55)}}#msa-bolla{pointer-events:none;position:absolute;z-index:9999;max-width:330px;background:#17384e;color:#fff;border:2px solid #ffca45;border-radius:12px;padding:12px 14px;font:15px/1.45 system-ui,sans-serif;box-shadow:0 8px 26px rgba(0,0,0,.35)}#msa-bolla b{display:block;color:#ffca45;font-size:12px;letter-spacing:.06em;margin-bottom:4px}#msa-bolla:before{content:"";position:absolute;top:-11px;left:var(--freccia,28px);border:10px solid transparent;border-top:0;border-bottom-color:#ffca45}#msa-guida-btn{background:#ffca45!important;color:#17384e!important}';document.head.appendChild(st0);
+function prossimo(){var L=LEZ(),l=L[s.step];if(!l)return null;
+ for(var k=0;k<l.es.length;k++){var id=l.es[k];if(!(s.ex[id]&&s.ex[id].ok)){var x=EX[id];
+  if(x.t==='sc')return {el:document.querySelector('#ex-'+id+' label.opt'),tit:'DOMANDA',t:'Leggi il documento e scegli la risposta giusta. Se sbagli, rileggi: il controllo lo fai tu, non il programma.'};
+  return {el:document.getElementById('rx-'+id),tit:'SCRIVI LA REGEX',t:x.t==='cls'?'Scrivi la regola che trova solo il DDT, poi premi «Verifica». Il suggerimento ti dà una mano.':'Scrivi la regola: il testo giallo mostra cosa trova. Poi premi «Verifica». Se sei fermo, usa «Suggerimento».'}}}
+ var a=document.getElementById('btn-avanti');if(a)return {el:a,tit:'PROSSIMO PASSO',t:'Lezione completata. Vai alla successiva.'};
+ return {el:document.getElementById('btn-invia'),tit:'FINITO',t:'Hai completato tutto: premi «Invia al docente» così il tuo lavoro arriva a chi lo corregge.'}}
+function mostra(){document.querySelectorAll('.msa-glow').forEach(function(e){e.classList.remove('msa-glow')});if(bolla){bolla.remove();bolla=null}
+ var b=document.getElementById('msa-guida-btn');if(b)b.textContent=guidaOn()?'Guida: ACCESA':'Guida: spenta';if(!guidaOn())return;
+ var g;try{g=prossimo()}catch(e){return}if(!g||!g.el)return;g.el.classList.add('msa-glow');
+ bolla=document.createElement('div');bolla.id='msa-bolla';bolla.innerHTML='<b>'+g.tit+'</b>'+g.t;document.body.appendChild(bolla);
+ var r=g.el.getBoundingClientRect(),W=document.documentElement.clientWidth,w=Math.min(330,W-20),left=Math.max(10,Math.min(r.left+window.scrollX,W-w-10));
+ bolla.style.width=w+'px';bolla.style.left=left+'px';bolla.style.top=(r.bottom+window.scrollY+16)+'px';bolla.style.setProperty('--freccia',Math.max(14,Math.min(w-34,r.left+window.scrollX+r.width/2-left-10))+'px')}
+window.addEventListener('resize',mostra);
+if(!window.INT11_invia)window.INT11_invia=function(){alert('Il salvataggio online non è attivo: apri il programma dal portale.')};
+salva();disegna();
+})();
+</script></html>
