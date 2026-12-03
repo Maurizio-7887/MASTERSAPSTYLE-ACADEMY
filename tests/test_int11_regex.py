@@ -20,8 +20,8 @@ ok(an.post("/api/int11-regex/stato", json={"stato": "{}"}).status_code in (302, 
 
 d = docente()
 pagina = d.get(V + "?percorso=firenze").get_data(as_text=True)
-ok("5 lezioni" in pagina and "percorso=firenze" in pagina, "pagina Firenze: versione semplice")
-ok("7 lezioni" in d.get(V + "?percorso=pistoia").get_data(as_text=True), "pagina Pistoia: versione completa")
+ok("6 lezioni" in pagina and "percorso=firenze" in pagina, "pagina Firenze: versione semplice")
+ok("8 lezioni" in d.get(V + "?percorso=pistoia").get_data(as_text=True), "pagina Pistoia: versione completa")
 sim = d.get(f"{V}/materiali/simulatore").get_data(as_text=True)
 ok("SOLO ONLINE" in sim and "file:" in sim, "il laboratorio ha il blocco file://")
 ok('"docente": true' in sim and "msa-bolla" in sim and "msa-glow" in sim, "docente: soluzioni attive e guida a nuvoletta presente")
