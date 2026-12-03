@@ -209,6 +209,19 @@ ESERCIZI = {
             ("ferro_finale", "Ferro rimasto (kg)", 733, 0.005),
         ],
     },
+    "riconciliazione-mastrini": {
+        "titolo": "Laboratorio Riconciliazione mastrini — quadratura dei saldi e pratica di chiusura (6 mastri)",
+        "versione": "lab-ric",
+        "attesi": [
+            ("ric_normalizza", "Normalizzatore superato", "sì", None),
+            ("ric_scaricati", "Mastri scaricati con il loro riscontro", 6, 0),
+            ("ric_quadrati", "Mastri con quadratura del saldo verificata", 6, 0),
+            ("ric_abbinati", "Mastri abbinati riga per riga (L1-L4)", 6, 0),
+            ("ric_scostamento", "Scostamento di saldo trovato sul mastro 06 Transitori", -1000.00, 0.005),
+            ("ric_azioni", "Azione corretta su ogni anomalia", "sì", None),
+            ("ric_pratica", "Pratica di chiusura", "chiusa", None),
+        ],
+    },
     "s4-vendite-copa": {
         "titolo": "Sistema integrato S/4 — vendite, resi, acconti e redditività (gennaio)",
         "versione": "erp-ft",

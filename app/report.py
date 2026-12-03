@@ -131,6 +131,13 @@ class Lavoro:
             base.update({"budget_totale": b.get("totale", 0), "piano": "/".join(str(piano.get(m, "")) for m in ("TR-STD", "TR-ALTA", "TR-PED")),
                          "collettori": len(s.get("collettori") or {}), "wip_gennaio": somma("2027-01", "wip"), "varianze_gennaio": somma("2027-01", "varianza"),
                          "output_gennaio": somma("2027-01", "output"), "varianze_febbraio": somma("2027-02", "varianza"), "wip_finale": self.saldo("15")})
+        elif lab == "ric":
+            ric = s.get("ric") or {}
+            quad, abb = ric.get("quadrati") or {}, ric.get("abbinati") or {}
+            base.update({"ric_normalizza": "sì" if ric.get("normalizzato") else "no", "ric_scaricati": len(ric.get("scaricati") or {}),
+                         "ric_quadrati": len(quad), "ric_abbinati": len(abb),
+                         "ric_scostamento": (quad.get("06") or {}).get("scost"), "ric_azioni": "sì" if ric.get("azioni") else "no",
+                         "ric_pratica": "chiusa" if ric.get("pratica") else "aperta"})
         elif lab == "erp":
             gen = "2027-01-31"   # gennaio: vendite e redditività · febbraio: costi del prodotto e Material Ledger
             cp = s.get("copa") or []

@@ -47,6 +47,7 @@ from .blueprints.ragioneria_quiz import bp as ragioneria_quiz
 from .blueprints.ragioneria_internazionale import bp as ragioneria_internazionale
 from .blueprints.reportistica import bp as reportistica
 from .blueprints.ripetitiva import bp as ripetitiva
+from .blueprints.riconciliazione import bp as riconciliazione
 from .blueprints.riprendi import bp as riprendi
 from .blueprints.sincronia import bp as sincronia
 from .blueprints.vendite_acquisti import bp as vendite_acquisti
@@ -54,7 +55,7 @@ from .db import inizializza, ora_italiana
 
 BLUEPRINT = [executive_api, portale, privati, public_stats, accessi, sincronia, guida, allievo, docente, riprendi,
              impostazioni, pianificazione, contabilita, controllo, personale,
-             vendite_acquisti, produzione, reportistica, alta_varieta, ripetitiva, formazione,
+             vendite_acquisti, produzione, reportistica, alta_varieta, ripetitiva, riconciliazione, formazione,
              erp_dati, erp_vendite, erp_acquisti, erp_produzione, erp_controllo, erp_costi, erp_bpc, erp_magazzino, erp_inventario, erp_spedizione, erp_innovazione, erp_tesoreria, erp_finanza, erp_valute, erp_paghe, erp_copa, erp_fi, erp_cespiti, erp_chiusura,
              ragioneria_quiz, ragioneria_internazionale, fico_ponte]
 

@@ -208,5 +208,6 @@
 
   window.LabMotore = {crea: crea, MATERIALI: MATERIALI, FINITI: FINITI, TARIFFA: TARIFFA, costoStd: costoStd, ciclo: ciclo, esplodi: esplodi,
     r2: r2, eur: eur, n0: n0, fd: fd, fmtQ: fmtQ, esc: esc, tabella: tabella, scheda: scheda, sap: sap, modulo: modulo, collega: collega,
-    righeScrittura: righeScrittura, giornale: giornale, bilancio: bilancio, fineMese: fineMese, statoVuoto: statoVuoto, num: num, dataOk: dataOk};
+    righeScrittura: righeScrittura, giornale: giornale, bilancio: bilancio, fineMese: fineMese, statoVuoto: statoVuoto, num: num, dataOk: dataOk,
+    valori: valori, esito: esito};
 })();

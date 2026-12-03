@@ -51,7 +51,7 @@ def csrf_valido(token):
 CORSI_GUIDE = {
     "magazzino-firenze": {"dicembre-magazzino-30", "firenze-30"},
     "magazzino-pistoia": {"dicembre-magazzino", "magazziniere-5"},
-    "ragioneria": {"dicembre-wms", "ragioneria-wms", "ragioneria-wms-chiusura", "guidato-dic-2026", "s4-integrato", "completo-formas"},
+    "ragioneria": {"dicembre-wms", "ragioneria-wms", "ragioneria-wms-chiusura", "guidato-dic-2026", "s4-integrato", "completo-formas", "riconciliazione-mastrini"},
 }
 
 

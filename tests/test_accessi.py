@@ -192,7 +192,7 @@ ok("guidato-dic-2026.js" in html and "pannello.js" in html, "finestra «Esercizi
 ok("pannello.js" in a.get("/completo/").get_data(as_text=True), "finestra anche nella versione completa")
 
 # ── laboratori: lavoro salvato nel proprio slot, consegna e report ──
-for slot, es, file, attesi in [("lab-hmlv", "hmlv-disaccoppiamento", "lab-hmlv-finale.json", 8), ("lab-rem", "rem-trattore", "lab-rem-finale.json", 8),
+for slot, es, file, attesi in [("lab-hmlv", "hmlv-disaccoppiamento", "lab-hmlv-finale.json", 8), ("lab-rem", "rem-trattore", "lab-rem-finale.json", 8), ("lab-ric", "riconciliazione-mastrini", "lab-ric-finale.json", 7),
                                 ("erp-ft", "s4-vendite-copa", "lab-erp-finale.json", 8), ("erp-ft", "s4-costi-ml", "lab-erp-finale.json", 8),
                                 ("erp-ft", "s4-magazzino", "lab-erp-finale.json", 8),
                                 ("erp-ft", "s4-spedizione", "lab-erp-finale.json", 8),
@@ -200,7 +200,7 @@ for slot, es, file, attesi in [("lab-hmlv", "hmlv-disaccoppiamento", "lab-hmlv-f
                                 ("erp-ft", "s4-tesoreria-paghe", "lab-erp-finale.json", 8), ("erp-ft", "s4-valute", "lab-erp-finale.json", 8),
                                 ("erp-ft", "s4-controlli", "lab-erp-agosto.json", 8)]:
     lab = (Path(__file__).parent / file).read_text(encoding="utf-8")
-    pagina = {"lab-hmlv": "/vuoto/alta-varieta/", "lab-rem": "/vuoto/ripetitiva/", "erp-ft": "/vuoto/s4/vendite/"}[slot]
+    pagina = {"lab-hmlv": "/vuoto/alta-varieta/", "lab-rem": "/vuoto/ripetitiva/", "lab-ric": "/vuoto/riconciliazione/", "erp-ft": "/vuoto/s4/vendite/"}[slot]
     sl = sync(a.get(pagina).get_data(as_text=True))
     ok(sl and sl["chiave"].endswith(slot + "-civilistico"), f"{slot}: pagina con sincronia del laboratorio")
     r = a.post(f"/api/stato/{slot}", data=json.dumps({"csrf": sl["csrf"], "stato": lab}))

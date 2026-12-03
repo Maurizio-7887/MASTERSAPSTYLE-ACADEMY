@@ -304,6 +304,13 @@ LABORATORI = {
         {"endpoint": "cruscotto", "titolo": "Cruscotto e confronto", "icona": "📊", "tcode": "KPI"},
         {"endpoint": "giornale", "titolo": "Libro giornale", "icona": "📚", "tcode": "FB03 · F.08"},
     ]},
+    "riconciliazione": {"slot": "lab-ric", "titolo": "Riconciliazione mastrini", "sigla": "RIC", "esercizio": "riconciliazione-mastrini", "codice": "ric",
+                        "js": ["ric-dati.js", "ric-logica.js", "ric-pagine.js"], "pagine": [
+        {"endpoint": "normalizza", "titolo": "Normalizzatore", "icona": "🔧", "tcode": "Programma 1 · CSV"},
+        {"endpoint": "mastrini", "titolo": "Mastro, riscontro e quadratura", "icona": "🧮", "tcode": "FBL3N · FBL1N · FBL5N"},
+        {"endpoint": "abbinamento", "titolo": "Abbinamento a livelli", "icona": "🧩", "tcode": "Programma 2 · L1-L4"},
+        {"endpoint": "pratica", "titolo": "Pratica di chiusura", "icona": "📑", "tcode": "Faldone · Excel"},
+    ]},
 }
 # ── SISTEMA INTEGRATO S/4: più blueprint (un modulo SAP per cartella), un solo stato «erp-ft» e un solo libro giornale ──
 _ERP_COMUNI = [("static", "js/erp/nucleo.js"), ("static", "js/erp/ui.js"), ("erp_vendite.static", "sd-logica.js"), ("erp_copa.static", "copa-logica.js"),
@@ -462,6 +469,9 @@ MODULI += [
     {"codice": "rem", "sigla": "REM", "breve": "Ripetitiva", "titolo": "Produzione ripetitiva (modello trattore)", "icona": "🚜", "colore": "laboratorio", "kpi": None,
      "descrizione": "Laboratorio: budget 4.000 transenne, linea unica, collettori costi per periodo, backflush, WIP al target",
      "app": [(f"ripetitiva.{p['endpoint']}", None, p["titolo"], p["icona"], p["tcode"], None) for p in LABORATORI["ripetitiva"]["pagine"]]},
+    {"codice": "ric", "sigla": "RIC", "breve": "Riconciliazione", "titolo": "Riconciliazione mastrini", "icona": "🧮", "colore": "laboratorio", "kpi": None,
+     "descrizione": "Laboratorio: quadratura dei saldi e riconciliazione dei mastri (fornitori, clienti, cassa, IVA/F24, carte, transitori) con i riscontri esterni, fino alla pratica di chiusura",
+     "app": [(f"riconciliazione.{p['endpoint']}", None, p["titolo"], p["icona"], p["tcode"], None) for p in LABORATORI["riconciliazione"]["pagine"]]},
     {"codice": "s4", "sigla": "S/4", "breve": "Sistema integrato", "titolo": "Sistema integrato S/4", "icona": "🏢", "colore": "laboratorio", "kpi": None,
      "descrizione": "Un solo libro giornale: vendite e resi, CO-PA; acquisti, produzione, costo standard, varianze di lotto, Material Ledger; magazzino a ubicazioni con pistola RF, inventari e spedizione; tesoreria, valute e paghe",
      "app": [(p["ep"], None, p["titolo"], p["icona"], p["tcode"], None, p["gruppo"]) for p in _ERP_NAV]},
