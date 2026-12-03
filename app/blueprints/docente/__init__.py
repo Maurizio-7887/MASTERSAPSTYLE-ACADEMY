@@ -587,6 +587,29 @@ def regex_pannello():
     return render_template("docente/regex.html", righe=righe, mai=mai)
 
 
+@bp.route("/varco")
+def varco_pannello():
+    """Lavori del varco RFID operativo (INT10): passi completati, anomalie, tempo, invio; dettaglio con il registro degli eventi."""
+    import json as _j
+    from ...db import Sessione, StatoLavoro
+    from ..portale import INT10V_SLOT
+    righe = []
+    for r in StatoLavoro.query.filter_by(versione=INT10V_SLOT).order_by(StatoLavoro.aggiornato.desc()).all():
+        u = Utente.query.get(r.utente_id)
+        try:
+            blob = _j.loads(r.dati)
+            st = _j.loads(blob.get("stato") or "{}")
+        except ValueError:
+            continue
+        sec = sum(x.secondi_attivi for x in Sessione.query.filter_by(utente_id=r.utente_id, ultima_pagina="int10-varco").all())
+        righe.append({"u": u, "lez": st.get("lez") or [], "ok": st.get("n_fatti", 0), "tot": st.get("n_tot", 0), "err": st.get("err", 0),
+                      "warn": st.get("warn", 0), "mov": len(st.get("mov") or []), "secondi": sec, "aggiornato": r.aggiornato,
+                      "inviato": blob.get("inviato"), "eventi": (st.get("ev") or [])[-40:]})
+    inizio = {x.id for x in Utente.query.filter_by(ruolo="allievo").all()} - {x["u"].id for x in righe if x["u"]}
+    mai = Utente.query.filter(Utente.id.in_(inizio)).order_by(Utente.nome).all() if inizio else []
+    return render_template("docente/varco.html", righe=righe, mai=mai)
+
+
 @bp.route("/tempi")
 def tempi_pagina():
     dal_s, al_s = request.args.get("dal") or "", request.args.get("al") or ""

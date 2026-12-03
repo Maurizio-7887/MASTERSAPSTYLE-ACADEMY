@@ -1,0 +1,246 @@
+<!doctype html><html lang="it"><meta charset="utf-8">
+<script>/* SOLO ONLINE: aperto da un file sul computer (file://) questo programma non funziona. */
+(function(){if(location.protocol!=='file:')return;var u='https://portale-production-ee37.up.railway.app/';
+document.documentElement.innerHTML='<head><meta charset="utf-8"><title>Solo online</title></head><body style="font-family:system-ui,sans-serif;background:#1c2b3d;color:#fff;margin:0;display:grid;place-items:center;min-height:100vh"><div style="max-width:560px;padding:32px;text-align:center"><h1 style="margin:0 0 12px">Questo programma si usa solo online</h1><p style="font-size:18px;line-height:1.5">La copia scaricata sul computer è disattivata: il lavoro non verrebbe registrato e il docente non potrebbe vederlo né correggerlo.</p><p><a style="display:inline-block;background:#c4881e;color:#fff;padding:12px 22px;border-radius:8px;font-weight:700;text-decoration:none" href="'+u+'">Entra nel portale online</a></p></div></body>';
+try{window.stop();}catch(e){}})();
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>INT-10 | Varco RFID operativo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;background:#e9eef2;color:#17384e}
+header{background:#133f62;color:#fff;padding:10px 18px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}header h1{margin:0;font-size:19px}header small{opacity:.85}
+.stato{display:flex;gap:8px;flex-wrap:wrap;font-size:13px}.stato span{background:#0d2c46;border-radius:14px;padding:3px 10px}
+#nav{display:flex;flex-wrap:wrap;gap:5px;padding:8px 14px;background:#d6e3ec}#nav button{border:1px solid #93aebf;background:#fff;border-radius:8px;padding:7px 10px;cursor:pointer;font:inherit;font-size:13px}#nav button.on{background:#17486f;color:#fff}#nav button.fatta:after{content:" ✅"}
+.wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px;padding:12px 14px 90px;max-width:1280px;margin:auto}@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid #c3d3de;border-radius:10px;padding:12px 14px;margin-bottom:12px}.card h3{margin:0 0 8px;font-size:15px;color:#133f62}
+.compito{border-left:5px solid #17486f;background:#f4f9fd}.compito ol{margin:6px 0 0;padding-left:20px}.compito li.ok{color:#1d6b32}
+svg{width:100%;height:auto;background:#dfe8ee;border-radius:8px;display:block}
+table.t{border-collapse:collapse;width:100%;font-size:13px}table.t th,table.t td{border:1px solid #c3d3de;padding:4px 7px;text-align:left}table.t th{background:#eaf1f6}
+.s-ok{color:#1d6b32;font-weight:700}.s-ko{color:#b3321e;font-weight:700}.s-att{color:#8a6d1a}.s-ex{color:#b4571a;font-weight:700}
+button.az{background:#17486f;color:#fff;border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer;margin:4px 6px 0 0}button.az:disabled{opacity:.45;cursor:default}button.sec{background:#fff;color:#17486f;border:2px solid #17486f}button.ver{background:#2e8b57}
+label.opt{display:block;padding:6px 9px;border:1px solid #c3d3de;border-radius:8px;margin:4px 0;cursor:pointer;font-size:14px}label.opt:hover{background:#eef5fa}
+.cfg{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.cfg label{font-size:14px}.ant{display:inline-flex;align-items:center;gap:4px;border:1px solid #93aebf;border-radius:8px;padding:4px 8px;background:#fff}
+.msg{border-radius:8px;padding:8px 10px;margin:8px 0;font-size:14px}.msg.ok{background:#e3f4e1;color:#1d5a1b}.msg.ko{background:#fdecea;color:#8c2a19}.msg.info{background:#eaf3fb;color:#17486f}
+.sol{background:#fdf3d8;border:1px dashed #c4881e;padding:6px 9px;border-radius:6px;font-size:13px;margin-top:6px}
+.fisso{position:fixed;right:12px;bottom:12px;display:flex;gap:8px;z-index:50}.fisso button{border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.teoria{font-size:14px;background:#fff8ed;border-left:5px solid #c4881e;border-radius:6px;padding:8px 12px;margin-bottom:10px}
+#log{max-height:190px;overflow:auto}
+</style>
+<header><div><h1>INT-10 · Varco RFID operativo · Ferro &amp; Transenne S.r.l.</h1><small>Ricevimento merci, stoccaggio, inventario e spedizione con lettura automatica dei tag</small></div><div class="stato" id="stato"></div></header>
+<div id="nav"></div><div class="wrap"><div id="sx"></div><div id="dx"></div></div>
+<div class="fisso"><button id="msa-guida-btn" style="background:#ffca45;color:#17384e" onclick="GUIDA_toggle()">Guida: ACCESA</button><button id="btn-invia" style="background:#2e8b57;color:#fff" onclick="INT10V_invia()">Invia al docente</button></div>
+<script>
+(function(){
+var C=window.INT10V_CFG||{};var PIST=C.percorso!=='firenze';var DOC=!!C.docente;var KEY='MC_INT10V_v1';var s;
+function nuovo(){return {module:'INT10V',step:0,cfg:{ant:[1,1,1,1],pot:'media',tag:'onmetal'},stock:{PL60:0,SG90:0,TR20:0},loc:{},ricevuti:[],mov:[],ev:[],err:0,warn:0,t0:Date.now(),fatti:{},att:{},res:{}}}
+try{s=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){s=null}if(!s||s.module!=='INT10V')s=nuovo();
+function salva(){s.n_fatti=SCEN().filter(function(x){return s.fatti[x.id]}).length;s.n_tot=SCEN().length;s.lez=SCEN().map(function(x){return !!s.fatti[x.id]});
+ try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}stato()}
+function ev(t,anom){(s.ev=s.ev||[]).push((anom?'ANOMALIA ':'OK ')+t);if(s.ev.length>150)s.ev.shift();if(anom===true)s.err++;if(anom==='warn')s.warn++}
+var ART={PL60:'Palo tubolare Ø60 h 3 m',SG90:'Segnale triangolare 90 cm cl.2',TR20:'Transenna estensibile 2 m'};
+var UB={PL60:'MP-A01',SG90:'MP-A02',TR20:'MP-B01'};
+var UBN={'MP-A01':'Scaffale pali','MP-A02':'Scaffale segnali','MP-B01':'Area transenne','NC-01':'Merce non conforme / in attesa'};
+function colli(ddt,spec){return spec.map(function(x,i){return {c:i+1,epc:'E280-'+ddt+'-'+('0'+(i+1)).slice(-2),art:x,q:10}})}
+var ARR={
+ a1:{ddt:'1187',forn:'Ferramenta Tiberina S.r.l.',oa:'OA-2026/0412',att:colli('1187',['PL60','PL60','SG90','SG90','TR20','TR20']),fis:null,extra:null},
+ a2:{ddt:'1192',forn:'Ferramenta Tiberina S.r.l.',oa:'OA-2026/0418',att:colli('1192',['PL60','PL60','PL60','TR20','TR20','TR20']),fis:5,extra:null},
+ a3:{ddt:'1203',forn:'Segnali Valnerina S.r.l.',oa:'OA-2026/0423',att:colli('1203',['SG90','SG90','SG90','SG90']),fis:null,extra:{c:5,epc:'E280-1203-X1',art:'PL60',q:10}}};
+var VICINO=[{epc:'E280-9001-01',art:'TR20',q:10},{epc:'E280-9001-02',art:'TR20',q:10}];
+function SCEN(){var L=[
+ {id:'taratura',t:'1. Taratura del varco',k:'taratura'},
+ {id:'a1',t:'2. Arrivo DDT 1187',k:'arrivo',a:'a1'},
+ {id:'a2',t:'3. Arrivo DDT 1192 (differenza)',k:'arrivo',a:'a2'}];
+ if(PIST)L.push({id:'a3',t:'4. Arrivo DDT 1203 (collo in più)',k:'arrivo',a:'a3'});
+ L.push({id:'stoc',t:(PIST?'5':'4')+'. Stoccaggio',k:'stoc'});
+ if(PIST)L.push({id:'inv',t:'6. Inventario con lettore portatile',k:'inv'});
+ L.push({id:'usc',t:(PIST?'7':'5')+'. Spedizione al cliente',k:'usc',o:'o1'});
+ if(PIST)L.push({id:'prova',t:'8. Prova finale',k:'usc',o:'o2'});return L}
+/* ---- lettura RFID: modello deterministico, spiegato agli allievi ---- */
+function hash(t){var h=2166136261;for(var i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0)}
+function nAnt(){return s.cfg.ant.filter(Boolean).length}
+function punteggio(tag,pos,att){var cov=[0,52,68,84,100][nAnt()];var pot={bassa:-18,media:0,alta:8}[s.cfg.pot];var tg=s.cfg.tag==='onmetal'?0:-48;
+ var posiz=(pos%3===1)?-12:0;var rumore=(hash(tag+':'+att)%21)-10;return cov+pot+tg+posiz+rumore}
+function leggi(pallet,vicino,att){var out=[],ants=[];s.cfg.ant.forEach(function(a,i){if(a)ants.push(i+1)});
+ pallet.forEach(function(x,i){var sc=punteggio(x.epc,i,att);if(sc>=62&&ants.length)out.push({epc:x.epc,art:x.art,q:x.q,rssi:-38-Math.round((100-Math.min(sc,100))*0.45),ant:ants[hash(x.epc)%ants.length],pos:i})});
+ if(s.cfg.pot==='alta'&&nAnt()>=3&&vicino)vicino.forEach(function(x,i){out.push({epc:x.epc,art:x.art,q:x.q,rssi:-66-i*3,ant:ants[i%ants.length],pos:20+i,estraneo:true})});
+ return out}
+var scena={anim:0,reads:[],pallet:[],vicino:null,t0:0,fine:true,mostrati:0};
+var DUR=5200;
+function boxEs(i){return {x:(i%3)*42,y:Math.floor(i/3)*34}}
+function svg(p,ora){var ant=s.cfg.ant;var h='<svg viewBox="0 0 720 240" role="img" aria-label="Varco RFID con pallet in transito"><rect x="0" y="190" width="720" height="50" fill="#a9b7c0"/><path d="M0 214H720" stroke="#e7c34a" stroke-width="3" stroke-dasharray="18 12"/>';
+ h+='<text x="14" y="22" font-size="13" fill="#17384e" font-weight="700">VARCO 1 · INGRESSO MERCI</text>';
+ h+='<rect x="322" y="38" width="12" height="152" fill="#41596b"/><rect x="386" y="38" width="12" height="152" fill="#41596b"/><rect x="322" y="38" width="76" height="12" fill="#41596b"/>';
+ var pos=[[300,60],[300,130],[400,60],[400,130]];for(var i=0;i<4;i++)h+='<rect x="'+pos[i][0]+'" y="'+pos[i][1]+'" width="20" height="38" rx="4" fill="'+(ant[i]?'#e8b923':'#95a5af')+'"/><text x="'+(pos[i][0]+10)+'" y="'+(pos[i][1]+24)+'" font-size="11" text-anchor="middle" fill="#17384e" font-weight="700">A'+(i+1)+'</text>';
+ if(p&&p.on)for(i=0;i<4;i++)if(ant[i])h+='<circle cx="'+(pos[i][0]+10)+'" cy="'+(pos[i][1]+19)+'" r="'+(14+(ora%600)/40)+'" fill="none" stroke="#e8b923" stroke-opacity=".5"/>';
+ /* pallet in attesa alla banchina 2 */
+ h+='<g transform="translate(560,142)"><rect x="-4" y="46" width="96" height="8" fill="#8a6a3a"/>';VICINO.forEach(function(v,i){h+='<rect x="'+(i*44)+'" y="12" width="40" height="32" fill="#c9a36a" stroke="#6b4e22"/><circle cx="'+(i*44+20)+'" cy="28" r="4" fill="'+(p&&p.vis&&p.vis[v.epc]?'#e08a1e':'#6b4e22')+'"/>'});h+='<text x="0" y="6" font-size="11" fill="#17384e">banchina 2 · pallet in attesa</text></g>';
+ /* pallet in transito */
+ var x=p&&p.x!==undefined?p.x:-190;h+='<g transform="translate('+x+',112)"><rect x="-8" y="82" width="140" height="10" fill="#8a6a3a"/><rect x="-24" y="46" width="22" height="36" fill="#d9a21b"/><rect x="-34" y="30" width="6" height="52" fill="#555"/>';
+ var lista=p&&p.pallet||[];lista.forEach(function(b,i){var q=boxEs(i),st=p.vis&&p.vis[b.epc];h+='<rect x="'+q.x+'" y="'+(12+q.y)+'" width="40" height="32" fill="#b8c4cc" stroke="#3b4d5a" stroke-width="'+(st?3:1)+'"/><rect x="'+q.x+'" y="'+(12+q.y)+'" width="40" height="32" fill="'+(st?'#7bd88f':'transparent')+'" fill-opacity=".75"/><text x="'+(q.x+20)+'" y="'+(32+q.y)+'" font-size="10" text-anchor="middle" fill="#17384e">'+b.epc.slice(-2)+'</text><circle cx="'+(q.x+34)+'" cy="'+(18+q.y)+'" r="3.5" fill="'+(st?'#1d8a3a':'#d34')+'"/>'});
+ h+='</g></svg>';return h}
+function frame(){var now=performance.now(),p=(now-scena.t0)/DUR;if(p>1)p=1;var x=-190+p*960;var vis={};
+ scena.reads.forEach(function(r){if(p>=r.quando)vis[r.epc]=true});
+ scena.draw={x:x,pallet:scena.pallet,vis:vis,on:p<1};var el=document.getElementById('scena');if(el)el.innerHTML=svg(scena.draw,now);
+ var n=scena.reads.filter(function(r){return p>=r.quando}).length;if(n!==scena.mostrati){scena.mostrati=n;aggiorna()}
+ if(p<1)scena.anim=requestAnimationFrame(frame);else{scena.fine=true;scena.anim=0;scena.draw.on=false;if(el)el.innerHTML=svg(scena.draw,now);aggiorna(true)}}
+function avvia(pallet,vicino,att,tipo){if(!scena.fine)return;var r=leggi(pallet,vicino,att);var tot=pallet.length+(vicino?vicino.length:0)||1;
+ r.forEach(function(x,i){x.quando=0.34+0.28*((x.pos%20)/Math.max(pallet.length,1))+(x.estraneo?0.1:0)});
+ scena.reads=r;scena.pallet=pallet;scena.vicino=vicino;scena.t0=performance.now();scena.fine=false;scena.mostrati=0;scena.tipo=tipo;scena.logged=false;mostra();frame()}
+/* ---- schermate ---- */
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function stato(){var el=document.getElementById('stato');if(!el)return;var g=s.stock;el.innerHTML='<span>Giacenza: pali '+g.PL60+' · segnali '+g.SG90+' · transenne '+g.TR20+'</span><span>Movimenti: '+s.mov.length+'</span><span>Anomalie: '+s.err+'</span>'}
+function nav(){var L=SCEN();document.getElementById('nav').innerHTML=L.map(function(x,i){return '<button class="'+(i===s.step?'on ':'')+(s.fatti[x.id]?'fatta':'')+'" onclick="INT10V_vai('+i+')">'+x.t+'</button>'}).join('')}
+window.INT10V_vai=function(i){if(!scena.fine)return;s.step=i;salva();disegna()};
+function cfgHtml(){var h='<div class="card"><h3>⚙️ Configurazione del varco</h3><div class="cfg"><span>Antenne:</span>';
+ for(var i=0;i<4;i++)h+='<label class="ant"><input type="checkbox" id="ant'+i+'" '+(s.cfg.ant[i]?'checked':'')+' onchange="INT10V_cfg()"> A'+(i+1)+'</label>';
+ h+='<label>Potenza <select id="pot" onchange="INT10V_cfg()"><option value="bassa"'+(s.cfg.pot==='bassa'?' selected':'')+'>bassa</option><option value="media"'+(s.cfg.pot==='media'?' selected':'')+'>media</option><option value="alta"'+(s.cfg.pot==='alta'?' selected':'')+'>alta</option></select></label>';
+ h+='<label>Tag sui colli <select id="tagt" onchange="INT10V_cfg()"><option value="standard"'+(s.cfg.tag==='standard'?' selected':'')+'>etichetta UHF standard</option><option value="onmetal"'+(s.cfg.tag==='onmetal'?' selected':'')+'>UHF «on-metal»</option></select></label></div></div>';return h}
+window.INT10V_cfg=function(){if(!scena.fine)return;for(var i=0;i<4;i++)s.cfg.ant[i]=document.getElementById('ant'+i).checked;s.cfg.pot=document.getElementById('pot').value;s.cfg.tag=document.getElementById('tagt').value;salva();aggiorna()};
+function giro(a,tipo){var att=(s.att[a]||0);return att}
+function situaz(a,reads){var A=ARR[a];var letti={},estr=[];reads.forEach(function(r){if(A.att.some(function(x){return x.epc===r.epc}))letti[r.epc]=r;else estr.push(r)});
+ var mancanti=A.att.filter(function(x){return !letti[x.epc]});return {letti:letti,estr:estr,mancanti:mancanti}}
+function fisico(a){var A=ARR[a];var p=A.att.slice();if(A.fis)p=p.slice(0,A.fis);if(A.extra)p=p.concat([A.extra]);return p}
+function opzioni(a,sit){var A=ARR[a],f=fisico(a),letti=Object.keys(sit.letti).length;var tuttiFisici=f.filter(function(x){return x.epc!==(A.extra&&A.extra.epc)}).length;
+ var O=[['rileggi','Rileggi il pallet (nuovo passaggio dal varco)'],['conta','Conta i colli a mano e registra quanto trovi'],['ddt','Registra tutto come scritto sul DDT, senza altri controlli'],['letti','Registra solo i colli letti e segnala la differenza all\'ufficio acquisti']];
+ if(A.extra)O.push(['extra','Registra i colli del DDT; il collo in più resta in area «non conforme» e avviso gli acquisti'],['extra2','Registra anche il collo in più: la merce è arrivata, fa giacenza']);
+ var giusta;var tuttiLetti=sit.mancanti.length===0;
+ if(A.extra)giusta=['extra'];else if(A.fis)giusta=tuttiLetti?['letti']:['rileggi','conta'];else giusta=tuttiLetti?['letti']:['rileggi','conta'];
+ if(!A.fis&&!A.extra&&tuttiLetti)giusta=['letti'];
+ return {O:O,giusta:giusta}}
+function carico(a){var A=ARR[a],reads=scena.reads.filter(function(r){return scena.draw?scena.draw.vis[r.epc]:true});if(scena.fine)reads=scena.reads;
+ var sit=situaz(a,reads);var h='<div class="card"><h3>📥 Carico automatico · DDT '+A.ddt+' · '+A.forn+' · ordine '+A.oa+'</h3><table class="t"><tr><th>Collo</th><th>EPC atteso</th><th>Articolo</th><th>Q.tà DDT</th><th>Lettura</th></tr>';
+ A.att.forEach(function(x){var l=sit.letti[x.epc];h+='<tr><td>'+x.c+'</td><td>'+x.epc+'</td><td>'+ART[x.art]+'</td><td>'+x.q+'</td><td>'+(l?'<span class="s-ok">✔ letto A'+l.ant+' · '+l.rssi+' dBm</span>':(scena.fine&&scena.tipo===a?'<span class="s-ko">✘ NON LETTO</span>':'<span class="s-att">in attesa</span>'))+'</td></tr>'});
+ sit.estr.forEach(function(r){h+='<tr><td>—</td><td>'+r.epc+'</td><td>'+ART[r.art]+'</td><td>non nel DDT</td><td><span class="s-ex">⚠ ESTRANEO · '+(r.pos>=20?'banchina 2':'sul pallet')+'</span></td></tr>'});
+ var tot=Object.keys(sit.letti).length;var pezzi=0;Object.keys(sit.letti).forEach(function(k){pezzi+=sit.letti[k].q});
+ h+='</table><p><b>Letti '+tot+' di '+A.att.length+' colli · '+pezzi+' pezzi pronti da caricare</b>'+(sit.estr.length?' · '+sit.estr.length+' tag estranei':'')+'</p></div>';return {h:h,sit:sit}}
+function decisioneHtml(a,sit){var A=ARR[a],o=opzioni(a,sit),r=s.res[a]||{};
+ if(s.ricevuti.indexOf(a)>=0)return '<div class="msg ok">Movimento 101 registrato per il DDT '+A.ddt+'.</div>';
+ var h='<div class="card" id="decisione"><h3>🧭 Che cosa fai?</h3>';
+ if(!scena.fine||scena.tipo!==a){return '<div class="card"><h3>🧭 Decisione</h3><p>Fai passare il pallet dal varco: il carico appare da solo.</p></div>'}
+ h+=o.O.map(function(x){return '<label class="opt"><input type="radio" name="dec" value="'+x[0]+'"> '+x[1]+'</label>'}).join('');
+ h+='<button class="az" id="btn-dec" onclick="INT10V_decidi(\''+a+'\')">Conferma</button>';
+ if(DOC)h+='<div class="sol"><b>Soluzione (solo docente):</b> '+o.giusta.map(function(g){return o.O.filter(function(x){return x[0]===g})[0][1]}).join(' · ')+'</div>';
+ return h+'<div id="esito">'+(r.msg||'')+'</div></div>'}
+window.INT10V_decidi=function(a){var el=document.querySelector('input[name=dec]:checked');if(!el)return;var d=el.value,A=ARR[a],sit=situaz(a,scena.reads),o=opzioni(a,sit),ok=o.giusta.indexOf(d)>=0,m='';
+ if(d==='rileggi'||d==='conta'){if(ok){if(d==='rileggi'){m='<div class="msg info">Giusto: prima di dire che manca qualcosa si rilegge. Controlla la configurazione del varco (antenne, potenza, tipo di tag) e premi «Avvia transito» di nuovo.</div>';s.att[a]=(s.att[a]||0)+1;ev('rilettura '+a)}
+   else{m='<div class="msg ok">Hai contato a mano: sono presenti '+fisico(a).length+' colli. Ora registrali.</div>';ev('conta a mano '+a)}}
+  else{m='<div class="msg ko">Non serve: la lettura era completa e coerente con il DDT, ora si registra.</div>';ev('azione inutile '+a,'warn')}
+  s.res[a]={msg:m,ok:false};if(d==='rileggi'||!ok){salva();document.getElementById('esito').innerHTML=m;return}}
+ if(d==='ddt'){ev('registrazione forzata da DDT '+a,true);s.res[a]={msg:'<div class="msg ko">Bloccato: non si carica ciò che non si è visto. Il DDT è una dichiarazione del fornitore, il varco è la verifica. Rileggi o conta.</div>'};salva();document.getElementById('esito').innerHTML=s.res[a].msg;return}
+ if(d==='extra2'){ev('collo in più caricato '+a,true);s.res[a]={msg:'<div class="msg ko">Bloccato: il collo non è nell\'ordine d\'acquisto OA. Non si carica merce non ordinata: va in area non conforme e si avvisa l\'ufficio acquisti.</div>'};salva();document.getElementById('esito').innerHTML=s.res[a].msg;return}
+ if(d==='letti'&&sit.mancanti.length&&!A.fis){ev('registrati solo i letti con collo presente '+a,true);s.res[a]={msg:'<div class="msg ko">Attenzione: il collo mancante in realtà è presente sul pallet ('+fisico(a).length+' colli): il varco non l\'ha letto, non è sparito. Rileggi o conta prima di segnalare una differenza al fornitore.</div>'};salva();document.getElementById('esito').innerHTML=s.res[a].msg;return}
+ /* registra 101 */
+ var righe=[];if(d==='conta')righe=fisico(a).filter(function(x){return !(A.extra&&x.epc===A.extra.epc)});else righe=A.att.filter(function(x){return sit.letti[x.epc]});
+ if(d==='conta'&&righe.length<A.att.length&&!A.fis){}
+ righe.forEach(function(x){s.stock[x.art]+=x.q;s.loc[x.epc]={art:x.art,q:x.q,ub:'RIC',ddt:A.ddt}});
+ var n=4900001200+s.mov.length*7+13;s.mov.push({t:'101',n:n,ddt:A.ddt,colli:righe.length,pezzi:righe.length*10});s.ricevuti.push(a);
+ if(A.extra){s.loc[A.extra.epc]={art:A.extra.art,q:10,ub:'RIC',ddt:A.ddt,extra:true}}
+ var nota=(A.fis||A.extra)?(A.extra?' Collo in più messo in area non conforme: avvisa gli acquisti.':' Segnalazione di differenza inviata agli acquisti: mancano '+(A.att.length-righe.length)+' collo/i.'):'';
+ ev('101 '+a+' '+righe.length+' colli');if(A.fis&&d==='conta')ev('differenza non segnalata','warn');
+ s.fatti[a]=true;s.res[a]={msg:'<div class="msg ok">✔ Movimento 101 n. '+n+' registrato: '+righe.length+' colli, '+righe.length*10+' pezzi in carico.'+nota+'</div>',ok:true};salva();disegna()};
+function arrivoHtml(sc){var a=sc.a,A=ARR[a],h='';var c=carico(a);var r=s.res[a]||{};
+ var teoria={a1:'Il camion arriva con il DDT del fornitore (sei colli, 60 pezzi). Il pallet passa nel varco e i tag RFID dei colli vengono letti da soli: non si scansiona collo per collo. Il sistema confronta le letture con il DDT e prepara il carico.',
+  a2:'Questo DDT dichiara 6 colli. A volte il fornitore ne spedisce meno. Il varco deve dirti la verità: se un collo non c\'è, non si carica e si avvisa gli acquisti. Ma se il collo c\'è e il varco non lo legge, l\'errore è tuo, non del fornitore: prima si rilegge.',
+  a3:'Qui il pallet porta un collo in più, che non è nell\'ordine. In azienda la merce non ordinata non entra in giacenza: va in area non conforme finché gli acquisti decidono.'}[a];
+ h+='<div class="teoria">'+teoria+'</div><div class="card"><h3>🚛 Varco 1 · transito del pallet</h3><div id="scena">'+svg(scena.draw||{pallet:fisico(a)},0)+'</div>';
+ var vic=s.cfg.pot==='alta'?VICINO:null;
+ h+='<button class="az" id="btn-avvia" onclick="INT10V_avvia(\''+a+'\')" '+(s.ricevuti.indexOf(a)>=0?'disabled':'')+'>▶ Avvia transito del pallet</button><span style="font-size:13px"> Il pallet «'+A.ddt+'» è sul carrello; sulla banchina 2 aspetta un altro pallet.</span></div>';
+ h+='<div class="card" id="logc"><h3>📡 Letture in tempo reale</h3><div id="log">'+logHtml()+'</div></div>';
+ return {sx:h,dx:c.h+decisioneHtml(a,c.sit)}}
+function logHtml(){var r=scena.reads.filter(function(x){return scena.draw&&scena.draw.vis[x.epc]||scena.fine});if(!r.length)return '<p style="color:#6b7f8d">Nessuna lettura: avvia il transito.</p>';
+ return '<table class="t"><tr><th>#</th><th>EPC</th><th>Articolo</th><th>Antenna</th><th>RSSI</th></tr>'+r.map(function(x,i){return '<tr><td>'+(i+1)+'</td><td>'+x.epc+'</td><td>'+ART[x.art]+'</td><td>A'+x.ant+'</td><td>'+x.rssi+' dBm'+(x.estraneo?' <span class="s-ex">estraneo</span>':'')+'</td></tr>'}).join('')+'</table>'}
+window.INT10V_avvia=function(a){if(!scena.fine)return;var att=s.att[a]||0;scena.tipo=a;avvia(fisico(a),s.cfg.pot==='alta'?VICINO:null,'x'+a+att,a);scena.tipo=a};
+function aggiorna(fine){var sc=SCEN()[s.step];if(!sc)return;if(sc.k==='arrivo'){var c=carico(sc.a);var dx=document.getElementById('dx');if(dx)dx.innerHTML=c.h+decisioneHtml(sc.a,c.sit);var lg=document.getElementById('log');if(lg)lg.innerHTML=logHtml()}
+ else if(sc.k==='taratura'){tarFine();}
+ if(fine)mostra()}
+/* taratura */
+var TAR=colli('TEST',['PL60','PL60','SG90','SG90','TR20','TR20']);
+function tarFine(){var el=document.getElementById('dx');if(!el)return;var r=scena.reads,letti=r.filter(function(x){return !x.estraneo}).length,estr=r.filter(function(x){return x.estraneo}).length;
+ var vis=scena.draw?scena.draw.vis:{};var shown=r.filter(function(x){return vis[x.epc]||scena.fine});letti=shown.filter(function(x){return !x.estraneo}).length;estr=shown.filter(function(x){return x.estraneo}).length;
+ var ok=scena.fine&&scena.tipo==='taratura'&&letti===6&&estr===0;var h='<div class="card"><h3>📋 Esito della taratura</h3><p>Colli di prova letti: <b>'+letti+' / 6</b> · tag estranei letti: <b>'+estr+'</b></p>';
+ if(scena.fine&&scena.tipo==='taratura'){if(ok){h+='<div class="msg ok">✔ Taratura riuscita: il varco legge tutti i colli e non legge la banchina 2.</div>';if(!s.fatti.taratura){s.fatti.taratura=true;ev('taratura ok');salva();nav()}}
+  else{var cause=[];var prima=!scena.logged;if(nAnt()<3)cause.push('poche antenne accese: i colli in mezzo al pallet restano fuori copertura');if(s.cfg.tag==='standard')cause.push('etichette standard sul ferro: il metallo le acceca, servono tag «on-metal»');if(s.cfg.pot==='bassa')cause.push('potenza bassa: la portata non basta');if(estr)cause.push('potenza troppo alta: il varco legge anche il pallet della banchina 2');if(!cause.length)cause.push('lettura al limite: ritenta il passaggio');
+   h+='<div class="msg ko">✘ Taratura non riuscita. Possibili cause: '+cause.join(' · ')+'.</div>';if(prima){scena.logged=true;ev('taratura fallita',true);salva()}}}
+ if(DOC)h+='<div class="sol"><b>Soluzione (solo docente):</b> 4 antenne accese, potenza media, tag on-metal.</div>';el.innerHTML=h+'</div><div class="card"><h3>📖 Perché si tara</h3><p>In azienda il varco non si «accende e basta»: si prova con un pallet campione. Troppe poche antenne o tag sbagliati = colli non letti = giacenze false. Troppa potenza = si leggono merci che non stanno passando.</p></div>'}
+window.INT10V_tara=function(){if(!scena.fine)return;scena.tipo='taratura';avvia(TAR,s.cfg.pot==='alta'?VICINO:null,'tar'+(s.att.tar=(s.att.tar||0)+1),'taratura');scena.tipo='taratura'};
+/* stoccaggio */
+function stocHtml(){var colliR=[];Object.keys(s.loc).forEach(function(e){var x=s.loc[e];if(x.ub==='RIC')colliR.push({epc:e,art:x.art,extra:x.extra})});
+ var h='<div class="teoria">La merce ricevuta è in «area ricevimento». Il carrellista la porta a scaffale e legge il tag dell\'ubicazione: il sistema sa dove sta ogni collo. Pali, segnali e transenne hanno ognuno la sua zona; la merce non ordinata non va a scaffale.</div><div class="card"><h3>🏷️ Colli da stoccare ('+colliR.length+')</h3>';
+ if(!colliR.length)h+='<p>'+(s.fatti.stoc?'<span class="s-ok">Tutta la merce è a scaffale.</span>':'Prima registra almeno un ricevimento.')+'</p>';
+ else{h+='<table class="t"><tr><th>EPC</th><th>Articolo</th><th>Ubicazione di destinazione</th></tr>'+colliR.map(function(c){return '<tr><td>'+c.epc+'</td><td>'+ART[c.art]+(c.extra?' <span class="s-ex">non ordinato</span>':'')+'</td><td><select id="u-'+c.epc+'"><option value="">— scegli —</option>'+['MP-A01','MP-A02','MP-B01','NC-01'].map(function(u){return '<option value="'+u+'">'+u+' · '+UBN[u]+'</option>'}).join('')+'</select></td></tr>'}).join('')+'</table><button class="az" id="btn-stoc" onclick="INT10V_stoc()">Conferma lo stoccaggio</button><div id="esito-st"></div>';
+  if(DOC)h+='<div class="sol"><b>Soluzione (solo docente):</b> pali MP-A01 · segnali MP-A02 · transenne MP-B01 · collo non ordinato NC-01.</div>'}
+ return h+'</div>'}
+window.INT10V_stoc=function(){var bad=0,vuote=0;Object.keys(s.loc).forEach(function(e){var x=s.loc[e];if(x.ub!=='RIC')return;var v=document.getElementById('u-'+e).value;if(!v){vuote++;return}var g=x.extra?'NC-01':UB[x.art];if(v!==g)bad++});
+ var el=document.getElementById('esito-st');if(vuote){el.innerHTML='<div class="msg ko">Scegli l\'ubicazione per tutti i colli.</div>';return}
+ if(bad){ev('stoccaggio errato',true);el.innerHTML='<div class="msg ko">'+bad+' collo/i nell\'ubicazione sbagliata: pali, segnali e transenne hanno ognuno il suo scaffale; la merce non ordinata resta in area non conforme.</div>';return}
+ Object.keys(s.loc).forEach(function(e){var x=s.loc[e];if(x.ub==='RIC'){x.ub=x.extra?'NC-01':UB[x.art]}});
+ if(PIST&&!s.inv0){/* un collo di pali finito per errore tra le transenne: lo scopre l'inventario */var k=Object.keys(s.loc).filter(function(e){return s.loc[e].art==='PL60'&&s.loc[e].ub==='MP-A01'})[0];if(k){s.loc[k].ub='MP-B01';s.inv0=k}}
+ ev('stoccaggio ok');s.fatti.stoc=true;salva();disegna()};
+/* inventario */
+function invHtml(){var h='<div class="teoria">Il lettore portatile passa lungo lo scaffale e legge i tag a pochi metri. Il sistema confronta quello che trova con quello che dovrebbe esserci in quell\'ubicazione. Una differenza non è subito un ammanco: spesso un collo è nell\'ubicazione sbagliata.</div><div class="card"><h3>🔎 Giro di inventario</h3>';
+ var ubs=['MP-A01','MP-A02','MP-B01'];h+=ubs.map(function(u){return '<button class="az" onclick="INT10V_scan(\''+u+'\')">Leggi '+u+'</button>'}).join('');
+ h+='<div id="inv-out">'+(s.invOut||'<p>Leggi le tre ubicazioni con il portatile.</p>')+'</div>';if(DOC)h+='<div class="sol"><b>Soluzione (solo docente):</b> il collo di pali trovato in MP-B01 va rimesso in MP-A01 (rettifica di ubicazione), NON si rettifica la giacenza.</div>';return h+'</div>'}
+window.INT10V_scan=function(u){s.scan=s.scan||{};var tr=Object.keys(s.loc).filter(function(e){return s.loc[e].ub===u}),att=Object.keys(s.loc).filter(function(e){return s.loc[e].ub!==u&&s.loc[e].art&&UB[s.loc[e].art]===u&&s.loc[e].ub!=='NC-01'&&s.loc[e].ub!=='RIC'});
+ var attesi=Object.keys(s.loc).filter(function(e){return !s.loc[e].extra&&UB[s.loc[e].art]===u&&s.loc[e].ub!=='NC-01'});
+ var fuori=tr.filter(function(e){return s.loc[e].art&&UB[s.loc[e].art]!==u&&!s.loc[e].extra});
+ s.scan[u]={letti:tr.length,mancanti:attesi.filter(function(e){return tr.indexOf(e)<0}),fuori:fuori};var out='';
+ ['MP-A01','MP-A02','MP-B01'].forEach(function(x){var r=s.scan[x];if(!r)return;out+='<div class="msg '+((r.mancanti.length||r.fuori.length)?'ko':'ok')+'"><b>'+x+'</b>: letti '+r.letti+' colli'+(r.mancanti.length?' · <span class="s-ko">'+r.mancanti.length+' collo/i atteso/i non letto/i ('+r.mancanti.join(', ')+')</span>':'')+(r.fuori.length?' · <span class="s-ex">trovato/i collo/i di altra ubicazione: '+r.fuori.join(', ')+'</span>':'')+'</div>'});
+ var diff=Object.keys(s.scan).some(function(x){return s.scan[x].mancanti.length||s.scan[x].fuori.length});
+ if(Object.keys(s.scan).length===3&&diff&&!s.fatti.inv){out+='<h4>Che cosa fai?</h4><label class="opt"><input type="radio" name="inv" value="giac"> Rettifico la giacenza dei pali: −10 pezzi, sono spariti</label><label class="opt"><input type="radio" name="inv" value="ub"> Sposto il collo trovato in MP-B01 e lo rimetto in MP-A01 (rettifica di ubicazione)</label><button class="az" onclick="INT10V_invDec()">Conferma</button><div id="esito-inv"></div>'}
+ if(Object.keys(s.scan).length===3&&!diff&&!s.fatti.inv){out+='<div class="msg ok">Nessuna differenza: inventario concluso.</div>';s.fatti.inv=true;ev('inventario ok')}
+ s.invOut=out;salva();document.getElementById('inv-out').innerHTML=out;nav()};
+window.INT10V_invDec=function(){var el=document.querySelector('input[name=inv]:checked');if(!el)return;var o=document.getElementById('esito-inv');
+ if(el.value==='giac'){ev('rettifica giacenza errata',true);o.innerHTML='<div class="msg ko">No: il collo non è sparito, l\'hai appena letto in MP-B01. Rettificare la giacenza creerebbe una perdita che non c\'è. Si corregge l\'ubicazione.</div>';return}
+ if(s.inv0&&s.loc[s.inv0]){s.loc[s.inv0].ub='MP-A01';s.inv0=null}s.scan={};s.invOut='<div class="msg ok">✔ Ubicazione rettificata: il collo è di nuovo in MP-A01. Giacenza invariata.</div>';s.fatti.inv=true;ev('inventario: ubicazione rettificata');salva();disegna()};
+/* spedizione */
+var ORD={o1:{n:'2026-118',cli:'Impresa Edile Bianchi S.r.l.',righe:{SG90:PIST?30:20,TR20:20}},o2:{n:'2026-131',cli:'Edilizia Rossi S.r.l.',righe:{PL60:20,SG90:10}}};
+function uscHtml(sc){var o=ORD[sc.o],h='<div class="teoria">Il cliente ha ordinato. Il magazziniere carica i colli sul camion e il camion passa dal varco in uscita: il sistema confronta quello che è stato letto con l\'ordine e solo se quadra emette l\'uscita merci (601).'+(sc.id==='prova'?' <b>Prova finale:</b> da qui in poi niente suggerimenti sul contenuto: decidi tu.':'')+'</div>';
+ h+='<div class="card"><h3>📦 Ordine cliente '+o.n+' · '+o.cli+'</h3><p>Da spedire: '+Object.keys(o.righe).map(function(k){return o.righe[k]+' × '+ART[k]}).join(' · ')+'</p>';
+ var disp=Object.keys(s.loc).filter(function(e){var x=s.loc[e];return !x.spedito&&x.ub!=='RIC'&&x.ub!=='NC-01'});
+ if(!disp.length)h+='<p>Nessun collo a scaffale.</p>';else h+='<table class="t"><tr><th></th><th>EPC</th><th>Articolo</th><th>Ubicazione</th></tr>'+disp.map(function(e){return '<tr><td><input type="checkbox" class="car" value="'+e+'"></td><td>'+e+'</td><td>'+ART[s.loc[e].art]+'</td><td>'+s.loc[e].ub+'</td></tr>'}).join('')+'</table>';
+ h+='<button class="az" onclick="INT10V_usc(\''+sc.o+'\')">Carica sul camion e passa dal varco</button></div>';
+ h+='<div class="card"><h3>🚛 Varco 2 · uscita</h3><div id="scena">'+svg(scena.draw||{pallet:[]},0)+'</div></div>';return {sx:h,dx:'<div id="dx-usc" class="card"><h3>📤 Uscita merci</h3><p>Seleziona i colli, carica e passa dal varco.</p></div>'}}
+window.INT10V_usc=function(oid){if(!scena.fine)return;var sel=[].slice.call(document.querySelectorAll('.car:checked')).map(function(x){return x.value});if(!sel.length)return;
+ var pal=sel.map(function(e){return {epc:e,art:s.loc[e].art,q:s.loc[e].q}});scena.tipo='usc';scena.oid=oid;scena.sel=sel;avvia(pal,null,'u'+(s.att[oid]=(s.att[oid]||0)+1),'usc');scena.tipo='usc';scena.oid=oid};
+function uscEsito(){var o=ORD[scena.oid];var r=scena.reads.filter(function(x){return !x.estraneo});var per={PL60:0,SG90:0,TR20:0};r.forEach(function(x){per[x.art]+=x.q});var lista=Object.keys(o.righe),ok=true,dett='<table class="t"><tr><th>Articolo</th><th>Ordinato</th><th>Letto sul camion</th><th>Esito</th></tr>';
+ ['PL60','SG90','TR20'].forEach(function(k){var ord=o.righe[k]||0;var e=per[k]===ord;if(!e)ok=false;if(ord||per[k])dett+='<tr><td>'+ART[k]+'</td><td>'+ord+'</td><td>'+per[k]+'</td><td>'+(e?'<span class="s-ok">✔ quadra</span>':(per[k]>ord?'<span class="s-ko">✘ troppi: '+(per[k]-ord)+' in più</span>':'<span class="s-ko">✘ mancano '+(ord-per[k])+'</span>'))+'</td></tr>'});
+ dett+='</table>';var estrU=scena.reads.filter(function(x){return x.estraneo}).length;if(estrU)dett+='<p class="s-ex">⚠ '+estrU+' tag estranei letti (pallet fermi vicino al varco): non fanno parte del carico, ma con potenza alta il varco li vede. Abbassa la potenza.</p>';var nonletti=scena.sel.length-r.length;if(nonletti>0){ok=false;dett+='<p class="s-ko">'+nonletti+' collo/i caricato/i ma non letto/i dal varco: controlla le antenne.</p>'}
+ var h='<div class="card"><h3>📤 Esito della lettura in uscita · ordine '+o.n+'</h3>'+dett;
+ if(ok){var n=4900002100+s.mov.length*5+11;scena.sel.forEach(function(e){s.loc[e].spedito=true;s.stock[s.loc[e].art]-=s.loc[e].q});s.mov.push({t:'601',n:n,ordine:o.n,colli:scena.sel.length});h+='<div class="msg ok">✔ Quadra. Uscita merci 601 n. '+n+' registrata: '+scena.sel.length+' colli, giacenza aggiornata.</div>';var id=SCEN()[s.step].id;s.fatti[id]=true;ev('601 '+o.n);salva();nav()}
+ else{ev('uscita non quadra '+o.n,true);h+='<div class="msg ko">✘ Non quadra: l\'uscita merci NON viene emessa. Scarica i colli sbagliati, carica quelli giusti e ripassa dal varco.</div>'}
+ if(DOC)h+='<div class="sol"><b>Soluzione (solo docente):</b> '+Object.keys(o.righe).map(function(k){return o.righe[k]/10+' colli di '+ART[k]}).join(' + ')+'.</div>';return h+'</div>'}
+function disegna(){nav();stato();var sc=SCEN()[s.step]||SCEN()[0],sx='',dx='';
+ var compiti={taratura:['Accendi le antenne e scegli potenza e tipo di tag','Premi «Passaggio di prova»','Il varco deve leggere 6 colli su 6 e nessun estraneo'],arrivo:['Verifica la configurazione','Fai passare il pallet dal varco','Guarda il carico automatico e decidi','Registra il movimento 101'],stoc:['Scegli l\'ubicazione di ogni collo','Conferma lo stoccaggio'],inv:['Leggi le tre ubicazioni','Capisci la differenza','Correggi nel modo giusto'],usc:['Seleziona i colli da caricare','Passa dal varco in uscita','Se quadra, si emette la 601']}[sc.k];
+ var h0='<div class="card compito"><b>Compiti: '+esc(sc.t)+'</b><ol>'+compiti.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ol></div>'+cfgHtml();
+ if(sc.k==='taratura'){sx=h0+'<div class="card"><h3>🚛 Varco 1 · passaggio di prova</h3><div id="scena">'+svg(scena.draw||{pallet:TAR},0)+'</div><button class="az" id="btn-tara" onclick="INT10V_tara()">▶ Passaggio di prova</button></div>';dx='<div id="dx"></div>'}
+ else if(sc.k==='arrivo'){var x=arrivoHtml(sc);sx=h0+x.sx;dx=x.dx}
+ else if(sc.k==='stoc'){sx=h0+stocHtml();dx=''}
+ else if(sc.k==='inv'){sx=invHtml();dx=''}
+ else{var u=uscHtml(sc);sx=u.sx;dx=u.dx}
+ document.getElementById('sx').innerHTML=sx;document.getElementById('dx').innerHTML=dx+(sc.k!=='taratura'?movHtml():'');if(sc.k==='taratura')tarFine();mostra()}
+function movHtml(){var h='<div class="card"><h3>🧾 Movimenti di magazzino</h3>';if(!s.mov.length)return h+'<p>Nessun movimento ancora.</p></div>';return h+'<table class="t"><tr><th>Tipo</th><th>N.</th><th>Riferimento</th><th>Colli</th></tr>'+s.mov.map(function(m){return '<tr><td>'+m.t+'</td><td>'+m.n+'</td><td>'+(m.ddt?'DDT '+m.ddt:'ordine '+m.ordine)+'</td><td>'+m.colli+'</td></tr>'}).join('')+'</table></div>'}
+var _agg=aggiorna;aggiorna=function(fine){var sc=SCEN()[s.step];if(sc&&sc.k==='usc'){if(fine&&scena.tipo==='usc'){var d=document.getElementById('dx');if(d)d.innerHTML=uscEsito()+movHtml();var el=document.getElementById('scena');if(el)el.innerHTML=svg(scena.draw,0)}return mostra()}return _agg(fine)};
+/* ---- guida a nuvoletta ---- */
+var GK='MC_INT10V_guida',bolla=null,ultimo='';
+function guidaOn(){try{return localStorage.getItem(GK)!=='off'}catch(e){return true}}
+window.GUIDA_toggle=function(){try{localStorage.setItem(GK,guidaOn()?'off':'on')}catch(e){}mostra()};
+var st0=document.createElement('style');st0.textContent='.msa-glow{outline:4px solid #ffca45!important;outline-offset:3px;box-shadow:0 0 0 7px rgba(255,202,69,.4),0 0 24px 8px rgba(255,202,69,.75)!important;animation:msaPulse 1.3s ease-in-out infinite;border-radius:6px}@keyframes msaPulse{50%{box-shadow:0 0 0 11px rgba(255,202,69,.25),0 0 34px 14px rgba(255,202,69,.55)}}#msa-bolla{pointer-events:none;position:absolute;z-index:9999;max-width:330px;background:#17384e;color:#fff;border:2px solid #ffca45;border-radius:12px;padding:12px 14px;font:15px/1.45 system-ui,sans-serif;box-shadow:0 8px 26px rgba(0,0,0,.35)}#msa-bolla b{display:block;color:#ffca45;font-size:12px;letter-spacing:.06em;margin-bottom:4px}#msa-bolla:before{content:"";position:absolute;top:-11px;left:var(--freccia,28px);border:10px solid transparent;border-top:0;border-bottom-color:#ffca45}';document.head.appendChild(st0);
+function prossimo(){var L=SCEN(),sc=L[s.step];if(!sc||!scena.fine)return null;var q=function(x){return document.querySelector(x)};
+ if(s.fatti[sc.id]){var nx=L.filter(function(x){return !s.fatti[x.id]})[0];if(!nx)return {el:q('#btn-invia'),tit:'FINITO',t:'Hai completato tutto: premi «Invia al docente» per consegnare il lavoro.'};var i=L.indexOf(nx);return {el:q('#nav button:nth-child('+(i+1)+')'),tit:'PROSSIMO PASSO',t:'Passo completato. Vai a «'+nx.t+'».'}}
+ if(sc.k==='taratura'){if(nAnt()<4)return {el:q('#ant'+s.cfg.ant.indexOf(false)).parentNode,tit:'1 · ANTENNE',t:'Accendi tutte e quattro le antenne: il pallet ha colli in mezzo che una sola coppia di antenne non copre.'};
+  if(s.cfg.tag!=='onmetal')return {el:q('#tagt'),tit:'1 · TAG',t:'I colli sono di ferro: scegli i tag «on-metal», altrimenti il metallo li acceca.'};
+  if(s.cfg.pot!=='media')return {el:q('#pot'),tit:'1 · POTENZA',t:'Prova la potenza media: troppo bassa non arriva, troppo alta legge anche il pallet della banchina 2.'};
+  return {el:q('#btn-tara'),tit:'2 · PROVA',t:'Configurazione pronta: fai il passaggio di prova col pallet campione.'}}
+ if(sc.k==='arrivo'){var a=sc.a;if(s.ricevuti.indexOf(a)>=0)return null;if(scena.tipo!==a||!scena.reads.length&&!scena.mostrati)return {el:q('#btn-avvia'),tit:'ARRIVO MERCI',t:'Il carrellista è al varco con il pallet del DDT '+ARR[a].ddt+'. Premi «Avvia transito»: le antenne leggono da sole, tu guardi il carico che si compila.'};
+  return {el:q('#decisione'),tit:'DECIDI',t:'Leggi il carico automatico a destra: letti, mancanti, estranei. Poi scegli come procedere e conferma.'}}
+ if(sc.k==='stoc')return {el:q('#btn-stoc')||q('#sx .card'),tit:'STOCCAGGIO',t:'Scegli lo scaffale per ogni collo: pali, segnali e transenne ognuno al suo posto. La merce non ordinata va in area non conforme.'};
+ if(sc.k==='inv')return {el:q('#inv-out')||q('#sx .az'),tit:'INVENTARIO',t:'Leggi le tre ubicazioni con il portatile e guarda dove i conti non tornano.'};
+ if(sc.k==='usc')return {el:q('.car'),tit:'SPEDIZIONE',t:'Spunta i colli giusti per l\'ordine, poi «Carica sul camion e passa dal varco». Il varco verifica che non manchi né avanzi nulla.'};return null}
+function mostra(){document.querySelectorAll('.msa-glow').forEach(function(e){e.classList.remove('msa-glow')});if(bolla){bolla.remove();bolla=null}
+ var b=document.getElementById('msa-guida-btn');if(b)b.textContent=guidaOn()?'Guida: ACCESA':'Guida: spenta';if(!guidaOn())return;var g;try{g=prossimo()}catch(e){return}if(!g||!g.el)return;g.el.classList.add('msa-glow');
+ bolla=document.createElement('div');bolla.id='msa-bolla';bolla.innerHTML='<b>'+g.tit+'</b>'+g.t;document.body.appendChild(bolla);var r=g.el.getBoundingClientRect(),W=document.documentElement.clientWidth,w=Math.min(330,W-20),left=Math.max(10,Math.min(r.left+window.scrollX,W-w-10));
+ bolla.style.width=w+'px';bolla.style.left=left+'px';bolla.style.top=(r.bottom+window.scrollY+16)+'px';bolla.style.setProperty('--freccia',Math.max(14,Math.min(w-34,r.left+window.scrollX+r.width/2-left-10))+'px')}
+window.addEventListener('resize',mostra);
+if(!window.INT10V_invia)window.INT10V_invia=function(){alert('Il salvataggio online non è attivo: apri il programma dal portale.')};
+salva();disegna();
+})();
+</script></html>

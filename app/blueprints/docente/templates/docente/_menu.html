@@ -2,6 +2,7 @@
   <a href="{{ url_for('docente.pannello') }}" class="{{ 'attivo' if request.endpoint == 'docente.pannello' }}">Allievi e consegne</a>
   <a href="{{ url_for('docente.iscritti') }}" class="{{ 'attivo' if request.endpoint == 'docente.iscritti' }}">Elenco iscritti</a>
   <a href="{{ url_for('docente.rfid_pannello') }}" class="{{ 'attivo' if request.endpoint == 'docente.rfid_pannello' }}">📡 Lavori RFID</a>
+  <a href="{{ url_for('docente.varco_pannello') }}" class="{{ 'attivo' if request.endpoint == 'docente.varco_pannello' }}">🚛 Varco RFID operativo</a>
   <a href="{{ url_for('docente.regex_pannello') }}" class="{{ 'attivo' if request.endpoint == 'docente.regex_pannello' }}">🔎 Lavori REGEX</a>
   <a href="{{ url_for('docente.tempi_pagina') }}" class="{{ 'attivo' if request.endpoint == 'docente.tempi_pagina' }}">Tempi e costi</a>
   <a href="{{ url_for('docente.passa') }}" class="{{ 'attivo' if request.endpoint == 'docente.passa' }}">⇄ Passa il lavoro</a>

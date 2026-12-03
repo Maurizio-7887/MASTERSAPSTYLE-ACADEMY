@@ -180,7 +180,7 @@ def int10_rfid(versione):
         abort(404)
     u = utente_corrente()
     voci = [(n, v[3]) for n, v in MATERIALI_INT10.items() if not v[1] or (u is not None and u.docente)]
-    return render_template("portale/int10_rfid.html", versione=versione, moduli=MODULI, modulo_attivo=None,
+    return render_template("portale/int10_rfid.html", versione=versione, moduli=MODULI, modulo_attivo=None, percorso=_int11_percorso(),
                            login_url=url_for("accessi.accesso", prossima=request.path), voci=voci, collegato=u is not None, docente=bool(u is not None and u.docente))
 
 
@@ -349,46 +349,80 @@ def _int11_leggi(u):
     return o.get("stato"), o.get("inviato"), r
 
 
+def _lab_pagina(cartella, file, cfgnome, chiave, url_api, pagina, slot_leggi, u, extra=None):
+    """Pagina di un laboratorio online: guardia file://, collegamento al database (salvataggio automatico e invio al docente), tempo di collegamento."""
+    from pathlib import Path
+    from ...accesso import csrf_token
+    html = (Path(__file__).resolve().parent / cartella / file).read_text(encoding="utf-8")
+    i = html.index(_FINE_GUARDIA) + len(_FINE_GUARDIA)
+    stato = inviato = None
+    if not u.docente:
+        stato, inviato, _ = slot_leggi(u)
+    cfg = {"csrf": csrf_token(), "attivo": not u.docente, "docente": bool(u.docente), "stato": stato, "inviato": inviato, "url": url_api}
+    cfg.update(extra or {})
+    cj = json.dumps(cfg).replace("</", "<\\/")
+    nome = cfgnome[:-4] if cfgnome.endswith("_CFG") else cfgnome
+    if not cfg["attivo"]:
+        js = "<script>window." + cfgnome + "=" + cj + ";</script>\n"
+    else:
+        js = ("<script>(function(){var C=" + cj + ";window." + cfgnome + "=C;var K='" + chiave + "';"
+              "try{if(C.stato)localStorage.setItem(K,typeof C.stato==='string'?C.stato:JSON.stringify(C.stato));else localStorage.removeItem(K)}catch(e){}"
+              "var t=null,o=Storage.prototype.setItem;function manda(inv){var d;try{d=localStorage.getItem(K)}catch(e){}if(!d)return Promise.resolve();"
+              "return fetch(C.url,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF':C.csrf},body:JSON.stringify({stato:d,invia:!!inv})}).then(function(r){return r.json()})}"
+              "Storage.prototype.setItem=function(k,v){o.apply(this,arguments);if(k===K){clearTimeout(t);t=setTimeout(function(){manda(false)},1500)}};"
+              "window." + nome + "_invia=function(){if(!confirm('Inviare il lavoro al docente? Potrai continuare e inviare di nuovo.'))return;"
+              "manda(true).then(function(r){alert(r&&r.ok?'Lavoro inviato al docente.':'Invio non riuscito: riprova.')}).catch(function(){alert('Invio non riuscito: sei online?')})};"
+              "var ult=Date.now();['click','keydown','mousemove','touchstart'].forEach(function(e){document.addEventListener(e,function(){ult=Date.now()},{passive:true})});"
+              "function batti(){if(document.visibilityState==='hidden'||Date.now()-ult>600000)return;fetch('/api/battito',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF':C.csrf},body:JSON.stringify({pagina:'" + pagina + "'})}).catch(function(){})}"
+              "batti();setInterval(batti,60000);"
+              "if(C.inviato){document.addEventListener('DOMContentLoaded',function(){var b=document.createElement('div');b.style.cssText='background:#e3f4e1;color:#1d5a1b;padding:8px 14px;font:14px system-ui';"
+              "b.textContent='Ultimo invio al docente: '+C.inviato;document.body.insertBefore(b,document.body.firstChild)})}})();</script>\n")
+    r = Response(html[:i] + js + html[i:], mimetype="text/html")
+    r.headers["Cache-Control"] = "no-store"
+    return r
+
+
 @bp.route("/<versione>/int11-regex/materiali/simulatore")
 def int11_materiale(versione):
     """Il laboratorio REGEX: solo online, con accesso. Al docente mostra anche le soluzioni."""
-    from pathlib import Path
-    from ...accesso import csrf_token
     if versione not in VERSIONI:
         abort(404)
     u = utente_corrente()
     if u is None:
         return redirect(url_for("accessi.accesso", prossima=request.path))
-    html = (Path(__file__).resolve().parent / "materiali_int11" / "INT11_REGEX_Allievi.html").read_text(encoding="utf-8")
-    i = html.index(_FINE_GUARDIA) + len(_FINE_GUARDIA)
-    stato = inviato = None
-    if not u.docente:
-        stato, inviato, _ = _int11_leggi(u)
-    cfg = {"csrf": csrf_token(), "attivo": not u.docente, "docente": bool(u.docente), "stato": stato, "inviato": inviato,
-           "percorso": _int11_percorso(), "url": "/api/int11-regex/stato"}
-    js = ("<script>(function(){var C=" + json.dumps(cfg).replace("</", "<\\/") + ";window.INT11_CFG=C;var K='MC_INT11_v1';"
-          "if(!C.attivo)return;try{if(C.stato)localStorage.setItem(K,typeof C.stato==='string'?C.stato:JSON.stringify(C.stato));else localStorage.removeItem(K)}catch(e){}"
-          "var t=null,o=Storage.prototype.setItem;function manda(inv){var d;try{d=localStorage.getItem(K)}catch(e){}if(!d)return Promise.resolve();"
-          "return fetch(C.url,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF':C.csrf},body:JSON.stringify({stato:d,invia:!!inv})}).then(function(r){return r.json()})}"
-          "Storage.prototype.setItem=function(k,v){o.apply(this,arguments);if(k===K){clearTimeout(t);t=setTimeout(function(){manda(false)},1500)}};"
-          "window.INT11_invia=function(){if(!confirm('Inviare il lavoro al docente? Potrai continuare e inviare di nuovo.'))return;"
-          "manda(true).then(function(r){alert(r&&r.ok?'Lavoro inviato al docente.':'Invio non riuscito: riprova.')}).catch(function(){alert('Invio non riuscito: sei online?')})};"
-          "var ult=Date.now();['click','keydown','mousemove','touchstart'].forEach(function(e){document.addEventListener(e,function(){ult=Date.now()},{passive:true})});"
-          "function batti(){if(document.visibilityState==='hidden'||Date.now()-ult>600000)return;fetch('/api/battito',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF':C.csrf},body:JSON.stringify({pagina:'int11-regex'})}).catch(function(){})}"
-          "batti();setInterval(batti,60000);"
-          "if(C.inviato){document.addEventListener('DOMContentLoaded',function(){var b=document.createElement('div');b.style.cssText='background:#e3f4e1;color:#1d5a1b;padding:8px 14px;font:14px system-ui';"
-          "b.textContent='Ultimo invio al docente: '+C.inviato;document.body.insertBefore(b,document.body.firstChild)})}})();</script>\n")
-    if not cfg["attivo"]:
-        js = "<script>window.INT11_CFG=" + json.dumps(cfg).replace("</", "<\\/") + ";</script>\n"
-    html = html[:i] + js + html[i:]
-    r = Response(html, mimetype="text/html")
-    r.headers["Cache-Control"] = "no-store"
-    return r
+    return _lab_pagina("materiali_int11", "INT11_REGEX_Allievi.html", "INT11_CFG", "MC_INT11_v1", "/api/int11-regex/stato",
+                       "int11-regex", _int11_leggi, u, {"percorso": _int11_percorso()})
 
 
-@bp.route("/api/int11-regex/stato", methods=["POST"])
-def int11_stato():
-    """Salva il lavoro REGEX dell'allievo (automatico) e, con invia=true, lo segna come consegnato al docente."""
+# INT10 varco operativo: lettura automatica del pallet e carico in tempo reale
+INT10V_SLOT = "int10-varco"
+
+
+def _int10v_leggi(u):
+    from ...db import StatoLavoro
+    r = StatoLavoro.query.filter_by(utente_id=u.id, versione=INT10V_SLOT).first()
+    if r is None:
+        return None, None, None
+    try:
+        o = json.loads(r.dati)
+    except ValueError:
+        return None, None, r
+    return o.get("stato"), o.get("inviato"), r
+
+
+@bp.route("/<versione>/int10-rfid/varco")
+def int10_varco(versione):
+    """Varco RFID operativo (ricevimento, stoccaggio, inventario, spedizione): solo online, con accesso."""
+    if versione not in VERSIONI:
+        abort(404)
+    u = utente_corrente()
+    if u is None:
+        return redirect(url_for("accessi.accesso", prossima=request.path))
+    return _lab_pagina("materiali_int10", "INT10_Varco_Operativo.html", "INT10V_CFG", "MC_INT10V_v1", "/api/int10-varco/stato",
+                       "int10-varco", _int10v_leggi, u, {"percorso": _int11_percorso()})
+
+
+def _salva_stato_lab(slot, leggi, maxlen):
     from ...accesso import csrf_valido
     from ...db import StatoLavoro, adesso, db, ora_italiana
     u = utente_corrente()
@@ -398,23 +432,35 @@ def int11_stato():
     if not csrf_valido(request.headers.get("X-CSRF") or corpo.get("csrf")):
         return {"ok": False}, 403
     dati = corpo.get("stato")
-    if not isinstance(dati, str) or len(dati) > 500_000:
+    if not isinstance(dati, str) or len(dati) > maxlen:
         return {"ok": False}, 400
     try:
         if not isinstance(json.loads(dati), dict):
             raise ValueError
     except ValueError:
         return {"ok": False}, 400
-    _, inviato, r = _int11_leggi(u)
+    _, inviato, r = leggi(u)
     if corpo.get("invia"):
         inviato = ora_italiana(adesso())
     blob = json.dumps({"stato": dati, "inviato": inviato})
     if r is None:
-        db.session.add(StatoLavoro(utente_id=u.id, versione=INT11_SLOT, dati=blob))
+        db.session.add(StatoLavoro(utente_id=u.id, versione=slot, dati=blob))
     else:
         r.dati, r.rev, r.aggiornato = blob, r.rev + 1, adesso()
     db.session.commit()
     return {"ok": True, "inviato": inviato}
+
+
+@bp.route("/api/int10-varco/stato", methods=["POST"])
+def int10v_stato():
+    """Salva il lavoro del varco operativo (automatico) e, con invia=true, lo consegna al docente."""
+    return _salva_stato_lab(INT10V_SLOT, _int10v_leggi, 500_000)
+
+
+@bp.route("/api/int11-regex/stato", methods=["POST"])
+def int11_stato():
+    """Salva il lavoro REGEX dell'allievo (automatico) e, con invia=true, lo segna come consegnato al docente."""
+    return _salva_stato_lab(INT11_SLOT, _int11_leggi, 500_000)
 
 
 @bp.route("/<versione>/tutto")

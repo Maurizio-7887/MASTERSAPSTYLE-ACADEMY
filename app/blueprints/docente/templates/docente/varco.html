@@ -1,0 +1,17 @@
+{% extends "academy/base.html" %}
+{% block titolo %}Varco RFID operativo (INT10){% endblock %}
+{% block contenuto %}
+<h1>Varco RFID operativo (INT10)</h1>
+{% include "docente/_menu.html" %}
+<p>Un allievo compare qui appena fa la prima azione. «Anomalie» sono gli errori operativi veri (registrazione forzata, merce non ordinata caricata, rettifica sbagliata, uscita che non quadra); «Avvisi» sono azioni inutili o senza segnalazione. Apri «Registro» per vedere cosa ha fatto, passo per passo. Le soluzioni le vedi aprendo il varco con il tuo accesso da docente.</p>
+<p><a class="msa-btn" href="{{ url_for('portale.int10_varco', versione='vuoto') }}" target="_blank" rel="noopener">Apri il varco con le soluzioni</a></p>
+<div class="msa-scroll"><table class="msa-tab">
+<tr><th>Allievo</th><th>Passi</th><th class="n">Completati</th><th class="n">Movimenti</th><th class="n">Anomalie</th><th class="n">Avvisi</th><th class="n">Tempo</th><th>Ultimo salvataggio</th><th>Inviato</th></tr>
+{% for x in righe %}
+<tr><td><a href="{{ url_for('docente.allievo', uid=x.u.id) }}">{{ x.u.nome }}</a></td><td>{% for f in x.lez %}{{ '✅' if f else '·' }} {% endfor %}</td>
+<td class="n">{{ x.ok }}/{{ x.tot }}</td><td class="n">{{ x.mov }}</td><td class="n">{{ x.err }}</td><td class="n">{{ x.warn }}</td><td class="n">{{ durata(x.secondi) }}</td><td>{{ ora_italiana(x.aggiornato) }}</td><td>{{ x.inviato or '—' }}</td></tr>
+<tr><td colspan="9"><details><summary>Registro di {{ x.u.nome }}</summary><ol>{% for e in x.eventi %}<li>{{ e }}</li>{% endfor %}</ol></details></td></tr>
+{% else %}<tr><td colspan="9">Nessun allievo ha ancora lavorato sul varco operativo.</td></tr>{% endfor %}
+</table></div>
+{% if mai %}<h2>Non hanno ancora iniziato</h2><p>{% for u in mai %}{{ u.nome }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+{% endblock %}

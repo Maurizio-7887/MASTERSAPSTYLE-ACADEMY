@@ -20,14 +20,14 @@ ok(an.post("/api/int11-regex/stato", json={"stato": "{}"}).status_code in (302, 
 
 d = docente()
 pagina = d.get(V + "?percorso=firenze").get_data(as_text=True)
-ok("4 lezioni" in pagina and "percorso=firenze" in pagina, "pagina Firenze: versione semplice")
-ok("6 lezioni" in d.get(V + "?percorso=pistoia").get_data(as_text=True), "pagina Pistoia: versione completa")
+ok("5 lezioni" in pagina and "percorso=firenze" in pagina, "pagina Firenze: versione semplice")
+ok("7 lezioni" in d.get(V + "?percorso=pistoia").get_data(as_text=True), "pagina Pistoia: versione completa")
 sim = d.get(f"{V}/materiali/simulatore").get_data(as_text=True)
 ok("SOLO ONLINE" in sim and "file:" in sim, "il laboratorio ha il blocco file://")
 ok('"docente": true' in sim and "msa-bolla" in sim and "msa-glow" in sim, "docente: soluzioni attive e guida a nuvoletta presente")
 for m in ("Soluzione (solo docente)", "Che cos\\'è una REGEX", "Invia al docente"):
     ok(m in sim, f"laboratorio contiene: {m}")
-for lez in ("Leggere i campi", "I controlli", "Quando la REGEX non basta", "Prova finale"):
+for lez in ("La cassetta documenti", "Elabora la cassetta", "Leggere i campi", "I controlli", "Quando la REGEX non basta", "Prova finale"):
     ok(lez in sim, f"lezione presente: {lez}")
 
 t = csrf(d.get("/docente/allievi/nuovo").get_data(as_text=True))
