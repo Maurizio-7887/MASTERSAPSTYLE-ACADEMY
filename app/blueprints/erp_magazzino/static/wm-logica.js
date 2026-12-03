@@ -150,6 +150,19 @@ window.WM4 = (function () {
     n.salva(); return '<p class="lab-nota">Compito ' + t.numero + ': UdC ' + q.udc + ' da ' + t.da + ' a ' + t.a + '. Confermalo con la pistola RF.</p>';
   }
   // ── conferma di un compito (RF o scrivania), con controllo delle scansioni ──
+  // LT15: annulla un compito aperto creato per errore (es. STAGING sull'ordine sbagliato). Nessun movimento di merce,
+  // nessuna scrittura: la merce resta dov'è e torna disponibile per un nuovo compito. Solo approvvigionamenti e trasferimenti.
+  function annulla(i) {
+    richiesto(); var n = N(), w = W();
+    var t = w.compiti.find(function (x) { return x.numero === String(i.compito); }); if (!t) throw Error('Scegli dal menu il compito aperto da annullare.');
+    if (t.stato !== 'aperto') throw Error('Compito ' + t.numero + ' non è aperto (' + t.stato + '): si annulla solo un compito non ancora confermato.');
+    if (t.tipo !== 'STAGING' && t.tipo !== 'TRASF') throw Error('Il compito ' + t.numero + ' (' + TIPI_COMPITO[t.tipo] + ') non si annulla da qui: va confermato con la pistola RF.');
+    var motivo = String(i.motivo || '').trim(); if (!motivo) throw Error('Scrivi il motivo dell\'annullamento (es. «ordine di produzione sbagliato»).');
+    var data = n.data(i.data || t.creato); if (data < t.creato) throw Error('Annullamento anteriore alla creazione del compito (' + L.fd(t.creato) + ').');
+    t.stato = 'annullato'; t.confermato = data; t.motivo = motivo;
+    n.salva();
+    return '<p class="lab-nota">Compito ' + t.numero + ' annullato: ' + L.n0(t.qta) + ' ' + (t.mat === 'FERRO' ? 'kg di ferro' : 'pz ' + t.mat) + ' (UdC ' + (t.udc || '—') + ') restano in ' + t.da + ' e tornano disponibili. Nessuna merce spostata, nessuna scrittura.</p>';
+  }
   function conferma(i) {
     richiesto(); var n = N(), w = W(), u = w.ubicazioni;
     var t = w.compiti.find(function (x) { return x.numero === String(i.compito); }); if (!t) throw Error('Compito ' + i.compito + ' inesistente.');
@@ -464,7 +477,7 @@ window.WM4 = (function () {
   }
   return {TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
     spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
-    uscitaSpedizione: uscitaSpedizione, approvvigiona: approvvigiona, consumaPSA: consumaPSA, trasferisci: trasferisci, conferma: conferma, quadratura: quadratura,
+    uscitaSpedizione: uscitaSpedizione, approvvigiona: approvvigiona, consumaPSA: consumaPSA, trasferisci: trasferisci, conferma: conferma, annulla: annulla, quadratura: quadratura,
     entrataBloccata: entrataBloccata, blocca: blocca, sblocca: sblocca, rottama: rottama, bloccati: bloccati, bloccato: bloccato,
     oggi: oggi, dove: dove, daAllocare: daAllocare, arretrato: arretrato, semaforo: semaforo, scorte: scorte, sottoScorta: sottoScorta, impostaScorta: impostaScorta,
     ubicazione: ubicazione, quanti: quanti, inUbic: inUbic, aperti: aperti, occupazione: occupazione, nuovoQuant: nuovoQuant, libera: libera, richiesto: richiesto, compito: compito, fifo: fifo, riservato: riservato};
@@ -494,6 +507,7 @@ window.WMGuida = (function () {
       udc: 'Codice dell’unità di carico dall’etichetta, non materiale o lotto. Il trasferimento riguarda l’intera quantità del quanto trovato e non offre una quantità parziale; l’UdC non deve avere compiti aperti. Se è stata frazionata, verifica tutte le righe in Mappa.',
       a: 'Codice ubicazione esistente, per esempio 03-05-2 o F-03. Vuoto = proposta automatica. Per un riordino usa lo stesso tipo magazzino e un posto con capacità; le aree interim non sostituiscono i flussi dedicati di staging/quarantena.',
       motivo: 'Spiega il motivo del riordino, per esempio liberare corsia (dato sintetico). Non cambia lo stato dello stock.', data: data}],
+    an: ['compito,motivo,data', 'Magazzino → Compiti → Annulla un compito creato per errore (LT15)', 'Controlla che il compito sia davvero sbagliato (es. ordine di produzione diverso da quello da 300 transenne) e che non sia ancora stato fatto con la pistola.', 'Premi Annulla compito una volta per ogni compito sbagliato, poi ricrea il compito giusto.', 'Il compito diventa «annullato»: la merce resta dov’era e torna disponibile; nessun movimento e nessuna scrittura.', {compito: 'Solo approvvigionamenti (STAGING) e trasferimenti ancora aperti.', motivo: 'Perché lo annulli, es. «ordine sbagliato: va sul 1000004».', data: data}],
     cf: ['compito,risorsa,data', 'Magazzino → Compiti → Conferma da scrivania', 'Confronta compito, materiale, quantità e percorso con ciò che hai spostato.', 'Premi Conferma. Per imparare il controllo delle scansioni usa invece Pistola RF.', 'Chiude il compito e cambia il dove; non effettua il consumo 261 né l’uscita merci 601.', {compito: 'Scegli un compito aperto, non un numero UdC. La riga mostra origine, destinazione e quantità.', risorsa: 'Magazziniere simulato a cui attribuire la conferma.', data: data}],
     bl: ['udc,qta,motivo,data', 'Magazzino → Merce bloccata / quarantena', 'Controlla l’UdC libera a scaffale, in catasta o ricevimento e il difetto.', 'Premi Metti in quarantena e conferma il compito BLOCCO in RF verso Q-ZONE.', '344 cambia lo stato libero → bloccato senza cambiare il totale IM. Il trasferimento fisico si completa solo alla conferma RF. Per un blocco parziale viene creata un’altra UdC.', {udc: 'Scegli l’UdC da controllare, verificando quantità e ubicazione nella descrizione.', qta: 'Vuoto = tutta l’UdC. Per un controllo parziale scrivi solo la parte danneggiata nell’unità del materiale.', motivo: 'Obbligatorio: descrivi perché la merce non è utilizzabile.', data: data}],
     dq: ['udc,motivo,data', 'Magazzino → Decisione sulla merce in quarantena', 'Prima conferma il viaggio verso Q-ZONE: soltanto le UdC arrivate sono selezionabili.', 'Sblocca (343) se integra oppure Rottama (555) se inutilizzabile: sono alternative, non passaggi consecutivi.', '343 mantiene il totale IM e crea PUTAWAY da confermare. 555 elimina la quantità bloccata e registra il costo di rottamazione. Controlla registro blocchi e Monitor.', {udc: 'UdC arrivata in Q-ZONE; la decisione riguarda tutta questa UdC, non una quantità editabile.', motivo: 'Esito del controllo; obbligatorio per rottamare. Non usare la rottamazione per liberare un’ubicazione durante un esercizio.', data: data}],
