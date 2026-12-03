@@ -31,7 +31,7 @@ for (const cod of ['dicembre-magazzino', 'dicembre-magazzino-30']) {
     const tx = w.document.querySelector('.msa-scheda').textContent;
     ok(/SEI QUI E FARAI QUESTO/.test(tx) && /COMPILA QUESTI PUNTI CON QUESTI DATI/.test(tx) && /IL TUO RISULTATO SARÀ IL SEGUENTE/.test(tx), 'la scheda ha i tre blocchi: sei qui / compila questi punti / il tuo risultato sarà');
     ok(/05\/12\/2026/.test(w.document.querySelector('.msa-sc-fai').textContent) && /Movimento 555/.test(w.document.querySelector('.msa-sc-ris').textContent), 'la scheda riporta i valori da usare e il risultato atteso');
-    ok(/PERCHÉ LO FACCIAMO/.test(t) && t.includes(q.reale.slice(0, 40)), 'il pannello mostra «PERCHÉ LO FACCIAMO» con la frase del passo');
+    ok(/Perché:/.test(tx) && t.includes(q.reale.slice(0, 40)), 'il blocco 1 mostra il «Perché» con la frase del passo');
   }
 }
 console.log('✓ suggeritore magazzino: spiega il perché di passi, caselle e pulsanti — ' + checks + ' controlli');
