@@ -40,6 +40,7 @@
 {# «perché lo facciamo»: la frase concreta per ogni passo e per ogni casella/pulsante, accanto a «cosa stiamo facendo» #}
 {% if guida.esercizio in ('dicembre-magazzino', 'dicembre-magazzino-30', 'magazziniere-5', 'firenze-30', 'dicembre-wms', 'completo-formas') %}<script src="{{ url_for('guida.static', filename='esercizi/spiegazioni/dicembre-magazzino-perche.js') }}"></script>
 {% if guida.esercizio in ('magazziniere-5', 'firenze-30') %}<script src="{{ url_for('guida.static', filename='esercizi/spiegazioni/magazziniere-perche.js') }}"></script>{% endif %}
+{% if guida.esercizio in ('dicembre-wms', 'completo-formas') %}<script src="{{ url_for('guida.static', filename='esercizi/spiegazioni/dicembre-wms-perche.js') }}"></script>{% endif %}
 <script src="{{ url_for('guida.static', filename='esercizi/spiegazioni/applica-perche.js') }}"></script>{% endif %}
 <script src="{{ url_for('guida.static', filename='ragioneria.js') }}"></script>
 <script src="{{ url_for('guida.static', filename='pannello.js') }}"></script>
