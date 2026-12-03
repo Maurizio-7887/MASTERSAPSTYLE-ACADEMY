@@ -222,11 +222,22 @@ window.WM4 = (function () {
     n.salva();
     return '<p class="lab-nota">🚫 ' + L.n0(x) + ' ' + q.mat + ' bloccati (movimento 344): non sono più disponibili per le consegne. Compito ' + t.numero + ': porta l\'UdC <b>' + qb.udc + '</b> da ' + qb.ubic + ' all\'area di quarantena Q-ZONE con la pistola RF. La giacenza contabile non cambia: nessuna scrittura.</p>';
   }
-  var inQuarantena = function (udc) {
+  var inQuarantena = function (udc, consenteStorno) {
     var q = quanti(function (x) { return x.udc === String(udc || '').trim() && x.qta > 0; })[0];
     if (!q) throw Error('Unità di carico ' + (udc || '') + ' non trovata.');
     if (q.ubic !== 'Q-ZONE') throw Error('L\'UdC ' + q.udc + ' non è ancora nell\'area di quarantena (è in ' + q.ubic + '): prima conferma il compito con la pistola.');
-    if (riservato(q.id) > 0) throw Error('L\'UdC ' + q.udc + ' ha già un compito aperto.');
+    if (riservato(q.id) > 0) {
+      var ap = aperti().filter(function (t) { return t.quant === q.id; });
+      // Ha premuto «Sblocca» per errore: l'UdC è ancora in Q-ZONE ma con il compito di rimessa a scaffale. Si può ancora rottamare: lo sblocco si storna (344) e il compito si annulla.
+      if (consenteStorno && ap.every(function (t) { return t.tipo === 'PUTAWAY' && /^sblocco/.test(String(t.motivo || '')); })) {
+        var dt = consenteStorno;
+        ap.forEach(function (t) { t.stato = 'annullato'; t.confermato = dt; t.motivo = 'sblocco stornato: la merce viene rottamata'; });
+        B()[q.mat] = r2(bloccato(q.mat) + q.qta); registra344(q.mat, q.qta, dt, '344', q.udc);
+        logBlocco({data: dt, tipo: '344 storno dello sblocco', mat: q.mat, qta: q.qta, udc: q.udc, motivo: 'era stato premuto «Sblocca»: annullato il compito ' + ap.map(function (t) { return t.numero; }).join(', '), rif: 'Q-ZONE'});
+        return q;
+      }
+      throw Error('L\'UdC ' + q.udc + ' ha già un compito aperto (' + ap.map(function (t) { return t.numero; }).join(', ') + '): conferma o annulla prima quel compito dal Monitor / pistola RF.');
+    }
     return q;
   };
   function sblocca(i) {
@@ -238,8 +249,9 @@ window.WM4 = (function () {
     return '<p class="lab-nota">✅ UdC ' + q.udc + ' sbloccata (movimento 343): ' + L.n0(q.qta) + ' ' + q.mat + ' di nuovo disponibili. Compito ' + t.numero + ': rimettila a scaffale in ' + t.a + '.</p>';
   }
   function rottama(i) {
-    richiesto(); var n = N(), data = n.data(i.data), q = inQuarantena(i.udc), m = n.materiale(q.mat), motivo = String(i.motivo || '').trim();
+    richiesto(); var n = N(), data = n.data(i.data), motivo = String(i.motivo || '').trim();
     if (!motivo) throw Error('Scrivi il motivo della rottamazione (es. «tubi piegati, non riparabili»).');
+    var q = inQuarantena(i.udc, data), m = n.materiale(q.mat);
     var val = r2(q.qta * m.std), qta = q.qta;
     n.movimento(q.mat, -qta, data, '555', 'rottamazione ' + q.udc, {lotti: q.lotto ? [{lotto: q.lotto, qta: qta}] : null});
     q.qta = 0; B()[q.mat] = r2(Math.max(0, bloccato(q.mat) - qta));

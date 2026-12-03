@@ -130,7 +130,14 @@ const oa = p.S().acquisti[0].numero;
 p = apri('erp_acquisti', 'entrate'); bene(p.fai('mi', {ordine: oa, ddt: 'DDT-AU-5512', lotto: 'COL-1204', danneggiati: '200', danno: 'tubi schiacciati nel trasporto', data: '2026-12-04'}), 'MIGO con danneggiati'); fino('200 kg sono schiacciati');
 ok(p.w.WM4.bloccato('FERRO') === 200, '200 kg in quarantena');
 rfTutti('2026-12-04', 'PUTAWAY', 3); fino('3 fasci buoni');
-p = apri('erp_magazzino', 'bloccato'); { const qz = p.w.WM4.bloccati()[0]; bene(p.fai('dq', {udc: qz.udc, motivo: 'tubi schiacciati, non riparabili', data: '2026-12-05'}, 'ro'), 'rottamazione 555'); } fino('decidi sui 200 kg');
+p = apri('erp_magazzino', 'bloccato'); { const qz = p.w.WM4.bloccati()[0];
+  // caso Martina: data vuota → messaggio chiaro; «Sblocca» premuto per errore → la rottamazione resta possibile (storno dello sblocco)
+  ok(/Manca la data/.test(p.fai('dq', {udc: qz.udc, motivo: 'tubi schiacciati, non riparabili', data: ''}, 'ro')), 'data vuota: messaggio chiaro');
+  p.fai('dq', {udc: qz.udc, motivo: 'prova', data: '2026-12-05'}, 'sb');
+  ok(/compito aperto/.test(p.fai('dq', {udc: qz.udc, motivo: 'prova', data: '2026-12-05'}, 'sb')), 'secondo sblocco rifiutato');
+  p = apri('erp_magazzino', 'bloccato');
+  bene(p.fai('dq', {udc: qz.udc, motivo: 'tubi schiacciati, non riparabili', data: '2026-12-05'}, 'ro'), 'rottamazione 555 dopo sblocco per errore');
+  ok(p.w.WM4.bloccato('FERRO') === 0, 'nessun residuo bloccato dopo la rottamazione'); } fino('decidi sui 200 kg');
 p = apri('erp_acquisti', 'ordini'); bene(p.fai('me', {fornitore: 'F100', materiale: 'FERRO', qta: '500', prezzo: '1,08', data: '2026-12-05'}), 'riordino'); fino('riordino urgente');
 const oa2 = p.S().acquisti[1].numero;
 p = apri('erp_acquisti', 'entrate'); bene(p.fai('mi', {ordine: oa2, ddt: 'DDT-AU-5530', lotto: 'COL-1206', data: '2026-12-06'}), 'MIGO riordino'); fino('500 kg urgenti');

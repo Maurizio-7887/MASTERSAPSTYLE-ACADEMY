@@ -51,7 +51,7 @@
   }
 
   var fineMese = function (p) { var y = +p.slice(0, 4), m = +p.slice(5, 7); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
-  var dataOk = function (d) { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d || ''))) throw Error('Data non valida: usa il calendario (gg/mm/aaaa).'); return d; };
+  var dataOk = function (d) { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d || ''))) throw Error(String(d || '').trim() ? 'Data non valida: scegli il giorno dal calendario (gg/mm/aaaa).' : 'Manca la data: clicca sulla casella «Data» e scegli il giorno dal calendario (gg/mm/aaaa).'); return d; };
   var num = function (x, nome, min) {
     var t = typeof x === 'number' ? x : String(x == null ? '' : x).trim().replace(/\s/g, '');
     // «1,05» e «3.000,50» come in italiano; «3.000» = tremila (punto delle migliaia); «1.05» o «0.98» = decimali (prima il punto veniva cancellato: 1.05 diventava 105)
