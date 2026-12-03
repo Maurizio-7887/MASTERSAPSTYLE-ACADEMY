@@ -282,7 +282,10 @@
       try { if (p.dove.sd && window.SDMM) { window.SDMM.vai(p.dove.sd); return; } if (p.dove.pp && window.PP) { window.PP.vai(p.dove.pp); return; } } catch (e) { /* ricarica */ }
       if (!p.dove.sd && !p.dove.pp) { window.scrollTo({top: 0, behavior: 'smooth'}); return; }
     }
-    location.href = u;
+    // Porta anche il titolo del passo: il checkpoint server può essere ancora in transito.
+    var destinazione = new URL(u, location.href);
+    if (CORSI_SCHEDA.indexOf(E.codice) >= 0) destinazione.searchParams.set('passo', p.titolo);
+    location.assign(destinazione.href);
   }
 
   // BLOCCO UNICO DI AVANZAMENTO: nessun passo successivo senza la spunta.
@@ -406,7 +409,7 @@
     var h = '<div class="msa-g-testa"><div class="msa-g-gruppo">' + esc(p.g) + '</div>' +
       '<h3>' + (p.data ? '<span class="msa-g-data">' + esc(p.data) + '</span>' : '') + esc(p.titolo) + '</h3>' +
       '<div class="msa-g-dove"><span>📍 ' + esc(p.percorso || '') + '</span>' +
-        (urlPasso(p) ? '<button type="button" class="msa-g-vai' + (qui && !p.dove.sd && !p.dove.pp ? ' qui' : '') + '">' + (qui && !p.dove.sd && !p.dove.pp ? 'Sei qui ✓' : 'Apri ➜') + '</button>' : '') + '</div></div>';
+        (urlPasso(p) ? '<button type="button" data-passo="' + pos + '" class="msa-g-vai' + (qui && !p.dove.sd && !p.dove.pp ? ' qui' : '') + '">' + (qui && !p.dove.sd && !p.dove.pp ? 'Sei qui ✓' : 'Apri ➜') + '</button>' : '') + '</div></div>';
     h += avvisoCompleto;
     // annuncio dell'esercizio (es. «under construction» quando si aggiungono argomenti nuovi)
     if (E.annuncio) h += '<div class="msa-g-annuncio" role="note">' + E.annuncio + '</div>';
@@ -772,7 +775,12 @@
       if (quiz.click(t, corpo, stato(), salvaQuiz)) { disegna(); if (!inQuiz()) riprendi(); }
       return;
     }
-    if (t.classList.contains('msa-g-vai')) vai(PASSI[pos]);
+    if (t.classList.contains('msa-g-vai')) {
+      e.preventDefault(); e.stopPropagation();
+      var indiceApri = Number(t.getAttribute('data-passo'));
+      if (!Number.isInteger(indiceApri) || indiceApri !== pos) { disegna(); return; }
+      vai(PASSI[indiceApri]);
+    }
     else if (t.classList.contains('msa-g-mano')) {
       segnaAMano(PASSI[pos], true);
       // Prima aggiornavamo "stati" dentro segnaAMano e poi chiamavamo
