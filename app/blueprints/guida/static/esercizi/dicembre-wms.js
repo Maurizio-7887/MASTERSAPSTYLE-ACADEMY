@@ -52,7 +52,7 @@
       {t: 'scelta', sel: '#me-fornitore', nome: 'Fornitore', valore: 'F100', serve: 'F100 Acciaierie Umbre è il fornitore del ferro: l’ordine è un impegno verso di lui.', fatto: esiste, controlla: true},
       {t: 'scelta', sel: '#me-materiale', nome: 'Materiale', valore: 'FERRO', serve: 'Cosa stai comprando: il ferro è la materia prima di transenne e kit.', fatto: esiste, controlla: true},
       c('#me-qta', 'Quantità', String(qta), 'Quanti kg ordini. È una quantità d’ordine: la merce non è ancora arrivata e non scrivi nulla in contabilità.'),
-      c('#me-prezzo', 'Prezzo netto €/unità', prezzo, 'Il prezzo pattuito al kg. Il ferro ha controllo prezzo standard: la differenza col prezzo standard andrà al conto 63, non al magazzino.'),
+      c('#me-prezzo', 'Prezzo netto €/unità', prezzo, 'Scrivi ' + prezzo + ' nella casella Prezzo netto €/unità. È il prezzo di acquisto di un kg di ferro concordato con Acciaierie Umbre, non il totale dell’ordine. Quantità ' + qta + ' kg × prezzo unitario ' + prezzo + ' = ' + (qta * Number(prezzo.replace(',', '.'))).toLocaleString('it-IT', {minimumFractionDigits:2}) + ' di imponibile. Conferma il valore anche se è già presente.', {controlla:true, verificaValore:true}),
       c('#me-data', 'Data', data, 'La data dell’ordine: serve alla competenza e per stabilire gli eventi successivi (consegna, fattura).'),
       {t: 'pulsante', sel: '[data-prefisso="me"] [data-azione="me"]', nome: 'Salva ordine', serve: 'Crea l’ordine d’acquisto e gli dà il numero 4500000001.', fatto: esiste},
       {t: 'scelta', sel: '#cf-ordine', nome: 'Ordine inviato', valore: '4500000001', serve: 'Ora simula la risposta del fornitore: scegli l’ordine di cui ti è tornata la conferma.', fatto: conf},
