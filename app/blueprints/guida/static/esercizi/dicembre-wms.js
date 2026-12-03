@@ -122,7 +122,7 @@
   };
   var consegna = function(h,rif) { var o=ordine(h,rif); return o && (h.S.consegne || []).find(function(c){return c.ordine===o.numero && c.wm;}); };
   var fattura = function(h,rif) { var c=consegna(h,rif); return c && (h.S.fatture || []).find(function(f){return f.tipo==='F2' && f.consegna===c.numero;}); };
-  var prod = function(h,mat) { return (h.S.produzione || []).find(function(o){return o.materiale===mat && o.data.slice(0,7)==='2026-12';}); };
+  var prod = function(h,mat) { var ordini = (h.S.produzione || []).filter(function(o){return o.materiale===mat && String(o.data||'').slice(0,7)==='2026-12';}); var atteso = mat==='TR-STD' ? 300 : mat==='SL-TAGLIO' ? 20 : null; return atteso===null ? ordini[0] : ordini.find(function(o){return Number(o.qta)===atteso && o.data===(mat==='TR-STD'?'2026-12-07':'2026-12-12') && (mat!=='TR-STD'||o.fine==='2026-12-12');}) || ordini.find(function(o){return Number(o.qta)===atteso;}); };
   var evento = function(h,mat,tipo) { var o=prod(h,mat); return !!o && o.eventi.some(function(e){return e.tipo===tipo && !e.stornato;}); };
   var fase = function(h,nome) { var o=prod(h,'TR-STD');return !!o && o.eventi.filter(function(e){return e.tipo==='CO11N' && e.fase===nome && !e.stornato;}).reduce(function(q,e){return q+(e.qta || 0);},0)>=o.qta; };
   var compiti = function(h,tipo,f) { return ((h.S.wm || {}).compiti || []).filter(function(t){return t.tipo===tipo && t.stato!=='annullato' && (!f || f(t));}); };
@@ -135,7 +135,7 @@
   var stagingFatto = function(h,mat,n) { return confermati(compiti(h,'STAGING',diOrdine(h,mat))).length>=n; };
   var diOrdine = function(h,mat) { var o=prod(h,mat); return function(t){return !!o && t.ordine===o.numero;}; };
   var entrataDi = function(h,mat) { var o=prod(h,mat), docs=o?o.eventi.filter(function(e){return e.tipo==='101';}).map(function(e){return e.doc;}):[]; return function(t){return t.mat===mat && docs.indexOf(t.rif)>=0;}; };
-  var acquisto = function(h) { return (h.S.acquisti || []).find(function(o){return o.materiale==='FERRO' && o.qta===3000 && o.data==='2026-12-03';}); };
+  var acquisto = function(h) { return (h.S.acquisti || []).find(function(o){return o.materiale==='FERRO' && Number(o.qta)===3000 && o.data==='2026-12-03';}); };
   var riordino = function(h) { return (h.S.acquisti || []).find(function(o){return o.materiale==='FERRO' && o.qta===500 && o.data==='2026-12-05';}); };
   var entrataAcq = function(o) { var docs=o?(o.entrate || []).map(function(e){return e.doc;}):[]; return function(t){return t.mat==='FERRO' && docs.indexOf(t.rif)>=0;}; };
   var trasp = function(h) { return (((h.S.sped || {}).trasporti) || [])[0]; };
@@ -285,7 +285,7 @@
      attesa:'300 TR-STD a scaffale. Nessun’altra entrata contabile.',nota:rf,fatto:function(h){return fatti(compiti(h,'PUTAWAY',entrataDi(h,'TR-STD')),6);}},
     // ── 8 · un vero HALB a scorta, indipendente dal finito ──
     {g:'8 · HALB autonomo a scorta',data:'12/12/2026',titolo:'CO01: ordine autonomo per 20 kit SL-TAGLIO',dove:{ep:P+'ordini'},percorso:'PP → Ordini di produzione',campi:[['Materiale','SL-TAGLIO'],['Quantità','20'],['Data','12/12/2026']],
-     attesa:'Ordine 1000002, 160 kg ferro + 5 h Taglio: 292 euro pianificati. È produzione autonoma a stock, non una fase dell’ordine delle transenne.',fatto:function(h){var o=prod(h,'SL-TAGLIO');return !!o && o.qta===20;}},
+     attesa:'Ordine 1000002, 160 kg ferro + 5 h Taglio: 292 euro pianificati. È produzione autonoma a stock, non una fase dell’ordine delle transenne.',fatto:function(h){var o=prod(h,'SL-TAGLIO');return !!o && Number(o.qta)===20;}},
     {g:'8 · HALB autonomo a scorta',data:'12/12/2026',titolo:'WMS: approvvigiona il ferro dei 20 kit',dove:{ep:M+'compiti'},percorso:'WMS → Compiti → Approvvigionamento',campi:[['ATTENZIONE al menu «Ordine di produzione»','scegli 1000002 · 20 SL-TAGLIO (i kit). NON lasciare 1000001 · 300 TR-STD, che il programma propone per primo: quello è l’ordine delle transenne, già rifornito al passo 44'],['Ordine','1000002 SL-TAGLIO'],['Quantità','vuoto = 160 kg'],['Data','12/12/2026']],
      attesa:'Un STAGING per 160 kg COL-1204 da F-02 alla PSA-L1.',fatto:function(h){return stagingOk(h,'SL-TAGLIO',1);}},
     {g:'8 · HALB autonomo a scorta',data:'12/12/2026',titolo:'RF: porta alla linea il ferro dei kit',dove:{ep:M+'rf'},percorso:'WMS → Pistola RF → Compiti',campi:[['Data','12/12/2026'],['Compito','lo STAGING da 160 kg']],attesa:'PSA 160 kg; F-02 conserva 240 + 500 kg.',nota:rf,fatto:function(h){return stagingFatto(h,'SL-TAGLIO',1);}},
