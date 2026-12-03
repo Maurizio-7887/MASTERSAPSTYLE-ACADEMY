@@ -1063,6 +1063,7 @@
     // deve essere verificato sul modello di calcolo persistito.
     if (p.cpmVerificato && d.t === 'pulsante') return false;
     if (d.solo === 'stato' || (p.cpmVerificato && d.richiedeSalvataggio)) return false;
+    if (d.verificaValore) return !!el && ugualeP(el.value, d.valore) && !!memP('letto')[key];
     if (d.t === 'leggi' || d.controlla) return !!memP('letto')[key];   // controlla: la casella può contenere già il valore giusto, lo conferma l'allievo
     if (!el) return false;
     if (d.ctx) { try { if (!d.ctx()) return false; } catch (e) { return false; } }
@@ -1180,7 +1181,7 @@
       if (ok && !memP('ok')[key] && !p.cpmVerificato) segnaP('ok', key);
       // I controlli CPM con esito di stato non si possono scavalcare con
       // un vecchio flag di sessione: se il dato cambia tornano da correggere.
-      return {d:d,k:k,el:el,fatto: p.cpmVerificato ? ok : (ok || !!memP('ok')[key])};
+      return {d:d,k:k,el:el,fatto: (p.cpmVerificato || d.verificaValore) ? ok : (ok || !!memP('ok')[key])};
     });
     // Nei passi CPM la scelta del centro e le caselle valgono finché il loro salvataggio è verificato:
     // senza questo, dopo aver salvato 4210 e scelto 4220 il tutor richiedeva di nuovo 4210 (e così via, all'infinito).
@@ -1238,12 +1239,12 @@
         // di lettura si confermano, le operazioni si verificano nel gestionale.
         if (p.cpmVerificato && d.t === 'pulsante') h2 += '<div class="msa-g-ora-dove">🔍 Dopo il clic controllo il modello salvato. Se non coincide, correggi i campi indicati e ripeti il salvataggio; la spunta non può sostituire questo controllo.</div>';
         if (esitoErrore) h2 += '<div class="msa-g-ora-correzione"><b>⛔ Il salvataggio è stato rifiutato.</b> '+esc(esitoErrore)+'<div>Correggi i dati del riquadro evidenziato e premi di nuovo il pulsante. Non si passa al comando successivo finché il modello non è salvato.</div></div>';
-        if (p.cpmVerificato && (d.t === 'campo' || d.t === 'scelta') && ora.el && d.valore !== undefined && !ugualeP(ora.el.value,d.valore))
+        if ((p.cpmVerificato || d.verificaValore) && (d.t === 'campo' || d.t === 'scelta') && ora.el && d.valore !== undefined && !ugualeP(ora.el.value,d.valore))
           h2 += '<div class="msa-g-ora-correzione">⚠️ Valore trovato: <b>'+esc(ora.el.value)+'</b>. Valore richiesto: <b>'+esc(vis(d))+'</b>. Correggi nel campo evidenziato e salva con il pulsante previsto.</div>';
       } else h2 += '<div class="msa-g-ora-serve">' + (p.fatto && !stati[pos]
         ? 'Hai fatto tutti i punti, ma il programma <b>non ha ancora registrato</b> l’operazione. Guarda il messaggio sotto il pulsante nella pagina: se è rosso correggi il dato indicato e premi di nuovo.'
         : 'Ora controlla qui sotto «Cosa devi vedere» e passa al passo successivo.') + '</div>';
-      h2 += '<details class="msa-g-ora-elenco"><summary>Tutti i punti di questo passo</summary><ol>' + elenco.map(function (x) {
+      h2 += '<details class="msa-g-ora-elenco"' + (p.punti.some(function(d){return d.verificaValore;}) ? ' open' : '') + '><summary>Tutti i punti di questo passo</summary><ol>' + elenco.map(function (x) {
         return '<li class="' + (x.fatto ? 'fatto' : x === ora ? 'adesso' : '') + '">' + (x.fatto ? '✓ ' : '') + tipoLabel(x.d) + ' ' + esc(x.d.nome || '') + (x.d.valore !== undefined && x.d.t !== 'pulsante' ? ' → <code>' + esc(vis(x.d)) + '</code>' : '') + '</li>';
       }).join('') + '</ol></details></div>';
       c.innerHTML = h2;
@@ -1323,7 +1324,7 @@
     var t = e.target.closest ? e.target.closest('.msa-g-letto,.msa-g-salta') : null; if (!t) return;
     var p = PASSI[pos], k = parseInt(t.getAttribute('data-k'), 10);
     if (t.classList.contains('msa-g-salta')) return;
-    if (p.cpmVerificato && t.classList.contains('msa-g-letto') && p.punti[k] && p.punti[k].controlla && p.punti[k].valore !== undefined) {
+    if ((p.cpmVerificato || (p.punti[k] && p.punti[k].verificaValore)) && t.classList.contains('msa-g-letto') && p.punti[k] && p.punti[k].controlla && p.punti[k].valore !== undefined) {
       var el=p.punti[k].sel ? trovaP(p.punti[k].sel) : null;
       if(!el || !ugualeP(el.value,p.punti[k].valore)) { firmaPunti='';tickPunti(true);return; }
     }
