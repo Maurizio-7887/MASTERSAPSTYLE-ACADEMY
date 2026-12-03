@@ -460,7 +460,8 @@
     // Passi contabili: soluzione e spiegazioni sulla scrittura restano nascoste finché l'allievo non registra e ricostruisce la partita doppia
     var nascosto = E.verificaRagioneria && p.contabile && !st;
     var scheda = schedaPasso(p, st, nascosto);
-    if (!scheda && p.grande && !(semplice() && GENERICO.test(p.grande))) h += '<div class="msa-g-grande"><span>A CHE COSA SERVE QUESTO PASSO</span>' + esc(p.grande) + '</div>';
+    if (!scheda && p.scena) h += '<div class="msa-g-grande"><span>🏭 DOVE SEI E CHE COSA STAI FACENDO</span>' + esc(p.scena) + '</div>';
+    else if (!scheda && p.grande && !(semplice() && GENERICO.test(p.grande))) h += '<div class="msa-g-grande"><span>A CHE COSA SERVE QUESTO PASSO</span>' + esc(p.grande) + '</div>';
     h += scheda;
     if (p.mappa) h += semplice() ? mappaHtml(p.mappa).replace(/^<div class="msa-g-mappa"><b>([\s\S]*?)<\/b>/, '<details class="msa-g-mappa"><summary>$1</summary>').replace(/<\/div>$/, '</details>') : mappaHtml(p.mappa);
     if (p.fai && !(p.punti && p.punti.length)) {
@@ -890,13 +891,14 @@
     else if (!righe && p.campi && p.campi.length) righe = p.campi.map(function (c) { return '<li><small>' + esc(c[0]) + '</small><code>' + esc(c[1]) + '</code></li>'; }).join('');
     (p.punti || []).forEach(function (d) { if (d.dove === 'ATTENZIONE' && d.nome && att.indexOf(d.nome) < 0) att.push(d.nome); });
     var grande = p.grande && !(semplice() && GENERICO.test(p.grande)) ? p.grande : '';
-    if (!righe && !interattiva && !p.percorso && !p.attesa && !att.length && !grande && !p.reale) return '';
+    if (!righe && !interattiva && !p.percorso && !p.attesa && !att.length && !grande && !p.reale && !p.scena) return '';
     var h = '<div class="msa-scheda">';
     // 1 · dove sei e che cosa farai
     h += '<div class="msa-sc msa-sc-dove"><h4><i>1</i> SEI QUI E FARAI QUESTO</h4>' +
       '<p class="msa-sc-pos">Passo ' + (pos + 1) + ' di ' + N + (p.g ? ' · ' + esc(String(p.g).replace(/^\d+\s*·\s*/, '')) : '') + '</p>' +
       '<p class="msa-sc-tit">' + esc(p.titolo || '') + '</p>' +
-      (grande ? '<p>' + esc(grande) + '</p>' : '') +
+      // «Dicembre in magazzino»: SEI IN … ORA STAI FACENDO … (contiene già il «grande», con da dove arrivi e che cosa viene dopo)
+      (p.scena ? '<p class="msa-sc-scena" style="background:#e8f4ff;border-left:4px solid #1f6fb2;padding:6px 8px;border-radius:4px">🏭 ' + esc(p.scena) + '</p>' : grande ? '<p>' + esc(grande) + '</p>' : '') +
       (p.reale ? '<p class="msa-sc-perche"><b>Perché:</b> ' + esc(p.reale) + '</p>' : '') +
       (p.percorso ? '<p class="msa-sc-via">📍 <b>Dove:</b> ' + esc(p.percorso) + '</p>' : '') + '</div>';
     // 2 · compila questi punti con questi dati
@@ -938,6 +940,7 @@
     var serve = String(d.serve || '').replace(/^📍.*$/, '').trim();
     if (!serve || serve === et || /^Scrivi nel campo|^Scegli nel campo/.test(serve)) serve = '';
     return '<div class="msa-gb-dove">📌 Passo ' + (pos + 1) + ' di ' + N + ' · ' + esc(cortoB(p.titolo || '', 60)) + '</div>' +
+      (p.scenaBreve ? '<div class="msa-gb-scena" style="font-size:12px;color:#0d4a7a;margin:2px 0 4px">🏭 ' + esc(cortoB(p.scenaBreve, 150)) + '</div>' : '') +
       '<div class="msa-gb-fai">🎯 ' + az + '</div>' +
       (serve ? '<div class="msa-gb-serve">🔘 ' + esc(cortoB(serve, 120)) + '</div>' : '');
   }
@@ -1218,12 +1221,15 @@
       tickPunti.el = null; tickPunti.k = -1; return;
     }
     var h = aiutanti(stato()), elenco = p.punti.map(function (d, k) {
+      // valore che cambia con la pagina (es. pistola RF: origine, UdC e destinazione del compito mostrato)
+      if (d.valoreDa) { var src = document.querySelector(d.valoreDa[0]), vv = src && src.getAttribute(d.valoreDa[1]); if (vv) d.valore = vv; else delete d.valore; }
       var el = elementoP(d, k), ok = fattoP(p, d, k, el, h), key = chiaveP(p, k);
       if (el && d.auto) d.tipoEl = el.tagName;
       if (ok && !memP('ok')[key] && !p.cpmVerificato) segnaP('ok', key);
       // I controlli CPM con esito di stato non si possono scavalcare con
       // un vecchio flag di sessione: se il dato cambia tornano da correggere.
-      return {d:d,k:k,el:el,fatto: (p.cpmVerificato || d.verificaValore) ? ok : (ok || !!memP('ok')[key])};
+      // d.ripeti: punto che si rifà a ogni giro (pistola RF: un compito dopo l'altro), quindi non resta spuntato
+      return {d:d,k:k,el:el,fatto: (p.cpmVerificato || d.verificaValore || d.ripeti) ? ok : (ok || !!memP('ok')[key])};
     });
     // Nei passi CPM la scelta del centro e le caselle valgono finché il loro salvataggio è verificato:
     // senza questo, dopo aver salvato 4210 e scelto 4220 il tutor richiedeva di nuovo 4210 (e così via, all'infinito).
@@ -1304,9 +1310,11 @@
       var htmlB = bollaCorta(p, d2, ora.el);
       if (htmlB !== bolla.getAttribute('data-firma')) { bolla.innerHTML = htmlB; bolla.setAttribute('data-firma', htmlB); }
       bolla.hidden = Date.now() < mostraDopo;
-      // la casella deve SEMPRE vedersi: se è fuori dallo schermo la pagina ci scorre sopra e la nuvoletta aspetta
+      // La pagina scorre sulla casella SOLO quando cambia il punto (qui sotto). Se poi l'allieva scorre da sola
+      // (per esempio sale a cambiare la data), la guida NON la riporta giù: prima lo faceva ogni mezzo secondo e
+      // le caselle in alto diventavano irraggiungibili. Con la casella fuori schermo la nuvoletta si nasconde e basta.
       var rr = ora.el.getBoundingClientRect();
-      if (rr.bottom < 70 || rr.top > window.innerHeight - 50) { try { ora.el.scrollIntoView({block: 'center', behavior: 'smooth'}); } catch (e) { /* vecchio browser */ } bolla.hidden = true; }
+      if (rr.bottom < 70 || rr.top > window.innerHeight - 50) bolla.hidden = true;
       if (chiave !== ultimoPunto || forza) {
         ultimoPunto = chiave;
         try { ora.el.scrollIntoView({block: 'center', behavior: 'smooth'}); } catch (e) { /* vecchio browser */ }

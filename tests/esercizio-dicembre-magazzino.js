@@ -14,7 +14,7 @@ const {PAGINE, LOGICA} = new Function(righe.slice(inizio, fine + 1).join('\n') +
 // node tests/esercizio-dicembre-magazzino.js     → Pistoia 80 ore, completo
 // node tests/esercizio-dicembre-magazzino.js 30  → Firenze 30 ore, essenziale
 const S30 = process.argv[2] === '30', CODICE = S30 ? 'dicembre-magazzino-30' : 'dicembre-magazzino';
-const GUIDA = ['dicembre-wms.js', 'dicembre-wms-semplice.js', 'dicembre-magazzino.js'].concat(S30 ? ['dicembre-magazzino-30.js'] : []);
+const GUIDA = ['dicembre-wms.js', 'dicembre-wms-semplice.js', 'dicembre-magazzino.js'].concat(S30 ? ['dicembre-magazzino-30.js'] : [], ['scena-magazzino.js']);
 const completo = f => { if (!S30) f(); };
 
 // 0 · la guida da sola: elenco dei passi, niente ragioneria nei testi
@@ -37,6 +37,8 @@ const completo = f => { if (!S30) f(); };
   const sporchi = E.passi.filter(p => !p.ragioneria && !(!S30 && p.titolo === 'Consegna il lavoro al docente') && contabile.test(testo(p).replace(/Prezzo netto €\/unità/g, '')));
   ok(sporchi.length === 0, 'testi senza conti, Dare/Avere ed euro: ' + sporchi.map(p => p.titolo + ' → ' + (testo(p).match(contabile) || [])[0]).join(' | '));
   ok(E.passi.every(p => p.g && p.titolo), 'ogni passo ha gruppo e titolo');
+  ok(E.passi.every(p => /^(SEI|HAI) /.test(p.scena || '') && p.scenaBreve), 'ogni passo dice «SEI IN … ORA STAI FACENDO …»');
+  ok(E.passi.filter(p => p.puntiRF).every(p => p.punti.every(d => d.ripeti && !/Fatto/.test(d.serve))), 'pistola RF: punti legati al compito, senza «✓ Fatto» da premere');
   ok(new Set(E.passi.map(p => p.titolo)).size === E.passi.length, 'titoli unici (il progresso si salva per titolo)');
   w.close();
 }

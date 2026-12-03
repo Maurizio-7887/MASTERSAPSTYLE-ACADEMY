@@ -147,6 +147,13 @@
       radice.querySelector('#rf-ris').onchange = function () { ls('s4-rf-risorsa', this.value); };
       radice.querySelector('#rf-pieno').onclick = function () { var si = !document.body.classList.contains('rf-pieno'); document.body.classList.toggle('rf-pieno', si); ls('s4-rf-pieno', si ? '1' : ''); rendi(); };
       radice.querySelector('#rf-data').onchange = function () { ls('s4-rf-data', this.value); };
+      // la pistola ricorda l'ultima data usata: se è precedente alla creazione del compito selezionato
+      // (es. 06/12 rimasta dal passo prima, compito del 07/12) propone la data del compito, altrimenti «Conferma» rifiuta
+      if (scheda === 'compiti' && sel && sel.creato) {
+        var rd = radice.querySelector('#rf-data');
+        rd.setAttribute('data-creato', sel.creato);
+        if (!rd.value || rd.value < sel.creato) { rd.value = sel.creato; ls('s4-rf-data', sel.creato); rd.insertAdjacentHTML('afterend', '<small class="rf-data-nota" style="display:block;color:#7a5b00">Data portata al ' + L.fd(sel.creato) + ', giorno del compito</small>'); }
+      }
       radice.querySelectorAll('.rf-schede button').forEach(function (b) { b.onclick = function () { radice.dataset.rf = b.dataset.s; rendi(); }; });
       var campi = Array.prototype.slice.call(radice.querySelectorAll('.rf-corpo input:not([readonly])'));
       campi.forEach(function (inp, k) {
