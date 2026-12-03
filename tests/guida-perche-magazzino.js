@@ -1,0 +1,33 @@
+// Il suggeritore spiega PERCHÉ si fa ogni passo e a cosa serve ogni casella/pulsante (non solo cosa premere).
+const fs = require('fs'), path = require('path'), assert = require('assert'), {JSDOM} = require('jsdom');
+const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const G = 'app/blueprints/guida/static/';
+let checks = 0; const ok = (v, t) => { checks++; assert.ok(v, t); };
+for (const cod of ['dicembre-magazzino', 'dicembre-magazzino-30']) {
+  const w = new JSDOM('<!doctype html><body><div id="lab"></div></body>', {url: 'https://sim.local/vuoto/erp/magazzino/bloccato/', runScripts: 'outside-only', pretendToBeVisual: true}).window;
+  const tick = []; w.setInterval = f => { tick.push(f); return tick.length; }; w.setTimeout = f => { f(); return 1; };
+  ['dicembre-wms.js', 'dicembre-wms-semplice.js', 'dicembre-magazzino.js'].concat(cod.endsWith('30') ? ['dicembre-magazzino-30.js'] : []).forEach(f => w.eval(read(G + 'esercizi/' + f)));
+  const E = w.MSA_ESERCIZIO;
+  w.eval(read(G + 'esercizi/spiegazioni/dicembre-magazzino-perche.js')); w.eval(read(G + 'esercizi/spiegazioni/applica-perche.js'));
+  ok(E.perchePassi === E.passi.length, cod + ': ogni passo ha il suo «perché» (' + E.perchePassi + '/' + E.passi.length + ')');
+  const brutti = E.passi.filter(p => p.reale.length < 70 || /€|scrittur|\bDare\b|\bAvere\b/.test(p.reale)).filter(p => !p.ragioneria && !/^Ragioneria|libro giornale/i.test(p.titolo));
+  ok(!brutti.length, cod + ': frasi troppo corte o con conti: ' + brutti.map(p => p.titolo).join(' | '));
+  // i pulsanti che registrano e i campi data hanno una spiegazione vera, non «Scrivi nel campo…»
+  const punti = [].concat(...E.passi.map(p => p.punti || []));
+  const gen = /^Scrivi nel campo|^Scegli nel campo|^Premi il pulsante una volta|^📍/, spiega = d => d.perche || (d.serve && !gen.test(d.serve));
+  const pul = punti.filter(d => d.t === 'pulsante'), campi = punti.filter(d => d.t === 'campo');
+  ok(pul.every(spiega), cod + ': ogni pulsante spiega cosa fa: ' + pul.filter(d => !spiega(d)).map(d => d.nome).join(' | '));
+  ok(campi.every(spiega), cod + ': ogni casella spiega a cosa serve: ' + campi.filter(d => !spiega(d)).map(d => d.etichetta || d.nome).join(' | '));
+  if (cod === 'dicembre-magazzino') {
+    const q = E.passi.find(p => /^Quarantena: decidi/.test(p.titolo));
+    ok(/perdita/.test(q.reale) && /buoni|sblocca/i.test(q.reale), 'passo 13: spiega sblocco o rottamazione');
+    ok(q.punti.some(d => d.t === 'pulsante' && /disfa con un clic/.test(d.perche)), 'passo 13: il pulsante Rottama avverte che non si disfa con un clic');
+    // il pannello mostra il «perché» accanto a «cosa stiamo facendo»
+    w.MSA_GUIDA = {esercizio: cod, versione: 'vuoto', chiave: 'k-perche', url: {'erp_magazzino.bloccato': '/vuoto/erp/magazzino/bloccato/'}};
+    E.passi = [q]; E.pannelloAutomatico = true;
+    w.eval(read(G + 'pannello.js'));
+    const t = w.document.body.textContent;
+    ok(/PERCHÉ LO FACCIAMO/.test(t) && t.includes(q.reale.slice(0, 40)), 'il pannello mostra «PERCHÉ LO FACCIAMO» con la frase del passo');
+  }
+}
+console.log('✓ suggeritore magazzino: spiega il perché di passi, caselle e pulsanti — ' + checks + ' controlli');

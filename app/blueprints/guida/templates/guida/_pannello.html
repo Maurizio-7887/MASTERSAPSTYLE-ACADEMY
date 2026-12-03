@@ -36,6 +36,9 @@
 <script src="{{ url_for('guida.static', filename='esercizi/spiegazioni/applica.js') }}"></script>{% endif %}
 {# luce su OGNI passo: dove l'esercizio non ha i punti scritti a mano, li crea dai campi del passo #}
 <script src="{{ url_for('guida.static', filename='esercizi/luce-automatica.js') }}"></script>
+{# «perché lo facciamo»: la frase concreta per ogni passo e per ogni casella/pulsante, accanto a «cosa stiamo facendo» #}
+{% if guida.esercizio in ('dicembre-magazzino', 'dicembre-magazzino-30') %}<script src="{{ url_for('guida.static', filename='esercizi/spiegazioni/dicembre-magazzino-perche.js') }}"></script>
+<script src="{{ url_for('guida.static', filename='esercizi/spiegazioni/applica-perche.js') }}"></script>{% endif %}
 <script src="{{ url_for('guida.static', filename='ragioneria.js') }}"></script>
 <script src="{{ url_for('guida.static', filename='pannello.js') }}"></script>
 {% endif %}

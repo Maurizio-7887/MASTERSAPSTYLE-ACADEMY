@@ -234,3 +234,7 @@ input.msa-g-brilla,select.msa-g-brilla,textarea.msa-g-brilla{background-color:#F
 #msa-g-bolla .msa-gb-fai{font-size:13.5px;line-height:1.35;margin:2px 0}
 #msa-g-bolla .msa-gb-fai .msa-gb-val{font-size:14px;padding:0 6px}
 #msa-g-bolla .msa-gb-serve{font-size:11.5px;color:#4a4a4a;margin-top:4px;line-height:1.3}
+
+#msa-g-bolla .msa-gb-reale,.msa-g-reale{background:#fff8dc;border-left:4px solid #FFC83D;border-radius:6px;padding:6px 9px;margin:0 0 7px;font-size:13px;line-height:1.4;color:#16213E}
+#msa-g-bolla .msa-gb-reale span,.msa-g-reale span{display:block;font-size:10.5px;font-weight:800;letter-spacing:.05em;color:#8a5a00;margin-bottom:1px}
+.msa-g-reale{margin:8px 0}
