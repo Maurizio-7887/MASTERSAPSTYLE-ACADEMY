@@ -10,7 +10,17 @@ on:
       - 'tests/test_docente_magazzino_isolato.py'
       - 'tests/test_magazziniere.py'
       - 'tests/magazziniere-prima-lezione.js'
-      - 'app/blueprints/erp_magazzino/static/wm-pagine.js'
+      - 'app/blueprints/erp_magazzino/**'
+      - 'app/blueprints/erp_produzione/**'
+      - 'app/blueprints/erp_acquisti/**'
+      - 'app/blueprints/erp_vendite/**'
+      - 'app/blueprints/erp_inventario/**'
+      - 'app/static/js/erp/**'
+      - 'tests/esercizio-dicembre-magazzino.js'
+      - 'tests/esercizio-dicembre-wms.js'
+      - 'tests/test_dicembre_magazzino.py'
+      - 'tests/check-allievo.js'
+      - 'tests/test_check_allievo.py'
       - 'tests/test_uf9_laboratorio.py'
       - 'app/laboratori.py'
       - 'app/blueprints/sincronia/**'
@@ -44,6 +54,9 @@ jobs:
           python -m pip install -r requirements.txt
       - name: Test Firenze clone, Pistoia original, complete 82-step simulated scenario and Flask routes
         run: npm run test:magazziniere
+      - name: Dicembre Pistoia e Firenze - intero scenario operativo e controllore allievo
+        if: always()
+        run: npm run test:dicembre-magazzino
       - name: Docente Pistoia e Firenze con archivi indipendenti
         if: always()
         run: python -m tests.test_docente_magazzino_isolato
