@@ -255,3 +255,14 @@ input.msa-g-brilla,select.msa-g-brilla,textarea.msa-g-brilla{background-color:#F
 .msa-sc-ris{border-color:#1e9e5a;background:#E7F6EC}.msa-sc-ris h4{color:#13683a}
 .msa-sc-dove{border-color:#7c3aed;background:#F1ECFD}.msa-sc-dove h4{color:#4c1d95}
 .msa-scheda-box>summary{cursor:pointer;font-weight:700;padding:6px 2px}
+
+.msa-sc h4 i{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:#16213E;color:#fff;font-style:normal;font-size:14px;margin-right:6px}
+.msa-sc h4{font-size:14.5px}
+.msa-sc-pos{font-size:12.5px;font-weight:700;color:#4c1d95;margin:0 0 2px!important;text-transform:uppercase;letter-spacing:.04em}
+.msa-sc-tit{font-size:17px;font-weight:800;margin:0 0 6px!important}
+.msa-sc-perche{margin-top:6px!important;background:#fff8dc;border-radius:6px;padding:6px 9px}
+.msa-sc-via{margin-top:8px!important;padding-top:6px;border-top:1px dashed #b9a6ee}
+.msa-sc-fai .msa-sc-att{margin-top:8px;border:2px solid #d97706;background:#FFF4DB;border-radius:8px;padding:8px 12px}
+.msa-sc-fai .msa-sc-att b{color:#8a4b00}
+.msa-sc-ris li{list-style:none;margin-left:-18px}
+.msa-sc-controlla{margin:8px 0 4px!important}
