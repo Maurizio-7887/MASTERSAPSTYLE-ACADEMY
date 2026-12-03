@@ -15,13 +15,13 @@
   function rf(data, quanti, cosa) {
     return [APRI,
       R('In alto, casella «Data di lavoro»', 'Scrivi', data),
-      R('Scheda «📦 Compiti»', 'Guarda il riquadro del compito: ci sono «Da», «UdC / materiale», «Quantità» e «A»'),
-      R('Casella «1 · Leggi l’ubicazione di ORIGINE»', 'Scrivi quello che c’è accanto a «Da»'),
-      R('Casella «2 · Leggi l’unità di carico (o il materiale)»', 'Scrivi il codice UdC che c’è accanto a «UdC / materiale» (oppure il codice del materiale)'),
+      R('Scheda «📦 Compiti»', 'Il compito è già selezionato. NON premere «Prendi»: cambia solo il compito visualizzato. Cerca il riquadro dorato con i quattro valori da usare.'),
+      R('Casella «1 · Leggi l’ubicazione di ORIGINE»', 'Scrivi il codice esatto indicato nel riquadro dorato alla voce Origine'),
+      R('Casella «2 · Leggi l’unità di carico (o il materiale)»', 'Scrivi il codice esatto indicato nel riquadro dorato alla voce Unità di carico'),
       R('Casella «3 · Quantità prelevata»', 'Non toccarla: lascia il numero che c’è'),
-      R('Casella «4 · Leggi l’ubicazione di DESTINAZIONE»', 'Scrivi quello che c’è accanto a «A»'),
+      R('Casella «4 · Leggi l’ubicazione di DESTINAZIONE»', 'Scrivi il codice esatto indicato nel riquadro dorato alla voce Destinazione'),
       R('Sotto', 'Premi «✔ Conferma il compito»'),
-      R('Stessa scheda', 'Compare il compito dopo: ripeti dalla riga 4. In tutto ' + quanti + ' (' + cosa + '), finché leggi «Nessun compito aperto»')];
+      R('Stessa scheda', 'Dopo la conferma riuscita compare il compito successivo: compila nuovamente origine, UdC e destinazione, poi conferma. In tutto ' + quanti + ' (' + cosa + '). Fermati quando hai confermato i compiti richiesti dal passo; eventuali altri compiti appartengono ad altre operazioni.')];
   }
   var RF_PERCHE = 'In magazzino il sistema dice DA DOVE prendere e DOVE mettere; il magazziniere va sul posto, legge le etichette con la pistola e conferma. Se leggi un codice diverso da quello atteso, la pistola lo rifiuta: così non si sbaglia scaffale.';
 
