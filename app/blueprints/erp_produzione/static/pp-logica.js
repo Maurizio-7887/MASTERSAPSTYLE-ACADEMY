@@ -45,6 +45,7 @@ window.PP4 = (function () {
   var comp = function (o) { return o.componente || {mat: 'FERRO', q: N().materiale(o.materiale).ferro}; };
   function prelievo(i) {
     var n = N(), o = ord(i.ordine); aperto(o);
+    if (stato(o) === 'DLV') throw Error('Ordine ' + o.numero + ' completamente versato (DLV): prelievo 261 vietato. Seleziona un ordine ancora in produzione.');
     var cm = comp(o).mat, mm = n.materiale(cm), ferro = cm === 'FERRO';
     var data = n.data(i.data), kg = L.num(i.kg == null || i.kg === '' ? i.qta : i.kg, ferro ? 'Quantità ferro (kg)' : 'Quantità di ' + cm + ' (pz)', 0.001); if (data < o.data) throw Error('Prelievo anteriore all\'ordine.');
     if (S().chiusure && S().chiusure[data.slice(0, 4)]) throw Error('Prelievo bloccato: l\'esercizio ' + data.slice(0, 4) + ' è chiuso. Nessuna quantità di magazzino è stata modificata.');
