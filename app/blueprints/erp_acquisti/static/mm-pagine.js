@@ -86,13 +86,16 @@
     },
     entrate: function () {
       var aperti = S().acquisti.filter(function (o) { return o.entrato < o.qta && (!o.rilascio || o.rilascio.stato === 'rilasciato'); });
+      var ev262 = [['', '— scegli il documento materiale da stornare —']];
+      S().produzione.filter(function (o) { return !o.liquidazione; }).forEach(function (o) { o.eventi.forEach(function (x, k) { if (x.tipo === '261' && !x.stornato) ev262.push([o.numero + '|' + k, x.doc + ' · ordine ' + o.numero + ' · ' + (x.mat || 'FERRO') + ' · ' + n0(x.kg) + ' · ' + fd(x.data)]); }); });
       radice.innerHTML = U.avviso(S()) + L.scheda('📥', 'Entrata merci da ordine d\'acquisto', 'MIGO · 101', L.modulo('mi', [['ordine', 'Ordine d\'acquisto', 'select', '', U.lista(aperti, etich, '— nessun ordine da ricevere —')],
         ['qta', 'Quantità contata (vuoto = tutto il residuo)', 'num'], ['ddt', 'Numero DDT del fornitore', 'text'], ['lotto', 'Lotto: colata dal certificato del fornitore (vuoto = automatico)', 'text'],
         ['danneggiati', 'Di cui danneggiati (vanno in stock bloccato)', 'num'], ['danno', 'Descrizione del danno', 'text'], ['data', 'Data di registrazione', 'date']], [['mi', 'Registra entrata']]) +
         '<p class="lab-nota">Al ricevimento il magazziniere <b>conta</b> e confronta con il DDT: si registra solo quello che è arrivato davvero. La merce danneggiata entra lo stesso (è del fornitore fino al reclamo) ma in <b>stock bloccato</b>, nell\'area di quarantena.</p>' +
         '<p class="lab-nota">D 12 Magazzino a standard · D/A 63 Differenza prezzo / A 22 WE/RE al prezzo d\'ordine. Il WE/RE si chiude con la fattura (MIRO).</p>') +
-        L.scheda('📦', 'Giacenza materie prime', 'MMBE', L.tabella(['Materiale', 'Giacenza›', 'Standard›', 'Valore a standard›'], roh().map(function (x) { var m = S().materiali[x[0]]; return [x[0], n0(S().giacenze[x[0]]) + ' ' + m.um, eur(m.std), eur(S().giacenze[x[0]] * m.std)]; }))) + elenco();
+        L.scheda('📦', 'Giacenza materie prime', 'MMBE', L.tabella(['Materiale', 'Giacenza›', 'Standard›', 'Valore a standard›'], roh().map(function (x) { var m = S().materiali[x[0]]; return [x[0], n0(S().giacenze[x[0]]) + ' ' + m.um, eur(m.std), eur(S().giacenze[x[0]] * m.std)]; }))) + L.scheda('↩️', 'Annullamento prelievo di produzione', 'MIGO · 262', L.modulo('st262', [['evento', 'Documento materiale 261 da stornare', 'select', '', ev262], ['data', 'Data dello storno', 'date']], [['st262', 'Storna prelievo 262', 'rosso']]) + '<p class="lab-nota">Seleziona il documento esatto (numero, ordine, materiale e quantità). Lo storno ripristina la giacenza e inverte la scrittura; poi torna in PP → Prelievo e registra sull’ordine corretto. Non azzerare l’esercizio.</p>') + elenco();
       L.collega(radice, 'mi', {mi: MM.entrata}, rendi);
+      L.collega(radice, 'st262', {st262: function (v) { var p = String(v.evento || '').split('|'); if (p.length !== 2 || !p[0] || !/^\d+$/.test(p[1])) throw Error('Seleziona il documento materiale 261.'); var o = window.PP4.ord(p[0]), x = o.eventi[+p[1]]; if (!x || x.tipo !== '261' || x.stornato) throw Error('Prelievo 261 non disponibile.'); return window.ST4.produzione({ordine: p[0], evento: p[1], data: v.data}); }}, rendi);
     },
     fatture: function () {
       var daF = S().acquisti.filter(function (o) { return o.entrato > o.fatturato; });
