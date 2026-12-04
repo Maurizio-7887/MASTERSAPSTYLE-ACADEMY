@@ -1042,7 +1042,7 @@
     } else if (!d.modulo && d.t === 'pulsante') {
       var nb = normT(d.bottone); if (!nb) return null;
       var corto = nb.slice(0, 24);
-      [].forEach.call(document.querySelectorAll('button,input[type=button],input[type=submit],a.lab-btn'), function (b) {
+      [].forEach.call(document.querySelectorAll('button,input[type=button],input[type=submit],a.lab-btn,a.lab-bd'), function (b) {
         if (!visibileP(b)) return;
         var t = normT(b.textContent || b.value); if (!t) return;
         var s = t === nb ? 3 : (t.indexOf(corto) === 0 || (nb.indexOf(t) === 0 && t.length >= 6)) ? 2 : t.indexOf(nb) >= 0 ? 1 : 0;
