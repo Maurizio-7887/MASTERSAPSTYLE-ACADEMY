@@ -120,4 +120,55 @@
     if (RF_CODA(p)) { p.punti = puntiRF(); p.puntiRF = true; }
   });
   E.scenaMagazzino = true;
+
+  // ── numeri d'ordine veri dell'allieva ──
+  // I testi della guida nascono dall'esercizio fatto senza errori: ordine delle transenne 1000001, ordine dei kit 1000002.
+  // Se l'allieva ha creato ordini in più (es. un CO01 da 100 pz e poi due da 300), i suoi numeri sono diversi e
+  // «Scegli 1000001» la mandava sull'ordine sbagliato (caso Eriselda). Qui la guida legge i suoi ordini e scrive i suoi numeri.
+  // Non tocca le UdC (anche loro 1000001…) né i lotti (L1000001).
+  function ordineDi(S, mat, pezzi) {
+    var ord = (S.produzione || []).filter(function (o) { return o.materiale === mat && String(o.data || '').slice(0, 7) === '2026-12' && Number(o.qta) === pezzi; });
+    var ts = ((S.wm || {}).compiti || []);
+    var usati = ord.filter(function (o) { return ts.some(function (t) { return t.ordine === o.numero && t.stato !== 'annullato'; }) || (o.eventi || []).length; });
+    return (usati.length === 1 ? usati[0] : ord[0] || {}).numero;
+  }
+  var RE = {'1000001': /(^|[^0-9A-Za-z])(?<!UdC )(?<!UdC: )(?<!UdC\s)1000001(?![0-9])/g, '1000002': /(^|[^0-9A-Za-z])(?<!UdC )(?<!UdC\s)1000002(?![0-9])/g};
+  var CAMPI_UDC = /udc|unità di carico|fascio|pallet|sscc/i;
+  function sost(t, mappa) {
+    if (typeof t !== 'string') return t;
+    Object.keys(mappa).forEach(function (k) { if (mappa[k] && mappa[k] !== k) t = t.replace(RE[k], function (m, pre) { return pre + mappa[k]; }); });
+    return t;
+  }
+  var firmaOrdini = '';
+  function adatta(S) {
+    if (!S) return false;
+    var mappa = {'1000001': ordineDi(S, 'TR-STD', 300), '1000002': ordineDi(S, 'SL-TAGLIO', 20)};
+    var firma = mappa['1000001'] + '|' + mappa['1000002'];
+    if (firma === firmaOrdini) return false;
+    firmaOrdini = firma;
+    E.passi.forEach(function (p) {
+      if (!p.__orig) p.__orig = {attesa: p.attesa, grande: p.grande, percorso: p.percorso, scena: p.scena, scenaBreve: p.scenaBreve,
+        campi: (p.campi || []).map(function (c) { return c.slice(); }),
+        fai: (p.fai || []).map(function (x) { return Array.isArray(x) ? x.slice() : x && typeof x === 'object' ? {fai: x.fai, valore: x.valore, dove: x.dove} : x; }),
+        punti: (p.punti || []).map(function (d) { return {valore: d.valore, nome: d.nome, serve: d.serve}; })};
+      var o = p.__orig;
+      ['attesa', 'grande', 'percorso', 'scena', 'scenaBreve'].forEach(function (k) { if (typeof o[k] === 'string') p[k] = sost(o[k], mappa); });
+      (p.campi || []).forEach(function (c, i) { if (o.campi[i] && !CAMPI_UDC.test(c[0])) c[1] = sost(o.campi[i][1], mappa); });
+      (p.fai || []).forEach(function (x, i) {
+        var y = o.fai[i]; if (!y) return;
+        if (Array.isArray(x)) { if (!CAMPI_UDC.test(x[0])) x[1] = sost(y[1], mappa); }
+        else if (x && typeof x === 'object' && !CAMPI_UDC.test((y.dove || '') + ' ' + (y.fai || ''))) { x.fai = sost(y.fai, mappa); x.valore = sost(y.valore, mappa); }
+      });
+      (p.punti || []).forEach(function (d, i) {
+        var y = o.punti[i]; if (!y || d.valoreDa || CAMPI_UDC.test(y.nome || '')) return;
+        if (typeof y.valore === 'string') d.valore = sost(y.valore, mappa);
+        if (typeof y.serve === 'string') d.serve = sost(y.serve, mappa);
+      });
+    });
+    return true;
+  }
+  window.MSA_ADATTA_ORDINI = adatta;    // anche il check del docente lo usa, con i dati salvati dell'allieva
+  var stato = function () { try { return window.SD4 && window.SD4.N && window.SD4.N.S; } catch (e) { return null; } };
+  var giro = function () { if (adatta(stato())) try { window.dispatchEvent(new CustomEvent('msa:vista')); } catch (e) { /* vecchio browser */ } };
+  if (typeof window.setInterval === 'function' && !window.CK) { window.setTimeout(giro, 0); window.setInterval(giro, 1500); }   // dopo luce-automatica, che aggiunge i punti
 })();
