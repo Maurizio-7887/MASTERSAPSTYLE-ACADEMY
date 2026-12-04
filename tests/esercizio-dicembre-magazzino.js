@@ -14,7 +14,7 @@ const {PAGINE, LOGICA} = new Function(righe.slice(inizio, fine + 1).join('\n') +
 // node tests/esercizio-dicembre-magazzino.js     → Pistoia 80 ore, completo
 // node tests/esercizio-dicembre-magazzino.js 30  → Firenze 30 ore, essenziale
 const S30 = process.argv[2] === '30', CODICE = S30 ? 'dicembre-magazzino-30' : 'dicembre-magazzino';
-const GUIDA = ['dicembre-wms.js', 'dicembre-wms-semplice.js', 'dicembre-magazzino.js'].concat(S30 ? ['dicembre-magazzino-30.js'] : [], ['scena-magazzino.js']);
+const GUIDA = ['dicembre-wms.js', 'dicembre-wms-semplice.js', 'dicembre-magazzino.js'].concat(S30 ? ['dicembre-magazzino-30.js'] : [], ['scena-magazzino.js', 'luce-automatica.js']);
 const completo = f => { if (!S30) f(); };
 
 // 0 · la guida da sola: elenco dei passi, niente ragioneria nei testi
@@ -44,12 +44,16 @@ const completo = f => { if (!S30) f(); };
 }
 
 let memoria = null, ultima = null, codaMax = 0;
+let ULTIMI = null; const AUDIT = [];
 function apri(bp, pagina, corso) {
+  ULTIMI = [bp, pagina, corso];
   if (ultima) memoria = ultima.localStorage.getItem(CHIAVE) || memoria;
   if (ultima) ultima.close();
   // di solito l'allieva arriva dai menu, senza il corso nell'indirizzo: il divieto del quiz deve stare nell'azienda salvata
   const w = new JSDOM('<!doctype html><body><div id="lab"></div></body>', {url: 'https://sim.local/vuoto/s4/' + (corso ? '?esercizio_guida=' + CODICE : ''), runScripts: 'outside-only'}).window;
   ultima = w;
+  Object.defineProperty(w.HTMLElement.prototype,'offsetWidth',{get(){return 10;}}); Object.defineProperty(w.HTMLElement.prototype,'offsetHeight',{get(){return 10;}});
+  w.HTMLElement.prototype.getBoundingClientRect=function(){return {top:100,bottom:120,left:0,right:10,width:10,height:20};}; w.HTMLElement.prototype.scrollIntoView=function(){};
   if (memoria) w.localStorage.setItem(CHIAVE, memoria);
   w.confirm = () => true;
   w.LAB_PAGINA = {chiave: CHIAVE, pagina: pagina, slot: 'erp-ft'};
@@ -90,6 +94,25 @@ function fino(pezzo) {
   for (let i = 0; i <= k; i++) if (passi[i].fatto) ok(passi[i].fatto({S: p.S()}), 'guida spuntata: ' + passi[i].titolo + ' (a «' + pezzo + '»)');
   const dopo = passi.slice(k + 1).find(x => x.fatto);
   if (dopo && k > 0) ok(!dopo.fatto({S: p.S()}), 'guida non ancora spuntata: ' + dopo.titolo + ' (dopo «' + pezzo + '»)');
+  // AUDIT: il passo che viene adesso, aperto sulla sua pagina con il pannello: ogni casella/pulsante della guida esiste?
+  const torna = ULTIMI;
+  for (let j = k + 1; j < passi.length; j++) { if (!AUDITATI[j]) { AUDITATI[j] = 1; auditUno(passi[j], j); } if (passi[j].fatto) break; }
+  p = apri.apply(null, torna);
+}
+const AUDITATI = {};
+function auditUno(prox, k1) { const k = k1 - 1;
+  if (!prox || !prox.dove || !prox.dove.ep) { AUDIT.push([k + 2, prox ? prox.titolo : '?', 'senza pagina']); return; }
+  const [bp, pg] = prox.dove.ep.split('.');
+  let q; try { q = apri(bp, pg); } catch (e) { AUDIT.push([k + 2, prox.titolo, 'PAGINA NON APRIBILE ' + prox.dove.ep + ': ' + e.message]); return; }
+  const api = q.w.MSA_GUIDA_API, mancano = [];
+  if (prox.puntiRF && /^RF (Inventario|Carico)/.test(prox.titolo)) {   // camminata come l'allieva: scheda, poi le caselle che compaiono
+    for (const d of prox.punti) { const el = q.w.document.querySelector(d.sel); if (!el) { mancano.push(d.t + ' «' + d.nome + '»'); break; }
+      if (d.t === 'pulsante' && /rf-schede/.test(d.sel)) el.click();
+      else if (d.t === 'campo' && d.valore) { el.value = d.valore; el.dispatchEvent(new q.w.KeyboardEvent('keydown', {key: 'Enter', bubbles: true})); } }
+    AUDIT.push([k + 2, prox.titolo, prox.punti.length + ' punti (camminata)' + (mancano.length ? ' · NON TROVATI: ' + mancano.join(', ') : ' · tutti trovati')]); return; }
+  (prox.punti || []).forEach(d => { if (d.t === 'leggi' || d.t === 'controlla') return; let el = null; try { el = d.sel ? q.w.document.querySelector(d.sel) : api.trova(d, prox); } catch (e) { el = null; }
+    if (!el) mancano.push((d.t || '?') + ' «' + (d.nome || d.sel || '') + '»'); });
+  AUDIT.push([k + 2, prox.titolo, (prox.punti || []).length + ' punti' + (mancano.length ? ' · NON TROVATI: ' + mancano.join(', ') : ' · tutti trovati')]);
 }
 const quadra = nome => { if (p.S().wm && p.S().wm.attivo) ok(p.w.WM4.quadratura().every(x => x.ok), nome + ' IM=WMS'); };
 function rfTutti(data, tipo, n) {
@@ -251,5 +274,8 @@ completo(() => {
 { const passi = p.w.MSA_ESERCIZIO.passi; passi.forEach(x => { if (x.fatto) ok(x.fatto({S: p.S()}), 'spunta finale: ' + x.titolo); }); }
 fs.writeFileSync(path.join(__dirname, 'fixtures', CODICE + '-finale.json'), JSON.stringify(p.S()));
 if (errori) { console.log('✗ dicembre in magazzino: ' + errori + ' errori su ' + controlli + ' controlli'); process.exit(1); }
+AUDIT.forEach(a => { if (/NON TROVATI|NON APRIBILE/.test(a[2]) && !/allievo\.consegna/.test(a[2])) ok(false, 'guida, passo ' + a[0] + ' «' + a[1] + '»: ' + a[2]); });
+ok(AUDIT.length >= (S30 ? 50 : 90), 'guida controllata passo per passo sulla sua pagina: ' + AUDIT.length + ' passi, caselle e pulsanti trovati');
+if (process.env.AUDIT) AUDIT.forEach(a => console.log('AUDIT', a[0], '|', a[1].slice(0, 60), '|', a[2]));
 console.log('✓ ' + CODICE + ' (senza ragioneria): ' + controlli + ' controlli, ' + p.w.MSA_ESERCIZIO.passi.length + ' passi');
 ultima.close(); process.exit(0);   // i timer del pannello terrebbero vivo il processo
