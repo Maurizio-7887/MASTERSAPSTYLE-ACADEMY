@@ -82,6 +82,28 @@
       '<b style="font-size:15px">' + m.titolo + '</b><p style="margin:6px 0 0">' + m.testo + '</p>';
     if (m.i != null) {
       var p = P[m.i], d = diag(p);
+      // DI CHI È L'ERRORE: prima il controllo sui dati del passo (se c'è), poi i valori scritti confrontati con quelli della guida
+      if (m.grave && righe[m.i] && righe[m.i].dati === false) {
+        var chiP = d.filter(function (x) { return !x[0] && /^PROGRAMMA:/.test(x[1]); }), chiA = d.filter(function (x) { return !x[0] && /^ALLIEVA:/.test(x[1]); });
+        var azz = azioniSu(m.i), scr = azz.filter(function (v) { return v.tipo === 'scritto'; })[0], esiti = azz.filter(function (v) { return v.tipo === 'esito' && /Registrat|creat|confermat/i.test(v.testo); });
+        var norm = function (t) { return String(t || '').toLowerCase().replace(/\s+/g, ' '); };
+        var data2 = function (v) { var r = /^(\d\d)\/(\d\d)\/(\d{4})$/.exec(v); return r ? r[3] + '-' + r[2] + '-' + r[1] : v; };
+        var confronti = (scr ? (p.campi || []) : []).filter(function (c) { return c[1] && !/^(lascia|premi|scegli dal|non |vuot)/i.test(c[1]) && String(c[1]).length < 40; }).map(function (c) {
+          var v = String(c[1]).trim(), ok = norm(scr.testo).indexOf(norm(v)) >= 0 || norm(scr.testo).indexOf(norm(data2(v))) >= 0 ||
+            v.split(/\s+/).every(function (pz) { return norm(scr.testo).indexOf(norm(pz)) >= 0; });
+          return [ok, c[0], v]; });
+        var verdetto = chiP.length ? ['PROGRAMMA', '#B42318', 'I suoi dati sono giusti ma la guida non li riconosce: è un difetto del programma. Mandalo a Claude.']
+          : chiA.length ? ['ALLIEVA', '#7a3e00', 'Nei suoi dati c’è un errore suo: leggi qui sotto che cosa ha fatto e come rimediare.']
+          : !azz.filter(function (v) { return v.tipo === 'clic'; }).length ? ['ALLIEVA', '#7a3e00', 'Non ha ancora premuto niente su questo passo.']
+          : azz.filter(function (v) { return v.tipo === 'errore'; }).length && !esiti.length ? ['ALLIEVA', '#7a3e00', 'Il programma le ha rifiutato l’operazione: leggi il messaggio d’errore qui sotto.']
+          : confronti.some(function (x) { return !x[0]; }) ? ['ALLIEVA', '#7a3e00', 'Ha scritto valori diversi da quelli della guida (vedi tabella).']
+          : esiti.length && scr && confronti.length ? ['PROGRAMMA (probabile)', '#B42318', 'Ha scritto i valori della guida e il programma ha risposto «registrato», ma il passo non si spunta: mandalo a Claude.']
+          : ['DA VERIFICARE', '#555', 'Non ho abbastanza dati: il diario dei valori scritti c’è solo per le operazioni fatte da oggi. Chiedile di rifare l’operazione e ricarica il check.'];
+        out += '<p style="margin:8px 0;padding:8px 10px;border:2px solid ' + verdetto[1] + ';border-radius:6px;color:' + verdetto[1] + '"><b>DI CHI È L’ERRORE: ' + verdetto[0] + '</b> — ' + esc(verdetto[2]) + '</p>';
+        if (scr) out += '<p style="margin:4px 0;font-size:13px"><b>⌨️ Ultima cosa che ha scritto su questo passo</b> (' + esc(scr.quando) + '): ' + esc(scr.testo) + '</p>';
+        if (confronti.length) out += '<table class="msa-tab" style="font-size:13px"><tr><th>Casella</th><th>Valore della guida</th><th>L’ha scritto?</th></tr>' + confronti.map(function (x) {
+          return '<tr><td>' + esc(x[1]) + '</td><td>' + esc(x[2]) + '</td><td>' + (x[0] ? '✅' : '❌ no') + '</td></tr>'; }).join('') + '</table>';
+      }
       out += '<p style="margin:8px 0 2px">📍 <b>Dove:</b> ' + esc(p.percorso || '') + '</p>';
       if (d.length) out += '<p style="margin:6px 0 2px"><b>Controllo sui suoi dati:</b></p><ul style="list-style:none;padding-left:0;margin:0">' + d.map(function (x) {
         return '<li style="' + (x[0] ? 'color:#107E3E' : 'color:#B42318;font-weight:600') + '">' + (x[0] ? '✅ ' : '❌ ') + esc(x[1]) + '</li>'; }).join('') + '</ul>';
@@ -89,7 +111,7 @@
       if (f) out += '<details' + (m.grave ? ' open' : '') + '><summary><b>Che cosa doveva fare (valori della guida)</b></summary>' + f + (p.attesa ? '<p><b>Risultato atteso:</b> ' + esc(p.attesa) + '</p>' : '') + '</details>';
       var az = azioniSu(m.i).slice(0, 12);
       if (az.length) out += '<details open><summary><b>Che cosa ha premuto su questo passo (dal più recente)</b></summary><ul>' + az.map(function (v) {
-        return '<li style="' + (v.tipo === 'errore' ? 'color:#B42318;font-weight:600' : '') + '">' + esc(v.quando) + ' · ' + esc({clic: '🖱️ premuto', esito: '✅ risposta', errore: '⛔ errore', salvataggio: '💾', pagina: '📄 pagina'}[v.tipo] || v.tipo) + ' · ' + esc(v.testo) + '</li>'; }).join('') + '</ul></details>';
+        return '<li style="' + (v.tipo === 'errore' ? 'color:#B42318;font-weight:600' : '') + '">' + esc(v.quando) + ' · ' + esc({clic: '🖱️ premuto', scritto: '⌨️ scritto', esito: '✅ risposta', errore: '⛔ errore', salvataggio: '💾', pagina: '📄 pagina'}[v.tipo] || v.tipo) + ' · ' + esc(v.testo) + '</li>'; }).join('') + '</ul></details>';
     }
     out += '</div>';
   });
@@ -109,7 +131,7 @@
   out += '<h3>Ultime azioni (diario)</h3>' + (diario.length ? '<table class="msa-tab"><tr><th>Ora</th><th>Passo</th><th>Cosa</th><th>Dettaglio</th></tr>' + diario.slice(0, 40).map(function (v) {
     var grave = v.tipo === 'errore' || (v.tipo === 'salvataggio' && /RIFIUTATO|NON salvato/.test(v.testo || ''));
     return '<tr style="' + (grave ? 'background:#FDECEA' : '') + '"><td style="white-space:nowrap">' + esc(v.quando) + '</td><td style="font-size:12px">' + esc(v.passo) + '</td><td>' +
-      esc({clic: '🖱️ premuto', esito: '✅ risposta', errore: '⛔ errore', salvataggio: '💾 salvataggio', pagina: '📄 pagina'}[v.tipo] || v.tipo) + '</td><td>' + esc(v.testo) + '</td></tr>'; }).join('') + '</table>' : '<p>Nessuna azione registrata nel diario.</p>');
+      esc({clic: '🖱️ premuto', scritto: '⌨️ scritto', esito: '✅ risposta', errore: '⛔ errore', salvataggio: '💾 salvataggio', pagina: '📄 pagina'}[v.tipo] || v.tipo) + '</td><td>' + esc(v.testo) + '</td></tr>'; }).join('') + '</table>' : '<p>Nessuna azione registrata nel diario.</p>');
   if (box) box.innerHTML = out;
   window.CK_ESITO = {motivi: motivi.map(function (m) { return m.titolo; }), pos: pos, righe: righe.map(function (r) { return {n: r.i + 1, dati: r.dati, mano: r.mano}; })};
 })();

@@ -57,6 +57,18 @@
     var el = e.target && e.target.closest ? e.target.closest('button, input[type=submit], input[type=button], a.lab-btn, a.msa-btn') : null;
     if (!el || (el.closest && el.closest('#msa-guida'))) return;    // i clic dentro il pannello della guida non servono
     var lab = etichetta(el), prima = esitiPrima();
+    // che cosa ha SCRITTO l'allievo nelle caselle del riquadro del pulsante: serve al docente per capire se l'errore
+    // è un valore suo diverso da quello della guida oppure un difetto del programma
+    try {
+      var box = el.closest && el.closest('[data-prefisso],form,.lab-card,.card,section'), val = [];
+      if (box) Array.prototype.forEach.call(box.querySelectorAll('input,select,textarea'), function (c) {
+        if (c.type === 'hidden' || c.type === 'password' || c.type === 'button' || c.type === 'submit' || c.disabled) return;
+        var etc = (c.labels && c.labels[0] && c.labels[0].textContent) || c.getAttribute('aria-label') || c.placeholder || c.name || c.id || '';
+        var v = c.tagName === 'SELECT' ? (c.selectedIndex >= 0 && c.options[c.selectedIndex] ? c.options[c.selectedIndex].textContent : '') : (c.type === 'checkbox' || c.type === 'radio') ? (c.checked ? 'sì' : 'no') : c.value;
+        val.push(String(etc).replace(/\s+/g, ' ').trim().slice(0, 45) + ' = «' + String(v || '').trim().slice(0, 80) + '»');
+      });
+      if (val.length) diario('scritto', val.join(' · '));
+    } catch (e) { /* il diario non deve mai bloccare il lavoro */ }
     diario('clic', lab);
     setTimeout(function () {    // che cosa ha risposto il programma dopo il clic
       var dopo = document.querySelectorAll('[id$="-esito"], .lab-esito');
