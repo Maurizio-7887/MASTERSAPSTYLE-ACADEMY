@@ -59,4 +59,14 @@ const idx = (passi, t) => passi.findIndex(p => p.titolo.indexOf(t) >= 0);
   ts.forEach((t, i) => { if (i === 0) { t.qta = tot; t.stato = 'aperto'; delete t.qtaEff; } else t.ordine = 'X'; });
   r = check('dicembre-magazzino', s, k, [{quando: '1', tipo: 'clic', testo: 'Crea compiti (FIFO)', passo: (k + 1) + '. ' + r.passi[k].titolo}]);
   ok(/DI CHI È L’ERRORE: PROGRAMMA/.test(r.html), 'F: verdetto PROGRAMMA ' + (r.html.match(/DI CHI[^<]*/) || [''])[0]); }
+
+// G · l'ordine da 300 dell'allieva non è il 1000001: la guida (e il check) scrivono il SUO numero, non quello dell'esercizio modello
+{ const s = JSON.parse(JSON.stringify(finale)); let r = check('dicembre-magazzino', s, 0); const k = idx(r.passi, '261: consuma 2.400 kg');
+  const giusto = s.produzione.find(o => o.materiale === 'TR-STD' && Number(o.qta) === 300);
+  const nuovo = JSON.parse(JSON.stringify(giusto)); nuovo.numero = '1000004'; s.produzione.push(nuovo);
+  giusto.qta = 100; giusto.eventi = [];
+  s.wm.compiti.filter(t => t.ordine === giusto.numero).forEach(t => { t.ordine = '1000004'; });
+  r = check('dicembre-magazzino', s, k, [{quando: '1', tipo: 'clic', testo: 'Registra prelievo', passo: (k + 1) + '. ' + r.passi[k].titolo}]);
+  const fare = (r.html.split('Che cosa doveva fare')[1] || '').split('</details>')[0];
+  ok(/1000004/.test(fare) && !/(^|[^0-9L])1000001(?![0-9])/.test(fare), 'G: la guida scrive l’ordine vero 1000004 ' + fare.replace(/<[^>]+>/g, ' ').slice(0, 300)); }
 console.log((process.exitCode ? '✗' : '✓') + ' check rapido del docente: ' + n + ' controlli');

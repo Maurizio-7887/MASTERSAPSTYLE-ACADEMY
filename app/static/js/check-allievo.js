@@ -23,6 +23,7 @@
   var dati = function (p) { if (!p.fatto) return null; try { return !!p.fatto(h); } catch (e) { return false; } };
   var mano = function (p) { return !!manuali[p.titolo] || spunteServer[p.titolo] === 'mano' || spunteServer[p.titolo] === 'docente'; };
   var pos = Math.max(0, Math.min(P.length - 1, CK.pos || 0)), fino = Math.min(P.length - 1, Math.max(pos, CK.massimo || 0) + 1);
+  if (typeof window.MSA_ADATTA_ORDINI === 'function') try { window.MSA_ADATTA_ORDINI(S); } catch (e) { /* testi della guida come sono */ }
   var righe = [];
   for (var i = 0; i <= fino; i++) {
     var p = P[i], d = dati(p), m = mano(p);
