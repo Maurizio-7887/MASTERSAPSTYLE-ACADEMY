@@ -61,7 +61,55 @@
     ].map(function (d) { d.ripeti = true; return d; });
   }
 
+  // ── controllo del docente (check rapido): che cosa c'è DAVVERO nei suoi dati sui passi della produzione ──
+  // Ogni riga è [giusto?, testo]. Le righe sbagliate dicono di chi è l'errore: «ALLIEVA:» o «PROGRAMMA:».
+  var kg = function (x) { return (Math.round(x * 100) / 100).toLocaleString('it-IT'); };
+  var gg = function (d) { d = String(d || ''); return d.length === 10 ? d.slice(8) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : d || '—'; };
+  function diagnosiStaging(mat, pezzi, nCompiti, rf) {
+    return function (h) {
+      var S = h.S || {}, out = [], cp = mat === 'TR-STD' ? 8 : 8;
+      var ordini = (S.produzione || []).filter(function (o) { return o.materiale === mat; });
+      var ts = ((S.wm || {}).compiti || []).filter(function (t) { return t.tipo === 'STAGING'; });
+      var di = function (o, st) { return ts.filter(function (t) { return t.ordine === o.numero && (!st || st.indexOf(t.stato) >= 0); }); };
+      var somma = function (a) { return a.reduce(function (s, t) { return s + (t.qta || 0); }, 0); };
+      if (!ordini.length) return [[false, 'ALLIEVA: non c’è nessun ordine di produzione ' + mat + ' (passo CO01 non fatto).']];
+      ordini.forEach(function (o) {
+        var vivi = di(o, ['aperto', 'confermato']), conf = di(o, ['confermato']), ann = di(o, ['annullato']);
+        out.push([Number(o.qta) === pezzi || !vivi.length, 'Ordine ' + o.numero + ': ' + o.qta + ' pz ' + mat + ' dal ' + gg(o.data) + ' al ' + gg(o.fine) +
+          ' → compiti di approvvigionamento: ' + vivi.length + ' (' + kg(somma(vivi)) + ' kg; confermati ' + conf.length + ')' + (ann.length ? ', annullati ' + ann.length : '') + '.']);
+      });
+      var giusti = ordini.filter(function (o) { return Number(o.qta) === pezzi; });
+      var sbagliati = ordini.filter(function (o) { return Number(o.qta) !== pezzi && di(o, ['aperto', 'confermato']).length; });
+      if (!giusti.length) out.push([false, 'ALLIEVA: nessun ordine da ' + pezzi + ' pz. Il CO01 va rifatto con ' + pezzi + ' pezzi.']);
+      sbagliati.forEach(function (o) {
+        out.push([false, 'ALLIEVA: ha creato i compiti sull’ordine ' + o.numero + ' che è da ' + o.qta + ' pz, non da ' + pezzi + '. Rimedio: WMS → Compiti → «Annulla un compito creato per errore» su ' +
+          di(o, ['aperto']).map(function (t) { return t.numero; }).join(', ') + ' e poi «Crea compiti (FIFO)» scegliendo l’ordine da ' + pezzi + ' pz.' +
+          (di(o, ['confermato']).length ? ' Attenzione: ' + di(o, ['confermato']).length + ' sono già confermati con la pistola (ferro già alla linea): scrivimi, quelli non si annullano.' : '')]);
+      });
+      var usati = giusti.filter(function (o) { return di(o, ['aperto', 'confermato']).length; });
+      if (giusti.length && !usati.length) out.push([false, 'ALLIEVA: nessun compito sull’ordine da ' + pezzi + ' pz (' + giusti.map(function (o) { return o.numero; }).join(', ') + '). Deve premere «Crea compiti (FIFO)» scegliendo uno di questi, quantità vuota.']);
+      if (usati.length > 1) out.push([false, 'ALLIEVA: compiti divisi su più ordini da ' + pezzi + ' pz (' + usati.map(function (o) { return o.numero; }).join(', ') + '): ne deve usare uno solo, gli altri si annullano.']);
+      if (usati.length === 1) {
+        var o = usati[0], vivi = di(o, ['aperto', 'confermato']), serve = cp * pezzi, tot = somma(vivi);
+        if (Math.abs(tot - serve) > 0.01) out.push([false, 'ALLIEVA: sull’ordine ' + o.numero + ' ha preparato ' + kg(tot) + ' kg, ne servono ' + kg(serve) + (tot < serve ? ': manca ' + kg(serve - tot) + ' kg (crea un altro compito con quella quantità).' : ': ne ha in più (annulla quello di troppo).')]);
+        else out.push([true, 'Sull’ordine ' + o.numero + ' ci sono ' + kg(tot) + ' kg in ' + vivi.length + ' compiti: quantità giusta.']);
+        if (vivi.length < nCompiti && Math.abs(tot - serve) <= 0.01) out.push([false, 'PROGRAMMA: la quantità è giusta ma la guida vuole almeno ' + nCompiti + ' compiti e ne trova ' + vivi.length + ' (il FIFO li ha divisi diversamente). Va corretta la guida: scrivi a Claude.']);
+        if (rf) {
+          var aperti = di(o, ['aperto']), storti = di(o, ['confermato']).filter(function (t) { return Math.abs((t.qtaEff || 0) - t.qta) > 1e-6; });
+          if (aperti.length) out.push([false, 'ALLIEVA: ' + aperti.length + ' compiti ancora da confermare con la pistola RF: ' + aperti.map(function (t) { return t.numero + ' (' + t.da + ', UdC ' + (t.udc || '—') + ', ' + kg(t.qta) + ' kg → ' + t.a + ')'; }).join('; ') + '.']);
+          storti.forEach(function (t) { out.push([false, 'ALLIEVA: il compito ' + t.numero + ' è confermato con ' + kg(t.qtaEff) + ' kg invece di ' + kg(t.qta) + ': la quantità nella pistola non andava cambiata.']); });
+        }
+      }
+      return out;
+    };
+  }
+  var DIAG = {
+    'WMS: porta il ferro delle transenne alla linea': diagnosiStaging('TR-STD', 300, 3, false),
+    'RF: conferma l’approvvigionamento del ferro delle transenne': diagnosiStaging('TR-STD', 300, 3, true)
+  };
+
   E.passi.forEach(function (p, i) {
+    if (DIAG[p.titolo] && !p.diagnosi) p.diagnosi = DIAG[p.titolo];
     var dove = luogo(p), cosa = p.grande || p.titolo, prec = E.passi[i - 1], succ = E.passi[i + 1];
     p.scenaBreve = dove + ' — ORA: ' + prima(cosa);
     var s = dove + '. ORA STAI FACENDO: ' + cosa;

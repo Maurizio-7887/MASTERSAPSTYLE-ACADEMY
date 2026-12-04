@@ -15,7 +15,7 @@
       <tr style="{{ 'background:#FDECEA' if grave else '' }}">
         <td style="white-space:nowrap">{{ ora_italiana(v.quando, '%d/%m %H:%M:%S') }}</td>
         <td style="font-size:12px">{{ v.passo }}</td>
-        <td>{{ {'clic':'🖱️ premuto','esito':'✅ risposta','errore':'⛔ errore','salvataggio':'💾 salvataggio','pagina':'📄 pagina'}.get(v.tipo, v.tipo) }}</td>
+        <td>{{ {'clic':'🖱️ premuto','scritto':'⌨️ scritto','esito':'✅ risposta','errore':'⛔ errore','salvataggio':'💾 salvataggio','pagina':'📄 pagina'}.get(v.tipo, v.tipo) }}</td>
         <td style="{{ 'color:#B42318;font-weight:600' if grave else '' }}">{{ v.testo }}</td>
         <td style="font-size:12px;color:#666">{{ v.pagina }}</td>
       </tr>
