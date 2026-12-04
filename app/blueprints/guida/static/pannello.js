@@ -119,6 +119,7 @@
       '<button type="button" class="msa-g-salva-ora" style="background:#176c4d;color:white;padding:8px 12px;border:0;border-radius:6px;cursor:pointer">💾 Salva il lavoro fino a qui</button>' +
       '<button type="button" class="msa-g-riprendi-suggeritore" style="background:#fff3c8;color:#554000;padding:8px 12px;border:1px solid #b7a157;border-radius:6px;cursor:pointer">💡 Riattiva suggeritore</button>' +
       '<small class="msa-g-salva-esito" role="status"></small></div>' +
+      '<div style="padding:8px 12px;border-top:1px solid #ddd"><details><summary style="cursor:pointer;font-weight:bold">↩️ Correggi un’operazione registrata</summary><p>Nel vero ERP SAP S/4HANA andresti in MM (MIGO) per annullare un prelievo 261 con movimento 262; per altri documenti useresti la funzione di storno del modulo competente. Qui trovi un accesso rapido, senza azzerare l’esercizio.</p><button type="button" class="lab-btn sec msa-g-correggi-mm">MM · Storno 262</button> <button type="button" class="lab-btn sec msa-g-correggi-fi">FI · Storni</button> <button type="button" class="lab-btn sec msa-g-correggi-torna">Torna al passo corrente</button></details></div>' +
     '</aside>';
   (document.body || document.documentElement).appendChild(radice);
   var bottone = radice.querySelector('.msa-g-apri'), pannello = radice.querySelector('.msa-g-pannello');
@@ -268,6 +269,18 @@
       }
     }
   }
+  function apriCorrezione(ep) {
+    var base = (C.url || {})[ep];
+    if (!base) { alert('Funzione non disponibile in questo percorso.'); return; }
+    ss(POS, String(pos));
+    ls(APERTA + '-' + E.codice, '1');
+    var u = new URL(base, location.href);
+    if (CORSI_SCHEDA.indexOf(E.codice) >= 0) u.searchParams.set('esercizio_guida', E.codice);
+    location.assign(u.href);
+  }
+  radice.querySelector('.msa-g-correggi-mm').addEventListener('click', function () { apriCorrezione('erp_acquisti.entrate'); });
+  radice.querySelector('.msa-g-correggi-fi').addEventListener('click', function () { apriCorrezione('erp_fi.storni'); });
+  radice.querySelector('.msa-g-correggi-torna').addEventListener('click', function () { vai(PASSI[pos]); });
   function suQuestaPagina(p) {
     var u = urlPasso(p);
     if (!u) return true;
