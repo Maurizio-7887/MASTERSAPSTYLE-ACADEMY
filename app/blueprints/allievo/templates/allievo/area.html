@@ -1,6 +1,8 @@
 {% extends "academy/base.html" %}
 {% block titolo %}La mia area{% endblock %}
 {% block contenuto %}
+<div class="msa-card"><a class="msa-btn" href="{{ url_for('allievo.relazione', versione='erp-ft') }}" target="_blank" rel="noopener">📄 Relazione lavoro svolto · Stampa / Salva PDF</a> <a class="msa-btn sec" href="{{ url_for('guida.miei_premi') }}" target="_blank" rel="noopener">🏆 I miei premi</a></div>
+
 <h1>Ciao {{ u.nome }}</h1>
 {% if nuove %}<div class="msa-msg ok">📬 Hai {{ nuove }} {{ 'nuova risposta' if nuove == 1 else 'nuove risposte' }} del docente: guarda le consegne qui sotto.</div>{% endif %}
 <div class="msa-kpis">
