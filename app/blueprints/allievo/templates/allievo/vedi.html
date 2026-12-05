@@ -1,7 +1,7 @@
 {% extends "academy/base.html" %}
 {% block titolo %}Consegna del {{ ora_italiana(c.consegnata, '%d/%m/%Y') }}{% endblock %}
 {% block contenuto %}
-<div class="msa-card"><a class="msa-btn" href="{{ url_for('allievo.relazione', versione='erp-ft') }}" target="_blank" rel="noopener">📄 Relazione lavoro svolto · Stampa / Salva PDF</a> <a class="msa-btn sec" href="{{ url_for('guida.miei_premi') }}" target="_blank" rel="noopener">🏆 I miei premi</a></div>
+<div class="msa-card"><a class="msa-btn" href="{{ url_for('allievo.relazione', cid=c.id) }}" target="_blank" rel="noopener">📄 Relazione lavoro svolto · Stampa / Salva PDF</a> <a class="msa-btn sec" href="{{ url_for('guida.miei_premi') }}" target="_blank" rel="noopener">🏆 I miei premi</a></div>
 
 <p><a href="{{ url_for('allievo.area') }}">← La mia area</a></p>
 <h1>{{ esercizio.titolo }}</h1>
@@ -18,6 +18,14 @@
   <div class="msa-msg">Il docente non ha ancora corretto questa consegna. Quando lo farà troverai qui la sua risposta.</div>
 {% endif %}
 {% if c.nota %}<h2>Il tuo messaggio</h2><div class="msa-card" style="white-space:pre-wrap">{{ c.nota }}</div>{% endif %}
+{% if logistica %}
+<h2>Il tuo lavoro logistico</h2>
+<p>Risultati registrati nella consegna, non ancora valutati dal docente.</p>
+<div class="msa-kpis">{% for nome,valore in numeri %}<div class="msa-card"><div class="l">{{ nome }}</div><div class="v">{{ valore }}</div></div>{% endfor %}</div>
+<h2>Giacenze al momento della consegna</h2>
+<table class="msa-tab">{% for mat,qta in giacenze.items() %}<tr><td>{{ mat }}</td><td>{{ qta }}</td></tr>{% else %}<tr><td>Nessuna giacenza registrata</td></tr>{% endfor %}</table>
+<p>Consulta la relazione per comprendere le finalità delle operazioni svolte.</p>
+{% else %}
 <h2>I tuoi numeri principali</h2>
 <div class="msa-scroll"><table class="msa-tab" style="max-width:640px">
   <tr><td>Data di costituzione</td><td class="n">{{ ind.costituzione or '—' }}</td></tr>
@@ -25,4 +33,5 @@
   <tr><td>Banca all'ultima data registrata ({{ ind.ultima_data or '—' }})</td><td class="n">{{ ind.banca_finale | euro }}</td></tr>
   <tr><td>Esercizio chiuso e riaperto</td><td class="n">{{ ind.chiusura }}</td></tr>
 </table></div>
+{% endif %}
 {% endblock %}
