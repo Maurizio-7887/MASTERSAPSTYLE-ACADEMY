@@ -2,7 +2,7 @@
 {% block titolo %}Relazione professionale{% endblock %}
 {% block contenuto %}
 <h1>Relazione professionale del lavoro svolto</h1>
-<p>Ferro &amp; Transenne · {{ u.nome }} · Salvataggio {{ ora_italiana(lavoro.aggiornato) }}</p>
+<p>Ferro &amp; Transenne · {{ u.nome }} · Salvataggio {{ ora_italiana(data_report) }}</p>
 <p>Operazioni risultanti dallo stato salvato, incluse quelle annullate o ancora aperte. Non è una certificazione di completamento della guida.</p>
 <button type="button" class="msa-btn" onclick="window.print()">Stampa / Salva PDF (Ctrl+P)</button>
 {% for titolo,finalita,righe,campi in sezioni %}
