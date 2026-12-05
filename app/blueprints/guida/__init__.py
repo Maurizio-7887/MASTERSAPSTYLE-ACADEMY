@@ -150,3 +150,36 @@ def config_guida_modulo(versione, codice):
         if lab.get("codice", lab["sigla"].lower()) == codice:
             return config_guida(versione, esercizio=lab["esercizio"], chiave=f"ferro-transenne-fi-2026-{lab['slot']}-civilistico")
     return config_guida(versione)
+
+
+@bp.get("/api/guida/premi")
+def premi_allievo():
+    import json
+    from ...db import Impostazione
+    u = utente_corrente()
+    if not u or u.docente:
+        return jsonify(premi=[]), 403
+    rows = Impostazione.query.filter(Impostazione.chiave.like("premio-%s-%%" % u.id)).all()
+    response = jsonify(premi=[dict(json.loads(r.valore), id=r.chiave) for r in rows])
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@bp.post("/api/guida/premi/letto")
+def premio_letto():
+    import json
+    from ...db import Impostazione
+    u = utente_corrente()
+    if not u or u.docente or not csrf_valido(request.headers.get("X-CSRF")):
+        return jsonify(ok=False), 403
+    key = str((request.get_json(silent=True) or {}).get("id", ""))
+    if not key.startswith("premio-%s-" % u.id):
+        return jsonify(ok=False), 403
+    row = db.session.get(Impostazione, key)
+    if not row:
+        return jsonify(ok=False), 404
+    data = json.loads(row.valore)
+    data["letto"] = True
+    row.valore = json.dumps(data, ensure_ascii=False)
+    db.session.commit()
+    return jsonify(ok=True)
