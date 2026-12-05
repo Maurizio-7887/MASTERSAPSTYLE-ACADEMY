@@ -374,6 +374,38 @@ def annota_passo(uid, gid):
     return redirect(url_for("docente.monitoraggio", uid=uid) + f"#passo-{gid}-{numero}")
 
 
+
+@bp.route("/corsisti/export.json")
+def esporta_corsisti():
+    """Esportazione didattica in sola lettura, riservata al docente."""
+    import json
+    utenti = Utente.query.filter_by(ruolo="allievo").order_by(Utente.nome).all()
+    corsisti = {u.id: dict(id=u.id, nome=u.nome, attivo=u.attivo,
+                          guide=[], diario=[]) for u in utenti}
+    for g in AvanzamentoGuida.query.order_by(AvanzamentoGuida.id).all():
+        if g.utente_id not in corsisti:
+            continue
+        passi = g.passi or {}
+        corsisti[g.utente_id]["guide"].append(dict(
+            esercizio=g.esercizio, versione=g.versione, totale=g.totale,
+            posizione=g.posizione, posizione_massima=g.posizione_massima,
+            completati=sum(1 for k, v in passi.items()
+                           if str(k).isdigit() and 0 <= int(k) < (g.totale or 0)
+                           and isinstance(v, dict) and v.get("stato") in ("auto", "mano")),
+            passi=passi, osservazioni=g.osservazioni or {},
+            aggiornato=g.aggiornato.isoformat() if g.aggiornato else None))
+    for d in DiarioAzione.query.order_by(DiarioAzione.quando, DiarioAzione.id).yield_per(500):
+        if d.utente_id in corsisti:
+            corsisti[d.utente_id]["diario"].append(dict(
+                id=d.id, quando=d.quando.isoformat() if d.quando else None,
+                pagina=d.pagina, tipo=d.tipo, testo=d.testo, passo=d.passo))
+    payload = dict(formato="academy-corsisti-v1", esportato_utc=adesso().isoformat(),
+                   totale_corsisti=len(corsisti), corsisti=list(corsisti.values()))
+    return Response(json.dumps(payload, ensure_ascii=False), mimetype="application/json",
+                    headers={"Content-Disposition": "attachment; filename=corsisti-academy.json",
+                             "Cache-Control": "no-store, private"})
+
+
 @bp.route("/allievo/<int:uid>/monitoraggio/backup.json")
 def monitoraggio_backup(uid):
     u = _allievo(uid)
