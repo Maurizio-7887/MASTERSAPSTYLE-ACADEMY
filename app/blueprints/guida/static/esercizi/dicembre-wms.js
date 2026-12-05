@@ -140,7 +140,7 @@
   var entrataAcq = function(o) { var docs=o?(o.entrate || []).map(function(e){return e.doc;}):[]; return function(t){return t.mat==='FERRO' && docs.indexOf(t.rif)>=0;}; };
   var trasp = function(h) { return (((h.S.sped || {}).trasporti) || [])[0]; };
   var colliDi = function(h,rif) { var c=consegna(h,rif); return c ? (((h.S.sped || {}).colli) || []).filter(function(x){return x.consegna===c.numero;}) : []; };
-  var bloccoTR = function(t){return t.mat==='TR-STD';};
+  var bloccoTR = function(t){return t.mat==='TR-STD' && Number(t.qta)===50 && t.creato==='2026-12-13' && t.a==='Q-ZONE';};
   var rientroTR = function(t){return t.mat==='TR-STD' && t.da==='Q-ZONE';};
   var slot = function(t){return /slotting/.test(t.motivo || '');};
   var inv = function(h) { return (((h.S.wm || {}).inventari) || []).find(function(d){return d.data==='2026-12-31';}); };
@@ -303,14 +303,14 @@
     {g:'8 · HALB autonomo a scorta',titolo:'Controlla WIP e stock: due concetti distinti',dove:{ep:M+'monitor'},percorso:'WMS → Monitor; PP → Ordini; FI → Bilancio',campi:[['Ferro','740 kg → conto 12: 703'],['HALB autonomo','20 SL-TAGLIO → conto 07: 292'],['Finito','300 TR-STD → conto 13: 9.420'],['WIP transenne','zero dopo il solo 101 finale; nessuno stock SL-PIEGA'],['Quadratura','IM = WMS; aree interim vuote']],nota:'Le fasi non creano stock. Solo il HALB autonomo e il finito ricevono un proprio 101.'},
     // ── 8b · merce bloccata, interrogazione e slotting (13/12) ──
     {g:'8b · Pistola RF, quarantena e slotting',data:'13/12/2026',titolo:'RF Interroga: che cosa c’è in un’ubicazione?',dove:{ep:M+'rf'},percorso:'WMS → Pistola RF → scheda 🔎 Interroga',
-     campi:[['Leggi','03-05-2 (premi Invio)'],['Poi leggi','l’UdC di un pallet di transenne, copiata dalla Mappa'],['Guarda','materiale, quantità, lotto e ubicazione del pallet']],
+     campi:[['Leggi','03-05-2 (premi Invio)'],['Poi leggi','l’UdC di un pallet da 50 pz TR-STD, copiata dalla Mappa (non FERRO e non SL-TAGLIO)'],['Guarda','materiale, quantità, lotto e ubicazione del pallet']],
      attesa:'03-05-2 contiene il cassone da 20 SL-TAGLIO; il pallet letto mostra 50 TR-STD e la sua ubicazione. Interrogare non cambia nulla.',nota:'È il comando che il carrellista usa davanti allo scaffale quando un’etichetta non torna. Spunta a mano.'},
     {g:'8b · Pistola RF, quarantena e slotting',data:'13/12/2026',titolo:'Blocca un pallet di transenne urtato dal carrello',dove:{ep:M+'bloccato'},percorso:'WMS → Merce bloccata e danneggiata → Metti in quarantena',
-     campi:[['Unità di carico','il primo pallet TR-STD dell’elenco'],['Quantità','lascia vuoto: tutto il pallet (50)'],['Motivo','pallet urtato dal carrello, da controllare'],['Data','13/12/2026'],['Pulsante','Metti in quarantena e crea il compito RF']],
+     campi:[['Unità di carico','scegli una riga con 50 pz TR-STD; NON il primo elemento generico, NON FERRO o SL-TAGLIO'],['Quantità','scrivi 50 (pezzi)'],['Motivo','pallet urtato dal carrello, da controllare'],['Data','13/12/2026'],['Pulsante','Metti in quarantena e crea il compito RF']],
      attesa:'Movimento 344: 50 TR-STD da liberi a bloccati, non più disponibili per le consegne. Nasce un compito BLOCCO verso Q-ZONE. Nessuna scrittura: la giacenza contabile resta 300.',
-     nota:'Bloccare è diverso da rottamare: la merce resta nostra e nel bilancio, solo non si può vendere finché non la controlli.',fatto:function(h){return compiti(h,'BLOCCO',bloccoTR).length>=1;}},
-    {g:'8b · Pistola RF, quarantena e slotting',data:'13/12/2026',titolo:'RF: porta il pallet in quarantena',dove:{ep:M+'rf'},percorso:'WMS → Pistola RF → Compiti',campi:[['Data','13/12/2026'],['Compito','il BLOCCO del pallet verso Q-ZONE']],
-     attesa:'Il pallet è in Q-ZONE; lo scaffale che occupava è libero.',nota:rf,fatto:function(h){return fatti(compiti(h,'BLOCCO',bloccoTR),1);}},
+     nota:'Bloccare è diverso da rottamare: la merce resta nostra e nel bilancio, solo non si può vendere finché non la controlli.',fatto:function(h){return compiti(h,'BLOCCO',bloccoTR).length===1 && compiti(h,'BLOCCO').length===1;}},
+    {g:'8b · Pistola RF, quarantena e slotting',data:'13/12/2026',titolo:'RF: porta il pallet in quarantena',dove:{ep:M+'rf'},percorso:'WMS → Pistola RF → Compiti',campi:[['Data','13/12/2026'],['Compito','BLOCCO di 50 pz TR-STD creato il 13/12/2026; verifica UdC, origine e destinazione Q-ZONE']],
+     attesa:'Il pallet è in Q-ZONE; lo scaffale che occupava è libero.',nota:rf,fatto:function(h){return compiti(h,'BLOCCO').length===1 && fatti(compiti(h,'BLOCCO',bloccoTR),1);}},
     {g:'8b · Pistola RF, quarantena e slotting',data:'13/12/2026',titolo:'Controllo superato: sblocca il pallet (343)',dove:{ep:M+'bloccato'},percorso:'WMS → Merce bloccata e danneggiata → Decidi sulla merce in quarantena',
      campi:[['UdC in quarantena','il pallet TR-STD'],['Esito del controllo','imballo integro, transenne non danneggiate'],['Pulsante','Sblocca: è buona (343)'],['Data','13/12/2026']],
      attesa:'Movimento 343: i 50 TR-STD tornano liberi. Nasce un compito PUTAWAY da Q-ZONE verso uno scaffale libero. Nessuna scrittura.',fatto:function(h){return compiti(h,'PUTAWAY',rientroTR).length>=1;}},
