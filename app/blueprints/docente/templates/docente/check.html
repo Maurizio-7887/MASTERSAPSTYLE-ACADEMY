@@ -3,6 +3,7 @@
 {% block contenuto %}
 <h1>⚡ Check rapido — {{ u.nome }}</h1>
 {% include "docente/_menu.html" %}
+<p><a class="msa-btn" href="{{ url_for('docente.premi', uid=u.id) }}">🏆 Master Rewards · Analisi e premi</a></p>
 <p><a href="{{ url_for('docente.allievo', uid=u.id) }}">← Scheda allievo</a> · <a href="{{ url_for('docente.monitoraggio', uid=u.id) }}">🔎 Avanzamento completo e note</a> · <a href="{{ url_for('docente.pulizia_cespiti', uid=u.id) }}">🧹 Pulizia cespiti</a></p>
 <section class="msa-card">
 <h2>Executive Assistant — monitoraggio individuale</h2>
