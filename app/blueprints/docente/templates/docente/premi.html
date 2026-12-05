@@ -4,10 +4,13 @@
 <h1>Master Rewards — {{ u.nome }}</h1>
 <p><a href="{{ url_for('docente.check', uid=u.id) }}">Torna al Check rapido</a></p>
 <section class="msa-card"><h2>Invia un riconoscimento</h2>
-<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px;align-items:start"><form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
 <label>Premio <select name="tipo">{% for k,v in tipi.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
-<p><label>Messaggio personale<br><textarea name="messaggio" maxlength="240" required rows="4" cols="55">Complimenti per la perseveranza e l'impegno dimostrati!</textarea></label></p>
+<p><label>Messaggio personale<br><textarea name="messaggio" maxlength="240" required rows="4" style="width:100%;box-sizing:border-box">Complimenti per la perseveranza e l'impegno dimostrati!</textarea></label></p>
 <button class="msa-btn" type="submit">Invia premio</button></form>
+<aside aria-label="Legenda dei riconoscimenti" style="border:1px solid #c69b37;border-radius:12px;padding:16px;background:#fffaf0;color:#25344a"><h3 style="margin-top:0">Guida alla scelta del premio</h3>
+{% set legenda = [("angelo","😇🏆","Perseveranza e determinazione","Quando continua a impegnarsi nonostante ostacoli o difficoltà tecniche."),("livello","⭐🎮","Superamento di una sfida","Quando conclude un passaggio complesso o raggiunge un nuovo traguardo."),("coppa","🏆","Precisione e professionalità","Quando lavora con accuratezza, autonomia e rispetto delle procedure."),("fenice","🔥🪽","Capacità di recupero","Quando riconosce un errore, lo corregge e riprende il percorso.")] %}
+{% for k,icona,significato,quando in legenda %}<label style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #e8dcc0"><span aria-hidden="true" style="display:flex;align-items:center;justify-content:center;flex:0 0 76px;height:76px;border-radius:12px;background:#fff;border:1px solid #e8dcc0;font-size:30px">{{ icona }}</span><span><strong>{{ tipi[k] }}</strong><br>{{ significato }}<br><small>{{ quando }}</small></span></label>{% endfor %}<p><small>Le miniature riproducono i simboli mostrati all’allievo. Seleziona il premio nel menu a sinistra.</small></p></aside></div>
 <h3>Riconoscimenti inviati</h3>{% for k,p in storico %}<p>{{ p.titolo }} — {{ p.messaggio }} · {{ 'Letto' if p.letto else 'In attesa di lettura' }}</p>{% else %}<p>Nessun premio inviato.</p>{% endfor %}</section>
 <section class="msa-card"><h2>Analisi delle azioni registrate</h2><p>Ultimi {{ n_eventi }} eventi, massimo 5000. I clic ripetuti e gli errori segnalati non dimostrano da soli una lacuna dell'allievo. Verificare anche i problemi tecnici.</p>
 <table class="msa-tab"><tr><th>Passo</th><th>Clic</th><th>Errori segnalati</th><th>Esiti</th><th>Salvataggi</th></tr>
