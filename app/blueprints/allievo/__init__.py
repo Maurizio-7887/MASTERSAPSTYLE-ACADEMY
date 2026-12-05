@@ -103,3 +103,25 @@ def vedi(cid):
         db.session.commit()
     ind = report(c.dati, c.esercizio)["indicatori"]
     return render_template("allievo/vedi.html", c=c, ind=ind, esercizio=ESERCIZI.get(c.esercizio, ESERCIZI["libero"]))
+
+
+@bp.get("/relazione")
+def relazione():
+    from ...report import carica
+    u = utente_corrente()
+    if not u or u.docente:
+        abort(403)
+    versione = request.args.get("versione", "erp-ft")
+    lavoro = StatoLavoro.query.filter_by(utente_id=u.id, versione=versione).first_or_404()
+    s = carica(lavoro.dati)
+    wm = s.get("wm") or {}
+    sped = s.get("sped") or {}
+    sezioni = [
+        ("Movimenti materiali", "Registrare entrate, consumi, uscite e rettifiche delle scorte.", s.get("movimenti") or [], ["data","tipo","mov","mat","qta","ordine","numero"]),
+        ("Compiti di magazzino", "Tracciare la movimentazione fisica; solo i compiti confermati attestano l'esecuzione.", wm.get("compiti") or [], ["numero","id","tipo","mat","qta","da","a","udc","stato","confermato","motivo"]),
+        ("Colli e imballaggio", "Identificare e rendere tracciabili le unità di spedizione.", sped.get("colli") or [], ["sscc","consegna","mat","qta","data","caricato"]),
+        ("Trasporti", "Organizzare il carico e la partenza delle merci.", sped.get("trasporti") or [], ["numero","consegne","partenza"]),
+        ("Inventari", "Confrontare le quantità fisiche con quelle contabili.", wm.get("inventari") or [], ["numero","data","stato","righe"]),
+        ("Scritture contabili", "Documentare gli effetti economici e patrimoniali delle operazioni.", s.get("registrazioni") or [], ["data","tipo","descrizione","righe"]),
+    ]
+    return render_template("allievo/relazione.html", u=u, lavoro=lavoro, sezioni=sezioni, giacenze=s.get("giacenze") or {})
