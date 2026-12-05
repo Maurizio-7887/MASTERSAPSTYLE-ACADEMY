@@ -757,3 +757,30 @@ def ripristina(aid):
     db.session.commit()
     flash(f"Ripristinato il lavoro di {u.nome} del {ora_italiana(a.creato)}.", "ok")
     return redirect(url_for("docente.passa", versione=a.versione))
+
+
+@bp.route("/allievo/<int:uid>/premi", methods=["GET", "POST"])
+def premi(uid):
+    import json
+    from ...accesso import csrf_token
+    u = Utente.query.filter_by(id=uid, ruolo="allievo").first_or_404()
+    tipi = {"angelo": "Angelo della perseveranza", "livello": "Livello superato", "coppa": "Campione di professionalità", "fenice": "Premio Fenice"}
+    if request.method == "POST":
+        tipo = request.form.get("tipo")
+        messaggio = request.form.get("messaggio", "").strip()
+        if tipo not in tipi or not messaggio or len(messaggio) > 240:
+            abort(400)
+        key = "premio-%s-%s" % (uid, secrets.token_hex(10))
+        db.session.add(Impostazione(chiave=key, valore=json.dumps(dict(tipo=tipo, titolo=tipi[tipo], messaggio=messaggio, letto=False, data=adesso().isoformat()), ensure_ascii=False)))
+        db.session.commit()
+        flash("Riconoscimento salvato per l'allievo.")
+        return redirect(url_for("docente.premi", uid=uid))
+    from collections import Counter
+    eventi = DiarioAzione.query.filter_by(utente_id=uid).order_by(DiarioAzione.quando.desc()).limit(5000).all()
+    gruppi = {}
+    for e in eventi:
+        if e.passo:
+            gruppi.setdefault(e.passo, Counter())[e.tipo] += 1
+    righe = sorted(gruppi.items(), key=lambda x: (-x[1]["errore"], -x[1]["clic"], x[0]))
+    storico = [(p.chiave, json.loads(p.valore)) for p in Impostazione.query.filter(Impostazione.chiave.like("premio-%s-%%" % uid)).all()]
+    return render_template("docente/premi.html", u=u, tipi=tipi, righe=righe, storico=storico, csrf=csrf_token(), n_eventi=len(eventi))
