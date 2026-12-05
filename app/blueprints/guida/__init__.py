@@ -183,3 +183,34 @@ def premio_letto():
     row.valore = json.dumps(data, ensure_ascii=False)
     db.session.commit()
     return jsonify(ok=True)
+
+
+@bp.route("/miei-premi", methods=["GET", "POST"])
+def miei_premi():
+    import json
+    from flask import render_template_string, abort, redirect
+    from ...db import Impostazione
+    u = utente_corrente()
+    if not u or u.docente:
+        abort(403)
+    rows = Impostazione.query.filter(Impostazione.chiave.like("premio-%s-%%" % u.id)).all()
+    if request.method == "POST":
+        if not csrf_valido(request.form.get("csrf")):
+            abort(403)
+        row = next((r for r in rows if r.chiave == request.form.get("id")), None)
+        if not row:
+            abort(404)
+        data = json.loads(row.valore)
+        data["letto"] = True
+        row.valore = json.dumps(data, ensure_ascii=False)
+        db.session.commit()
+        return redirect(url_for("guida.miei_premi"))
+    return render_template_string("""<!doctype html><html lang="it"><meta charset="utf-8"><title>Master Rewards</title>
+    <body style="font:18px Arial;background:#fff9e6;color:#25344a;max-width:720px;margin:40px auto;padding:20px">
+    <h1>🏆 I miei riconoscimenti</h1>
+    {% for id,p in premi %}<section style="border:2px solid #c69b37;border-radius:16px;padding:24px;margin:16px 0">
+    <div style="font-size:64px">{{ icons.get(p.tipo,'🏅') }}</div><h2>{{ p.titolo }}</h2><p>{{ p.messaggio }}</p>
+    {% if not p.letto %}<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ id }}"><button>Grazie, ho letto!</button></form>{% else %}<p>Ricezione confermata.</p>{% endif %}</section>
+    {% else %}<p>Nessun riconoscimento registrato per questo account.</p>{% endfor %}
+    <p>Puoi chiudere questa scheda e tornare al simulatore.</p></body></html>""",
+    premi=[(r.chiave,json.loads(r.valore)) for r in rows], csrf=csrf_token(), icons={"angelo":"😇🏆","livello":"⭐🎮","coppa":"🏆","fenice":"🔥🪽"})
