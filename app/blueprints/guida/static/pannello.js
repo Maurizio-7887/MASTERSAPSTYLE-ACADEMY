@@ -187,22 +187,44 @@
     });
   }
   window.MSA_PASSO_CORRENTE = function () { return (pos + 1) + '. ' + (PASSI[pos] ? PASSI[pos].titolo : ''); };
+  var progressInFlight = null, progressRetry = null;
   function trasmettiProgresso(keep) {
-    if (!C.progress_url || !C.progress_csrf || !window.fetch) return;
-    if (sendingProgress) { pendingProgress = true; return; }
+    if (!C.progress_url || !C.progress_csrf || !window.fetch) return Promise.resolve(false);
+    if (progressInFlight) { pendingProgress = true; return progressInFlight; }
     var body = progressBody();
-    if (body === lastSignature) return;
+    if (body === lastSignature) return Promise.resolve(true);
     sendingProgress = true;
-    fetch(C.progress_url, {method: 'POST', credentials: 'same-origin',
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timeout = controller ? setTimeout(function () { controller.abort(); }, 12000) : null;
+    progressInFlight = fetch(C.progress_url, {method: 'POST', credentials: 'same-origin',
       headers: {'Content-Type': 'application/json', 'X-CSRF': C.progress_csrf},
-      body: body, keepalive: !!keep}).then(function (r) {
-      if (r.ok) lastSignature = body;
-    }).catch(function () { /* Il checkpoint locale rimane fino al prossimo invio. */ })
-    .then(function () {
+      body: body, keepalive: !!keep, signal: controller ? controller.signal : undefined}).then(function (r) {
+      if (!r.ok) throw Error('Checkpoint HTTP ' + r.status);
+      lastSignature = body;
+      return true;
+    }).catch(function () {
+      clearTimeout(progressRetry);
+      progressRetry = setTimeout(function () { trasmettiProgresso(false); }, 5000);
+      return false;
+    }).then(function (ok) {
+      clearTimeout(timeout);
       sendingProgress = false;
-      if (pendingProgress) { pendingProgress = false; programmaProgresso(); }
+      progressInFlight = null;
+      if (pendingProgress) { pendingProgress = false; if (ok) programmaProgresso(); }
+      return ok;
+    });
+    return progressInFlight;
+  }
+  function verificaProgresso() {
+    clearTimeout(progressTimer);
+    return trasmettiProgresso(false).then(function (ok) {
+      if (!ok) throw Error('Il server non ha confermato il passo della guida. Riprova.');
+      if (lastSignature !== progressBody()) return trasmettiProgresso(false).then(function (ok2) {
+        if (!ok2 || lastSignature !== progressBody()) throw Error('Il passo della guida è ancora in sincronizzazione. Riprova.');
+      });
     });
   }
+  window.addEventListener('online', function () { trasmettiProgresso(false); });
   function programmaProgresso() {
     clearTimeout(progressTimer);
     progressTimer = setTimeout(function () { trasmettiProgresso(false); }, 250);
@@ -738,7 +760,8 @@
     ss(POS, String(pos));
     var p = window.MSA_SALVA ? window.MSA_SALVA() : Promise.resolve();
     Promise.resolve(p).then(function () {
-      trasmettiProgresso(false);
+      return verificaProgresso();
+    }).then(function () {
       // Il salvataggio contabile è normalmente automatico sul server: verifichiamo lo stato GET.
       if (!window.fetch || !C.progress_version) throw Error('Controlla la connessione e riprova.');
       return fetch('/api/stato/' + encodeURIComponent(((window.MSA_SYNC || {}).versione || C.progress_version)), {credentials:'same-origin',cache:'no-store'});
@@ -753,7 +776,7 @@
       if (JSON.stringify(remoto) !== JSON.stringify(locale)) {
         throw Error('Il server contiene una versione differente del lavoro. Riprova il salvataggio prima di uscire.');
       }
-      label.textContent = '✓ Lavoro verificato sul server (' + nRemoto + ' scritture). Puoi uscire.';
+      label.textContent = '✓ Lavoro e passo guida verificati sul server (' + nRemoto + ' scritture). Puoi uscire.';
     }).catch(function (e) {
       label.textContent = '⚠ ' + e.message + ' Non chiudere senza verificare.';
     }).then(function () { button.disabled = false; });
