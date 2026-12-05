@@ -156,6 +156,7 @@ window.WM4 = (function () {
     richiesto(); var n = N(), w = W();
     var t = w.compiti.find(function (x) { return x.numero === String(i.compito); }); if (!t) throw Error('Scegli dal menu il compito aperto da annullare.');
     if (t.stato !== 'aperto') throw Error('Compito ' + t.numero + ' non è aperto (' + t.stato + '): si annulla solo un compito non ancora confermato.');
+    if (t.tipo === 'BLOCCO') return annullaBlocco(i);
     if (t.tipo !== 'STAGING' && t.tipo !== 'TRASF') throw Error('Il compito ' + t.numero + ' (' + TIPI_COMPITO[t.tipo] + ') non si annulla da qui: va confermato con la pistola RF.');
     var motivo = String(i.motivo || '').trim(); if (!motivo) throw Error('Scrivi il motivo dell\'annullamento (es. «ordine di produzione sbagliato»).');
     var data = n.data(i.data || t.creato); if (data < t.creato) throw Error('Annullamento anteriore alla creazione del compito (' + L.fd(t.creato) + ').');
@@ -216,6 +217,20 @@ window.WM4 = (function () {
     logBlocco({data: data, tipo: '101 in bloccato', mat: mat, qta: qta, udc: out.map(function (x) { return x.udc; }).join(', '), motivo: motivo || 'merce danneggiata al ricevimento', rif: rif});
     return out;
   }
+  function annullaBlocco(i) {
+    richiesto(); assicuraQ(); var n = N(), t = W().compiti.find(function(x){return String(x.numero) === String(i.compito);});
+    if (!t || t.tipo !== 'BLOCCO' || t.stato !== 'aperto') throw Error('Seleziona un compito BLOCCO ancora aperto.');
+    var data = n.data(i.data || t.creato), q = W().quant.find(function(x){return x.id === t.quant;});
+    if (data < t.creato || !q || q.ubic !== t.da || q.mat !== t.mat || Math.abs(q.qta-t.qta)>1e-6 || bloccato(t.mat)<t.qta) throw Error('Blocco incoerente: richiedi verifica docente prima dello storno.');
+    var destinazione = q.ubic === 'GR-ZONE' ? libera(q.mat) : null;
+    B()[t.mat] = r2(bloccato(t.mat)-t.qta);
+    registra344(t.mat,-t.qta,data,'343',t.udc);
+    t.stato='annullato'; t.confermato=data; t.stornoBlocco=data;
+    logBlocco({data:data,tipo:'343 annullamento blocco',mat:t.mat,qta:t.qta,udc:t.udc,motivo:'LT15 compito '+t.numero,rif:t.da});
+    if(destinazione) compito({tipo:'PUTAWAY',mat:q.mat,qta:q.qta,quant:q.id,udc:q.udc,da:q.ubic,a:destinazione,creato:data,rif:q.rif});
+    n.salva();
+    return '<p class="lab-nota">Compito '+t.numero+' annullato: movimento 343, stock libero ripristinato. Nessuna scrittura contabile.</p>';
+  }
   function blocca(i) {
     richiesto(); assicuraQ(); var n = N(), data = n.data(i.data), u = W().ubicazioni, motivo = String(i.motivo || '').trim();
     if (!motivo) throw Error('Scrivi il motivo del blocco (es. «pallet urtato dal carrello»).');
@@ -227,7 +242,7 @@ window.WM4 = (function () {
     var x = i.qta == null || i.qta === '' ? q.qta : L.num(i.qta, 'Quantità da bloccare', 0.001);
     if (x > q.qta + 1e-9) throw Error('Nell\'UdC ' + q.udc + ' ci sono solo ' + L.n0(q.qta) + ' ' + q.mat + '.');
     var qb = q;
-    if (x < q.qta - 1e-9) { q.qta = r2(q.qta - x); qb = nuovoQuant(q.ubic, q.mat, x, numUdc(), q.data, q.rif); pa.forEach(function (t) { t.qta = q.qta; }); }
+    if (x < q.qta - 1e-9) { q.qta = r2(q.qta - x); qb = nuovoQuant(q.ubic, q.mat, x, numUdc(), q.data, q.rif); if (q.lotto) qb.lotto = q.lotto; pa.forEach(function (t) { t.qta = q.qta; }); }
     else pa.forEach(function (t) { t.stato = 'annullato'; t.confermato = data; t.motivo = 'merce bloccata: ' + motivo; });
     B()[q.mat] = r2(bloccato(q.mat) + x); registra344(q.mat, x, data, '344', qb.udc);
     var t = compito({tipo: 'BLOCCO', mat: q.mat, qta: x, quant: qb.id, udc: qb.udc, da: qb.ubic, a: 'Q-ZONE', creato: data, rif: 'Q-ZONE', motivo: motivo});
@@ -478,7 +493,7 @@ window.WM4 = (function () {
   return {TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
     spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
     uscitaSpedizione: uscitaSpedizione, approvvigiona: approvvigiona, consumaPSA: consumaPSA, trasferisci: trasferisci, conferma: conferma, annulla: annulla, quadratura: quadratura,
-    entrataBloccata: entrataBloccata, blocca: blocca, sblocca: sblocca, rottama: rottama, bloccati: bloccati, bloccato: bloccato,
+    entrataBloccata: entrataBloccata, blocca: blocca, annullaBlocco: annullaBlocco, sblocca: sblocca, rottama: rottama, bloccati: bloccati, bloccato: bloccato,
     oggi: oggi, dove: dove, daAllocare: daAllocare, arretrato: arretrato, semaforo: semaforo, scorte: scorte, sottoScorta: sottoScorta, impostaScorta: impostaScorta,
     ubicazione: ubicazione, quanti: quanti, inUbic: inUbic, aperti: aperti, occupazione: occupazione, nuovoQuant: nuovoQuant, libera: libera, richiesto: richiesto, compito: compito, fifo: fifo, riservato: riservato};
 })();
