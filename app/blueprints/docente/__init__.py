@@ -816,3 +816,61 @@ def premi(uid):
     righe = sorted(gruppi.items(), key=lambda x: (-x[1]["errore"], -x[1]["clic"], x[0]))
     storico = [(p.chiave, json.loads(p.valore)) for p in Impostazione.query.filter(Impostazione.chiave.like("premio-%s-%%" % uid)).all()]
     return render_template("docente/premi.html", u=u, tipi=tipi, righe=righe, storico=storico, csrf=csrf_token(), n_eventi=len(eventi))
+
+
+@bp.route("/master-talent")
+@bp.route("/master-talent/<int:uid>")
+def master_talent(uid=None):
+    """Orientamento didattico riservato: evidenze, non giudizi di idoneità."""
+    utenti = Utente.query.filter_by(ruolo="allievo").order_by(Utente.nome).all()
+    u = _allievo(uid) if uid is not None else None
+    aree = [
+        ("Marketing", r"marketing|campagna|lead|prospect"),
+        ("Commerciale", r"va0[123]|ordine cliente|ordini clienti|commerciale|vendit"),
+        ("Acquisti", r"me2[123]n|acquist|approvvigion|fornitor"),
+        ("Magazzino", r"magazzin|ubicazion|inventar|picking|lt10|rf\b|unità di carico"),
+        ("Logistica", r"spedizion|trasport|camion|consegn|vl0[123]|ddt"),
+        ("Produzione", r"co0[123]|co11n|produzion|lavorazion|semilavorat"),
+        ("Pianificazione", r"budget|bpc|fabbisogn|pianific|mrp"),
+        ("Amministrazione", r"fattur|miro|document|protocol"),
+        ("Ragioneria", r"contabil|bilancio|cespit|riscont|ratei|iva|mastrin|assestament"),
+        ("Finanza", r"banc|incass|pagament|mutu|finanzi|tesorer"),
+        ("Controllo di gestione", r"ck11n|ck24|costo standard|controllo di gestione|scostament|margine"),
+        ("Estero", r"estero|internazional|dogan|export|importazion"),
+    ]
+    def area(t):
+        return next((n for n, pat in aree if re.search(pat, t, re.I)), "Non classificato")
+    righe = {n: dict(auto=0, mano=0, errori=[], altri=0) for n, _ in aree}
+    righe["Non classificato"] = dict(auto=0, mano=0, errori=[], altri=0)
+    guide = []
+    if u:
+        guide = AvanzamentoGuida.query.filter_by(utente_id=u.id).all()
+        visti = set()
+        for g in guide:
+            for k, v in (g.passi or {}).items():
+                if not isinstance(v, dict) or v.get("stato") not in ("auto", "mano"):
+                    continue
+                titolo = str(v.get("titolo") or "")
+                gruppo = str(v.get("gruppo") or "")
+                chiave = (g.esercizio, titolo or k, gruppo)
+                if chiave in visti:
+                    continue
+                visti.add(chiave)
+                righe[area(titolo + " " + gruppo)][v["stato"]] += 1
+        for e in DiarioAzione.query.filter_by(utente_id=u.id, tipo="errore").order_by(DiarioAzione.id).yield_per(500):
+            t = str(e.testo or "")
+            a = area(t + " " + str(e.pagina or ""))
+            # Non attribuire automaticamente colpe: anche i rifiuti possono dipendere dal software.
+            if re.search(r"non valid|insufficien|obbligator|non trov|non consent|supera|mancante|selezion|inserire|impossibile", t, re.I) and not re.search(r"successo|correttamente|riuscit|registrat[oa] con|trasmess[oa] con", t, re.I):
+                righe[a]["errori"].append(t)
+            else:
+                righe[a]["altri"] += 1
+    for n, d in righe.items():
+        d["distinti"] = len(set(d["errori"]))
+        d["esempi"] = list(dict.fromkeys(d["errori"]))[:12]
+        d["stato"] = ("Da verificare con il docente" if d["errori"] else
+                      "Segnale favorevole preliminare" if d["auto"] >= 3 else
+                      "Evidenza limitata" if d["auto"] or d["mano"] else "Non valutabile")
+    risposta = Response(render_template("docente/master_talent.html", utenti=utenti, u=u, righe=righe, guide=guide))
+    risposta.headers["Cache-Control"] = "private, no-store"
+    return risposta
