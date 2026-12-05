@@ -292,7 +292,30 @@ def check(uid):
           "totale": g.totale if g else 0, "passiServer": (g.passi or {}) if g else {},
           "diario": [{"quando": ora_italiana(v.quando, "%d/%m %H:%M:%S"), "tipo": v.tipo, "testo": v.testo, "passo": v.passo, "pagina": v.pagina}
                      for v in diario]}
-    return render_template("docente/check.html", u=u, g=g, guide=guide, lavoro=lavoro, ck=ck, es=ck["esercizio"])
+    executive, executive_error = monitoraggio_executive(u.email)
+    return render_template("docente/check.html", u=u, g=g, guide=guide, lavoro=lavoro, ck=ck, es=ck["esercizio"],
+                           executive=executive, executive_error=executive_error)
+
+
+def monitoraggio_executive(email):
+    import os
+    import requests
+    if not email:
+        return None, "Email non associata."
+    key = os.environ.get("EXECUTIVE_API_KEY", "")
+    if len(key) < 24:
+        return None, "EXECUTIVE_API_KEY non configurata."
+    base = (os.environ.get("EXECUTIVE_URL") or EXECUTIVE_URL_DEFAULT).rstrip("/")
+    try:
+        r = requests.get(base + "/api/monitoraggio", params={"email": email.strip().lower()},
+                         headers={"X-Api-Key": key}, timeout=8)
+        if r.status_code == 404:
+            return None, "Account Executive non trovato oppure endpoint non ancora pubblicato."
+        if r.status_code != 200:
+            return None, "Executive Assistant: risposta HTTP %s." % r.status_code
+        return r.json(), None
+    except (requests.RequestException, ValueError):
+        return None, "Executive Assistant non raggiungibile."
 
 
 @bp.route("/allievo/<int:uid>/pulizia-cespiti", methods=["GET", "POST"])
