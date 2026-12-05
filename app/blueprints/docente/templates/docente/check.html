@@ -4,6 +4,7 @@
 <h1>⚡ Check rapido — {{ u.nome }}</h1>
 {% include "docente/_menu.html" %}
 <p><a href="{{ url_for('docente.allievo', uid=u.id) }}">← Scheda allievo</a> · <a href="{{ url_for('docente.monitoraggio', uid=u.id) }}">🔎 Avanzamento completo e note</a> · <a href="{{ url_for('docente.pulizia_cespiti', uid=u.id) }}">🧹 Pulizia cespiti</a></p>
+<section class="msa-card"><h2>Monitoraggio questionari e lacune individuali</h2><p>Consulta tutte le prove, le risposte corrette ed errate e gli argomenti da recuperare, anche se non è stato aperto un esercizio ERP.</p><a class="msa-btn" href="{{ url_for('ragioneria_quiz.docente_allievo', uid=u.id) }}">Apri monitoraggio quiz e correzioni</a></section>
 <section class="msa-card">
   {% if g %}
   <p><b>Esercizio:</b> {{ g.esercizio }} · <b>fermo al passo {{ g.posizione + 1 }}</b> di {{ g.totale }} (il più avanti raggiunto: {{ g.posizione_massima + 1 }}) ·
@@ -13,7 +14,7 @@
      Se ha lavorato dopo l'ultimo salvataggio, chiedile «Salva il lavoro fino a qui» e ricarica questa pagina.</p>
   <div id="ck-corpo"><p>Sto controllando…</p></div>
   {% else %}
-  <p>L'allievo non ha ancora aperto nessun esercizio guidato: non c'è niente da controllare.</p>
+  <p>L'allievo non ha ancora aperto nessun esercizio guidato: nessun avanzamento ERP disponibile. Controlla separatamente i questionari qui sopra.</p>
   {% endif %}
 </section>
 {% if g %}
