@@ -1,0 +1,15 @@
+{% extends "academy/base.html" %}
+{% block titolo %}Master Rewards{% endblock %}
+{% block contenuto %}
+<h1>Master Rewards — {{ u.nome }}</h1>
+<p><a href="{{ url_for('docente.check', uid=u.id) }}">Torna al Check rapido</a></p>
+<section class="msa-card"><h2>Invia un riconoscimento</h2>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label>Premio <select name="tipo">{% for k,v in tipi.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+<p><label>Messaggio personale<br><textarea name="messaggio" maxlength="240" required rows="4" cols="55">Complimenti per la perseveranza e l'impegno dimostrati!</textarea></label></p>
+<button class="msa-btn" type="submit">Invia premio</button></form>
+<h3>Riconoscimenti inviati</h3>{% for k,p in storico %}<p>{{ p.titolo }} — {{ p.messaggio }} · {{ 'Letto' if p.letto else 'In attesa di lettura' }}</p>{% else %}<p>Nessun premio inviato.</p>{% endfor %}</section>
+<section class="msa-card"><h2>Analisi delle azioni registrate</h2><p>Ultimi {{ n_eventi }} eventi, massimo 5000. I clic ripetuti e gli errori segnalati non dimostrano da soli una lacuna dell'allievo. Verificare anche i problemi tecnici.</p>
+<table class="msa-tab"><tr><th>Passo</th><th>Clic</th><th>Errori segnalati</th><th>Esiti</th><th>Salvataggi</th></tr>
+{% for passo,c in righe %}<tr><td>{{ passo }}</td><td>{{ c['clic'] }}</td><td>{{ c['errore'] }}</td><td>{{ c['esito'] }}</td><td>{{ c['salvataggio'] }}</td></tr>{% else %}<tr><td colspan="5">Nessun evento associato a un passo.</td></tr>{% endfor %}</table></section>
+{% endblock %}
