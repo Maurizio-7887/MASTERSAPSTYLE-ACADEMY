@@ -142,7 +142,7 @@
   var colliDi = function(h,rif) { var c=consegna(h,rif); return c ? (((h.S.sped || {}).colli) || []).filter(function(x){return x.consegna===c.numero;}) : []; };
   var bloccoTR = function(t){return t.mat==='TR-STD' && Number(t.qta)===50 && t.creato==='2026-12-13' && t.a==='Q-ZONE';};
   var rientroTR = function(t){return t.mat==='TR-STD' && t.da==='Q-ZONE';};
-  var slot = function(t){return /slotting/.test(t.motivo || '');};
+  var slot = function(t){return /slotting/i.test(t.motivo || '');};
   var inv = function(h) { return (((h.S.wm || {}).inventari) || []).find(function(d){return d.data==='2026-12-31';}); };
   var paga = function(h,f,data) { return regs(h).some(function(r){return r.tipo==='PAGAMENTO_FORNITORE' && r.data===data && r.righe.some(function(x){return x.conto==='20' && x.partner===f;});}); };
   var ass = function(h,tipo,conto) { return ((h.S.chiusura || {}).assestamenti || []).find(function(x){return x.tipo===tipo && x.data==='2026-12-31' && (!conto || x.conto===conto);}); };
