@@ -179,6 +179,7 @@ window.ST4 = (function () {
   function lt15(i) {
     var n = N(), w = S().wm; if (!w) throw Error('WMS non attivo.');
     var t = w.compiti.find(function (x) { return x.numero === String(i.compito); }); if (!t) throw Error('Compito inesistente.'); if (t.stato !== 'aperto') throw Error('Si annulla solo un compito aperto.');
+    if (t.tipo === 'BLOCCO') return window.WM4.annullaBlocco(i);
     t.stato = 'annullato'; t.motivo = 'annullato (LT15)' + (i.motivo ? ': ' + i.motivo : '');
     var nuovo = null, data = i.data || t.creato;
     if (t.tipo === 'PUTAWAY') { var q = w.quant.find(function (x) { return x.id === t.quant; }); nuovo = [window.WM4.compito({tipo: 'PUTAWAY', mat: t.mat, qta: t.qta, quant: t.quant, udc: t.udc, da: t.da, a: window.WM4.libera(t.mat, t.a), creato: data, rif: t.rif, motivo: 'ricreato da ' + t.numero})]; }
