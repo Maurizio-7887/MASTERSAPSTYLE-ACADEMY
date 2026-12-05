@@ -78,6 +78,17 @@ window.SP4 = (function () {
     var n = N(), cod = String(i.sscc || '').replace(/^\]C1/, '').replace(/\D/g, '');
     if (cod.length === 20 && cod.slice(0, 2) === '00') cod = cod.slice(2);
     var x = SP().colli.find(function (k) { return k.sscc === cod; });
+    // Inserimento manuale RF: il suffisso mostrato nelle vecchie schermate è
+    // accettato soltanto se identifica un unico collo assegnato a un trasporto.
+    if (!x && /^\d{6}$/.test(cod)) {
+      var candidati = SP().colli.filter(function(k) {
+        return k.sscc.slice(-6) === cod && SP().trasporti.some(function(t) {
+          return !t.partenza && (!i.trasporto || String(t.numero) === String(i.trasporto)) && t.consegne.indexOf(k.consegna) >= 0;
+        });
+      });
+      if (candidati.length > 1) throw Error('Suffisso SSCC ambiguo: usa il codice completo di 18 cifre.');
+      if (candidati.length === 1) x = candidati[0];
+    }
     if (!x) throw Error('SSCC ' + (i.sscc || '(vuoto)') + ' sconosciuto: leggi l\'etichetta del collo.');
     var t = i.trasporto ? tr(i.trasporto) : SP().trasporti.find(function (k) { return k.consegne.indexOf(x.consegna) >= 0; });
     if (!t) throw Error('Il collo ' + x.sscc + ' (consegna ' + x.consegna + ') non è assegnato a nessun trasporto.');
