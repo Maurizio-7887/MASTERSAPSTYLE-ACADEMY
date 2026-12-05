@@ -102,7 +102,23 @@ def vedi(cid):
         c.letta = True
         db.session.commit()
     ind = report(c.dati, c.esercizio)["indicatori"]
-    return render_template("allievo/vedi.html", c=c, ind=ind, esercizio=ESERCIZI.get(c.esercizio, ESERCIZI["libero"]))
+    from ...report import carica
+    s = carica(c.dati)
+    wm = s.get("wm") or {}
+    sped = s.get("sped") or {}
+    tasks = wm.get("compiti") or []
+    logistica = c.esercizio in ("dicembre-magazzino", "dicembre-wms")
+    numeri = [
+        ("Movimenti materiali registrati", len(s.get("movimenti") or [])),
+        ("Compiti RF confermati", sum(t.get("stato") == "confermato" for t in tasks)),
+        ("Compiti RF aperti", sum(t.get("stato") == "aperto" for t in tasks)),
+        ("Compiti RF annullati", sum(t.get("stato") == "annullato" for t in tasks)),
+        ("Colli registrati", len(sped.get("colli") or [])),
+        ("Trasporti partiti", sum(bool(t.get("partenza")) for t in sped.get("trasporti") or [])),
+        ("Inventari chiusi", sum(t.get("stato") == "chiuso" for t in wm.get("inventari") or [])),
+        ("Consegne con uscita merci", sum(bool(t.get("pgi")) for t in s.get("consegne") or [])),
+    ]
+    return render_template("allievo/vedi.html", c=c, ind=ind, esercizio=ESERCIZI.get(c.esercizio, ESERCIZI["libero"]), logistica=logistica, numeri=numeri, giacenze=s.get("giacenze") or {})
 
 
 @bp.get("/relazione")
@@ -112,7 +128,11 @@ def relazione():
     if not u or u.docente:
         abort(403)
     versione = request.args.get("versione", "erp-ft")
-    lavoro = StatoLavoro.query.filter_by(utente_id=u.id, versione=versione).first_or_404()
+    cid = request.args.get("cid", type=int)
+    if cid is not None:
+        lavoro = Consegna.query.filter_by(id=cid, utente_id=u.id).first_or_404()
+    else:
+        lavoro = StatoLavoro.query.filter_by(utente_id=u.id, versione=versione).first_or_404()
     s = carica(lavoro.dati)
     wm = s.get("wm") or {}
     sped = s.get("sped") or {}
@@ -124,4 +144,4 @@ def relazione():
         ("Inventari", "Confrontare le quantità fisiche con quelle contabili.", wm.get("inventari") or [], ["numero","data","stato","righe"]),
         ("Scritture contabili", "Documentare gli effetti economici e patrimoniali delle operazioni.", s.get("registrazioni") or [], ["data","tipo","descrizione","righe"]),
     ]
-    return render_template("allievo/relazione.html", u=u, lavoro=lavoro, sezioni=sezioni, giacenze=s.get("giacenze") or {})
+    return render_template("allievo/relazione.html", u=u, lavoro=lavoro, data_report=lavoro.consegnata if cid is not None else lavoro.aggiornato, sezioni=sezioni, giacenze=s.get("giacenze") or {})
