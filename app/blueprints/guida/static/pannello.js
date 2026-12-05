@@ -408,6 +408,25 @@
   // in vista: titolo, dove, che cosa scrivere, che cosa devi vedere; spiegazioni lunghe, mappa e note a scomparsa.
   function semplice() { return typeof window.MSA_VISTA_SEMPLICE === 'function' && window.MSA_VISTA_SEMPLICE(); }
   var GENERICO = /^ESEGUI: .*Apri la schermata indicata e completa UNA azione alla volta/;
+
+  function stampaRelazione() {
+    var w = window.open('', '_blank');
+    if (!w) { alert('Consenti le finestre popup per stampare la relazione.'); return; }
+    var S = stato() || {};
+    var html = '<!doctype html><html lang="it"><meta charset="utf-8"><title>Relazione professionale</title><style>body{font:15px Arial;max-width:900px;margin:32px auto;color:#18324b}section{border-bottom:1px solid #ccc;padding:12px 0;break-inside:avoid}h2{font-size:18px}p{margin:6px 0}@media print{button{display:none}}</style><h1>MASTER Academy — Relazione professionale</h1><p>Ferro &amp; Transenne · '+esc(E.codice)+' · '+stati.filter(Boolean).length+'/'+N+' passi con spunta</p><p>Fotografia del lavoro nel simulatore. I dati della consegna didattica sono distinti dai riscontri automatici e dalle conferme manuali.</p><button onclick="window.print()">Stampa / Salva PDF</button>';
+    PASSI.forEach(function(p,i){
+      var s=stati[i], verificato=false;
+      try { verificato=typeof p.fatto==='function' && !!p.fatto(S); } catch(e){}
+      html+='<section><h2>'+ (i+1)+'. '+esc(p.titolo)+'</h2><p><b>Fase aziendale:</b> '+esc(p.g||'')+'</p><p><b>Esito:</b> '+esc(s==='docente'?'Verificato dal docente':verificato?'Riscontro automatico presente nello stato attuale':s==='mano'?'Conferma manuale':s==='auto'?'Spunta storica; riscontro attuale non confermato':'Non completato')+'</p>';
+      if(p.grande||p.nota) html+='<p><b>Finalità e significato aziendale:</b> '+esc(p.grande||p.nota)+'</p>';
+      if(p.campi && p.campi.length) html+='<p><b>Dati previsti dalla consegna (non valori consuntivi):</b></p><ul>'+p.campi.map(function(c){return '<li>'+esc(Array.isArray(c)?c.join(': '):String(c))+'</li>';}).join('')+'</ul>';
+      if(p.vedi && p.vedi.length) html+='<p><b>Risultato atteso:</b> '+esc(p.vedi.join(' · '))+'</p>';
+      html+='</section>';
+    });
+    html+='<h2>Giacenze effettive nello stato corrente</h2><ul>'+Object.keys(S.giacenze||{}).map(function(k){return '<li>'+esc(k)+': '+esc(String(S.giacenze[k]))+'</li>';}).join('')+'</ul></html>';
+    w.document.open();w.document.write(html);w.document.close();
+  }
+
   function disegna() {
     var p = PASSI[pos], st = stati[pos], fatti = stati.filter(Boolean).length;
     barra.style.width = Math.round(fatti / N * 100) + '%';
@@ -547,7 +566,10 @@
         '<details class="msa-g-tutto"><summary>📘 Tutte le istruzioni e le regole di questo passo</summary>' + resto + '</details>';
     }
     corpo.classList.toggle('msa-g-focus', !!focus);
+    if (fatti === N || pos === N - 1) h += '<div class="msa-g-esito"><button type="button" class="msa-g-relazione">Relazione professionale del lavoro svolto</button></div>';
     corpo.innerHTML = h + strumenti(false);
+    var relazione = corpo.querySelector('.msa-g-relazione');
+    if (relazione) relazione.addEventListener('click', stampaRelazione);
     radice.querySelector('.msa-g-ind').disabled = pos === 0;
     radice.querySelector('.msa-g-av').textContent = pos === N - 1 ? 'Fine' : (st ? 'Prossimo ▶' : 'Avanti ▶');
     var mancaPrima = primoBlocco(pos, stati);
