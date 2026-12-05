@@ -4,7 +4,31 @@
 <h1>⚡ Check rapido — {{ u.nome }}</h1>
 {% include "docente/_menu.html" %}
 <p><a href="{{ url_for('docente.allievo', uid=u.id) }}">← Scheda allievo</a> · <a href="{{ url_for('docente.monitoraggio', uid=u.id) }}">🔎 Avanzamento completo e note</a> · <a href="{{ url_for('docente.pulizia_cespiti', uid=u.id) }}">🧹 Pulizia cespiti</a></p>
-<section class="msa-card"><h2>Monitoraggio questionari e lacune individuali</h2><p>Consulta tutte le prove, le risposte corrette ed errate e gli argomenti da recuperare, anche se non è stato aperto un esercizio ERP.</p><a class="msa-btn" href="{{ url_for('ragioneria_quiz.docente_allievo', uid=u.id) }}">Apri monitoraggio quiz e correzioni</a></section>
+<section class="msa-card">
+<h2>Executive Assistant — monitoraggio individuale</h2>
+{% if executive %}
+<p><b>{{ executive.nome }}</b> · Athena: {{ executive.stats.attempted }}/90 affrontate · {{ executive.stats.correct }}/90 risolte almeno una volta.</p>
+<p>Ultime risposte: {{ executive.review|selectattr('correct','sameas',true)|list|length }} corrette · {{ executive.review|selectattr('correct','sameas',false)|list|length }} errate.</p>
+<h3>Aree da rafforzare</h3>
+<ul>{% for t in executive.stats.topics %}<li>{{ t.name }}: {{ t.errors }} errori registrati, {{ t.pending }} domande da recuperare.</li>{% else %}<li>Nessun errore registrato.</li>{% endfor %}</ul>
+<button type="button" class="msa-btn" onclick="document.querySelectorAll('#exa-report details').forEach(function(d){d.open=true});window.print()">Stampa relazione individuale</button>
+<div id="exa-report">
+{% for q in executive.review %}
+<details {% if q.correct is sameas false %}open{% endif %} style="padding:8px;border-bottom:1px solid #ddd">
+<summary>{{ '✅ Corretta' if q.correct is sameas true else ('❌ Errata' if q.correct is sameas false else 'Non ricostruibile') }} · {{ q.id }} · {{ q.domanda }} · {{ q.errors }} errori storici</summary>
+<p>Risposta data: {{ q.selected if q.selected is not none else 'Non disponibile' }}</p>
+<p><b>Risposta esatta:</b> {{ q.solution }}</p><p>{{ q.explanation }}</p>
+<p>Da studiare: {{ q.topic }} · Tentativi: {{ q.attempts }} · Ultimo aggiornamento UTC: {{ q.updated_at }}</p>
+</details>
+{% else %}<p>Nessuna risposta Athena salvata.</p>{% endfor %}
+</div>
+<h3>Registro avanzamento Executive</h3>
+<div class="msa-scroll"><table class="msa-tab"><tr><th>Blocco</th><th>Attività</th><th>Stato</th><th>Tentativi</th><th>Ultimo aggiornamento UTC</th></tr>
+{% for p in executive.progress %}<tr><td>{{ p.blocco }}</td><td>{{ p.kind }} · {{ p.item }}</td><td>{{ 'Completata' if p.completed else 'Da completare' }}</td><td>{{ p.attempts }}</td><td>{{ p.updated_at }}</td></tr>{% else %}<tr><td colspan="5">Nessuna attività salvata.</td></tr>{% endfor %}</table></div>
+{% else %}<p>{{ executive_error or 'Nessun dato Executive disponibile.' }}</p>{% endif %}
+</section>
+<section class="msa-card">
+<h2>Esercizi guidati ERP</h2><h2>Monitoraggio questionari e lacune individuali</h2><p>Consulta tutte le prove, le risposte corrette ed errate e gli argomenti da recuperare, anche se non è stato aperto un esercizio ERP.</p><a class="msa-btn" href="{{ url_for('ragioneria_quiz.docente_allievo', uid=u.id) }}">Apri monitoraggio quiz e correzioni</a></section>
 <section class="msa-card">
   {% if g %}
   <p><b>Esercizio:</b> {{ g.esercizio }} · <b>fermo al passo {{ g.posizione + 1 }}</b> di {{ g.totale }} (il più avanti raggiunto: {{ g.posizione_massima + 1 }}) ·
