@@ -9,6 +9,8 @@
 {% if executive %}
 <p><b>{{ executive.nome }}</b> · Athena: {{ executive.stats.attempted }}/90 affrontate · {{ executive.stats.correct }}/90 risolte almeno una volta.</p>
 <p>Ultime risposte: {{ executive.review|selectattr('correct','sameas',true)|list|length }} corrette · {{ executive.review|selectattr('correct','sameas',false)|list|length }} errate.</p>
+{% if executive.stats.grade is defined and executive.stats.grade is not none %}<h3>Voto Athena: {{ "%.2f"|format(executive.stats.grade) }}/30</h3>{% endif %}
+{% if executive.stats.historical_errors is defined %}<p>Errori complessivi nei tentativi: {{ executive.stats.historical_errors }}.</p>{% endif %}
 <h3>Aree da rafforzare</h3>
 <ul>{% for t in executive.stats.topics %}<li>{{ t.name }}: {{ t.errors }} errori registrati, {{ t.pending }} domande da recuperare.</li>{% else %}<li>Nessun errore registrato.</li>{% endfor %}</ul>
 <button type="button" class="msa-btn" onclick="document.querySelectorAll('#exa-report details').forEach(function(d){d.open=true});window.print()">Stampa relazione individuale</button>
