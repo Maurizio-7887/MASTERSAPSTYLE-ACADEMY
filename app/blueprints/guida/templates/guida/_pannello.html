@@ -48,6 +48,7 @@
 <script src="{{ url_for('guida.static', filename='pannello.js') }}"></script>
 {% endif %}
 
+<a href="{{ url_for('guida.miei_premi') }}" target="_blank" rel="noopener" style="position:fixed;top:85px;right:20px;z-index:9998;background:#fff9e6;color:#25344a;border:1px solid #c69b37;border-radius:8px;padding:8px">🏆 I miei premi</a>
 <aside id="master-reward" hidden style="position:fixed;bottom:20px;left:20px;max-width:320px;z-index:9999;background:#fff9e6;color:#25344a;border:2px solid #c69b37;border-radius:16px;padding:20px;box-shadow:0 6px 24px #0003" role="status">
 <div id="reward-icon" style="font-size:52px;text-align:center"></div><strong id="reward-title"></strong><p id="reward-message"></p><button id="reward-ack" type="button">Grazie, ho letto!</button></aside>
 <script>
