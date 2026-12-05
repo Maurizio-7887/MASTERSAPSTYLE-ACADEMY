@@ -67,10 +67,10 @@
     else if (cur.dati === false) {
       var err = azioniSu(pos).filter(function (v) { return v.tipo === 'errore'; });
       var cl = azioniSu(pos).filter(function (v) { return v.tipo === 'clic'; });
-      motivi.push({grave: true, i: pos, titolo: '❌ Il passo ' + (pos + 1) + ' non è ancora registrato nei suoi dati',
+      motivi.push({grave: !!(err.length || cl.length), i: pos, titolo: (!err.length && !cl.length ? '⏳ Operazione non ancora rilevata — passo ' + (pos + 1) : '⚠ Il passo ' + (pos + 1) + ' non è ancora registrato nei suoi dati'),
         testo: '«' + esc(cur.p.titolo) + '». ' + (err.length ? 'Il programma le ha risposto con ' + err.length + ' errore/i: l’ultimo è «<b>' + esc(err[0].testo) + '</b>».' + (err.length > 1 && err[err.length - 1].testo !== err[0].testo ? ' Il PRIMO errore di questo passo, di solito la vera causa, è «<b>' + esc(err[err.length - 1].testo) + '</b>».' : '')
-          : cl.length ? 'Ha premuto ' + cl.length + ' pulsanti su questo passo (ultimo: «' + esc(cl[0].testo) + '») ma l’operazione richiesta non risulta registrata: probabilmente un valore diverso da quello indicato o il pulsante di un altro riquadro.'
-          : 'Nel diario non risultano pulsanti premuti su questo passo: non ha ancora fatto l’operazione (o non ha aperto la schermata giusta).')});
+          : cl.length ? 'Ha premuto ' + cl.length + ' pulsanti su questo passo (ultimo: «' + esc(cl[0].testo) + '») ma l’operazione richiesta non risulta registrata: occorre verificare i valori, il comando e la sincronizzazione prima di attribuire la causa.'
+          : 'Nel diario salvato non risultano pulsanti premuti su questo passo. Potrebbe essere in lettura o avere attività non ancora sincronizzate. In attesa dell’attività dell’allievo.')});
     }
   }
   var avanti = righe.filter(function (r) { return r.i > pos && r.dati === true; });
@@ -84,7 +84,7 @@
     if (m.i != null) {
       var p = P[m.i], d = diag(p);
       // DI CHI È L'ERRORE: prima il controllo sui dati del passo (se c'è), poi i valori scritti confrontati con quelli della guida
-      if (m.grave && righe[m.i] && righe[m.i].dati === false) {
+      if (righe[m.i] && righe[m.i].dati === false) {
         var chiP = d.filter(function (x) { return !x[0] && /^PROGRAMMA:/.test(x[1]); }), chiA = d.filter(function (x) { return !x[0] && /^ALLIEVA:/.test(x[1]); });
         var azz = azioniSu(m.i), scr = azz.filter(function (v) { return v.tipo === 'scritto'; })[0], esiti = azz.filter(function (v) { return v.tipo === 'esito' && /Registrat|creat|confermat/i.test(v.testo); });
         var norm = function (t) { return String(t || '').toLowerCase().replace(/\s+/g, ' '); };
@@ -95,15 +95,15 @@
           return [ok, c[0], v]; });
         var verdetto = chiP.length ? ['PROGRAMMA', '#B42318', 'I suoi dati sono giusti ma la guida non li riconosce: è un difetto del programma. Mandalo a Claude.']
           : chiA.length ? ['ALLIEVA', '#7a3e00', 'Nei suoi dati c’è un errore suo: leggi qui sotto che cosa ha fatto e come rimediare.']
-          : !azz.filter(function (v) { return v.tipo === 'clic'; }).length ? ['ALLIEVA', '#7a3e00', 'Non ha ancora premuto niente su questo passo.']
-          : azz.filter(function (v) { return v.tipo === 'errore'; }).length && !esiti.length ? ['ALLIEVA', '#7a3e00', 'Il programma le ha rifiutato l’operazione: leggi il messaggio d’errore qui sotto.']
-          : confronti.some(function (x) { return !x[0]; }) ? ['ALLIEVA', '#7a3e00', 'Ha scritto valori diversi da quelli della guida (vedi tabella).']
+          : !azz.filter(function (v) { return v.tipo === 'clic'; }).length ? ['IN ATTESA', '#555', 'Nessun clic nel diario salvato: non è un errore dimostrato.']
+          : azz.filter(function (v) { return v.tipo === 'errore'; }).length && !esiti.length ? ['OPERAZIONE RIFIUTATA — DA VERIFICARE', '#7a3e00', 'Leggi il messaggio del programma: la causa non è ancora accertata.']
+          : confronti.some(function (x) { return !x[0]; }) ? ['VALORI DA VERIFICARE', '#7a3e00', 'Alcuni valori attesi non sono stati rilevati nel diario: il confronto testuale non prova un errore.']
           : esiti.length && scr && confronti.length ? ['PROGRAMMA (probabile)', '#B42318', 'Ha scritto i valori della guida e il programma ha risposto «registrato», ma il passo non si spunta: mandalo a Claude.']
-          : ['DA VERIFICARE', '#555', 'Non ho abbastanza dati: il diario dei valori scritti c’è solo per le operazioni fatte da oggi. Chiedile di rifare l’operazione e ricarica il check.'];
-        out += '<p style="margin:8px 0;padding:8px 10px;border:2px solid ' + verdetto[1] + ';border-radius:6px;color:' + verdetto[1] + '"><b>DI CHI È L’ERRORE: ' + verdetto[0] + '</b> — ' + esc(verdetto[2]) + '</p>';
+          : ['DA VERIFICARE', '#555', 'Non ho abbastanza dati: il diario dei valori scritti c’è solo per le operazioni fatte da oggi. Chiedi di salvare e ricarica il check; non ripetere operazioni già registrate.'];
+        out += '<p style="margin:8px 0;padding:8px 10px;border:2px solid ' + verdetto[1] + ';border-radius:6px;color:' + verdetto[1] + '"><b>DIAGNOSI: ' + verdetto[0] + '</b> — ' + esc(verdetto[2]) + '</p>';
         if (scr) out += '<p style="margin:4px 0;font-size:13px"><b>⌨️ Ultima cosa che ha scritto su questo passo</b> (' + esc(scr.quando) + '): ' + esc(scr.testo) + '</p>';
-        if (confronti.length) out += '<table class="msa-tab" style="font-size:13px"><tr><th>Casella</th><th>Valore della guida</th><th>L’ha scritto?</th></tr>' + confronti.map(function (x) {
-          return '<tr><td>' + esc(x[1]) + '</td><td>' + esc(x[2]) + '</td><td>' + (x[0] ? '✅' : '❌ no') + '</td></tr>'; }).join('') + '</table>';
+        if (confronti.length) out += '<table class="msa-tab" style="font-size:13px"><tr><th>Casella</th><th>Valore della guida</th><th>Rilevato nel diario?</th></tr>' + confronti.map(function (x) {
+          return '<tr><td>' + esc(x[1]) + '</td><td>' + esc(x[2]) + '</td><td>' + (x[0] ? '✅' : 'Non rilevato') + '</td></tr>'; }).join('') + '</table>';
       }
       out += '<p style="margin:8px 0 2px">📍 <b>Dove:</b> ' + esc(p.percorso || '') + '</p>';
       if (d.length) out += '<p style="margin:6px 0 2px"><b>Controllo sui suoi dati:</b></p><ul style="list-style:none;padding-left:0;margin:0">' + d.map(function (x) {
