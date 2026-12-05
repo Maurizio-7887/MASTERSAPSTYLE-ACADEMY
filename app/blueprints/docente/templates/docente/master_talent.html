@@ -1,0 +1,30 @@
+{% extends "academy/base.html" %}
+{% block titolo %}MASTER TALENT{% endblock %}
+{% block contenuto %}
+<h1 style="color:#a67c25">MASTER TALENT</h1>
+<p>Ognuno è bravo a modo proprio. Orientamento didattico, non graduatoria né giudizio di idoneità professionale.</p>
+<div class="talent-nav"><a href="{{ url_for('docente.pannello') }}">Pannello docente</a>
+<form method="get" action="{{ url_for('docente.master_talent') }}">
+<label for="talent-student">Seleziona allievo</label>
+<select id="talent-student" onchange="if(this.value) location.href=this.value">
+<option value="">Scegli...</option>
+{% for s in utenti %}<option value="{{ url_for('docente.master_talent',uid=s.id) }}" {% if u and u.id == s.id %}selected{% endif %}>{{ s.nome }}</option>{% endfor %}
+</select></form></div>
+{% if u %}
+<h2>{{ u.nome }}</h2>
+<p>Profilo riservato al docente, ricalcolato dai dati salvati a ogni apertura.</p>
+<button class="talent-nav" onclick="window.print()">Stampa relazione / Salva PDF</button>
+<h3>Competenze emergenti da esplorare</h3>
+<ul>{% for n,d in righe.items() if n != 'Non classificato' and d.stato == 'Segnale favorevole preliminare' %}<li>{{ n }} — {{ d.auto }} passaggi con conferma automatica</li>{% else %}<li>Evidenze ancora insufficienti.</li>{% endfor %}</ul>
+<div class="msa-scroll"><table class="msa-tab">
+<tr><th>Funzione</th><th>Automatici</th><th>Manuali</th><th>Segnalazioni da verificare</th><th>Altri eventi errore</th><th>Indicazione</th></tr>
+{% for n,d in righe.items() %}
+<tr><td>{{ n }}</td><td>{{ d.auto }}</td><td>{{ d.mano }}</td><td>{{ d.errori|length }} ({{ d.distinti }} messaggi distinti)</td><td>{{ d.altri }}</td><td>{{ d.stato }}</td></tr>
+{% if d.esempi %}<tr><td colspan="6"><details><summary>Messaggi da esaminare — {{ n }}</summary><ul>{% for e in d.esempi %}<li>{{ e }}</li>{% endfor %}</ul></details></td></tr>{% endif %}
+{% endfor %}</table></div>
+<h3>Guide disponibili</h3>
+<ul>{% for g in guide %}<li>{{ g.esercizio }} / {{ g.versione }} — {{ g.totale }} passi previsti</li>{% else %}<li>Nessuna guida salvata.</li>{% endfor %}</ul>
+<p>Classificazione preliminare per parole chiave; il diario storico non identifica sempre la guida. Le segnalazioni non sono errori individuali accertati. Nessuna penalizzazione automatica. Un reset può cancellare le conferme dei passi; il diario non prova il loro completamento. Le attività guidate non misurano da sole l'autonomia.</p>
+{% endif %}
+<style>@media print{.talent-nav,nav,header,footer{display:none!important}details{display:block} .msa-scroll{overflow:visible!important}}</style>
+{% endblock %}
