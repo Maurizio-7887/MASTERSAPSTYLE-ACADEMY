@@ -751,6 +751,7 @@
         return false;
       }
     }
+    if (avanzando) { clearTimeout(avanzando); avanzando = null; }
     pos = i;
     ss(POS, String(pos)); programmaProgresso(); disegna(); corpo.scrollTop = 0;
     return true;
@@ -844,11 +845,10 @@
     }
     else if (t.classList.contains('msa-g-mano')) {
       segnaAMano(PASSI[pos], true);
-      // Prima aggiornavamo "stati" dentro segnaAMano e poi chiamavamo
-      // aggiorna(): non rilevava differenze e il pulsante Avanti restava
-      // disabilitato anche se la spunta era stata salvata.
       stati = esiti();
-      disegna();
+      if ((E.codice === 'firenze-30' || E.codice === 'magazziniere-5') && pos < N - 1 && stati[pos] && !inQuiz()) {
+        vaiA(pos + 1, true);
+      } else disegna();
     }
     else if (t.classList.contains('msa-g-togli')) { segnaAMano(PASSI[pos], false); stati = esiti(); disegna(); }
     else if (t.classList.contains('msa-g-val')) {
