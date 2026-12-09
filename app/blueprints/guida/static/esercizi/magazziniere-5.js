@@ -34,7 +34,7 @@
      nota: 'Il magazzino ha un valore: quantità × costo unitario. Impara a confrontare giacenze, valore delle scorte e criteri di valutazione.',
      fatto: function (h) { return h.S.percorso === 'logistica'; }},
     {id: 'mag5-attiva', g: 'UF 10 · 0 · Avvio', data: '04/01/2027', titolo: 'Attiva il magazzino a ubicazioni W100', dove: {ep: M + 'struttura'}, percorso: 'WMS → Struttura e attivazione',
-     campi: [['Data di attivazione', '04/01/2027'], ['Pulsante', 'Attiva il WMS']],
+     campi: [['1 · Apri la schermata', 'Premi Apri ➜ nel tutor: WMS → Struttura e attivazione'], ['2 · Campo Data di attivazione', 'Nel riquadro di attivazione WMS clicca sul campo data. Giorno 04, mese 01 (gennaio), anno 2027. Non lasciare la data di oggi.'], ['3 · Verifica prima di salvare', '04/01/2027 = 4 gennaio 2027 (non 1 aprile). Se usi il calendario, scegli gennaio 2027 e il giorno 4.'], ['4 · Pulsante', 'Premi Attiva il WMS una sola volta, dopo aver controllato la data.']],
      attesa: '41 ubicazioni; le giacenze esistenti diventano 14 unità di carico (UdC) da 50 pezzi: 4 pallet TR-STD, 4 TR-ALTA, 6 TR-PED negli scaffali delle corsie 01 e 02. Nessuna scrittura: cambia solo il «dove», non il «quanto».',
      nota: 'Gestione delle scorte (IM): quanti pezzi e quanti euro. WMS: in quale ubicazione e su quale UdC. Le due viste devono sempre quadrare.',
      fatto: function (h) { return wm(h).attivo === '2027-01-04'; }},
@@ -405,10 +405,10 @@
         'Premi «Apri ➜» nel tutor per entrare direttamente in Struttura e attivazione WMS. Non tornare al Launchpad. Il WMS serve a conoscere DOVE si trova ogni unità di carico, '+
         'non solo quanti pezzi ci sono in contabilità.'),
       {t:'campo',sel:'#at-data',nome:'Data di attivazione',valore:'2027-01-04',
-       serve:'La data WMS deve coincidere con l’avvio: 04/01/2027.'},
+       serve:'Clicca sul campo data evidenziato dal tutor nel riquadro di attivazione WMS. Sostituisci la data proposta: giorno 04, mese 01 (gennaio), anno 2027. Puoi usare anche l’icona del calendario: seleziona gennaio 2027 e poi il giorno 4. Controlla che sia il 4 gennaio 2027, NON il 1 aprile e NON la data di oggi. Non premere ancora il pulsante di attivazione finché la data non è corretta.'},
       {t:'pulsante',sel:'[data-prefisso="at"] [data-azione="at"]',
        nome:'Attiva il magazzino W100',
-       serve:'Premi il pulsante UNA sola volta e attendi il messaggio verde. '+
+       serve:'Solo dopo aver verificato la data 04/01/2027 (4 gennaio 2027), premi il pulsante Attiva il WMS UNA sola volta e attendi il messaggio verde. '+
        'Il sistema crea le ubicazioni e distribuisce i pallet già presenti: non è un acquisto e non crea una seconda giacenza.'},
       leggi('2 · Controlla il risultato',
        'Il magazzino deve mostrare 41 ubicazioni e 14 UdC: 4 pallet TR-STD, 4 TR-ALTA e 6 TR-PED, da 50 pezzi ciascuno. '+
