@@ -15,20 +15,40 @@ window.S4Lettore = (function () {
     input.dispatchEvent(new Event('input', {bubbles: true}));
     input.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true}));
   }
-  function chiudi() { if (!aperto) return; var a = aperto; aperto = null; (a.cam ? a.cam.stop().catch(function () {}) : Promise.resolve()).then(function () { a.box.remove(); }); }
+  function ferma(a) {
+    if (!a || !a.cam) return;
+    try { Promise.resolve(a.cam.stop()).catch(function () {}); } catch (_) {}
+    // Stop any stream already attached, even if the scanner is still starting.
+    a.box.querySelectorAll('video').forEach(function (v) {
+      if (v.srcObject && v.srcObject.getTracks) v.srcObject.getTracks().forEach(function (t) { t.stop(); });
+    });
+  }
+  function chiudi() {
+    if (!aperto) return;
+    var a = aperto; aperto = null;
+    document.removeEventListener('keydown', a.escape, true);
+    ferma(a);
+    a.box.remove();
+    if (a.input && a.input.isConnected) a.input.focus();
+  }
   function apri(input) {
     chiudi();
     var box = document.createElement('div'); box.className = 's4-cam';
-    box.innerHTML = '<div class="s4-cam-in"><div class="s4-cam-testa"><b>📷 Inquadra il codice</b><button type="button">✕ Chiudi</button></div><div id="s4-cam-video"></div><p class="s4-cam-nota">Codice a barre o QR dell\'ubicazione o dell\'unità di carico. Tieni il telefono fermo a 15–20 cm.</p></div>';
+    box.innerHTML = '<div class="s4-cam-in"><div class="s4-cam-testa"><b>📷 Inquadra il codice</b><button type="button">✕ Chiudi</button></div><div id="s4-cam-video"></div><p class="s4-cam-nota">Codice a barre o QR. Per incollare o scrivere il codice manualmente, premi Chiudi oppure ESC.</p></div>';
     document.body.appendChild(box);
-    box.querySelector('button').onclick = chiudi;
-    aperto = {box: box, cam: null};
+    var a = {box: box, cam: null, input: input};
+    aperto = a;
+    a.escape = function (e) { if (e.key === 'Escape' && aperto === a) { e.preventDefault(); e.stopPropagation(); chiudi(); } };
+    document.addEventListener('keydown', a.escape, true);
+    box.querySelector('button').onclick = function () { if (aperto === a) chiudi(); };
     carica().then(function () {
-      var cam = new window.Html5Qrcode('s4-cam-video'); aperto.cam = cam;
+      if (aperto !== a) return;
+      var cam = new window.Html5Qrcode('s4-cam-video'); a.cam = cam;
       return cam.start({facingMode: 'environment'}, {fps: 10, qrbox: function (w, h) { return {width: Math.min(w * 0.85, 320), height: Math.min(h * 0.45, 160)}; }},
-        function (testo) { input.value = String(testo).trim(); if (navigator.vibrate) navigator.vibrate(80); chiudi(); input.focus(); invio(input); }, function () {});
+        function (testo) { if (aperto !== a) return; input.value = String(testo).trim(); if (navigator.vibrate) navigator.vibrate(80); chiudi(); input.focus(); invio(input); }, function () {}).then(function () { if (aperto !== a) ferma(a); });
     }).catch(function (e) {
-      box.querySelector('.s4-cam-nota').textContent = '⛔ Fotocamera non disponibile: ' + (e && e.message || e) + '. Controlla il permesso del browser (serve HTTPS) oppure scrivi il codice a mano.';
+      if (aperto !== a) { ferma(a); return; }
+      box.querySelector('.s4-cam-nota').textContent = '⛔ Fotocamera non disponibile: ' + (e && e.message || e) + '. Premi Chiudi o ESC e scrivi il codice a mano.';
     });
   }
   function campo(input) {
