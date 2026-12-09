@@ -13,7 +13,7 @@
   var wm = function (h) { return h.S.wm || {}; };
   var compiti = function (h, tipo) { return (wm(h).compiti || []).filter(function (t) { return t.tipo === tipo && t.stato !== 'annullato'; }); };
   var confermati = function (h, tipo, n) { return compiti(h, tipo).filter(function (t) { return t.stato === 'confermato'; }).length >= n; };
-  var ordine = function (h, rif) { return (h.S.ordini || []).find(function (o) { return o.rif === rif; }); };
+  var ordine = function (h, rif) { return (h.S.ordini || []).find(function (o) { return typeof o.rif === 'string' && typeof rif === 'string' && o.rif.trim().toUpperCase() === rif.trim().toUpperCase(); }); };
   var consegna = function (h, rif) { var o = ordine(h, rif); return o && (h.S.consegne || []).find(function (c) { return c.ordine === o.numero; }); };
   var colli = function (h, rif) { var c = consegna(h, rif); return c ? ((h.S.sped || {}).colli || []).filter(function (x) { return x.consegna === c.numero; }) : []; };
   var trasporti = function (h) { return (h.S.sped || {}).trasporti || []; };
