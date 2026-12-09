@@ -499,6 +499,19 @@
     p.punti = introduzionePratica(p) || istruzioniSscc(p) || istruzioni(p);
     if(p.id==='mag5-avvio')p.punti=avvioDettagli();
     if(p.id==='mag5-attiva')p.punti=attivazioneWms();
+    if(p.titolo.indexOf('MIRO: la fattura arriva')===0) {
+      p.punti = [
+        leggi('1 · Apri Fatture fornitore','Premi Apri ➜. Cerca il modulo MM → Fatture fornitore. Non aprire le fatture clienti.'),
+        leggi('2 · Seleziona ordine 4500000001','Nel menu Con riferimento all’ordine seleziona 4500000001 · Acciaierie Umbre Spa.'),
+        leggi('3 · Numero fattura: FR-2027-014','Clicca nella casella Numero fattura del fornitore, seleziona il testo con CTRL+A e scrivi FR-2027-014. Prima F, poi R.'),
+        leggi('4 · QUANTITÀ OBBLIGATORIA: 3000','FERMATI sulla casella chiamata «Quantità (vuoto = tutto l’entrato)». Clicca DENTRO la casella, premi CTRL+A per selezionare lo zero o il valore presente, poi digita le quattro cifre 3, 0, 0, 0. Il campo deve mostrare 3000. Non scrivere 0, 3.000, 3,000, 2850 o kg. Non lasciare vuoto. Premi TAB per uscire dalla casella e verifica che sia rimasto 3000. I 150 kg rottamati fanno parte dei 3000 kg ricevuti e fatturati.'),
+        leggi('5 · Prezzo unitario: 1.02','Clicca nella casella Prezzo fatturato (vuoto = prezzo d’ordine). Premi CTRL+A e digita 1.02 (oppure 1,02 se il browser richiede la virgola). Verifica che il valore sia un euro e due centesimi.'),
+        leggi('6 · Accetta la differenza di prezzo','Spunta la casella Accetto la differenza di prezzo.'),
+        leggi('7 · Data: 8 gennaio 2027','Nel campo Data imposta giorno 08, mese 01, anno 2027.'),
+        leggi('8 · Controlla PRIMA di registrare','Ordine 4500000001; fattura FR-2027-014; QUANTITÀ 3000; prezzo 1,02; differenza accettata; data 08/01/2027. Solo ora premi il comando di registrazione della fattura una volta.'),
+        leggi('9 · Verifica il risultato','Imponibile 3060,00 euro; IVA 673,20 euro; totale 3733,20 euro. Se compare un errore sulla quantità, torna alla casella Quantità e sostituisci 0 con 3000. Se la fattura è già registrata, non duplicarla. Attendi la spunta automatica.')
+      ];
+    }
     if(!p.grande)p.grande='COSA IMPARI: '+p.titolo+'. '+(p.fatto?
       'Esegui un comando reale nel gestionale: il tutor conferma soltanto quando trova l’operazione salvata.':
       'Osserva e interpreta la schermata, poi spunta «✓ Fatto» quando hai davvero completato la verifica.');
