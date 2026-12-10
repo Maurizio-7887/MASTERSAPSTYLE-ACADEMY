@@ -17,6 +17,7 @@ expected = {
     "firenze-magazzino-30": "/vuoto/lezioni-magazzino/firenze",
     "pistoia-magazzino-80": "/vuoto/lezioni-magazzino/pistoia",
     "firenze-amministrazione": "/vuoto/s4/dati/?esercizio_guida=dicembre-wms",
+    "executive-assistant": "/vuoto/s4/dati/?esercizio_guida=executive-assistant",
 }
 for url in ("/", "/vuoto/"):
     response = c.get(url)
@@ -25,7 +26,7 @@ for url in ("/", "/vuoto/"):
     parser = Tiles()
     parser.feed(landing)
     actual = dict(parser.found)
-    assert len(parser.found) == 3, (url, parser.found)
+    assert len(parser.found) == 4, (url, parser.found)
     assert actual == expected, (url, actual)
     for _, target in parser.found:
         assert c.get(target).status_code == 200, target
@@ -38,6 +39,8 @@ for url in ("/", "/vuoto/"):
         assert 'esercizio_guida=' + script in theory_page
     assert landing.index('data-corso="firenze-magazzino-30"') < landing.index('data-corso="pistoia-magazzino-80"')
     assert landing.index('data-corso="pistoia-magazzino-80"') < landing.index('data-corso="firenze-amministrazione"')
+    assert landing.index('data-corso="firenze-amministrazione"') < landing.index('data-corso="executive-assistant"')
+    assert "EXECUTIVE ASSISTANT · SEGRETERIA" in landing
     assert "PISTOIA · MAGAZZINO 80 ORE" in landing
     assert "FIRENZE · MAGAZZINO 30 ORE" in landing
     assert "FIRENZE · AMMINISTRAZIONE" in landing
@@ -45,5 +48,5 @@ for url in ("/", "/vuoto/"):
     if url == "/":
         for obsolete in ("Entra nel sistema integrato", "Avvio e ripresa del lavoro", "Corso FORMAS Pistoia"):
             assert obsolete not in landing, obsolete
-        assert landing.count('data-corso="') == 3
-print("OK: three separate course tiles with correct guided access on Home and Launchpad")
+        assert landing.count('data-corso="') == 4
+print("OK: four separate course tiles with correct guided access on Home and Launchpad")
