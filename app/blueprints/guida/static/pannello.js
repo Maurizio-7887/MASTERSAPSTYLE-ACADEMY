@@ -248,7 +248,28 @@
     }
   }
 
+  // Passo composto Gamma: la destinazione dipende dallo stato ERP, non dalla spunta manuale.
+  // Mantiene titolo, indice e validatore originali per tutti i progressi salvati.
+  function faseGamma(p) {
+    if (!p || p.titolo !== 'Spegni le ondate: consegna per Gamma') return '';
+    var S = stato(), wm = S.wm || {};
+    return wm.ondate === false ? 'sd' : 'wms';
+  }
+  function preparaGamma(p) {
+    var fase = faseGamma(p);
+    if (!fase) return;
+    var sd = fase === 'sd';
+    p.dove = {ep: sd ? 'erp_vendite.consegne' : 'erp_innovazione.ondate'};
+    p.percorso = sd ? '59B · SD → Consegne (VL01N)' : '59A · WMS → Impostazioni ondate';
+    p.campi = sd ? [['Ordine', '10000003 · Comune di Gamma · 150 TR-STD'], ['Data', '20/01/2027']] :
+      [['Prelievo a ondate', 'no'], ['Cross-docking', 'no'], ['Pulsante', 'Salva']];
+    p.nota = sd ? '✓ Ondate disattivate. Premi «Apri consegna SD» nel tutor: non devi cambiare corso. Se sei già nella pagina SD, seleziona Gamma e crea la consegna una sola volta. Se manca l’ordine, avvisa il docente: non creare duplicati e non azzerare.' :
+      'Seleziona no e premi Salva. NON premere Rilascia l’ondata. Dopo il salvataggio il tutor propone direttamente la consegna SD.';
+    p.punti = [{t:'leggi', nome: sd ? 'Crea la consegna Gamma' : 'Disattiva le ondate', serve:p.nota}];
+  }
+  var ultimaFaseGamma = '';
   function urlPasso(p) {
+    preparaGamma(p);
     var base = (C.url || {})[p.dove && p.dove.ep];
     if (!base) return null;
     var url = new URL(base, location.href);
@@ -429,6 +450,8 @@
 
   function disegna() {
     var p = PASSI[pos], st = stati[pos], fatti = stati.filter(Boolean).length;
+    preparaGamma(p);
+    ultimaFaseGamma = faseGamma(p);
     barra.style.width = Math.round(fatti / N * 100) + '%';
     progB.textContent = fatti + '/' + N;
     num.textContent = (pos + 1) + ' / ' + N;
@@ -463,7 +486,7 @@
     var h = '<div class="msa-g-testa"><div class="msa-g-gruppo">' + esc(p.g) + '</div>' +
       '<h3>' + (p.data ? '<span class="msa-g-data">' + esc(p.data) + '</span>' : '') + esc(p.titolo) + '</h3>' +
       '<div class="msa-g-dove"><span>📍 ' + esc(p.percorso || '') + '</span>' +
-        (urlPasso(p) ? '<button type="button" data-passo="' + pos + '" class="msa-g-vai' + (qui && !p.dove.sd && !p.dove.pp ? ' qui' : '') + '">' + (qui && !p.dove.sd && !p.dove.pp ? 'Sei qui ✓' : 'Apri ➜') + '</button>' : '') + '</div></div>';
+        (urlPasso(p) ? '<button type="button" data-passo="' + pos + '" class="msa-g-vai' + (qui && !p.dove.sd && !p.dove.pp ? ' qui' : '') + '">' + (qui && !p.dove.sd && !p.dove.pp ? 'Sei qui ✓' : (faseGamma(p) === 'sd' ? 'Apri consegna SD ➜' : 'Apri ➜')) + '</button>' : '') + '</div></div>';
     h += avvisoCompleto;
     // annuncio dell'esercizio (es. «under construction» quando si aggiungono argomenti nuovi)
     if (E.annuncio) h += '<div class="msa-g-annuncio" role="note">' + E.annuncio + '</div>';
@@ -890,7 +913,10 @@
     var prima = stati[pos], nuovi = esiti();
     var cambiato = nuovi.some(function (x, i) { return x !== stati[i]; });
     stati = nuovi;
-    if (!cambiato) return;
+    if (!cambiato) {
+      if (!pannello.hidden && faseGamma(PASSI[pos]) !== ultimaFaseGamma) disegna();
+      return;
+    }
     programmaProgresso();
     if (pannello.hidden) return;
     disegna();
