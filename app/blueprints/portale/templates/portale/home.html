@@ -36,8 +36,8 @@
   </div>
   {% endif %}
   <section aria-labelledby="scelta-corsi" style="margin:24px 0">
-    <h2 class="msa-gruppo" id="scelta-corsi">🎓 SCEGLI UNO DEI 3 CORSI</h2>
-    <p style="margin:0 0 14px">Tre accessi separati alla stessa piattaforma. <strong>Seleziona il corso: le lezioni si aprono subito, con il pulsante per esercitarti sempre visibile.</strong></p>
+    <h2 class="msa-gruppo" id="scelta-corsi">🎓 SCEGLI UNO DEI 4 CORSI</h2>
+    <p style="margin:0 0 14px">Quattro accessi separati alla stessa piattaforma. <strong>Seleziona il corso: le lezioni si aprono subito, con il pulsante per esercitarti sempre visibile.</strong></p>
     <div class="msa-tiles" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:15px">
       <a class="msa-tile grande g-magazzino" data-corso="firenze-magazzino-30" href="{{ url_for('portale.lezioni_magazzino',versione='vuoto',percorso='firenze') }}" style="border:2px solid #3c94bb;border-radius:14px">
         <span class="ic" aria-hidden="true">💻</span>
@@ -56,6 +56,12 @@
         <b>FIRENZE · AMMINISTRAZIONE</b>
         <p><strong>MASTER SAP STYLE completo</strong> · Contabilità generale, SD, MM, PP, FI, CO, budget, bilancio e chiusure. Accesso a tutti i moduli.</p>
         <strong>ENTRA IN MASTER SAP STYLE →</strong>
+      </a>
+      <a class="msa-tile grande g-impostazioni" data-corso="executive-assistant" href="{{ url_for('erp_dati.avvio',versione='vuoto',esercizio_guida='executive-assistant') }}" style="border:2px solid #c9a227;border-radius:14px">
+        <span class="ic" aria-hidden="true">🖥️</span>
+        <b>EXECUTIVE ASSISTANT · SEGRETERIA</b>
+        <p><strong>MASTER SAP STYLE</strong> · Il negozio Pixel &amp; Bit da settembre a dicembre 2026: ordini, entrate merci RF, fatture, SdI, stipendi, IVA e F24, chiusura al 31/12 e riapertura.</p>
+        <strong>ENTRA NELL'ESERCITAZIONE EXECUTIVE →</strong>
       </a>
     </div>
     <a class="msa-tile g-contabilita" data-modulo="firenze-amministrazione-quiz" href="{{ url_for('ragioneria_quiz.indice') }}" style="display:block;margin-top:14px;border:2px dashed #8066a6;border-radius:14px">

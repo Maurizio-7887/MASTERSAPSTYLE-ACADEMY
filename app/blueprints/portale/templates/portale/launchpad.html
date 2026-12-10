@@ -38,6 +38,13 @@
       <strong>APRI FIRENZE AMMINISTRAZIONE →</strong>
     </a>
 {% endif %}
+    {% if corsi_visibili is none or 'executive' in corsi_visibili %}
+<a class="msa-tile grande g-impostazioni" data-corso="executive-assistant" href="{{ url_for('erp_dati.avvio',versione=versione,esercizio_guida='executive-assistant') }}" style="border:2px solid #c9a227;border-radius:13px">
+      <span class="ic" aria-hidden="true">🖥️</span><b>EXECUTIVE ASSISTANT · SEGRETERIA</b>
+      <p>MASTER SAP STYLE · il negozio Pixel &amp; Bit dal 01/09/2026: ordini, entrate merci RF, fatture, SdI, stipendi, IVA e F24; al 31/12 chiusura e il 1° gennaio la riapertura.</p>
+      <strong>APRI L'ESERCITAZIONE EXECUTIVE →</strong>
+    </a>
+{% endif %}
   </div>
   {% if corsi_visibili is none or 'ragioneria' in corsi_visibili %}
 <a class="msa-tile g-contabilita" data-modulo="firenze-amministrazione-quiz" href="{{ url_for('ragioneria_quiz.indice') }}" style="display:block;margin-top:12px;border:2px dashed #8066a6;border-radius:13px">

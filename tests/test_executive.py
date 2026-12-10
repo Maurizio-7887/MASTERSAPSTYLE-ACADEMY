@@ -62,3 +62,25 @@ with app.app_context():
 assert 'executive' not in CORSI
 assert app.test_client().get('/corsi/executive').status_code == 404
 print(f'OK executive assistant: {len(endpoints)} pagine della guida, {len(ESERCIZI["executive-assistant"]["attesi"])} indicatori e consegna allievo')
+
+# abilitazione dal pannello docente: l'allieva assegnata al solo corso Executive vede la sua esercitazione e la apre
+from app.db import Impostazione
+with app.app_context():
+    v = Utente(username='aula.executive', nome='Aula Executive', deve_cambiare_password=False)
+    v.imposta_password('password-test-locale')
+    db.session.add(v)
+    db.session.commit()
+    vid = v.id
+pd = c.get(f'/docente/allievo/{vid}').get_data(as_text=True)
+assert 'value="executive"' in pd and 'Executive Assistant (segreteria)' in pd
+assert c.post(f'/docente/allievo/{vid}/corsi', data={'csrf': csrf(pd), 'corsi': ['executive']}).status_code == 302
+with app.app_context():
+    assert db.session.get(Impostazione, f'corsi-aula-{vid}').valore == 'executive'
+b = entra('aula.executive', 'password-test-locale')
+lp = b.get('/vuoto/').get_data(as_text=True)
+assert 'data-corso="executive-assistant"' in lp and 'Nessun corso assegnato' not in lp
+assert 'data-corso="firenze-amministrazione"' not in lp
+r = b.get('/vuoto/s4/dati/?esercizio_guida=executive-assistant')
+assert r.status_code == 200 and config(r.get_data(as_text=True))['esercizio'] == 'executive-assistant'
+assert b.get('/vuoto/s4/dati/?esercizio_guida=dicembre-wms').status_code == 403
+print('OK abilitazione Executive dal pannello docente')
