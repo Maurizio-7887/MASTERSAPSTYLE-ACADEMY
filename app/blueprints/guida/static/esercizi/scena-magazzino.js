@@ -41,11 +41,13 @@
   var RF_CODA = function (p) { return (p.dove || {}).ep === 'erp_magazzino.rf' && /^RF: /.test(p.titolo); };
   var fine = function () { var c = document.querySelector('.rf-corpo'); return !!c && !document.querySelector('#rf-ok') && /Nessun compito aperto/.test(c.textContent); };
   var maiusc = function (v) { return String(v || '').trim().toUpperCase(); };
-  function puntiRF() {
-    return [
+  function puntiRF(p) {
+    var singolo = p.titolo === 'RF: porta il pallet in quarantena';
+    var fine = function () { try { return !!(window.MSA_STATO_CORRENTE && p.fatto({S: window.MSA_STATO_CORRENTE()})); } catch (e) { return false; } };
+    return [tabRF('compiti', '📦 Compiti'),
       {t: 'campo', sel: '#rf-data', nome: 'Data di lavoro (in alto)', valoreDa: ['#rf-data', 'data-creato'],
        serve: 'Il giorno in cui fai il lavoro: è quello del compito. La pistola lo propone da sola; se è diverso sceglilo dal calendario.',
-       fatto: function (h, el) { return fine() || (!!el && !!el.value && el.value >= (el.getAttribute('data-creato') || '')); }},
+       fatto: function (h, el) { return fine() || (!!el && !!el.value && (singolo ? el.value === '2026-12-13' : el.value >= (el.getAttribute('data-creato') || ''))); }},
       {t: 'campo', sel: '#rf-da', nome: '1 · Ubicazione di ORIGINE', valoreDa: ['#rf-da', 'data-atteso'],
        serve: 'Sei davanti allo scaffale da cui prendi la merce: «spari» la sua etichetta. Se sbagli scaffale la pistola te lo dice.',
        fatto: function (h, el) { return fine() || (!!el && maiusc(el.value) === maiusc(el.getAttribute('data-atteso'))); }},
@@ -56,7 +58,7 @@
        serve: 'Sei arrivato dove lasci la merce: spari l’etichetta del posto di arrivo. La quantità (casella 3) non si tocca.',
        fatto: function (h, el) { return fine() || (!!el && maiusc(el.value) === maiusc(el.getAttribute('data-atteso'))); }},
       {t: 'pulsante', sel: '#rf-ok', nome: '✔ Conferma il compito', solo: 'stato',
-       serve: 'UNA conferma per ogni compito. Se in coda ce n’è un altro, la pistola lo mostra subito e la luce torna alla casella 1: ripeti finché la pistola dice «Nessun compito aperto».',
+       serve: singolo ? 'Conferma soltanto il BLOCCO di 50 TR-STD verso Q-ZONE. Non eseguire altri compiti: il passo termina quando questo movimento è registrato.' : 'Conferma i compiti richiesti dal passo, non quelli estranei. Una conferma per ciascun compito.',
        fatto: function () { return fine(); }}
     ].map(function (d) { d.ripeti = true; return d; });
   }
@@ -261,7 +263,7 @@
     if (prec) s += ' Arrivi da: «' + corto(prec.titolo) + '».';
     if (succ) s += ' Dopo: «' + corto(succ.titolo) + '».';
     p.scena = s;
-    if (RF_CODA(p)) { p.punti = puntiRF(); p.puntiRF = true; }
+    if (RF_CODA(p)) { p.punti = puntiRF(p); p.puntiRF = true; }
   });
   E.scenaMagazzino = true;
 

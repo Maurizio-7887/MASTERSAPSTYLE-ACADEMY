@@ -111,7 +111,7 @@
       var corpo = '';
       if (!radice.dataset.daUrl) { radice.dataset.daUrl = '1'; try { var cu = new URLSearchParams(location.search).get('compito'); if (cu) radice.dataset.compito = cu; } catch (x) { /* nessun parametro */ } }
       if (scheda === 'compiti') {
-        var ap = WM.aperti(), sel = radice.dataset.compito && ap.find(function (t) { return t.numero === radice.dataset.compito; }) || ap.find(function (t) { return t.risorsa === ris; }) || ap[0];
+        var ap = WM.aperti(), quarantena = ap.filter(function(t) { return t.tipo === 'BLOCCO' && t.mat === 'TR-STD' && Number(t.qta) === 50 && t.a === 'Q-ZONE' && t.creato === '2026-12-13'; }), sel = radice.dataset.compito && ap.find(function (t) { return t.numero === radice.dataset.compito; }) || (quarantena.length === 1 ? quarantena[0] : null) || ap.find(function (t) { return t.risorsa === ris; }) || ap[0];
         if (!sel) corpo = '<p class="lab-nota" style="font-size:17px">✓ Nessun compito aperto. Ottimo lavoro!</p>';
         else {
           var parz = sel.tipo === 'PICK' || sel.tipo === 'STAGING';
@@ -157,7 +157,7 @@
         rd.setAttribute('data-creato', sel.creato);
         if (!rd.value || rd.value < sel.creato) { rd.value = sel.creato; ls('s4-rf-data', sel.creato); rd.insertAdjacentHTML('afterend', '<small class="rf-data-nota" style="display:block;color:#7a5b00">Data portata al ' + L.fd(sel.creato) + ', giorno del compito</small>'); }
       }
-      radice.querySelectorAll('.rf-schede button').forEach(function (b) { b.onclick = function () { radice.dataset.rf = b.dataset.s; rendi(); }; });
+      radice.querySelectorAll('.rf-schede button').forEach(function (b) { b.onclick = function () { if (scheda === b.dataset.s) return; radice.dataset.rf = b.dataset.s; rendi(); }; });
       var campi = Array.prototype.slice.call(radice.querySelectorAll('.rf-corpo input:not([readonly])'));
       campi.forEach(function (inp, k) {
         if (window.S4Lettore && inp.id !== 'rf-qta') window.S4Lettore.campo(inp);
@@ -178,7 +178,8 @@
       if (okb) okb.onclick = function () {
         var out = radice.querySelector('#rf-esito'), g = function (id) { return radice.querySelector(id).value; };
         try {
-          var html = WM.conferma({compito: sel.numero, da: g('#rf-da'), udc: g('#rf-udc'), qta: g('#rf-qta'), a: g('#rf-a'), risorsa: radice.querySelector('#rf-ris').value, data: radice.querySelector('#rf-data').value});
+          if (sel.tipo === 'BLOCCO' && sel.mat === 'TR-STD' && Number(sel.qta) === 50 && sel.a === 'Q-ZONE' && sel.creato === '2026-12-13' && g('#rf-data') !== sel.creato) throw new Error('Per questo compito imposta la data di lavoro al 13/12/2026 prima di confermare. Nessun movimento registrato.');
+           var html = WM.conferma({compito: sel.numero, da: g('#rf-da'), udc: g('#rf-udc'), qta: g('#rf-qta'), a: g('#rf-a'), risorsa: radice.querySelector('#rf-ris').value, data: radice.querySelector('#rf-data').value});
           if (navigator.vibrate) navigator.vibrate(120);
           delete radice.dataset.compito; rendi(); var o2 = radice.querySelector('#rf-esito') || radice.querySelector('.rf-corpo'); o2.insertAdjacentHTML('afterbegin', '<div class="lab-esito ok">' + html + '</div>');
         } catch (x) { out.className = 'lab-esito ko'; out.textContent = '⛔ ' + x.message; if (navigator.vibrate) navigator.vibrate([60, 60, 60]); }
