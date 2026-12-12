@@ -31,7 +31,7 @@ for(const test of cases){
     function inQuiz(){return !!test.quiz;}
     function disegna(){} function avvisoBlocco(i){alerted.push(i);}
     function ss(){} function programmaProgresso(){}
-    var POS='test',corpo={scrollTop:0};
+    var POS='test',corpo={scrollTop:0},avanzando=null;
     ${extracted}
     return {ok:vaiA(test.target,true),pos:pos,alerted:alerted};
   `)(test);

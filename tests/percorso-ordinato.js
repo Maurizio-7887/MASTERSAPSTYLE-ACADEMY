@@ -26,10 +26,11 @@ prima('CO11N: Saldatura','101: carica a magazzino le 300');prima('101: carica a 
 prima('CO11N: conferma 5 ore','Confronta budget, attività');prima('Registra le paghe','KSB1: leggi i costi effettivi');
 prima('KSB1: leggi i costi effettivi','KO88:');prima('compra il carrello','Vendi il carrello');prima('compra una sega','Vendi la sega');
 prima('compra la taglierina','AFAB:');
-let previous='';
+let previous='',gruppo=null,inizioGruppo='';
 for(const p of ps){
  ok(p.dove&&p.dove.ep&&p.campi&&p.campi.length,'Destinazione e campi '+p.titolo);
- if(p.data){const d=p.data.split('/').reverse().join('-');ok(!previous||d>=previous,'Data coerente '+p.titolo);previous=d;}
+ // blocchi tematici (es. 16b amministratore e 16c estero, entrambi 25-29/01/2027): date in ordine dentro il blocco; un nuovo blocco non parte prima dell'inizio del precedente
+ if(p.data){const d=p.data.split('/').reverse().join('-');if(p.g!==gruppo){ok(!inizioGruppo||d>=inizioGruppo,'Blocco in ordine '+p.g);gruppo=p.g;inizioGruppo=d;previous='';}ok(!previous||d>=previous,'Data coerente '+p.titolo);previous=d;}
 }
 const intro=JSON.stringify(ps[0]);ok(intro.includes('RICOMINCIA DA ZERO')&&intro.includes('copia di sicurezza')&&intro.includes('conferma con OK')&&intro.includes('autorizzazione del docente'),'Ripartenza solo su conferma, con copia di sicurezza e autorizzazione del docente');
 ok(!intro.includes('premi «Azzera'),'Nessun reset diretto prescritto');
@@ -87,7 +88,9 @@ pagina('erp_costi','copc-pagine.js','calcolo');
 for(const mat of ['TR-STD','SL-TAGLIO'])fai('ck',{materiale:mat,data:'2026-12-01'});
 fai('cr',{data:'2026-12-01'},'marca');fai('cr',{data:'2026-12-01',sostituisciBootstrap:'SOSTITUISCI'});
 ok(JSON.stringify(S.registrazioni)===fiPrima,'CPM e rilascio su stock vuoto non duplicano FI');
-for(const p of ps.filter(p=>p.id&&p.id.startsWith('cpm-')&&p.fatto))ok(p.fatto({S}),'Spunta automatica CPM '+p.id);
+// cpm-centri-ricavi è il controllo di fine mese in CO-PA (assegnazione dei centri di profitto): qui si prova solo l'impianto CPM
+for(const p of ps.filter(p=>p.id&&p.id.startsWith('cpm-')&&p.fatto&&p.id!=='cpm-centri-ricavi'))ok(p.fatto({S}),'Spunta automatica CPM '+p.id);
+{const pr=ps.find(p=>p.id==='cpm-centri-ricavi');ok(pr&&!pr.fatto({S})&&pr.fatto({S:Object.assign({},S,{copaProfit:{materiale:{'TR-STD':'PC-TR','SL-TAGLIO':'PC-SL'}}})}),'cpm-centri-ricavi si spunta solo con i centri di profitto assegnati');}
 const report=win.PC4.cpm.report(2026);
 for(const c of report.centri){ok(c.tariffa===28&&c.budget===42000,'Tariffa derivata '+c.centro);}
 ok(report.centri.map(c=>c.oreRichieste).join('/')==='300/240/480','Volume annuo distinto da ordine 300');

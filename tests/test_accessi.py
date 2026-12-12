@@ -183,13 +183,16 @@ html = d.get("/docente/passa").get_data(as_text=True)
 ok("sostituito dal lavoro del docente" in html, "il lavoro precedente dell'allievo è in archivio")
 arch = re.search(r'/docente/archivio/(\d+)/ripristina', html).group(1)
 d.post(f"/docente/archivio/{arch}/ripristina", data={"csrf": tok(d, "/docente/passa")})
-ok(sync(a.get("/vuoto/contabilita/moduli").get_data(as_text=True))["stato"] == dati, "ripristino dall'archivio")
+_rip = sync(a.get("/vuoto/contabilita/moduli").get_data(as_text=True))
+def senza_marca(t):   # il ripristino aggiunge «_docente» (vedi docente/pulizia.py): il contenuto deve coincidere
+    o = json.loads(t); o.pop("_docente", None); return o
+ok(senza_marca(_rip["stato"]) == senza_marca(dati), "ripristino dall'archivio")
 r = d.post("/docente/passa", data={"csrf": tok(d, "/docente/passa"), "verso": "da_allievo", "versione": "vuoto", "allievo": str(aid)})
-ok(r.status_code == 302 and sync(d.get("/vuoto/contabilita/moduli").get_data(as_text=True))["stato"] == dati, "il docente carica il lavoro dell'allievo")
+ok(r.status_code == 302 and senza_marca(sync(d.get("/vuoto/contabilita/moduli").get_data(as_text=True))["stato"]) == senza_marca(dati), "il docente carica il lavoro dell'allievo")
 ok(a.get("/docente/passa").status_code == 403, "l'allievo non può passare lavori")
 html = a.get("/vuoto/contabilita/fi-gl").get_data(as_text=True)
 ok("guidato-dic-2026.js" in html and "pannello.js" in html, "finestra «Esercizio passo passo» nelle pagine del simulatore")
-ok("pannello.js" in a.get("/completo/").get_data(as_text=True), "finestra anche nella versione completa")
+ok("pannello.js" in a.get("/completo/m/sd").get_data(as_text=True), "finestra anche nella versione completa (pagine modulo; la launchpad sceglie la guida)")
 
 # ── laboratori: lavoro salvato nel proprio slot, consegna e report ──
 for slot, es, file, attesi in [("lab-hmlv", "hmlv-disaccoppiamento", "lab-hmlv-finale.json", 8), ("lab-rem", "rem-trattore", "lab-rem-finale.json", 8), ("lab-ric", "riconciliazione-mastrini", "lab-ric-finale.json", 7),

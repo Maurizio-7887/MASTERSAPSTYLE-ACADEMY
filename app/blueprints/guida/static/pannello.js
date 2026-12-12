@@ -242,7 +242,10 @@
       // I deep-link didattici non scavalcano un passo mai completato.
       var primoNonSpuntato = -1;
       for (var z = 0; z < q; z++) if (!stati[z]) { primoNonSpuntato = z; break; }
-      if (q <= pos || primoNonSpuntato < 0) { pos = q; ss(POS, String(q)); }
+      // Eccezione: nei laboratori (versione lab-…) la lezione arriva dopo che il copione ha preparato
+      // i dati della situazione, quindi il salto è voluto. Firenze e i percorsi a scheda restano bloccati.
+      var daCopione = /^lab-/.test(E.versione || '');
+      if (q <= pos || primoNonSpuntato < 0 || daCopione) { pos = q; ss(POS, String(q)); }
       ls(APERTA + '-' + E.codice, '1');
       break;
     }
@@ -869,7 +872,7 @@
     else if (t.classList.contains('msa-g-mano')) {
       segnaAMano(PASSI[pos], true);
       stati = esiti();
-      if ((E.codice === 'firenze-30' || E.codice === 'magazziniere-5') && pos < N - 1 && stati[pos] && !inQuiz()) {
+      if ((guidata || E.codice === 'firenze-30' || E.codice === 'magazziniere-5') && pos < N - 1 && stati[pos] && !inQuiz()) {
         vaiA(pos + 1, true);
       } else disegna();
     }

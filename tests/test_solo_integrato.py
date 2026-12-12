@@ -50,6 +50,7 @@ for v in ['vuoto', 'completo']:
             assert args.get('codice') not in {'s4', 'hmlv', 'rem', 'pian', 'rep'}, (u, href)
         if '/m/' in u or u == f'/{v}/':
             assert config(html, 'MSA_SYNC')['versione'] == 'erp-ft'
+        if '/m/' in u:   # la launchpad sceglie la guida; il pannello vive nelle pagine modulo
             guide = config(html, 'MSA_GUIDA')
             assert guide['esercizio'] == 'dicembre-wms', u  # uso libero: dicembre 2026 con riapertura
             assert guide['chiave'] == 'ferro-transenne-fi-2026-erp-ft-civilistico'
