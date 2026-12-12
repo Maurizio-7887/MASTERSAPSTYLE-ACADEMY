@@ -22,7 +22,7 @@ try {
 
   const all = w.MSA_ESERCIZIO.passi;
   const originalIndex = all.findIndex(p => p.titolo === 'Leggi la mappa delle ubicazioni');
-  assert.equal(originalIndex, 59, 'il controllo deve riguardare proprio il passo 60');
+  assert.ok(originalIndex >= 0, 'passo «Leggi la mappa delle ubicazioni» presente (era il 60; dopo il riordino della guida semplice è il ' + (originalIndex + 1) + ')');
   const step60 = all[originalIndex];
   assert.match(step60.campi[1][1], /annota il codice UdC e la sua ubicazione effettiva/i,
     'anche i dati dettagliati del passo 60 indicano di annotare UdC e ubicazione reale');

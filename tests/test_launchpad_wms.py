@@ -45,8 +45,11 @@ for versione in VERSIONI:
     nav = Navigazione()
     nav.feed(r.get_data(as_text=True))
     assert nav.operativi == ['sd', 'mm', 'pp', 'wms'], nav.operativi
-    assert nav.moduli[:4] == nav.operativi
-    assert Counter(nav.moduli) == Counter(m['codice'] for m in MODULI)
+    i = nav.moduli.index('sd')       # prima possono esserci le mattonelle dei percorsi d'aula (es. Firenze)
+    assert nav.moduli[i:i + 4] == nav.operativi, (versione, nav.moduli[:8])
+    PERCORSI_AULA = {'firenze-amministrazione-quiz', 'firenze-amministrazione-ifrs'}   # mattonelle Firenze, non moduli ERP
+    moduli_erp = [m for m in nav.moduli if m not in PERCORSI_AULA]
+    assert Counter(moduli_erp) == Counter(m['codice'] for m in MODULI), moduli_erp
     assert nav.moduli.count('wms') == 1
     checks += 5
 

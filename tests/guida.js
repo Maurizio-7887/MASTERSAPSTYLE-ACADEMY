@@ -24,10 +24,18 @@ const giaFatti = st0.map((x, i) => x ? i : null).filter(x => x !== null);
 if (giaFatti.join() !== '0') { errori++; console.log('✗ su azienda nuova risultano già fatti: ' + giaFatti.map(i => passi[i].titolo).join(', ')); }
 if (vuoto.MSA_GUIDA_API.passo() !== 1) { errori++; console.log('✗ la finestra dovrebbe aprirsi sul passo 2, è sul ' + (vuoto.MSA_GUIDA_API.passo() + 1)); }
 // spunta a mano: resta nello stato del simulatore
-vuoto.MSA_GUIDA_API.apri(true);
-vuoto.MSA_GUIDA_API.vaiA(passi.findIndex(p => !p.fatto));
-vuoto.document.querySelector('.msa-g-mano').click();
-const salvato = JSON.parse(vuoto.localStorage.getItem(K));
-if (!salvato.msaGuida || !salvato.msaGuida['guidato-dic-2026'][passi.find(p => !p.fatto).titolo]) { errori++; console.log('✗ la spunta a mano non è salvata nello stato'); }
+// (il pannello non lascia saltare passi non fatti: la prova si fa sullo stato finale senza spunte manuali)
+const base = JSON.parse(JSON.stringify(FINALE)); delete base.msaGuida;
+const wm = pagina(base);
+wm.MSA_GUIDA_API.apri(true);
+// i passi a spunta prima dell'ultima operazione verificata risultano già confermati: si prova il primo successivo
+const stm = wm.MSA_GUIDA_API.stati(), ultimo = stm.lastIndexOf('auto');
+const idxMano = passi.findIndex((p, i) => i > ultimo && !p.fatto && !stm[i]);
+wm.MSA_GUIDA_API.vaiA(idxMano);
+const mano = wm.document.querySelector('.msa-g-mano');
+if (!mano) { errori++; console.log('✗ pulsante di spunta a mano non presente sul primo passo manuale'); }
+else mano.click();
+const salvato = JSON.parse(wm.localStorage.getItem(K));
+if (!salvato.msaGuida || !salvato.msaGuida['guidato-dic-2026'][passi[idxMano].titolo]) { errori++; console.log('✗ la spunta a mano non è salvata nello stato'); }
 console.log(errori ? `❌ ${errori} errori` : `✅ guida passo passo: ${passi.length} passi, ${auto} spuntati da soli sullo stato finale, nessuno su azienda nuova`);
 process.exit(errori ? 1 : 0);

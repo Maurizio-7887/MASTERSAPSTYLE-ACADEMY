@@ -48,7 +48,7 @@ const idx = (passi, t) => passi.findIndex(p => p.titolo.indexOf(t) >= 0);
   r = check('dicembre-magazzino', s, k, [{quando: '03/12 20:59:25', tipo: 'esito', testo: '✓ Registrato.Creati 1 compiti di approvvigionamento', passo: pass},
     {quando: '03/12 20:59:25', tipo: 'clic', testo: 'Crea compiti (FIFO)', passo: pass},
     {quando: '03/12 20:59:25', tipo: 'scritto', testo: 'Ordine di produzione = «1000009 · 100 pz TR-STD · dal 07/12/2026 · ferro 800 kg» · Quantità del componente (vuoto = da distinta) = «» · Data = «2026-12-07»', passo: pass}]);
-  ok(/DI CHI È L’ERRORE: ALLIEVA/.test(r.html), 'E: verdetto ALLIEVA');
+  ok(/DIAGNOSI: ALLIEVA/.test(r.html), 'E: verdetto ALLIEVA');
   ok(/ordine 1000009 che è da 100 pz, non da 300/.test(r.html) && /Annulla un compito creato per errore/.test(r.html), 'E: spiega l’ordine sbagliato e il rimedio');
   ok(/Ultima cosa che ha scritto/.test(r.html) && /100 pz TR-STD/.test(r.html), 'E: mostra che cosa ha scritto');
   ok(new RegExp('Ordine ' + giusto.numero + ': 300 pz').test(r.html), 'E: elenca gli ordini con pezzi e compiti'); }
@@ -58,7 +58,7 @@ const idx = (passi, t) => passi.findIndex(p => p.titolo.indexOf(t) >= 0);
   const ts = s.wm.compiti.filter(t => t.tipo === 'STAGING' && t.ordine === giusto.numero); const tot = ts.reduce((a, t) => a + t.qta, 0);
   ts.forEach((t, i) => { if (i === 0) { t.qta = tot; t.stato = 'aperto'; delete t.qtaEff; } else t.ordine = 'X'; });
   r = check('dicembre-magazzino', s, k, [{quando: '1', tipo: 'clic', testo: 'Crea compiti (FIFO)', passo: (k + 1) + '. ' + r.passi[k].titolo}]);
-  ok(/DI CHI È L’ERRORE: PROGRAMMA/.test(r.html), 'F: verdetto PROGRAMMA ' + (r.html.match(/DI CHI[^<]*/) || [''])[0]); }
+  ok(/DIAGNOSI: PROGRAMMA/.test(r.html), 'F: verdetto PROGRAMMA ' + (r.html.match(/DIAGNOSI[^<]*/) || [''])[0]); }
 
 // G · l'ordine da 300 dell'allieva non è il 1000001: la guida (e il check) scrivono il SUO numero, non quello dell'esercizio modello
 { const s = JSON.parse(JSON.stringify(finale)); let r = check('dicembre-magazzino', s, 0); const k = idx(r.passi, '261: consuma 2.400 kg');

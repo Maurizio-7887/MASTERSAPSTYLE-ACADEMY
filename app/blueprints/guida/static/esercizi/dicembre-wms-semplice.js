@@ -526,7 +526,15 @@
     ];
   }
 
+  // «cosa devi vedere» dei due passi di sola lettura dell'inventario di fine anno (non sono nella tabella P)
+  var VEDI_INVENTARIO = {
+    'Prepara l’inventario periodico: perimetro, cut-off e documenti': ['Perimetro: ferro F-01 e F-02, semilavorati 01-04-1 e 03-05-2, prodotti finiti 01-01-1 … 03-04-1 (anche le ubicazioni oggi vuote)',
+      'Cut-off: 31/12/2026 a fine giornata, nessun movimento dopo la conta', 'Nessuna registrazione: è solo la preparazione'],
+    'Ammanco di ferro: cerca la causa e fatti autorizzare la rettifica': ['Riconta confermata: colata COL-1206 488 kg invece di 500', 'Causa trovata: buono di prelievo BP-2912 del 29/12/2026, 12 kg mai registrati',
+      'Rettifica autorizzata con AUT-2026-12 e causale scritta nella colonna Note; ancora nessun movimento registrato']
+  };
   E.passi.forEach(function (p) {
+    if (!p.vedi && VEDI_INVENTARIO[p.titolo]) p.vedi = VEDI_INVENTARIO[p.titolo];
     var x = P[p.titolo];
     if (x) {
       p.grande = x[0]; p.fai = x[1]; p.vedi = x[2];

@@ -270,6 +270,7 @@
     'cpm-rilascio': 'Rendi UFFICIALE il costo dei pezzi. Da questo momento ogni transenna che entra o esce dal magazzino vale 31,40 €: è il valore che vedi nel magazzino.',
     'cpm-attivita': 'A metà mese guardi IL PIANO CONTRO LA REALTÀ: quante ore hanno lavorato i reparti, quanto è costato davvero, se c’è una differenza. Qui si legge soltanto.',
     'cpm-fonti-fine-mese': 'A fine mese guardi I COSTI VERI DI OGNI REPARTO: stipendi, affitto, ammortamenti. Arrivano da soli dalla contabilità, non si scrive niente a mano.',
+    'cpm-centri-ricavi': 'DI CHI SONO I RICAVI? Il reparto CONSUMA i costi, il prodotto li ASSORBE, la linea di vendita porta i RICAVI. In CO-PA assegni TR-STD a PC-TR e SL-TAGLIO a PC-SL e leggi il margine di ognuna.',
     'bpc-consuntivo': 'Metti i COSTI VERI DI DICEMBRE accanto al budget e fai una PREVISIONE DI FINE ANNO: è il lavoro che il controller porta alla direzione.'
   };
   ['passiPreparazione','passiConsuntivo','passiRiconciliazione'].forEach(function (k) {
