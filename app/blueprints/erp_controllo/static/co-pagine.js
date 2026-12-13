@@ -1,6 +1,6 @@
 /* SISTEMA INTEGRATO — Contabilità dei centri di costo (CO-OM-CCA) come in ERP enterprise:
-   KS03/KSH3/KL03/KA03/OKB9 anagrafiche · KP06 costi pianificati per centro e classe (versioni, PCP dalle paghe) ·
-   KP26 attività e LTP volumi · KSU1/KSU8 ribaltamento · KSPI tariffe · KSB1/KB11N consuntivo · S_ALR_87013611 piano/consuntivo.
+   KS03/KSH3/KL03/FS00/OKB9 anagrafiche · KP06 costi pianificati per centro e classe (versioni, PCP dalle paghe) ·
+   KP26 attività e LTP volumi · KSU7/KSUB ribaltamento di piano (KSU1/KSU5 consuntivo) · KSPI tariffe · KSB1/KB11N consuntivo · S_ALR_87013611 piano/consuntivo.
    Il motore è PC4.cpm (copc-logica.js): un solo stato, nessuna scrittura FI dal piano. */
 (function () {
   'use strict';
@@ -23,7 +23,7 @@
       '<li><b>Il ciclo standard della transenna TR-STD</b>: 8 kg di ferro, 0,25 h Taglio, 0,20 h Piegatura, 0,40 h Saldatura, senza attrezzaggio.</li>' +
       '<li><b>Valori di partenza del caso</b> (li ritroverai e li confermerai nelle pagine KP06 e KP26): 36.000 € di personale per reparto produttivo, 18.000 € di costi comuni di stabilimento, 1.500 ore all’anno per reparto, 1.200 transenne di volume annuo.</li></ol>' +
       '<p><b>Che cosa NON fa.</b> Non registra niente in contabilità, non crea ordini e non cambia gli ordini o i saldi già esistenti. Il vecchio percorso con tariffa unica e sovraccosti resta solo per i lavori fatti prima.</p>' +
-      '<p><b>Dopo:</b> 2 KP06 costi → 3 KP26 ore → 4 KSU1 ribaltamento → 5 KSPI tariffe → 6 CK11N/CK24 costo standard. Meglio farlo in un’azienda nuova, prima dei movimenti di magazzino.</p>' +
+      '<p><b>Dopo:</b> 2 KP06 costi → 3 KP26 ore → 4 KSU7/KSUB ribaltamento di piano → 5 KSPI tariffe → 6 CK11N/CK24 costo standard. Meglio farlo in un’azienda nuova, prima dei movimenti di magazzino.</p>' +
       L.modulo('cpm-start', [['conferma', 'Per confermare scrivi ATTIVA', 'text']], [['start', 'Apri il piano CO']]));
   }
   function nonAttivo(qui) {
@@ -33,7 +33,7 @@
   function pronto(qui) { if (!cp.attivo()) { nonAttivo(qui); return null; } return cp.prepara(); }
 
   var PAGINE = {
-    // ── KS03 · KSH3 · KL03 · KA03 · OKB9 ──
+    // ── KS03 · KSH3 · KL03 · FS00 · OKB9 ──
     centri: function () {
       var m = pronto('controllo/'); if (!m) return;
       var pc = cp.costoPaghe(), ts = cp.tariffe();
@@ -48,7 +48,8 @@
         L.scheda('⏱️', 'Tipi di attività', 'KL03 · categoria 1 (manuale), unità H',
           L.tabella(['Tipo attività', 'Descrizione', 'Centro', 'Unità', 'Classe secondaria', 'Tariffa di piano (KSPI)›'], cp.centri.map(function (k) {
             var c = cp.cdcDi(cp.CODICE[k]); return [c.attivita, 'Ore ' + k.toLowerCase(), c.codice + ' ' + k, 'H', '944000', m.kspi && m.kspi.revisione === m.revisione ? eur(m.kspi.tariffe[k]) + ' €/h' : '<span class="lab-bd giallo">da calcolare: ' + eur(ts[k].tariffa) + '</span>']; }))) +
-        L.scheda('🏷️', 'Classi di costo', 'KA03 · primarie (tipo 1) e secondarie (tipo 42 · 43)',
+        L.scheda('🏷️', 'Classi di costo', 'FS00 · categoria della classe di costo: 1 primaria · 42 ribaltamento · 43 attività',
+          '<p class="lab-nota">In S/4HANA la classe di costo non ha più un’anagrafica separata: è un <b>conto di contabilità generale</b> con il campo «categoria della classe di costo» in FS00. KA01/KA03 erano le transazioni di ECC. Anche le classi secondarie (ribaltamenti, attività) sono conti del piano dei conti, visibili nel giornale unico.</p>' +
           L.tabella(['Classe', 'Descrizione', 'Tipo', 'Natura nel piano'], cp.CLASSI.map(function (c) { return [c[0], e(c[1]), '1 · primaria = conto di costo FI', c[2] === 'personale' ? 'Personale' : 'Altri costi del centro']; })
             .concat(cp.SECONDARIE.map(function (c) { return [c[0], e(c[1]), c[2], 'solo CO, nessun conto FI']; })))) +
         L.scheda('🔀', 'Assegnazione automatica del centro', 'OKB9 · per le righe di costo senza centro',
@@ -71,6 +72,7 @@
         '<label>Centro di costo <select id="cdc">' + cp.CDC.map(function (c) { return '<option value="' + c.codice + '"' + (c.codice === cdc ? ' selected' : '') + '>' + c.codice + ' ' + e(c.nome) + '</option>'; }).join('') + '</select></label> ' +
         '<span class="lab-nota">Anno ' + m.anno + ' · periodi 1–12 · valuta EUR · layout 1-101 «classi di costo indipendenti dall’attività»</span></div>' +
         '<div class="lab-griglia">' +
+        '<p class="lab-nota">📌 <b>KP06 in S/4HANA.</b> Le transazioni di pianificazione classica (KP06, KP26…) in S/4HANA sono <b>disattivate di serie</b> e si riattivano solo nelle installazioni on-premise, non nel cloud. SAP raccomanda di pianificare in <b>SAP Analytics Cloud</b> (o con le app di pianificazione e BPC per S/4HANA): il piano va nella tabella <b>ACDOCP</b>, accanto al consuntivo di ACDOCA, e programmi standard lo copiano da e verso le tabelle classiche. Qui usiamo KP06 perché mostra con chiarezza la logica centro × classe × mese, la stessa che ritrovi nel modello di SAC e di BPC.</p>' +
         L.scheda('✏️', 'Pianifica il centro ' + nomeCdc(cdc), 'KP06 · versione ' + ver,
           '<p class="lab-nota">Importi <b>annui</b> (ERP li distribuisce in 12 periodi uguali, chiave 1). ' + (ver === '0' ? 'La versione 0 è quella che forma le tariffe.' : 'La versione 1 serve solo da confronto: non cambia tariffe né costi standard.') + '</p>' +
           L.modulo('kp06', cp.CLASSI.map(function (k) { return ['k' + k[0], k[0] + ' ' + k[1] + ' €/anno', 'num', riga[k[0]] || 0]; }), [['kp06', 'Salva il piano del centro']])) +
@@ -114,16 +116,17 @@
       L.collega(radice, 'ltp', {ltp: cp.salvaVolumi}, rendi);
     },
 
-    // ── KSU1 · KSU8 · KSU5: ribaltamento dei centri di servizio ──
+    // ── KSU7/KSUB piano · KSU1/KSU5 consuntivo: ribaltamento dei centri di servizio ──
     ksu: function () {
       var m = pronto('controllo/ksu'); if (!m) return;
       var ts = cp.tariffe(), rep = cp.report(), campi = [['driver', 'Regola del ciclo', 'select', m.generale.driver, [['ore', 'Ore pianificate dei centri ricevitori (KP26)'], ['percentuali', 'Percentuali fisse']]]];
       cp.centri.forEach(function (k) { campi.push([k + '_percentuale', cp.CODICE[k] + ' ' + k + ' · quota % (solo con percentuali)', 'num', Math.round(m.centri[k].percentuale * 100) / 100]); });
       radice.innerHTML = U.avviso(S()) + barra('controllo/ksu') +
-        L.scheda('🔁', 'Ciclo di ribaltamento FT-STAB', 'KSU1 · segmento 1 · classe secondaria 943000',
+        L.scheda('🔁', 'Ciclo di ribaltamento FT-STAB', 'KSU7 piano · KSU1 consuntivo · segmento 1 · classe 943000',
           '<p class="lab-nota"><b>Mittenti</b>: 4100 Magazzino e 4200 Produzione (costi comuni di stabilimento). <b>Ricevitori</b>: 4210 Taglio, 4220 Piegatura, 4230 Saldatura. 4300 Amministrazione non partecipa: resta fuori dal costo del prodotto. Il ribaltamento è solo CO: la contabilità FI non cambia.</p>' +
+          '<p class="lab-nota">In SAP i cicli sono <b>due</b>: il ciclo di <b>piano</b> si crea con KSU7 (si modifica con KSU8) e si esegue con <b>KSUB</b> indicando la versione; il ciclo di <b>consuntivo</b> si crea con KSU1 e si esegue con <b>KSU5</b>. Qui, per semplicità, un solo ciclo con la stessa regola vale per entrambi. In S/4HANA puoi usare anche l’app Fiori «Manage Allocations».</p>' +
           L.modulo('ksu1', campi, [['ksu1', 'Salva il ciclo']])) +
-        L.scheda('▶️', 'Ribaltamento di piano', 'KSU8 · versione 0',
+        L.scheda('▶️', 'Ribaltamento di piano', 'KSUB · versione 0',
           L.tabella(['Ricevitore', 'Base (ore pianificate o %)›', 'Quota›', 'Ribaltato €›'], cp.centri.map(function (k) {
             var tot = cp.centri.reduce(function (t, x) { return t + m.centri[x].orePiano; }, 0), q = m.generale.driver === 'ore' ? m.centri[k].orePiano / tot : m.centri[k].percentuale / 100;
             return [cp.CODICE[k] + ' ' + k, m.generale.driver === 'ore' ? n0(m.centri[k].orePiano) + ' h' : n0(m.centri[k].percentuale) + ' %', n0(q * 100) + ' %', eur(ts[k].ribaltato)]; })
