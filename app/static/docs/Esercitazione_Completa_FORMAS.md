@@ -601,7 +601,7 @@ Riferimenti contabili, fiscali e alle logiche ERP sono semplificazioni formative
 **Verifica:** riscontro manuale con evidenze e docente.
 
 
-### 16. KSU1: ribaltamento dei costi comuni sui reparti
+### 16. KSU7/KSUB: ribaltamento di piano dei costi comuni sui reparti (in consuntivo KSU1/KSU5)
 
 **Percorso:** CO → Controllo di gestione → 4 · Ribaltamento dei costi comuni  
 **Schermata:** `erp_controllo.ksu`
@@ -612,7 +612,7 @@ Riferimenti contabili, fiscali e alle logiche ERP sono semplificazioni formative
 
 - **Pulsante:** Salva il ciclo
 
-- **Leggi il ribaltamento di piano (KSU8):** Mittenti 4100 + 4200 = 18.000 → 6.000 a 4210, 6.000 a 4220, 6.000 a 4230
+- **Leggi il ribaltamento di piano (KSUB):** Mittenti 4100 + 4200 = 18.000 → 6.000 a 4210, 6.000 a 4220, 6.000 a 4230
 
 - **4300 Amministrazione:** Non partecipa: resta fuori dal costo del prodotto
 
@@ -1874,7 +1874,7 @@ Riferimenti contabili, fiscali e alle logiche ERP sono semplificazioni formative
 
 - **4 · Ordini e WIP:** Transenne: materiali 2.280 + attività 7.140 = 9.420 · kit HALB: 152 + 140 = 292 · versato a magazzino 9.712, WIP 0: ogni euro contato una volta
 
-- **Da dove vengono i numeri:** Tariffa 28 €/h = costo annuo del reparto (36.000 personale KP06 + 6.000 costi comuni ribaltati KSU1 = 42.000) ÷ 1.500 ore pianificate (KP26). Ore = pezzi × tempo del ciclo: Taglio 300 × 0,25 = 75 + 20 kit × 0,25 = 5; Piegatura 300 × 0,20 = 60; Saldatura 300 × 0,40 = 120. Ferro: 300 × 8 kg = 2.400 kg × 0,95 = 2.280; kit 20 × 8 kg = 160 kg × 0,95 = 152. Attività transenne 7.140 = (75 + 60 + 120) × 28; kit 140 = 5 × 28
+- **Da dove vengono i numeri:** Tariffa 28 €/h = costo annuo del reparto (36.000 personale KP06 + 6.000 costi comuni ribaltati con il ciclo di piano KSUB = 42.000) ÷ 1.500 ore pianificate (KP26). Ore = pezzi × tempo del ciclo: Taglio 300 × 0,25 = 75 + 20 kit × 0,25 = 5; Piegatura 300 × 0,20 = 60; Saldatura 300 × 0,40 = 120. Ferro: 300 × 8 kg = 2.400 kg × 0,95 = 2.280; kit 20 × 8 kg = 160 kg × 0,95 = 152. Attività transenne 7.140 = (75 + 60 + 120) × 28; kit 140 = 5 × 28
 
 - **Scostamenti del riquadro 3, reparto per reparto:** Taglio: spesa = consuntivo 0 − budget del periodo 3.500 = −3.500; assorbimento = 3.500 − 2.240 = 1.260; somma −2.240 = residuo. Piegatura: −3.500 + (3.500 − 1.680 = 1.820) = −1.680. Saldatura: −3.500 + (3.500 − 3.360 = 140) = −3.360. Efficienza 0: ore dichiarate = ore standard dei pezzi confermati
 

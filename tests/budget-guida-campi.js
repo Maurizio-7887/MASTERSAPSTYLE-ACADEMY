@@ -34,7 +34,7 @@ field(w, 'cpm-start-conferma', 'ATTIVA'); click(w, 'cpm-start', 'start');
 ok(cp.attivo(), 'piano CO aperto');
 ok(w.COPERCORSO.tappe(n.S).map(t => !!t[3]).join() === 'true,false,false,false,false,false,false', 'dopo il passo 1 la barra indica KP06 come prossimo');
 testo = w.document.body.textContent;
-for (const t of ['H-FT', 'KSH3', 'KL03', 'KA03', 'OKB9', '943000', '944000', 'Sara Bianchi']) ok(testo.includes(t), 'anagrafiche: ' + t);
+for (const t of ['H-FT', 'KSH3', 'KL03', 'FS00', 'OKB9', '943000', '944000', 'Sara Bianchi']) ok(testo.includes(t), 'anagrafiche: ' + t);
 const fi = JSON.stringify(n.S.registrazioni);
 // KP06: per centro, versione 0
 testo = pagina(w, 'kp06');

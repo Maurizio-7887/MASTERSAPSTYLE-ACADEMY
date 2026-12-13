@@ -17,10 +17,10 @@
     var stima = function (mat) { var st = ((S.costing || {}).stime || {})[mat], sn = st && st.elementi && st.elementi.par && st.elementi.par.snapshot; return st && st.stato === 'FR' && sn && m && sn.revisione === m.revisione; };
     var f = (m && m.fatti) || {};   // tappe confermate dall'allievo: i valori di partenza da soli non contano
     return [
-      ['controllo/', 'KS03 · KL03 · KA03', 'Apri il piano e leggi le anagrafiche', !!m],
+      ['controllo/', 'KS03 · KL03 · FS00', 'Apri il piano e leggi le anagrafiche', !!m],
       ['controllo/kp06', 'KP06', 'Costi per centro', !!f.kp06],
       ['controllo/kp26', 'KP26 · LTP', 'Ore e volumi', !!(f.kp26 && f.ltp)],
-      ['controllo/ksu', 'KSU1 · KSU8', 'Ribaltamento', !!f.ksu],
+      ['controllo/ksu', 'KSU7 · KSUB', 'Ribaltamento di piano', !!f.ksu],
       ['controllo/kspi', 'KSPI', 'Tariffe', !!m && !!m.kspi && m.kspi.revisione === m.revisione],
       ['costi/calcolo', 'CK11N · CK24', 'Costo standard', !!m && stima('TR-STD')],
       ['controllo/report', 'KSB1 · S_ALR_87013611', 'Consuntivo e scostamenti', false]];

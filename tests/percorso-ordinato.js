@@ -16,7 +16,7 @@ const index=t=>ps.findIndex(p=>p.titolo.includes(t));
 function prima(a,b){ok(index(a)>=0&&index(a)<index(b),a+' prima di '+b);}
 prima('Prima di cominciare','Costituisci');prima('Costituisci','I soci versano');prima('I soci versano','Attiva il magazzino');
 prima('Attiva il magazzino','compra la taglierina');prima('compra una sega','Passo 1 del ciclo CO');
-prima('Passo 1 del ciclo CO','KP06: pianifica');prima('KP06: pianifica','Tabella di controllo del budget');prima('Tabella di controllo del budget','KP26 e LTP');prima('KP26 e LTP','KSU1:');prima('KSU1:','Salva distinta e ciclo');prima('Salva il solo HALB','KSPI: calcola');prima('KSPI: calcola','CK11N:');
+prima('Passo 1 del ciclo CO','KP06: pianifica');prima('KP06: pianifica','Tabella di controllo del budget');prima('Tabella di controllo del budget','KP26 e LTP');prima('KP26 e LTP','KSU7/KSUB:');prima('KSU7/KSUB:','Salva distinta e ciclo');prima('Salva il solo HALB','KSPI: calcola');prima('KSPI: calcola','CK11N:');
 prima('Salva il solo HALB','CK11N:');prima('CK11N:','CK24:');prima('CK24:','Leggi il ciclo');
 prima('Leggi il ciclo','VA01: Beta');prima('VA01: Delta','Dalla domanda ai fabbisogni');
 prima('Dalla domanda ai fabbisogni','ME21N: ordina');prima('ME21N: ordina','MIGO 101: ricevi il ferro');

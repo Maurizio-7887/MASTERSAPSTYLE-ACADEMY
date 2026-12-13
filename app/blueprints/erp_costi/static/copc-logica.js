@@ -461,7 +461,7 @@ window.PC4 = (function () {
         produttivi: r2(generale.produttivi), amministrativi: r2(generale.amministrativi), residuoProduttivo: 0}, esclusiLegacy: esclusiLegacy,
         note: 'Costi primari effettivi letti automaticamente dalla contabilità FI dell’anno (centro della riga o assegnazione OKB9), più le eventuali rettifiche manuali. Assorbito = attività secondarie delle conferme, non ulteriore personale. Residuo = consuntivo − assorbito = varianza spesa + varianza assorbimento. Efficienza confronta ore dichiarate e standard dei pezzi confermati; comprende attrezzaggio. Ore annue richieste solo variabili: setup fisso escluso senza un piano annuale dei lotti. Budget valore prodotti al lotto di calcolo corrente: stima comparabile, non piano lotti annuale. Saldo prodotti = costi annuali degli ordini − accrediti annuali, prima della liquidazione; dettaglio WIP operativo e varianze finali nelle pagine PP/KKS2. Nessuna esplosione MRP multilivello automatica: pianificare i semilavorati autonomi separatamente.'};
     }
-    // ── Anagrafiche CO (KS01 · KSH1 · KL01 · KA01): stessi codici dei centri delle paghe (PA30) ──
+    // ── Anagrafiche CO (KS01 · KSH1 · KL01 · FS00 classi di costo): stessi codici dei centri delle paghe (PA30) ──
     var CDC = [
       {codice: '4100', nome: 'Magazzino', tipo: 'servizio', gruppo: 'H-SERV Centri di servizio di stabilimento', responsabile: 'Capo magazzino'},
       {codice: '4200', nome: 'Produzione · costi comuni di stabilimento', tipo: 'servizio', gruppo: 'H-SERV Centri di servizio di stabilimento', responsabile: 'Direttore di stabilimento'},
@@ -594,7 +594,7 @@ window.PC4 = (function () {
       Object.keys(b.standard).forEach(function (mat) { var v = i['vol_' + mat]; if (v === undefined || v === '') v = b.volumi[mat] || 0; vol[mat] = numero(v, 'Volume annuo ' + mat); });
       b.volumi = vol; return nuovaRevisione(b, 'Volumi annui dei prodotti salvati.', 'ltp');
     }
-    // KSU1: ciclo di ribaltamento dei centri di servizio 4100+4200 sui tre centri produttivi
+    // KSU7/KSUB (piano) e KSU1/KSU5 (consuntivo): ciclo di ribaltamento dei centri di servizio 4100+4200 sui tre centri produttivi
     function salvaCiclo(i) {
       var b = copia(richiesto());
       if (['ore', 'percentuali'].indexOf(i.driver) < 0) throw Error('Regola del ciclo: ore pianificate oppure percentuali fisse.');
