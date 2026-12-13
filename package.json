@@ -28,7 +28,9 @@
     "test:fico-ponte": "python3 tests/test_fico_ponte.py",
     "test:moduli-qm-pm-ps": "node tests/moduli-qm-pm-ps.js",
     "test:marchi": "node tests/marchi.js",
-    "test:guida-qmp": "node tests/esercizio-qualita-manutenzione-progetti.js"
+    "test:guida-qmp": "node tests/esercizio-qualita-manutenzione-progetti.js",
+    "test:talenti": "node tests/talenti.js",
+    "test:python-extra": "PYTHONPATH=. python3 tests/test_correttore.py && PYTHONPATH=. python3 tests/test_corsi_privati.py && PYTHONPATH=. python3 tests/test_corso_magazzino_sessione.py && PYTHONPATH=. python3 tests/test_docente_magazzino_isolato.py && PYTHONPATH=. python3 tests/test_esame_moduli.py && PYTHONPATH=. python3 tests/test_executive_api.py && PYTHONPATH=. python3 tests/test_int10_rfid.py && PYTHONPATH=. python3 tests/test_int10_varco.py && PYTHONPATH=. python3 tests/test_int11_regex.py && PYTHONPATH=. python3 tests/test_integrativi_magazzino.py && PYTHONPATH=. python3 tests/test_iscritti_executive.py && PYTHONPATH=. python3 tests/test_magazzino_lezioni.py && PYTHONPATH=. python3 tests/test_masterledger_dispatcher.py && PYTHONPATH=. python3 tests/test_masterledger_loader.py && PYTHONPATH=. python3 tests/test_monitoraggio_guida.py && PYTHONPATH=. python3 tests/test_protezione_stato.py && PYTHONPATH=. python3 tests/test_prova_ordine.py && PYTHONPATH=. python3 tests/test_pulizia_cespiti.py && PYTHONPATH=. python3 tests/test_ragioneria_internazionale.py && PYTHONPATH=. python3 tests/test_ragioneria_quiz.py && PYTHONPATH=. python3 tests/test_sblocca_quiz.py && PYTHONPATH=. python3 tests/test_tre_accessi_corsi.py && PYTHONPATH=. python3 tests/test_uf9_laboratorio.py"
   },
   "devDependencies": {
     "jsdom": "24.1.3"

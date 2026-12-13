@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>WM classico o EWM? · MASTERSAPSTYLE Academy</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/fiori.css') }}">
+<link rel="stylesheet" href="{{ url_for('formazione.static', filename='formazione.css') }}">
+<style>
+.gl{background:#fff;border:1px solid #c8d6e3;border-radius:10px;padding:10px 16px;margin:12px 0}
+.gl h2{margin:4px 0 8px;font-size:17px;color:#0F7B6C}
+.gl table{border-collapse:collapse;width:100%;font-size:14px}.gl th,.gl td{border:1px solid #d9e2ec;padding:6px 8px;text-align:left;vertical-align:top}
+.gl th{background:#eef4f9}.gl .si{color:#0b7a3e;font-weight:700}.gl .dec{background:#e9f7ef;border-left:4px solid #0F7B6C;padding:8px 12px;border-radius:6px}
+@media print{.msa-shell,.no-stampa{display:none!important}.gl{break-inside:avoid;border:none;padding:0}}
+</style>
+</head>
+<body class="msa-launchpad">
+{% include "simulatore/_shell.html" %}
+<main class="msa-lp">
+  <div class="msa-lp-intro" style="border-left-color:#0F7B6C">
+    <h1>🏗️ WM classico o EWM? La scelta del corso</h1>
+    <p>Negli ERP enterprise ci sono due modi di gestire un magazzino a ubicazioni: il <b>WM classico</b> della generazione precedente e l’<b>EWM</b> (gestione estesa del magazzino). Questa pagina dice quale dei due simula il corso, perché, e come si traducono le parole dall’uno all’altro.</p>
+    <p class="no-stampa"><button type="button" class="lab-btn sec" onclick="window.print()">🖨️ Stampa</button></p>
+  </div>
+
+  <section class="gl"><h2>La decisione</h2>
+    <p class="dec"><b>Il corso simula la logica EWM.</b> Il WMS della Ferro &amp; Transenne lavora con <b>compiti di magazzino</b> confermati da terminale RF, <b>stock bloccato e area di quarantena</b> (Q-ZONE), <b>ondate</b>, <b>slotting ABC</b>, <b>cross-docking</b>, <b>unità di carico con SSCC</b> e <b>KPI di magazzino</b>: sono i concetti dell’EWM. Del WM classico restano solo le parole che chi lavora su installazioni più vecchie incontra ancora (ordine di trasferimento, quant).</p>
+    <ul>
+      <li><b>Perché non il WM classico.</b> Nella nuova generazione di ERP enterprise il WM classico non fa più parte dell’offerta standard: era ammesso solo come soluzione di compatibilità, con diritti d’uso terminati alla fine del 2025. Chi lo usa ancora sta migrando.</li>
+      <li><b>Che cosa lo sostituisce.</b> Per i magazzini semplici (pochi scaffali, nessun terminale) c’è una gestione «leggera» delle aree di stoccaggio senza compiti; per i magazzini con ubicazioni, terminali e processi c’è l’EWM, incorporato nell’ERP o su un sistema separato.</li>
+      <li><b>Perché è la scelta giusta per voi.</b> Un magazzino con quarantena, prelievo a ondate e etichette SSCC come quello della Ferro &amp; Transenne, in un’azienda reale di oggi, si progetta in EWM: le competenze che costruite qui sono quelle richieste.</li>
+    </ul>
+  </section>
+
+  <section class="gl"><h2>Dalle parole del WM classico a quelle dell’EWM (e dove le trovi nel simulatore)</h2>
+    <table>
+      <tr><th>Concetto</th><th>WM classico</th><th>EWM</th><th>Nel simulatore</th></tr>
+      <tr><td>Struttura</td><td>numero di magazzino · tipo di magazzino · area di stoccaggio · ubicazione</td><td>stessa struttura, più <b>aree di attività</b> e zone di lavoro</td><td>Magazzino → Struttura e Mappatura (F-01, 01-04-1, Q-ZONE…)</td></tr>
+      <tr><td>Movimento fisico</td><td>ordine di trasferimento (OT) · LT01 / LT12</td><td><b>compito di magazzino</b> (WT) raggruppato in <b>ordini di magazzino</b></td><td>Compiti di messa a dimora e prelievo, conferma RF</td></tr>
+      <tr><td>Stock nell’ubicazione</td><td>quant</td><td>quant con tipo di stock (libero, bloccato, controllo qualità)</td><td>Giacenze per ubicazione, Stock bloccato (344 / 343 / 555)</td></tr>
+      <tr><td>Merce non conforme</td><td>stock bloccato nel modulo materiali</td><td>stock bloccato e <b>controllo qualità integrato</b> (lotti di controllo)</td><td>Q-ZONE + modulo Qualità (decisione d’impiego)</td></tr>
+      <tr><td>Prelievo</td><td>OT per consegna, gruppi di prelievo</td><td><b>ondate</b>, ordini di magazzino, sequenze di percorso</td><td>Innovazione → Prelievo a ondate e cross-docking</td></tr>
+      <tr><td>Posizionamento intelligente</td><td>strategie di stoccaggio fisse</td><td><b>slotting</b> (ABC) e riorganizzazione</td><td>Innovazione → Slotting ABC</td></tr>
+      <tr><td>Terminali</td><td>transazioni RF di base</td><td>RF completo con verifiche (scansione di ubicazione e collo)</td><td>Terminale RF del magazziniere</td></tr>
+      <tr><td>Spedizione</td><td>consegna + OT + uscita merci</td><td>imballo, <b>SSCC</b>, carico, gestione del piazzale</td><td>Spedizione → Imballo e SSCC, Trasporti, DDT</td></tr>
+      <tr><td>Misura</td><td>report di analisi del vecchio sistema informativo</td><td>monitor di magazzino e <b>KPI</b>, gestione del lavoro</td><td>Innovazione → KPI di magazzino</td></tr>
+      <tr><td>Inventario</td><td>inventario per ubicazione</td><td>inventario per ubicazione e <b>conteggio ciclico</b> ABC</td><td>Inventario → documenti, lista di conta, differenze, ABC</td></tr>
+    </table>
+  </section>
+
+  <section class="gl"><h2>Tre domande per la classe</h2>
+    <details><summary>Un’azienda con un solo capannone, tre scaffali e niente terminali ha bisogno dell’EWM?</summary><p>No: basta la gestione leggera delle aree di stoccaggio. L’EWM si giustifica quando ci sono ubicazioni, terminali, quarantena e processi (ondate, cross-docking) da governare.</p></details>
+    <details><summary>Che cosa cambia per il magazziniere passando da OT a compiti di magazzino?</summary><p>Il lavoro gli arriva già raggruppato in ordini di magazzino (per zona, per ondata) e lo conferma col terminale: non cerca più i documenti, segue la coda.</p></details>
+    <details><summary>Perché il controllo qualità «integrato» è un vantaggio?</summary><p>Perché la merce in controllo resta visibile e bloccata dentro il magazzino: non si preleva per errore e la decisione d’impiego la sblocca o la manda a rottamazione con un movimento tracciato.</p></details>
+  </section>
+  <p class="lab-nota">Simulatore didattico proprietario: riproduce la logica dei processi, non un prodotto con licenza di terzi.</p>
+</main>
+</body>
+</html>

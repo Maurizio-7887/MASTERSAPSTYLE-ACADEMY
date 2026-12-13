@@ -35,6 +35,7 @@ from .blueprints.erp_valute import bp as erp_valute
 from .blueprints.erp_qualita import bp as erp_qualita
 from .blueprints.erp_manutenzione import bp as erp_manutenzione
 from .blueprints.erp_progetti import bp as erp_progetti
+from .blueprints.erp_talenti import bp as erp_talenti
 from .blueprints.erp_vendite import bp as erp_vendite
 from .blueprints.formazione import bp as formazione
 from .blueprints.fico_ponte import bp as fico_ponte
@@ -60,7 +61,7 @@ BLUEPRINT = [executive_api, portale, privati, public_stats, accessi, sincronia, 
              impostazioni, pianificazione, contabilita, controllo, personale,
              vendite_acquisti, produzione, reportistica, alta_varieta, ripetitiva, riconciliazione, formazione,
              erp_dati, erp_vendite, erp_acquisti, erp_produzione, erp_controllo, erp_costi, erp_bpc, erp_magazzino, erp_inventario, erp_spedizione, erp_innovazione, erp_tesoreria, erp_finanza, erp_valute, erp_paghe, erp_copa, erp_fi, erp_cespiti, erp_chiusura,
-             erp_qualita, erp_manutenzione, erp_progetti,
+             erp_qualita, erp_manutenzione, erp_progetti, erp_talenti,
              ragioneria_quiz, ragioneria_internazionale, fico_ponte]
 
 

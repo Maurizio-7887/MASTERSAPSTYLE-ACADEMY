@@ -27,7 +27,7 @@
             L.tabella(['Voce', 'Base›', 'Competenze›', 'Trattenute›'], [
               ['Retribuzione mensile', '', eur(sel.base), ''], ['Straordinario +25%', sel.oreStraord ? n0(sel.oreStraord) + ' h' : '', sel.straordinari ? eur(sel.straordinari) : '', ''], ['Assenze non retribuite', '', '', sel.assenze ? eur(sel.assenze) : '']].concat(
               sel.ratei && sel.ratei.ferieMese ? [['Ferie godute (retribuite)', n0(sel.ratei.ferieMese) + ' gg', 'compreso', '']] : [], sel.ratei && sel.ratei.rolMese ? [['Permessi ROL goduti (retribuiti)', n0(sel.ratei.rolMese) + ' h', 'compreso', '']] : [],
-              sel.tredicesima ? [['Tredicesima mensilità (12/12)', '', eur(sel.tredicesima), '']] : []).concat([
+              sel.tredicesima ? [['Tredicesima mensilità (12/12)', '', eur(sel.tredicesima), '']] : [], sel.premio ? [['Premio di risultato (valutazione obiettivi)', '', eur(sel.premio), '']] : []).concat([
               {cls: 'tot', celle: ['Totale lordo', '', eur(sel.lordo), '']},
               ['Contributi INPS c/dipendente ' + n0(H().parametri.inpsDip) + '%', eur(sel.lordo), '', eur(sel.inpsDip)],
               ['Imponibile fiscale', eur(sel.imponibileFiscale), '', ''], ['IRPEF lorda', '', '', eur(sel.irpefLorda)], ['Detrazioni lavoro dipendente', '', eur(sel.detrazioni), ''], ['Ulteriore detrazione (cuneo fiscale)', '', eur(sel.ulterioreDetrazione), ''],

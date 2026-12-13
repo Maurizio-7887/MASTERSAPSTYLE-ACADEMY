@@ -123,6 +123,13 @@ def wms_glossario():
                            moduli=MODULI, modulo_attivo=modulo("wms"), endpoint_corrente="formazione.wms_glossario")
 
 
+@bp.route("/wms/wm-o-ewm")
+def wm_ewm():
+    """La scelta del corso fra WM classico ed EWM, con la tabella di corrispondenza delle parole."""
+    return render_template("formazione/wm-ewm.html", versione=versione_corrente(), versioni=VERSIONI,
+                           moduli=MODULI, modulo_attivo=modulo("wms"), endpoint_corrente="formazione.wm_ewm")
+
+
 @bp.route("/wms/verifica")
 def wms_verifica():
     from .wms_testi import VERIFICA

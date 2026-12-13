@@ -227,8 +227,15 @@ def _pratica(u, c):
     except Exception:  # noqa: BLE001 — un lavoro rovinato non deve bloccare la pagina
         return {"righe": [], "esatti": 0, "totale": 0, "quota": 0.0, "iniziato": True}
     tot = len(r["confronto"])
+    moduli = None
+    if esercizio == "dicembre-wms" and c.get("prefisso") == "ERP":   # esame operativo per modulo del Master ERP Enterprise
+        from ...esame_moduli import prove_per_modulo
+        try:
+            moduli = prove_per_modulo(s.dati, c["moduli"], r["confronto"])
+        except Exception:  # noqa: BLE001
+            moduli = None
     return {"righe": r["confronto"], "esatti": r["esatti"], "totale": tot, "quota": r["esatti"] / tot if tot else 0.0,
-            "iniziato": True}
+            "iniziato": True, "moduli": moduli}
 
 
 @bp.route("/<slug>/area")
@@ -277,9 +284,13 @@ def esame(slug):
         scelte = json.loads(aperto.domande)
         giuste = sum(1 for i in scelte if request.form.get(f"d{i}") == str(banca[i][2]))
         aperto.teoria = giuste / len(scelte)
-        aperto.pratica = _pratica(u, c)["quota"]
+        pr = _pratica(u, c)
+        aperto.pratica = pr["quota"]
         scaduto = adesso() > aperto.iniziato + timedelta(minutes=DURATA_MIN + 2)
         aperto.superato = (not scaduto and aperto.teoria >= SOGLIA_TEORIA and aperto.pratica >= SOGLIA_PRATICA)
+        from ...esame_moduli import ESAME_PER_MODULO
+        if ESAME_PER_MODULO and pr.get("moduli") is not None and not pr["moduli"]["tutti_superati"]:
+            aperto.superato = False   # regola per modulo attiva: serve almeno l'80% in ogni modulo obbligatorio
         aperto.chiuso = adesso()
         if aperto.superato:
             punteggio = round((aperto.teoria * 0.5 + aperto.pratica * 0.5) * 100, 1)
@@ -288,7 +299,7 @@ def esame(slug):
                                      punteggio=punteggio))
         db.session.commit()
         return render_template("privati/esito.html", **_ctx(slug, c, t=aperto, scaduto=scaduto, soglia_t=SOGLIA_TEORIA,
-                                                              soglia_p=SOGLIA_PRATICA, rimasti=TENTATIVI - fatti - 1,
+                                                              soglia_p=SOGLIA_PRATICA, rimasti=TENTATIVI - fatti - 1, pratica=pr,
                                                               att=Attestato.query.filter_by(utente_id=u.id, corso=slug, revocato=False).first()))
     domande = [(i, banca[i]) for i in json.loads(aperto.domande)] if aperto else []
     return render_template("privati/esame.html", **_ctx(slug, c, aperto=aperto, domande=domande, fatti=fatti, pratica=_pratica(u, c),

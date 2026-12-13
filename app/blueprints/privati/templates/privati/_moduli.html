@@ -1,0 +1,13 @@
+{# Esame operativo per modulo (solo Master ERP Enterprise): un riquadro per modulo con le prove lette dai dati. #}
+{% if pratica.moduli %}
+<h2>Prova operativa per modulo</h2>
+<p>Per ogni modulo del corso: i numeri attesi che gli appartengono e le operazioni che risultano davvero nel tuo lavoro. Un modulo è superato con almeno il {{ (pratica.moduli.soglia*100)|int }}%{% if pratica.moduli.regola_per_modulo %}; <b>per l’attestato servono tutti i moduli</b>{% endif %}.</p>
+<div class="msa-scroll"><table class="msa-tab"><tr><th>Modulo</th><th>Esatti</th><th>Esito</th><th>Da rivedere</th></tr>
+{% for m in pratica.moduli.moduli %}<tr><td>{{ m.titolo }}</td><td>{{ m.esatti }}/{{ m.totale }}</td><td>{{ '✅ superato' if m.superato else '○ da completare' }}</td>
+<td>{% for r in m.righe if not r.ok %}{{ r.etichetta }}{% if not loop.last %} · {% endif %}{% endfor %}</td></tr>{% endfor %}
+</table></div>
+<h3>Moduli integrativi (facoltativi, non cambiano l’attestato)</h3>
+<div class="msa-scroll"><table class="msa-tab"><tr><th>Modulo</th><th>Prove</th><th>Esito</th></tr>
+{% for m in pratica.moduli.integrativi %}<tr><td>{{ m.titolo }}</td><td>{% for r in m.righe %}{{ '✓' if r.ok else '○' }} {{ r.etichetta }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td><td>{{ '✅' if m.superato else '—' }}</td></tr>{% endfor %}
+</table></div>
+{% endif %}

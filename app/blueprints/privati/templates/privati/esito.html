@@ -7,6 +7,7 @@
   {% if scaduto %}<div class="msa-msg errore">Tempo scaduto: il tentativo non è valido.</div>{% endif %}
   {% if att %}<p><a class="msa-btn" href="{{ url_for('privati.attestato_pdf', codice=att.codice) }}">Scarica l'attestato {{ att.codice }}</a></p>
   {% else %}<p>Tentativi rimasti: {{ rimasti if rimasti > 0 else 0 }}. Ripassa le lezioni e completa l'esercizio, poi riprova.</p>{% endif %}
+  {% if pratica %}{% include "privati/_moduli.html" %}{% endif %}
   <p><a href="{{ url_for('privati.area', slug=slug) }}">← Torna al corso</a></p>
 </div>
 {% endblock %}
