@@ -1,0 +1,22 @@
+// Pagina «WM classico ed EWM»: tabella di confronto, collegamenti alle pagine vere, prova di riconoscimento con correzione spiegata.
+const fs = require('fs'), path = require('path'), {JSDOM} = require('jsdom');
+const R = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+const s4 = R('tests/s4.js'), LOGICA = eval(s4.match(/const LOGICA = (\[[\s\S]+?\]);/)[1]);
+let errori = 0, controlli = 0; const ok = (c, m) => { controlli++; if (!c) { errori++; console.log('✗ ' + m); } };
+const w = new JSDOM('<!doctype html><body><div id="lab"></div></body>', {url: 'https://sim.local/vuoto/s4/magazzino/wm-ewm', runScripts: 'outside-only'}).window;
+w.LAB_PAGINA = {chiave: 'ferro-transenne-fi-2026-erp-ft-civilistico', pagina: 'ewm', slot: 'erp-ft'};
+LOGICA.concat(['app/blueprints/erp_magazzino/static/wm-pagine.js']).forEach(f => w.eval(R(f)));
+const lab = w.document.getElementById('lab'), t = lab.textContent;
+ok(/LT12/.test(t) && /\/SCWM\/TO_CONF/.test(t) && /\/SCWM\/MON/.test(t) && /Stock Room Management/.test(t), 'tabella di confronto e Stock Room Management');
+ok(/2269324/.test(t) && /31\/12\/2025/.test(t), 'date dei diritti d\'uso del WM classico');
+ok(/WM classico ed EWM|Leggi la tabella riga per riga/.test(t), 'guida operativa della pagina');
+const link = [...lab.querySelectorAll('a')].map(a => a.getAttribute('href'));
+ok(link.includes('/vuoto/s4/magazzino/compiti') && link.includes('/vuoto/s4/innovazione/ondate') && link.includes('/vuoto/s4/inventario/'), 'collegamenti alle pagine vere: ' + link.slice(0, 4).join(' '));
+const domande = lab.querySelectorAll('[data-ver]'); ok(domande.length === 8, '8 domande');
+const sel = i => lab.querySelector('#ewm-q' + i), es = i => lab.querySelector('#ewm-e' + i);
+domande[0].click(); ok(/ko/.test(es(0).className) && /Scegli prima/.test(es(0).textContent), 'verifica senza risposta: chiede di scegliere');
+sel(0).value = 'LT12'; domande[0].click(); ok(/ko/.test(es(0).className) && /TO_CONF/.test(es(0).textContent) && /WM classico/.test(es(0).textContent), 'risposta sbagliata: dice quella giusta e perché');
+['/SCWM/TO_CONF', '/SCWM/MON', '/SCWM/PRDI', '/SCWM/WAVE', '/SCWM/POST', '/SCWM/STOCK_COMP', '/SCWM/SLOT', '/SCWM/PI_COUNT'].forEach((v, i) => { sel(i).value = v; domande[i].click(); ok(/ok/.test(es(i).className), 'domanda ' + (i + 1) + ' giusta'); });
+ok(/8 su 8/.test(lab.querySelector('#ewm-punti').textContent), 'punteggio 8 su 8');
+console.log((errori ? '❌ ' : '✅ ') + 'WM classico ed EWM: ' + controlli + ' controlli' + (errori ? ', ' + errori + ' errori' : ''));
+process.exit(errori ? 1 : 0);

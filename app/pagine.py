@@ -396,6 +396,7 @@ _ERP_PAGINE = {
                       {"endpoint": "scorte", "titolo": "Scorta minima e riordino", "icona": "📉", "tcode": "punto di riordino · MD04"},
                       {"endpoint": "arretrato", "titolo": "Arretrato e scadenze", "icona": "⏰", "tcode": "VL10 · ME2M · compiti aperti"},
                       {"endpoint": "depositi", "titolo": "Deposito esterno e merce in viaggio", "icona": "🚚", "tcode": "UB · 351 · 101 · stock in transito"},
+                      {"endpoint": "ewm", "titolo": "WM classico ed EWM: i due codici", "icona": "🔀", "tcode": "LT01 → /SCWM/TO_CONF · LX02 → /SCWM/MON"},
                       {"endpoint": "giornale", "titolo": "La ragioneria del magazzino: il libro giornale spiegato", "icona": "📒", "tcode": "FB03 · S_ALR_87012287 · sola lettura"}],
     "erp_inventario": [{"endpoint": "documenti", "titolo": "Documenti d'inventario", "icona": "📝", "tcode": "LI01N · LI11N · LI14 · LI20"},
                        {"endpoint": "lista", "titolo": "Lista di conta da stampare", "icona": "🖨️", "tcode": "LI04"},
