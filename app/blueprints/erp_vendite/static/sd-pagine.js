@@ -20,6 +20,29 @@
     return '<p class="lab-nota"><span class="lab-bd ' + sem + '">● ' + (d.esito === 'confermabile' ? 'VERDE' : d.esito === 'in arrivo' ? 'GIALLO' : 'ROSSO') + '</span> ' + testo + '</p>';
   };
   var PAGINE = {
+    offerte: function () {
+      var P = SD.presales(), oggi = (S().ordini.concat(P.offerte).map(function (x) { return x.data; }).sort().slice(-1)[0]) || '', cv = SD.conversione();
+      var aperte = P.offerte.filter(function (o) { return o.stato === 'aperta'; }), docRif = aperte.map(function (o) { return [o.numero, 'Offerta ' + o.numero + ' · ' + U.nome(S(), o.cliente) + ' · ' + o.materiale + ' · restano ' + n0(o.qta - o.ordinato) + ' pz · valida fino al ' + fd(o.validaFino)]; })
+        .concat(P.contratti.filter(function (k) { return k.richiamato < k.qta; }).map(function (k) { return [k.numero, 'Contratto ' + k.numero + ' · ' + U.nome(S(), k.cliente) + ' · ' + k.materiale + ' · restano ' + n0(k.qta - k.richiamato) + ' pz · ' + fd(k.inizio) + '–' + fd(k.fine)]; }));
+      radice.innerHTML = U.avviso(S()) + '<div class="lab-griglia">' +
+        L.scheda('📨', '1 · Offerta al cliente', 'VA21 · tipo AG', L.modulo('of', [['cliente', 'Cliente', 'select', 'C300', U.clienti(S())], ['materiale', 'Materiale', 'select', 'TR-STD', U.vendibili(S())], ['qta', 'Quantità', 'num'], ['data', 'Data dell’offerta', 'date'], ['validaFino', 'Valida fino al (vuota = 30 giorni)', 'date']], [['of', 'Crea l’offerta']]) +
+          '<p class="lab-nota">Esempio concreto: il Comune di Gamma chiede un preventivo per 400 transenne per una fiera. L’offerta usa listino, sconti e trasporto di oggi e li <b>congela</b> fino alla data di validità. Non riserva merce e non scrive in contabilità.</p>') +
+        L.scheda('📜', '2 · Contratto quadro di quantità', 'VA41 · tipo MK', L.modulo('mk', [['cliente', 'Cliente', 'select', 'C100', U.clienti(S())], ['materiale', 'Materiale', 'select', 'TR-STD', U.vendibili(S())], ['qta', 'Quantità obiettivo (pz)', 'num'], ['inizio', 'Inizio', 'date'], ['fine', 'Fine', 'date']], [['mk', 'Crea il contratto']]) +
+          '<p class="lab-nota">Esempio concreto: Beta Costruzioni si impegna a comprare 1.200 transenne nell’anno. Lo sconto quantità si calcola sulle 1.200 (scaglione più alto) anche se poi ordina 100 pezzi alla volta: è il vantaggio che ottiene firmando il contratto.</p>') +
+        L.scheda('🔗', '3 · Ordine con riferimento', 'VA01 · Crea con riferimento', L.modulo('rf', [['documento', 'Offerta o contratto', 'select', '', docRif.length ? docRif : [['', '— nessuna offerta aperta o contratto con quantità residua —']]], ['qta', 'Quantità da ordinare', 'num'], ['data', 'Data dell’ordine', 'date'], ['consegna', 'Consegna richiesta (facoltativa)', 'date'], ['rif', 'Riferimento del cliente (facoltativo)', 'text']], [['rf', 'Crea l’ordine']]) +
+          '<p class="lab-nota">L’ordine copia cliente, materiale, prezzo e sconti dal documento (controllo copia); ricalcola IVA e costo standard. Poi segue la strada normale: disponibilità, fido, consegna, fattura. Un’offerta scaduta o un ordine fuori dal periodo del contratto vengono rifiutati.</p>') +
+        L.scheda('🚫', '4 · Offerta persa', 'VA22 · motivo di rifiuto', L.modulo('rx', [['offerta', 'Offerta aperta', 'select', '', U.lista(aperte, function (o) { return o.numero + ' · ' + U.nome(S(), o.cliente) + ' · ' + n0(o.qta) + ' pz'; }, '— nessuna offerta aperta —')], ['motivo', 'Motivo (prezzo troppo alto, tempi di consegna…)', 'text']], [['rx', 'Rifiuta l’offerta', 'sec']])) +
+        '</div>' +
+        L.scheda('📋', 'Offerte', 'VA25 · lista offerte', L.tabella(['Offerta', 'Data', 'Valida fino', 'Cliente', 'Materiale', 'Q.tà›', 'Ordinata›', 'Netto offerto›', 'Stato'], P.offerte.map(function (o) {
+          var st = SD.statoOfferta(o, oggi); return [o.numero, fd(o.data), fd(o.validaFino), nome(o.cliente), o.materiale, n0(o.qta), n0(o.ordinato), eur(o.prezzi.netto), '<b>' + st + '</b>' + (o.motivo ? ' · ' + e(o.motivo) : '')]; }), 'Nessuna offerta.') +
+          '<p class="lab-nota">Tasso di conversione: <b>' + n0(cv.perc) + ' %</b> (' + n0(cv.qtaOrdinata) + ' pz ordinati su ' + n0(cv.qtaOfferta) + ' offerti, ' + cv.offerte + ' offerte). È il primo numero che il direttore commerciale guarda: quante offerte diventano ordini, e perché le altre si perdono.</p>') +
+        L.scheda('📑', 'Contratti quadro', 'VA45 · lista contratti', L.tabella(['Contratto', 'Cliente', 'Materiale', 'Periodo', 'Obiettivo›', 'Richiamati›', 'Residuo›', 'Prezzo €/pz›', 'Sconto q.tà'], P.contratti.map(function (k) {
+          return [k.numero, nome(k.cliente), k.materiale, fd(k.inizio) + ' – ' + fd(k.fine), n0(k.qta), n0(k.richiamato), '<b>' + n0(k.qta - k.richiamato) + '</b>', eur(k.prezzi.prezzo), n0(k.prezzi.scontoQPerc) + ' %']; }), 'Nessun contratto.'));
+      L.collega(radice, 'of', {of: SD.offerta}, rendi);
+      L.collega(radice, 'mk', {mk: SD.contratto}, rendi);
+      L.collega(radice, 'rf', {rf: SD.ordineDaRiferimento}, rendi);
+      L.collega(radice, 'rx', {rx: SD.rifiutaOfferta}, rendi);
+    },
     ordini: function () {
       radice.innerHTML = U.avviso(S()) +
         '<div class="lab-griglia">' +

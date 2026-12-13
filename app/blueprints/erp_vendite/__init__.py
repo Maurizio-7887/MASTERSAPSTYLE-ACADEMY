@@ -46,3 +46,8 @@ def flusso():
 @bp.route("/crediti")
 def crediti():
     return render_lab("erp_vendite", "crediti")
+
+
+@bp.route("/offerte")
+def offerte():
+    return render_lab("erp_vendite", "offerte")
