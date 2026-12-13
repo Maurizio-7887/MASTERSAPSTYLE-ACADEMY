@@ -62,7 +62,7 @@ ERP in stile SAP (Master ERP Enterprise, 180 ore) e Magazzino e Magazziniere 5.0
 
 - pagine pubbliche con il programma: `/corsi/erp`, `/corsi/magazzino` (dati in `app/corsi_privati.py`);
 - iscrizione con prova gratuita (`/corsi/<corso>/iscriviti`): nome utente = email; aperti programma e prime lezioni
-  «Che situazione hai?», il resto porta a `/corsi/<corso>/acquista` (297 € di lancio, bonifico o PayPal, `PAYPAL_URL`);
+  «Che situazione hai?», il resto porta a `/corsi/<corso>/acquista` (prezzo del corso, bonifico o PayPal, `PAYPAL_URL`);
 - il docente attiva l'iscrizione da **Iscritti online** (per il Magazziniere inserisce il codice della MasterSupplyChain
   Academy, classe con percorso «Magazzino e Magazziniere 5.0»);
 - esame: 20 domande (70%) + confronto automatico del lavoro nel sistema integrato con i numeri attesi dell'esercizio
