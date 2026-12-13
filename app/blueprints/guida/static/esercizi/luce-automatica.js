@@ -1,7 +1,7 @@
 /* LUCE AUTOMATICA — la guida punto per punto (casella che brilla + nuvoletta) su OGNI esercizio.
    Prima solo «Dicembre: dalla costituzione alla riapertura» aveva i punti illuminati su tutti i passi
    (dicembre-wms-semplice.js). Qui lo STESSO generatore si applica a ogni passo che non ha ancora p.punti:
-   S/4 integrato, esercizio guidato 01/12, Executive Assistant, alta varietà, produzione ripetitiva…
+   ERP integrato, esercizio guidato 01/12, Executive Assistant, alta varietà, produzione ripetitiva…
    I punti scritti a mano restano come sono: questo file aggiunge solo ciò che manca.
    Va caricato DOPO lo script dell'esercizio (e dopo i suoi supplementi) e PRIMA di pannello.js. */
 (function () {

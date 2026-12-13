@@ -58,7 +58,7 @@
       var trs = SP.SP().trasporti.filter(function (t) { return !t.partenza; });
       var tutti = SP.SP().colli;
       radice.innerHTML = nonAttivo() + '<div class="lab-griglia">' +
-        L.scheda('📡', 'Passaggio dal varco RFID della porta', 'SAP AII · EWM RFID', L.modulo('rf', [['trasporto', 'Trasporto in carico', 'select', '', U.lista(trs, function (t) { return t.numero + ' · ' + SP.VETTORI[t.vettore] + ' · ' + t.consegne.join(', '); }, '— nessun trasporto da caricare —')], ['data', 'Data', 'date']],
+        L.scheda('📡', 'Passaggio dal varco RFID della porta', 'ERP AII · EWM RFID', L.modulo('rf', [['trasporto', 'Trasporto in carico', 'select', '', U.lista(trs, function (t) { return t.numero + ' · ' + SP.VETTORI[t.vettore] + ' · ' + t.consegne.join(', '); }, '— nessun trasporto da caricare —')], ['data', 'Data', 'date']],
           [['rf', 'Fai passare il carrello dal varco']]) + '<p class="lab-nota">Ogni collo ha un tag RFID con l\'EPC derivato dall\'SSCC: il varco li legge tutti insieme, anche senza vederli. Il carico è registrato come con la pistola.</p>') +
         L.scheda('🔍', 'Barcode e RFID a confronto', '', L.tabella(['', 'Barcode (pistola)', 'RFID (varco)'], [['Lettura', 'una etichetta alla volta, a vista', 'tutti i tag insieme, anche coperti'], ['Distanza', 'pochi cm – 1 m', 'fino a 5–10 m (UHF)'],
           ['Tempo per 7 colli', 'circa 105 s', 'circa 1 s'], ['Costo per collo', 'etichetta di carta', 'tag (centesimi)'], ['Dato', 'SSCC stampato', 'EPC SSCC-96 nel chip']])) + '</div>' +

@@ -36,6 +36,6 @@ def entra():
         abort(401)
     if not fico_attivo():
         return ("<h1>Programma FI/CO non ancora attivo</h1>"
-                "<p>Il docente non ha ancora pubblicato il programma SAP FI/CO. "
+                "<p>Il docente non ha ancora pubblicato il programma FI/CO. "
                 "<a href='/'>Torna al portale</a></p>"), 503
     return redirect("/fico/academy-fico/ponte?t=" + biglietto(u))

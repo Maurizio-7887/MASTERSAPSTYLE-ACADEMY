@@ -1,5 +1,5 @@
 /* SISTEMA INTEGRATO — Partitari clienti e fornitori (FBL5N / FBL1N con tutte le partite) e conti di riconciliazione.
-   In SAP ogni cliente e ogni fornitore ha nella sua anagrafica un «conto di riconciliazione» della contabilità generale:
+   Negli ERP enterprise ogni cliente e ogni fornitore ha nella sua anagrafica un «conto di riconciliazione» della contabilità generale:
    qui 11 Crediti verso clienti e 20 Debiti verso fornitori. Ogni riga registrata sul partitario di un cliente (o di un fornitore)
    finisce anche sul suo conto di riconciliazione, quindi in ogni momento: saldo del conto 11 = somma dei partitari dei clienti,
    saldo del conto 20 = somma dei partitari dei fornitori. Il partitario NON è una seconda contabilità: legge lo stesso libro giornale.
@@ -110,7 +110,7 @@ window.PT4 = (function () {
     if (s.fiInterrogazioni.length > 100) s.fiInterrogazioni = s.fiInterrogazioni.slice(-100);
     try { N().salva(); } catch (e) { /* consultazione: il salvataggio non è indispensabile */ }
   }
-  // prima nota libera: sui conti di riconciliazione serve il cliente o il fornitore (come la chiave di registrazione in SAP)
+  // prima nota libera: sui conti di riconciliazione serve il cliente o il fornitore (come la chiave di registrazione negli ERP enterprise)
   function controllaRigaLibera(riga) {
     var info = CONTI_RIC[String(riga.conto)];
     if (!info) return;

@@ -1,4 +1,4 @@
-"""Blueprint «Magazzino a ubicazioni (WMS)» del sistema integrato S/4 — una pagina HTML per ogni pezzo in templates/erp_magazzino/."""
+"""Blueprint «Magazzino a ubicazioni (WMS)» del sistema integrato — una pagina HTML per ogni pezzo in templates/erp_magazzino/."""
 from flask import Blueprint
 
 from ...laboratori import render_lab

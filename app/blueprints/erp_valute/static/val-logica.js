@@ -1,4 +1,4 @@
-/* SISTEMA INTEGRATO — Valute estere in logica SAP: tabella dei tassi (OB08), fatture in valuta (FB70 / FB60),
+/* SISTEMA INTEGRATO — Valute estere in logica Negli ERP enterprise: tabella dei tassi (OB08), fatture in valuta (FB70 / FB60),
    incasso e pagamento con differenze cambio realizzate (F-28 / F-53: conti 66 utili e 67 perdite),
    valutazione di fine periodo delle partite aperte (FAGL_FCV) con differenze non realizzate (68 / 16) e storno al primo giorno del periodo successivo.
    Tassi didattici, quotazione «incerto per certo» come la BCE: 1 EUR = x USD. Servizi B2B extra-UE: operazioni non soggette (art. 7-ter);

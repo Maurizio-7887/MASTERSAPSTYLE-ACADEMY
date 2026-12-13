@@ -1,5 +1,5 @@
 """Blueprint «Formazione» — «Che situazione hai?»: un pulsante per ogni situazione aziendale riconoscibile.
-Ogni pulsante apre PRIMA la lezione da spiegare (sintomi, diagnosi, concetti, esempio, schema, SAP, domande)
+Ogni pulsante apre PRIMA la lezione da spiegare (sintomi, diagnosi, concetti, esempio, schema, ERP, domande)
 e POI il laboratorio, preparato fino al punto giusto, con la finestra passo passo su quel passo.
 Una pagina HTML per ogni situazione in templates/formazione/<slug>.html."""
 from flask import Blueprint, abort, render_template, url_for

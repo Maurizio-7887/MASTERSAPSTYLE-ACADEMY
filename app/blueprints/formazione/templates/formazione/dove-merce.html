@@ -5,7 +5,7 @@
   <li>Si spedisce il pallet più comodo, non il più vecchio: la merce invecchia in fondo agli scaffali.</li>
 </ul>{% endblock %}
 {% block diagnosi %}
-<p>Serve la <b>gestione a ubicazioni</b> (WMS, in SAP «Warehouse Management» ed «Extended Warehouse Management»). La contabilità di magazzino (IM) continua a sapere <b>quanto</b> c'è e quanto vale; il WMS sa <b>dove</b>: in quale ubicazione, su quale unità di carico, da quando. Ogni spostamento fisico diventa un <b>compito di magazzino</b> che il magazziniere conferma con la <b>pistola RF</b>.</p>
+<p>Serve la <b>gestione a ubicazioni</b> (WMS, negli ERP enterprise «Warehouse Management» ed «Extended Warehouse Management»). La contabilità di magazzino (IM) continua a sapere <b>quanto</b> c'è e quanto vale; il WMS sa <b>dove</b>: in quale ubicazione, su quale unità di carico, da quando. Ogni spostamento fisico diventa un <b>compito di magazzino</b> che il magazziniere conferma con la <b>pistola RF</b>.</p>
 <p class="lez-chiave">IM: quanto e quanto vale. WMS: dove, su cosa, da quando. Devono sempre quadrare.</p>
 {% endblock %}
 {% block concetti %}
@@ -30,7 +30,7 @@
 <div class="lez-flusso"><span class="b"><b>MIGO 101</b>IM + quanto in GR-ZONE</span><span class="f">→</span><span class="b"><b>Compito</b>messa a posto, strategia</span><span class="f">→</span><span class="b mag"><b>Pistola RF</b>leggi · controlla · conferma</span><span class="f">→</span><span class="b"><b>Ubicazione</b>quanto con UdC e data</span><span class="f">→</span><span class="b"><b>Prelievo FIFO</b>il più vecchio esce per primo</span></div>
 {% endblock %}
 {% block sap %}
-<table class="lez-tab"><tr><th>Cosa</th><th>SAP WM (ECC)</th><th>SAP EWM (S/4HANA)</th></tr>
+<table class="lez-tab"><tr><th>Cosa</th><th>WM (ECC)</th><th>EWM (ERP enterprise)</th></tr>
 <tr><td>Struttura del magazzino</td><td>SPRO · LS01N ubicazioni</td><td>/SCWM/LS01 · tipi magazzino</td></tr>
 <tr><td>Giacenze per ubicazione</td><td>LX02 · LS26 · LX03</td><td>/SCWM/MON</td></tr>
 <tr><td>Compiti</td><td>ordine di trasferimento LT01 · LT10 · LT12</td><td>warehouse task /SCWM/ADHU · /SCWM/TO_CONF</td></tr>

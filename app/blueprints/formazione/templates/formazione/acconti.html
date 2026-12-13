@@ -5,7 +5,7 @@
   <li>In fattura nessuno detrae l'acconto: il cliente riceve una fattura per l'intero importo.</li>
 </ul>{% endblock %}
 {% block diagnosi %}
-<p>L'acconto non è un credito: è un <b>debito verso il cliente</b> (gli devi la merce). SAP lo tiene su un <b>conto di contabilità generale speciale</b> (CoGe speciale A, qui il conto 19) e lo chiude in fattura con la condizione <b>AZWB</b>, che lo detrae dal totale.</p>
+<p>L'acconto non è un credito: è un <b>debito verso il cliente</b> (gli devi la merce). ERP lo tiene su un <b>conto di contabilità generale speciale</b> (CoGe speciale A, qui il conto 19) e lo chiude in fattura con la condizione <b>AZWB</b>, che lo detrae dal totale.</p>
 <p class="lez-chiave">Richiesta (F-37): solo una partita statistica. Incasso (F-29): banca, acconto, IVA. Fattura: detrazione dell'acconto e IVA solo sul residuo.</p>
 {% endblock %}
 {% block concetti %}

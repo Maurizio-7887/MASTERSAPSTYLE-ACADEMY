@@ -141,7 +141,7 @@ DOMANDE_ERP = [
     ("Per correggere una fattura già registrata si usa…", ["La cancellazione", "Lo storno con un documento che la annulla", "La modifica dell'importo", "Un nuovo cliente"], 1, "Il sistema mantiene la traccia."),
     ("Un sistema ERP integrato ha…", ["Un libro giornale per modulo", "Un solo libro giornale alimentato da tutti i moduli", "Nessuna contabilità", "Solo il magazzino"], 1, "Ogni documento scrive nello stesso giornale."),
     ("Il bilancio di verifica quadra quando…", ["Il totale dare è uguale al totale avere", "La banca è positiva", "Ci sono utili", "Il magazzino è pieno"], 0, "Partita doppia."),
-    ("Il simulatore del corso è…", ["Un prodotto SAP certificato", "Un simulatore didattico in stile SAP", "Un gestionale per la produzione reale", "Un foglio Excel"], 1, "Non è un prodotto SAP."),
+    ("Il simulatore del corso è…", ["Un prodotto ERP certificato", "Un simulatore didattico in stile ERP enterprise", "Un gestionale per la produzione reale", "Un foglio Excel"], 1, "Non è un prodotto ERP."),
 ]
 
 DOMANDE_MAG = [(d[1], d[2], d[3], d[4]) for d in VERIFICA] + [

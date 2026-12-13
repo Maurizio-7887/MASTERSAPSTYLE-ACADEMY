@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <title>MASTERSAPSTYLE Academy</title>
-<meta name="description" content="Simulatori didattici in stile SAP: contabilità generale, controllo di gestione, produzione, vendite e acquisti.">
+<meta name="description" content="Simulatori didattici in stile ERP enterprise: contabilità generale, controllo di gestione, produzione, vendite e acquisti.">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/fiori.css') }}">
 </head>
 <body class="msa-launchpad">
@@ -14,7 +14,7 @@
 <main class="msa-lp">
   <div class="msa-lp-intro">
     <h1>Impara la contabilità e il controllo di gestione come in un'azienda vera</h1>
-    <p>Simulatori didattici in stile SAP: ogni documento logistico genera la sua scrittura in partita doppia, ogni ora lavorata finisce su un centro di costo, ogni varianza ha un perché.</p>
+    <p>Simulatori didattici in stile ERP enterprise: ogni documento logistico genera la sua scrittura in partita doppia, ogni ora lavorata finisce su un centro di costo, ogni varianza ha un perché.</p>
   </div>
   {% set u = utente_corrente() %}
   {% if not u %}
@@ -54,13 +54,13 @@
       <a class="msa-tile grande g-contabilita" data-corso="firenze-amministrazione" href="{{ url_for('erp_dati.avvio',versione='vuoto',esercizio_guida='dicembre-wms') }}" style="border:2px solid #8066a6;border-radius:14px">
         <span class="ic" aria-hidden="true">🏛️</span>
         <b>FIRENZE · AMMINISTRAZIONE</b>
-        <p><strong>MASTER SAP STYLE completo</strong> · Contabilità generale, SD, MM, PP, FI, CO, budget, bilancio e chiusure. Accesso a tutti i moduli.</p>
-        <strong>ENTRA IN MASTER SAP STYLE →</strong>
+        <p><strong>MASTER ERP STYLE completo</strong> · Contabilità generale, SD, MM, PP, FI, CO, budget, bilancio e chiusure. Accesso a tutti i moduli.</p>
+        <strong>ENTRA IN MASTER ERP STYLE →</strong>
       </a>
       <a class="msa-tile grande g-impostazioni" data-corso="executive-assistant" href="{{ url_for('erp_dati.avvio',versione='vuoto',esercizio_guida='executive-assistant') }}" style="border:2px solid #c9a227;border-radius:14px">
         <span class="ic" aria-hidden="true">🖥️</span>
         <b>EXECUTIVE ASSISTANT · SEGRETERIA</b>
-        <p><strong>MASTER SAP STYLE</strong> · Il negozio Pixel &amp; Bit da settembre a dicembre 2026: ordini, entrate merci RF, fatture, SdI, stipendi, IVA e F24, chiusura al 31/12 e riapertura.</p>
+        <p><strong>MASTER ERP STYLE</strong> · Il negozio Pixel &amp; Bit da settembre a dicembre 2026: ordini, entrate merci RF, fatture, SdI, stipendi, IVA e F24, chiusura al 31/12 e riapertura.</p>
         <strong>ENTRA NELL'ESERCITAZIONE EXECUTIVE →</strong>
       </a>
     </div>
@@ -78,7 +78,7 @@
     </a>
     <p style="margin-top:12px;font-size:.9rem"><strong>Importante:</strong> i tre corsi usano la stessa applicazione. Cambiare pulsante non separa automaticamente i dati dello stesso account: usa credenziali distinte per le classi e non azzerare il lavoro.</p>
   </section>
-  <p class="msa-lp-nota">Ogni allievo ha il suo accesso: il lavoro del sistema integrato si salva sul portale, e il docente riceve le consegne da correggere. Tutti i moduli visibili condividono gli stessi dati integrati. Programma didattico ispirato a SAP: non è SAP e non sostituisce adempimenti fiscali o consulenza professionale.</p>
+  <p class="msa-lp-nota">Ogni allievo ha il suo accesso: il lavoro del sistema integrato si salva sul portale, e il docente riceve le consegne da correggere. Tutti i moduli visibili condividono gli stessi dati integrati. Programma didattico ispirato ai grandi ERP: non è un gestionale commerciale e non sostituisce adempimenti fiscali o consulenza professionale.</p>
 </main>
 <div class="msa-lp-piede">MASTERSAPSTYLE Academy · Maurizio Gustinicchi Consulting · materiali didattici</div>
 </body>

@@ -1,4 +1,4 @@
-"""Blueprint «Tesoreria» del sistema integrato S/4 — una pagina HTML per ogni pezzo in templates/erp_tesoreria/."""
+"""Blueprint «Tesoreria» del sistema integrato — una pagina HTML per ogni pezzo in templates/erp_tesoreria/."""
 from flask import Blueprint
 
 from ...laboratori import render_lab

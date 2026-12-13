@@ -153,7 +153,7 @@
     h += '<p class="msa-q-messaggio" role="status">'+esc(q.messaggio || '')+'</p>';
     if (!concluso) h += '<button type="button" class="msa-q-verifica">Verifica la mia scrittura</button>' + (valutato || (q.rifiuti || 0) >= RIFIUTI_MAX ? '<button type="button" class="msa-q-aiuto">Mostra soluzione (con aiuto)</button>' : '');
     else h += '<button type="button" class="msa-q-continua">'+(coda>1?'Prossima scrittura ➜':'Prosegui con l’esercizio ➜')+'</button>';
-    return h+'<p class="msa-q-info">Prima compila conti, sezioni e importi di tutte le righe e invia un tentativo valutabile: solo allora puoi confrontarlo con giornale, mastri e soluzione, anche se è errato. I suggerimenti mostrano l’intero piano dei conti, non la risposta attesa. Il controllo confronta il documento del simulatore e non certifica il modello SAP.</p></section>';
+    return h+'<p class="msa-q-info">Prima compila conti, sezioni e importi di tutte le righe e invia un tentativo valutabile: solo allora puoi confrontarlo con giornale, mastri e soluzione, anche se è errato. I suggerimenti mostrano l’intero piano dei conti, non la risposta attesa. Il controllo confronta il documento del simulatore e non certifica il modello ERP.</p></section>';
   }
   function leggi(corpo,S) {
     return Array.prototype.map.call(corpo.querySelectorAll('.msa-q-riga'), function (r) {

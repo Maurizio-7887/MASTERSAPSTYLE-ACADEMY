@@ -1,4 +1,4 @@
-"""Blueprint «Costi del prodotto (CO-PC)» del sistema integrato S/4 — una pagina HTML per ogni pezzo in templates/erp_costi/."""
+"""Blueprint «Costi del prodotto (CO-PC)» del sistema integrato — una pagina HTML per ogni pezzo in templates/erp_costi/."""
 from flask import Blueprint
 
 from ...laboratori import render_lab

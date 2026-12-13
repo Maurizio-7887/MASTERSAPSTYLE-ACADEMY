@@ -102,7 +102,7 @@
           return [fd(r.data), e(r.causale), r.tipo === 'C' ? n0(r.qta) : '', r.tipo === 'S' ? n0(r.qta) : '', r.tipo === 'C' ? eur(r.prezzo) : '', n0(r.giacenza), eur(r.fifo), eur(r.lifo), eur(r.cmp), r.prezzoMedio.toLocaleString('it-IT', {minimumFractionDigits: 4})]; }), 'Nessun movimento.')) +
         '<div class="lab-griglia">' + L.scheda('🧱', 'Strati FIFO rimasti', '', L.tabella(['Quantità›', 'Prezzo›', 'Valore›'], v.stratiFifo.map(function (s) { return [n0(s.q), eur(s.p), eur(s.q * s.p)]; }), '—')) +
         L.scheda('🧱', 'Strati LIFO rimasti', '', L.tabella(['Quantità›', 'Prezzo›', 'Valore›'], v.stratiLifo.map(function (s) { return [n0(s.q), eur(s.p), eur(s.q * s.p)]; }), '—')) + '</div>' +
-        '<p class="lab-nota">Codice civile art. 2426 c. 1 n. 10: rimanenze di beni fungibili a costo medio ponderato, FIFO o LIFO; l\'OIC 13 ammette il costo standard se vicino al costo effettivo (in SAP: Material Ledger). Con prezzi in aumento il FIFO dà rimanenze più alte e utile più alto; il LIFO il contrario.</p>';
+        '<p class="lab-nota">Codice civile art. 2426 c. 1 n. 10: rimanenze di beni fungibili a costo medio ponderato, FIFO o LIFO; l\'OIC 13 ammette il costo standard se vicino al costo effettivo (negli ERP enterprise: Material Ledger). Con prezzi in aumento il FIFO dà rimanenze più alte e utile più alto; il LIFO il contrario.</p>';
       radice.querySelector('#mat').onchange = function () { radice.dataset.mat = this.value; rendi(); };
       radice.querySelector('#lib').onchange = function () { radice.dataset.libero = this.checked ? '1' : ''; rendi(); };
       var rc = radice.querySelector('#ricalcola');

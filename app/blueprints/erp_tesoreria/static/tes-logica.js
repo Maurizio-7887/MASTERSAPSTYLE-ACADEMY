@@ -1,4 +1,4 @@
-/* SISTEMA INTEGRATO — Tesoreria in logica SAP (FSCM Cash Management / FI-BL):
+/* SISTEMA INTEGRATO — Tesoreria in logica ERP (FSCM Cash Management / FI-BL):
    partite aperte con scadenza e pareggio (FBL5N / FBL1N / F.13), posizione di cassa e previsione di liquidità (FF7A / FF7B),
    programma di pagamento automatico (F110) con file di bonifico SEPA (pain.001), estratto conto elettronico (FF_5 / FEBAN)
    con regole di abbinamento: riferimento della fattura, importo univoco, parole chiave (commissioni, interessi, pagamenti F110). */

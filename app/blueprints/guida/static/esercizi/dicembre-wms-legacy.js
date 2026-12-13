@@ -1,4 +1,4 @@
-/* Esercitazione «Dicembre: dalla costituzione alla riapertura» sul sistema integrato S/4 con il WMS attivo.
+/* Esercitazione «Dicembre: dalla costituzione alla riapertura» sul sistema integrato con il WMS attivo.
    L'azienda nasce il 01/12/2026 da zero: capitale, macchinari, assicurazione, ferro, produzione in tre stadi
    (taglio → piega → saldatura) con le scorte dei semilavorati a magazzino, consegna con picking WMS, fatture,
    anticipo su fatture, pagamenti, sopravvenienza, cessioni con plus e minusvalenza, stipendi, ratei e risconti,

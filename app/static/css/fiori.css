@@ -1,4 +1,4 @@
-/* MASTERSAPSTYLE Academy — shell e launchpad in stile SAP Fiori (barra superiore, gruppi, mattonelle).
+/* MASTERSAPSTYLE Academy — shell e launchpad in stile launchpad a mattonelle (barra superiore, gruppi, mattonelle).
    Gli stessi colori del launchpad interno di SD/MM e PP, così tutto il portale parla la stessa lingua. */
 :root{--f-shell:#1B3A5C;--f-shell2:#24496f;--f-blu:#0070F2;--f-blu-scuro:#0854A0;--f-sfondo:#E5E8EE;--f-bordo:#D1D5DB;
   --f-testo:#32363A;--f-attenuato:#6A6D70;--f-verde:#107E3E;--f-arancio:#E9730C;--f-viola:#7C3AED;--f-rosso:#BB0000}
@@ -68,8 +68,8 @@ body.msa-launchpad{margin:0;background:var(--f-sfondo);color:var(--f-testo);font
 nav.msa-attivita{display:block}
 nav.msa-attivita > button{display:none}
 
-/* ── Pelle Fiori per le schede del simulatore (solo aspetto, nessuna logica) ──
-   Il simulatore originale usa "carta e inchiostro"; nel portale le stesse classi prendono i colori SAP Fiori. */
+/* ── Pelle launchpad per le schede del simulatore (solo aspetto, nessuna logica) ──
+   Il simulatore originale usa "carta e inchiostro"; nel portale le stesse classi prendono i colori launchpad a mattonelle. */
 body.msa-sim{--inchiostro:#1B3A5C;--inchiostro-2:#24496f;--carta:#F5F6FA;--carta-scura:#EEF1F5;--riga:#D1D5DB;--oro:#0070F2;
   --verde:#107E3E;--rosso:#BB0000;--testo:#32363A;--testo-attenuato:#6A6D70;
   background:var(--f-sfondo);font-family:"Segoe UI",Arial,sans-serif;font-size:13.5px;color:var(--testo)}
@@ -183,7 +183,7 @@ body.msa-ac{margin:0;background:var(--f-sfondo);color:var(--f-testo);font-family
 .msa-tiles-gruppo{font-size:14px;font-weight:600;color:var(--f-attenuato,#556B82);margin:18px 0 6px;letter-spacing:.2px}
 .msa-tiles-gruppo:first-of-type{margin-top:4px}
 
-/* codici SAP: nascosti finche non si preme «Scopri i codici SAP» */
+/* codici Negli ERP enterprise: nascosti finche non si preme «Scopri i codici ERP» */
 .sap{display:none}body.msa-sap .sap{display:inline}
 /* Launchpad: materiali aggiuntivi raccolti in un riquadro chiuso */
 details.msa-altri{margin:22px 0 8px;border:1px solid var(--f-bordo,#d9dee3);border-radius:10px;padding:10px 14px;background:rgba(0,0,0,.015)}

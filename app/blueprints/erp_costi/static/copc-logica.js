@@ -371,7 +371,7 @@ window.PC4 = (function () {
       return {versione: m.versione, revisione: m.revisione, anno: m.anno, materiale: mat, componente: {mat: cp.mat, q: cp.q, prezzo: prezzoComp(cp.mat)},
         ore: copia(s.ore), attrezzaggio: s.attrezzaggio, centroSet: s.centroSet, fasi: s.fasi.slice(),
         tariffe: CENTRI.reduce(function (o, k) { o[k] = t[k].tariffa; return o; }, {}),
-        // la scheda di calcolo (sovraccosti % e lotto) si somma alle tariffe dei centri, come il costing sheet di SAP accanto a KSPI
+        // la scheda di calcolo (sovraccosti % e lotto) si somma alle tariffe dei centri, come il costing sheet degli ERP enterprise accanto a KSPI
         scheda: {sovrMat: C().scheda.sovrMat || 0, sovrProd: C().scheda.sovrProd || 0, tariffa: 28, lotto: C().scheda.lotto}};
     }
     function tariffa(o, fase) {
@@ -418,7 +418,7 @@ window.PC4 = (function () {
       CENTRI.forEach(function (k) { richieste[k] = assorbito[k] = oreEff[k] = standardOutput[k] = primari[k] = 0; });
       Object.keys(m.volumi).forEach(function (mat) { var st = m.standard[mat]; CENTRI.forEach(function (k) { richieste[k] += (st.ore[k] || 0) * m.volumi[mat]; }); });
       m.consuntivi.forEach(function (x) { if (x.centro === 'Generale') generale[x.natura] += x.importo; else primari[x.centro] += x.importo; });
-      // consuntivo automatico (S/4: ogni costo FI porta il centro di costo; senza centro vale la tabella OKB9)
+      // consuntivo automatico (ERP: ogni costo FI porta il centro di costo; senza centro vale la tabella OKB9)
       var fi = effettivi(m.anno, P.mese).perCentro;
       Object.keys(fi).forEach(function (cdc) { var tot = totale(fi[cdc]), c = cdcDi(cdc); if (!c) return;
         if (c.centro) primari[c.centro] += tot; else if (c.tipo === 'servizio') generale.produttivi += tot; else generale.amministrativi += tot; });
@@ -662,7 +662,7 @@ window.PC4 = (function () {
       });
     }
     function primo(m) { return migra(m); }
-    // BPC → S/4 (retraction): il budget approvato sostituisce la versione 0 di KP06 per i centri ricevuti
+    // BPC → ERP (retraction): il budget approvato sostituisce la versione 0 di KP06 per i centri ricevuti
     function retract(piano, testo) {
       var b = copia(richiesto()); migra(b);
       Object.keys(piano).forEach(function (cdc) { if (!cdcDi(cdc)) throw Error('Centro ' + cdc + ' inesistente.'); var r = {};

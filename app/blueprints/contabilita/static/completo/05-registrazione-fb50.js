@@ -140,7 +140,7 @@ function proponiRigheCaricamentoCentri(){
 // a magazzino (prezzo standard) è la Variance Prezzo Acquisto — se abbiamo
 // pagato più dello standard è sfavorevole (a DEBITO, un costo in più), se
 // abbiamo pagato meno è favorevole (a CREDITO) — la classica Purchase
-// Price Variance di un sistema a costo standard (SAP CO-PC), separata dalla
+// Price Variance di un sistema a costo standard (CO-PC), separata dalla
 // Variance di quantità/efficienza, che invece si vede solo al momento del
 // CONSUMO in produzione (conto 60), non qui in acquisto: quanto si compra
 // oggi rispetto al fabbisogno del mese è una scelta di scorta (Budget
@@ -314,7 +314,7 @@ function proponiRigheVendita(){
 // di VARIANZA separata: se abbiamo speso più del previsto (sfavorevole)
 // va a DEBITO (è un costo in più), se abbiamo speso meno (favorevole) va
 // a CREDITO — la stessa identica logica di un vero sistema di costo
-// standard (SAP CO-PC).
+// standard (CO-PC).
 function proponiRigheProduzione(){
   righeScritturaCorrente=[];renderRigheScrittura();const notice=document.getElementById('prod-riepilogo-varianze');if(notice)notice.innerHTML='<div class="riquadro">Percorso storico non utilizzabile per nuove produzioni. Apri PP: Taglio, poi Piegatura, poi Saldatura, ciascuno con 261 / CO11N / 101. Le vecchie dichiarazioni restano nel giornale.</div>';return;
 

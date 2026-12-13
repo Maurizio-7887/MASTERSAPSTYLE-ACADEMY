@@ -1,6 +1,6 @@
 /* Generato da tools/split_simulatore.py (completo) — non modificare a mano: modifica sorgenti/ e rilancia. */
 /* ═════════════════════════════════════════════════════════════════
-   PP — Produzione in stile SAP S/4HANA, innestato in "Ferro & Transenne".
+   PP — Produzione in stile ERP enterprise, innestato in "Ferro & Transenne".
    ─────────────────────────────────────────────────────────────────
    • Isolato come SD/MM: Shadow DOM + IIFE. Un dato solo: distinta, ciclo e centri
      sono quelli di Impostazioni; ogni ordine congela la versione valida al rilascio.
@@ -10,7 +10,7 @@
        261 componente      Dare 70/71 Consumi          / Avere 12 o 16 magazzino
        CO11N attività      Dare 72 Costi interni addeb. / Avere 51 e 52 per centro
        101 da ordine       Dare 16 o 13 magazzino      / Avere 73 Output di produzione
-   • WIP SOLO A FINE PERIODO (KKAX + CO88), come SAP:
+   • WIP SOLO A FINE PERIODO (KKAX + CO88), come i grandi ERP:
        ordini aperti   → Dare 15 WIP / Avere 74 Variazione rimanenze prodotti in corso (delta)
        ordini chiusi   → storno WIP + varianze per categoria (KKS2) su 60/61/64, contropartita 73
    • Ogni movimento merci è un DOCUMENTO MATERIALE (MB51) in STATO.mm.documenti,
@@ -686,7 +686,7 @@ function scrMD01(){
       <div class="f"><label>Anno dei fabbisogni pianificati</label><input id="mr-anno" value="${esc(p.anno)}"></div>
       <div class="f end"><label><input id="mr-bud" type="checkbox" style="width:auto" ${p.usaBudget ? 'checked' : ''}> usa il Budget Annuo come fabbisogno pianificato (MD61: ${n0(bud.volumeAnnuoPianificato || 0)} pz/anno, consumato dagli ordini di vendita)</label></div></div>
       <button class="btn pri" onclick="PP.eseguiMRP()">🧠 Esegui pianificazione (MD01)</button>
-      <p class="small" style="margin-top:8px">Pianificazione rigenerativa, lotto per lotto, capacità infinita (come l'MRP classico SAP): ordine di pianificazione TRANSENNA → SL-PIEGA → SL-TAGLIO → FERRO. Nel profilo carenza clienti, PIR da budget e scorte di sicurezza dei prodotti sono esclusi per non sovrapprodurre. Le proposte già convertite restano; quelle aperte si ricalcolano.${u ? ` Ultima esecuzione: ${fd(u.data.slice(0, 10))} ${u.data.slice(11, 16)}.` : ''}</p>`)
+      <p class="small" style="margin-top:8px">Pianificazione rigenerativa, lotto per lotto, capacità infinita (come l'MRP classico dei grandi ERP): ordine di pianificazione TRANSENNA → SL-PIEGA → SL-TAGLIO → FERRO. Nel profilo carenza clienti, PIR da budget e scorte di sicurezza dei prodotti sono esclusi per non sovrapprodurre. Le proposte già convertite restano; quelle aperte si ricalcolano.${u ? ` Ultima esecuzione: ${fd(u.data.slice(0, 10))} ${u.data.slice(11, 16)}.` : ''}</p>`)
     + al('in', 'Cosa guarda l\'MRP', 'Fabbisogni: ordini di vendita SD non consegnati, fabbisogni pianificati dal budget (se attivi), prenotazioni degli ordini di produzione e componenti degli ordini pianificati. Coperture: giacenza MB52, ordini di produzione aperti, ordini d\'acquisto aperti.');
 }
 function scrMD04(){
@@ -767,8 +767,8 @@ function scrHome(){
     ${card('🧮', 'Quadratura WIP — conto 15 Prodotti in corso di lavorazione', 'FI ↔ CO', tb(['', 'Importo>'], [
       ['WIP liquidato a bilancio sugli ordini aperti (ultima chiusura)', euro(e2(w))], ['Saldo del conto 15 nel Libro Giornale', euro(e2(c15))], ['Esito', w === c15 ? bd('g', '✓ quadra') : bd('r', '⚠ differenza ' + euro(e2(c15 - w)))],
       ['Costi oggi sugli ordini aperti (non ancora a bilancio: diventano WIP alla chiusura del mese)', euro(e2(sumC(ord.filter(o => !o.liquidazione), o => riepilogo(o).saldo)))]])
-      + '<p class="small" style="margin-top:8px">Come in SAP il WIP si rileva solo a fine periodo (conto 15, attivo C.I.2) contro la variazione delle rimanenze di prodotti in corso (conto 74, voce A2 del conto economico).</p>')}
-    ${card('📚', 'Flusso contabile (contabilità per natura, come SAP)', 'FI-CO', tb(['Passo', 'Transazione', 'Dare', 'Avere'], [
+      + '<p class="small" style="margin-top:8px">Come nei grandi ERP il WIP si rileva solo a fine periodo (conto 15, attivo C.I.2) contro la variazione delle rimanenze di prodotti in corso (conto 74, voce A2 del conto economico).</p>')}
+    ${card('📚', 'Flusso contabile (contabilità per natura, come i grandi ERP)', 'FI-CO', tb(['Passo', 'Transazione', 'Dare', 'Avere'], [
       ['Prelievo ferro / semilavorato', '261', '70 Consumi MP / 71 Consumi SL', '12 / 16 magazzino'],
       ['Conferma attività', 'CO11N', '72 Costi interni addebitati agli ordini', '75 attività per centro nei mesi pianificati; 51/52 nel percorso storico'],
       ['Entrata semilavorato / transenna', '101', '16 / 13 magazzino (standard)', '73 Output di produzione'],
@@ -810,7 +810,7 @@ function guidaFasi(){
     });
     return [esc(com.codice||k.commessaId)+'<br>'+n0(k.qty)+` pz<br><button class="btn sm" onclick="PP.annullaCatena('${k.id}')">Libera catena (solo dopo TECO / completamento)</button>`,...celle];
   });
-  return al('in','Tre ordini DISTINTI — creazione sequenziale manuale',`<ol><li><b>Taglio:</b> FERRO → 261 → CO11N Taglio → 101 <b>SL-TAGLIO</b> (barre tagliate).</li><li><b>Dopo il 101 Taglio</b>, torna in CO01 e scegli <b>Piegatura</b>, stessa commessa: 261 tagliati → CO11N Piegatura → 101 <b>SL-PIEGA</b> (barre piegate).</li><li><b>Dopo il 101 Piegatura</b>, crea <b>Saldatura</b>, stessa commessa: 261 piegati → CO11N Saldatura → 101 <b>TRANSENNA</b>.</li></ol><p>La prima fase riserva la carenza cliente; il seguito usa la stessa catena senza prenotarla due volte. Se hai già semilavorati liberi puoi iniziare dalla fase necessaria. Conto 16 per SL-TAGLIO e 161 per i nuovi SL-PIEGA. I lotti storici conservano il conto originario: nessuna riscrittura retroattiva. Modello didattico ispirato a SAP, non replica SAP.</p>`)
+  return al('in','Tre ordini DISTINTI — creazione sequenziale manuale',`<ol><li><b>Taglio:</b> FERRO → 261 → CO11N Taglio → 101 <b>SL-TAGLIO</b> (barre tagliate).</li><li><b>Dopo il 101 Taglio</b>, torna in CO01 e scegli <b>Piegatura</b>, stessa commessa: 261 tagliati → CO11N Piegatura → 101 <b>SL-PIEGA</b> (barre piegate).</li><li><b>Dopo il 101 Piegatura</b>, crea <b>Saldatura</b>, stessa commessa: 261 piegati → CO11N Saldatura → 101 <b>TRANSENNA</b>.</li></ol><p>La prima fase riserva la carenza cliente; il seguito usa la stessa catena senza prenotarla due volte. Se hai già semilavorati liberi puoi iniziare dalla fase necessaria. Conto 16 per SL-TAGLIO e 161 per i nuovi SL-PIEGA. I lotti storici conservano il conto originario: nessuna riscrittura retroattiva. Modello didattico ispirato ai grandi ERP, non replica un gestionale commerciale.</p>`)
     +(rows.length?card('🔗','Avanzamento catene nuove — scegli / crea il passo successivo','CO01',tb(['Commessa','1 · Taglio','2 · Piegatura','3 · Saldatura'],rows)):'');
 }
 function scrCO01(){
@@ -959,7 +959,7 @@ function scrMB101(){
 function prevMB101(){
   const o = ordine(val('gr-ord')), q = numeroIt(val('gr-qty')); if(!o || !(q > 0) || !Number.isInteger(q)) return '';
   const r = riepilogo(o), cent = stdCent(o, r.entrati + q).tot - stdCent(o, r.entrati).tot, pf = o.materiale === 'TRANSENNA';
-  // SAP non lo impedisce, ma lo segnala: componenti prelevati meno dello standard per i pezzi che entrano → la differenza diventerà varianza
+  // Gli ERP enterprise non lo impediscono, ma lo segnala: componenti prelevati meno dello standard per i pezzi che entrano → la differenza diventerà varianza
   const pochi = o.std.componenti.filter(c => ((r.comp[c.mat] || {qty:0}).qty) + 1e-9 < c.qtyPz * (r.entrati + q)).map(c => `${c.mat}: prelevati ${nq((r.comp[c.mat] || {qty:0}).qty, c.um)}, standard per ${n0(r.entrati + q)} pz ${nq(c.qtyPz * (r.entrati + q), c.um)}`);
   return (pochi.length ? al('wa', 'Componenti non ancora prelevati', esc(pochi.join(' · ')) + '. Registra prima il prelievo 261: altrimenti alla chiusura del mese la differenza diventa una varianza favorevole fittizia.') : '') + (pf ? `<div class="info">Voce nel Libro Giornale: <b>Dichiarazione di produzione – ${q.toLocaleString('it-IT')} pezzi – Produzione/addebito commessa ${esc((commessa(o.commessaId) || {}).codice || '')}</b></div>` : '')
     + anteprima([riga(pf ? '13' : matByCod(o.materiale).conto, 'DARE', cent), riga('73', 'AVERE', cent)]);
@@ -1002,7 +1002,7 @@ const PREV = {co01:prevCO01, mb261:prevMB261, co11n:prevCO11N, mb101:prevMB101, 
 
 function shell(){
   R.innerHTML = `<style>${SDMM.css || ''}</style><div class="app">
-    <header class="top"><span class="logo">SAP</span><span class="ttl">S/4HANA — PP · Produzione | <b>Ferro &amp; Transenne S.r.l.</b></span><span class="hr">Plant 1000 · Controllo prezzo S · WIP a fine periodo</span></header>
+    <header class="top"><span class="logo">ERP</span><span class="ttl">ERP enterprise — PP · Produzione | <b>Ferro &amp; Transenne S.r.l.</b></span><span class="hr">Plant 1000 · Controllo prezzo S · WIP a fine periodo</span></header>
     <div class="bar"><button class="btn sm" onclick="PP.vai('home')">🏠 Launchpad</button><span class="crumb" id="pp-crumb"></span>
       <span class="tc"><input id="pp-tc" placeholder="Transazione: CO01 · 261 · CO11N · 101 · CO88 · MB52…" onkeydown="if(event.key==='Enter')PP.tcode(this.value)"><button class="btn sm" onclick="PP.tcode(this.previousElementSibling.value)">▶</button></span></div>
     <div class="body" id="pp-body"></div></div>`;

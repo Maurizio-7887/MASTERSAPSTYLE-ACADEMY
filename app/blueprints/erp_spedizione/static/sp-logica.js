@@ -1,4 +1,4 @@
-/* SISTEMA INTEGRATO — Spedizione in logica SAP (LE-SHP + WMS): consegna in uscita → prelievo (compiti FIFO, pistola RF)
+/* SISTEMA INTEGRATO — Spedizione in logica ERP (LE-SHP + WMS): consegna in uscita → prelievo (compiti FIFO, pistola RF)
    → imballo in colli con SSCC (VL02N Imballaggio / /SCWM/PACK) → trasporto (VT01N: vettore, targa, autista, consegne)
    → carico dei colli letti alla porta di spedizione → uscita merci del trasporto (601) → DDT (D.P.R. 472/1996) → fattura.
    SSCC (GS1, 18 cifre con cifra di controllo) con un prefisso aziendale di fantasia: è un esercizio. */

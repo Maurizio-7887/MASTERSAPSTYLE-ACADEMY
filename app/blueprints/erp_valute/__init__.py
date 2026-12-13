@@ -1,4 +1,4 @@
-"""Blueprint «Valute estere» del sistema integrato S/4 — una pagina HTML per ogni pezzo in templates/erp_valute/."""
+"""Blueprint «Valute estere» del sistema integrato — una pagina HTML per ogni pezzo in templates/erp_valute/."""
 from flask import Blueprint
 
 from ...laboratori import render_lab

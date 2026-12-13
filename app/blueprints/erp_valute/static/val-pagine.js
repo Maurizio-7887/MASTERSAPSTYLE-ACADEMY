@@ -35,7 +35,7 @@
     },
     valutazione: function () {
       var v = FX.V().valutazioni.slice(-1)[0];
-      radice.innerHTML = U.avviso(S()) + L.scheda('📆', 'Valutazione di fine periodo', 'FAGL_FCV', L.modulo('vl', [['data', 'Data di valutazione (fine mese)', 'date'], ['storno', 'Storno il giorno dopo', 'select', 'si', [['si', 'sì (come in SAP: il periodo nuovo riparte dal cambio storico)'], ['no', 'no']]]], [['vl', 'Esegui la valutazione']]) +
+      radice.innerHTML = U.avviso(S()) + L.scheda('📆', 'Valutazione di fine periodo', 'FAGL_FCV', L.modulo('vl', [['data', 'Data di valutazione (fine mese)', 'date'], ['storno', 'Storno il giorno dopo', 'select', 'si', [['si', 'sì (come nei grandi ERP: il periodo nuovo riparte dal cambio storico)'], ['no', 'no']]]], [['vl', 'Esegui la valutazione']]) +
         '<p class="lab-nota">Le partite ancora aperte si rivalutano al cambio di fine mese: differenze <b>non realizzate</b> sul conto 68, contropartita la rettifica 16 (il credito resta al cambio storico). In bilancio (art. 2426 n. 8-bis c.c.) l\'eventuale utile netto non realizzato va in una riserva non distribuibile.</p>') +
         (v ? L.scheda('📋', 'Valutazione del ' + fd(v.data), 'FAGL_FCV · log', L.tabella(['Documento', 'Partner', 'Importo›', 'Cambio storico›', 'Cambio fine mese›', 'EUR storico›', 'EUR fine mese›', 'Effetto›'], v.dettaglio.map(function (d) {
           return [d.numero, d.partner + ' (' + d.lato + ')', eur(d.importo) + ' ' + d.valuta, t4(d.cambioStorico), t4(d.cambioFine), eur(d.eurStorico), eur(d.eurFine), (d.effetto < 0 ? 'perdita ' : 'utile ') + eur(Math.abs(d.effetto))]; })) +

@@ -19,7 +19,7 @@
 <main class="msa-lp">
   <div class="msa-lp-intro" style="border-left-color:#0F7B6C">
     <h1>🗓️ Corso FORMAS — Addetto alle operazioni di spedizione</h1>
-    <p>Toscana Formazione · Fondazione Conservatorio San Giovanni Battista, Pistoia. Le unità formative del docente con, per ognuna, le lezioni da spiegare e le pagine del sistema integrato S/4 da usare in laboratorio.</p>
+    <p>Toscana Formazione · Fondazione Conservatorio San Giovanni Battista, Pistoia. Le unità formative del docente con, per ognuna, le lezioni da spiegare e le pagine del sistema integrato da usare in laboratorio.</p>
   </div>
   <section class="uf"><h2>Esercitazione completa Firenze / Pistoia</h2>
     <p><a href="{{ url_for('erp_dati.avvio', versione=versione, esercizio_guida='completo-formas') }}">Apri il percorso completo nella guida laterale</a> · <a href="{{ url_for('portale.materiale', file='Esercitazione_Completa_FORMAS.pdf') }}">Scarica il PDF completo</a> · <a href="{{ url_for('portale.materiale', file='Esercitazione_Completa_FORMAS.md') }}">Testo modificabile</a></p>
@@ -38,7 +38,7 @@
       <div><h3>Lezioni «Che situazione hai?»</h3><ul>
         {% for l in u.lezioni %}<li><a href="{{ url_for('formazione.' ~ l | replace('-', '_')) }}">{{ caso_per[l][3] }} {{ caso_per[l][1] }}</a></li>{% endfor %}
       </ul></div>
-      <div><h3>Laboratorio nel sistema S/4</h3><ul>
+      <div><h3>Laboratorio nel sistema ERP</h3><ul>
         {% for ep, t in u.pagine %}<li><a href="{{ url_for(ep) }}">{{ t }}</a></li>{% endfor %}
       </ul>{% if u.esercizio %}<p class="date">Esercizio: {{ u.esercizio }} — finestra «📘 Esercizio passo passo».</p>{% endif %}</div>
     </div>

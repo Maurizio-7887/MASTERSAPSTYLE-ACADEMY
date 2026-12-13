@@ -1,5 +1,5 @@
-/* MASTERSAPSTYLE Academy — SISTEMA INTEGRATO S/4: nucleo comune a tutti i moduli (SD, CO-PA e i successivi).
-   Una sola società (1000 Ferro & Transenne S.r.l.), un solo libro giornale, documenti numerati per tipo come in SAP,
+/* MASTERSAPSTYLE Academy — SISTEMA INTEGRATO ERP: nucleo comune a tutti i moduli (SD, CO-PA e i successivi).
+   Una sola società (1000 Ferro & Transenne S.r.l.), un solo libro giornale, documenti numerati per tipo come nei grandi ERP,
    flusso documenti (VA03 → VL03N → VF03 → FB03). I moduli aggiungono funzioni a window.S4.
    Stato salvato nello slot «erp-ft» del portale (stessa sincronia del simulatore). */
 (function () {
@@ -124,7 +124,7 @@
       'C200': {nome: 'Agenzia Viaggi Girasole Srl', regione: 'Umbria', canale: '20 Piccole imprese', gruppo: 'Imprese', pagamento: 'fine mese', fido: 30000, rischio: 'B'}},
     conti: {'13': 'Magazzino merci', '40': 'Ricavi di vendita merci', '41': 'Costo del venduto (merci vendute)', '01': 'Mobili e arredi del negozio', '02': 'Fondo ammortamento mobili e arredi',
       '03': 'Macchine d’ufficio elettroniche', '04': 'Fondo ammortamento macchine d’ufficio elettroniche'}};
-  // intervalli di numerazione come in SAP
+  // intervalli di numerazione come nei grandi ERP
   var NUMERI = {ordine: 10000000, consegna: 80000000, fattura: 90000000, contabile: 100000000, reso: 60000000, richiesta: 70000000,
     acquisto: 4500000000, materiale: 5000000000, fatturaFornitore: 5105600000, produzione: 1000000,
     compito: 100000, udc: 1000000, inventario: 0, sscc: 0, trasporto: 1000, ddt: 0,

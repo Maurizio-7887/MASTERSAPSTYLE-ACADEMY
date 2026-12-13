@@ -1,4 +1,4 @@
-"""Blueprint «Redditività (CO-PA)» del sistema integrato S/4 — una pagina HTML per ogni pezzo in templates/erp_copa/."""
+"""Blueprint «Redditività (CO-PA)» del sistema integrato — una pagina HTML per ogni pezzo in templates/erp_copa/."""
 from flask import Blueprint
 
 from ...laboratori import render_lab

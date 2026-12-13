@@ -1,4 +1,4 @@
-/* SISTEMA INTEGRATO — Inventari fisici e contabili in logica SAP (WM LI01N/LI02N/LI04/LI11N/LI14/LI20/LI21 · EWM /SCWM/PI_*).
+/* SISTEMA INTEGRATO — Inventari fisici e contabili in logica ERP (WM LI01N/LI02N/LI04/LI11N/LI14/LI20/LI21 · EWM /SCWM/PI_*).
    Documento d'inventario per ubicazione: creato → attivato (ubicazioni bloccate) → lista di conta «cieca» → conta → riconta
    (se la differenza supera la tolleranza in €) → chiusura nel WMS (differenze nella 999) → registrazione in contabilità
    di magazzino (IM 711/712: D 65 / A 12-13 o viceversa). Tipi: annuale, a rotazione (classe ABC), a ubicazione vuota, per ubicazioni.

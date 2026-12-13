@@ -1,4 +1,4 @@
-/* SISTEMA INTEGRATO — WMS in logica SAP (EWM / WM): numero magazzino W100.
+/* SISTEMA INTEGRATO — WMS in logica ERP (EWM / WM): numero magazzino W100.
    Tipi magazzino: 902 ricevimento (interim) · 001 scaffalatura porta-pallet · 002 catasta ferro · 100 approvvigionamento produzione (PSA)
    · 916 spedizione (interim) · 999 differenze (interim). Giacenze per ubicazione = quanti (materiale, quantità, unità di carico UdC, data di entrata).
    Ogni movimento fisico è un COMPITO DI MAGAZZINO (warehouse task / ordine di trasferimento): si crea, si conferma (anche dalla pistola RF).
@@ -388,7 +388,7 @@ window.WM4 = (function () {
     return {al: al, clienti: clienti, fornitori: fornitori, produzione: produzione, lavoro: lavoro, viaggi: viaggi,
       ritardi: {clienti: rossi(clienti), fornitori: rossi(fornitori), produzione: rossi(produzione), lavoro: rossi(lavoro), viaggi: rossi(viaggi)}};
   }
-  // «Scorta minima e riordino» (in SAP: punto di riordino, pianificazione VB in MD04): parametro per materiale e proposta di riordino
+  // «Scorta minima e riordino» (negli ERP enterprise: punto di riordino, pianificazione VB in MD04): parametro per materiale e proposta di riordino
   function scorte() {
     var s = S(), sc = s.scorte || {}, PP = window.PP4;
     return Object.keys(s.materiali).map(function (m) {
@@ -414,7 +414,7 @@ window.WM4 = (function () {
     return '<p class="lab-nota">Scorta minima di <b>' + mat + '</b>: ' + L.n0(min) + ' ' + um + (max != null ? ', massima ' + L.n0(max) + ' ' + um : '') + '. Oggi: libera ' + L.n0(x.libera) + ' + in arrivo ' + L.n0(x.arrivo) + ' = ' + L.n0(x.disponibile) + ' ' + um + ' → ' +
       (x.stato === 'riordina' ? '<b>SOTTO SCORTA: proposta di riordino ' + L.n0(x.proposta) + ' ' + um + '</b>.' : x.stato === 'in arrivo' ? 'sotto il minimo a scaffale, ma il riordino è già in arrivo.' : 'sopra il minimo, nessun riordino.') + ' Nessun movimento e nessuna scrittura.</p>';
   }
-  // ── trasferimento tra depositi (ordine di trasferimento UB, in due passi come in SAP: uscita 351 → merce in viaggio → entrata 101) ──
+  // ── trasferimento tra depositi (ordine di trasferimento UB, in due passi come nei grandi ERP: uscita 351 → merce in viaggio → entrata 101) ──
   // W100 → D200: prelievo FIFO con la pistola verso GI-ZONE, poi uscita 351 sul camion (IN-VIAGGIO), poi entrata 101 al deposito.
   // D200 → W100: il deposito non ha ubicazioni: uscita 351 diretta, poi entrata 101 in GR-ZONE con la messa a posto.
   // La merce resta nostra e nella stessa contabilità: nessuna scrittura; cambia solo DOVE si trova. Una differenza all'arrivo va nella 999.

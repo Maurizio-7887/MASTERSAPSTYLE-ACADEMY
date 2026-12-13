@@ -29,9 +29,9 @@
 {% block sap %}
 <table class="lez-tab"><tr><th>Cosa</th><th>Transazione</th></tr>
 <tr><td>Analisi del materiale</td><td>CKM3 (Material Price Analysis)</td></tr>
-<tr><td>Chiusura del periodo</td><td>CKMLCP (cockpit di contabilità effettiva) · in S/4 anche CKMLCPAVR</td></tr>
+<tr><td>Chiusura del periodo</td><td>CKMLCP (cockpit di contabilità effettiva) · nel sistema integrato anche CKMLCPAVR</td></tr>
 <tr><td>Differenze al CO-PA</td><td>KE27 · KEU5</td></tr>
-<tr><td>In S/4HANA</td><td>Material Ledger sempre attivo per la valutazione; la contabilità effettiva si attiva a parte</td></tr></table>{% endblock %}
+<tr><td>In ERP enterprise</td><td>Material Ledger sempre attivo per la valutazione; la contabilità effettiva si attiva a parte</td></tr></table>{% endblock %}
 {% block domande %}
 <details><summary>Perché le differenze del ferro arrivano alla TR-PED?</summary><p>Perché il ferro consumato dall'ordine TR-PED era costato più dello standard: la differenza segue il materiale lungo la distinta (più livelli).</p></details>
 <details><summary>Perché la TR-PED ha 689,93 tutti sulla rimanenza?</summary><p>Perché a febbraio non se n'è venduta nessuna: il costo effettivo resta in magazzino e passerà al venduto quando si venderà.</p></details>

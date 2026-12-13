@@ -1,5 +1,5 @@
 """Attestato di frequenza e profitto in PDF (modello MASTER CAMPUS, come le altre Academy) con QR di verifica pubblica.
-Attestato privato di formazione: non è un titolo di studio né una certificazione SAP."""
+Attestato privato di formazione: non è un titolo di studio né una certificazione ERP."""
 import os
 from io import BytesIO
 

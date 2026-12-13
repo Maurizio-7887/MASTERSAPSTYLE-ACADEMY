@@ -1,5 +1,5 @@
-"""Blueprint «Pianificazione BPC» del sistema integrato S/4 — SAP Business Planning and Consolidation sopra il piano CO:
-modello e Data Manager, modulo di inserimento EPM, processo di approvazione e ritrasferimento in S/4, report.
+"""Blueprint «Pianificazione BPC» del sistema integrato — ERP Business Planning and Consolidation sopra il piano CO:
+modello e Data Manager, modulo di inserimento EPM, processo di approvazione e ritrasferimento nel sistema integrato, report.
 Una pagina HTML per ogni pezzo in templates/erp_bpc/."""
 from flask import Blueprint
 

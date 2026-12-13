@@ -64,7 +64,7 @@
             L.modulo('ch', [['anno', 'Esercizio', 'text', vista], ['forza', 'Chiudi anche con avvertenze', 'select', 'no', [['no', 'no'], ['si', 'sì (sconsigliato)']]]], [['ch', 'Chiudi l\'esercizio', 'rosso']])) +
           '<ol class="lab-elenco"><li><b>Epilogo</b>: ogni costo (Dare) e ogni ricavo (Avere) si chiude nel Conto economico (90).</li><li><b>Risultato</b>: il saldo del 90 va al conto 32 Utile (o perdita) d\'esercizio.</li>' +
           '<li><b>Chiusura dei conti patrimoniali</b>: attività, passività e netto (compreso il 32) si chiudono nello Stato patrimoniale finale (91). Dopo, tutti i conti dell\'anno sono a zero.</li></ol>' +
-          '<p class="lab-nota">Le partite aperte di clienti e fornitori non cambiano: il riporto dei saldi non crea nuove fatture. In SAP: riporto dei saldi FAGLGVTR e F.16.</p>') +
+          '<p class="lab-nota">Le partite aperte di clienti e fornitori non cambiano: il riporto dei saldi non crea nuove fatture. Negli ERP enterprise: riporto dei saldi FAGLGVTR e F.16.</p>') +
         L.scheda('📊', 'Conto economico ' + vista, 'CE', tabCE(ce)) + L.scheda('🏛️', 'Stato patrimoniale al 31/12/' + vista, 'SP', tabSP(sp));
       L.collega(radice, 'ch', {ch: CH.chiudi}, rendi);
     },

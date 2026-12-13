@@ -1,4 +1,4 @@
-"""Blueprint «Vendite» del sistema integrato S/4 — una pagina HTML per ogni pezzo in templates/erp_vendite/."""
+"""Blueprint «Vendite» del sistema integrato — una pagina HTML per ogni pezzo in templates/erp_vendite/."""
 from flask import Blueprint
 
 from ...laboratori import render_lab

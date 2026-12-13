@@ -207,7 +207,7 @@ function cambiaVista(nome){
 // ═══════════════════════════════════════════════════════════════════════
 // TARIFFA ORARIA STANDARD di un centro di costo — costo annuo totale
 // diviso le ore annue previste. Stessa identica logica di un centro di
-// costo SAP CO: lo standard si fissa UNA VOLTA all'anno (in sede di
+// costo CO: lo standard si fissa UNA VOLTA all'anno (in sede di
 // budget), poi si usa tutto l'anno per valorizzare le ore lavorate.
 // ═══════════════════════════════════════════════════════════════════════
 function tariffaOraria(centro){
@@ -318,7 +318,7 @@ function pezziGiaProdotti(commessaId){
   return STATO.registrazioni.filter(r => r.tipo === 'PRODUZIONE' && r.dettaglioProduzione && !r.annullataDa && String(r.dettaglioProduzione.commessaId) === String(commessaId)).reduce((t, r) => t + (r.dettaglioProduzione.quantita || 0), 0);
 }
 // ═══════════════════════════════════════════════════════════════════════
-// COSTO STANDARD IN STILE SAP (CO-PC) — distinta versionata + snapshot
+// COSTO STANDARD IN STILE ERP (CO-PC) — distinta versionata + snapshot
 // ───────────────────────────────────────────────────────────────────────
 // • Il costo standard della transenna = materiale (ferro) + una riga per
 //   ogni OPERAZIONE del ciclo (ID stabile, centro di costo, ore/pezzo),

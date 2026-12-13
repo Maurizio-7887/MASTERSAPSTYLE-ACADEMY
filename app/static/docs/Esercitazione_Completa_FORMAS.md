@@ -22,7 +22,7 @@ La durata va distribuita su più lezioni. Non è corretto presentare l'intero pe
 
 **Ciclo operativo su commessa:** inserisci prima gli ordini dei clienti → leggi i fabbisogni → ordina i materiali → ricevi e metti a dimora → registra le fatture → preleva per produzione → dichiara le tre fasi sullo stesso ordine → versa il finito → consegna e fattura. Il lotto autonomo di semilavorati a scorta è esplicitamente distinto.
 
-**Controllo di gestione (ciclo CO come in SAP S/4HANA):** passo 1 anagrafiche (gerarchia H-FT, centri 4100–4300 con gli stessi codici delle paghe, tipi di attività ORE, classi di costo secondarie 943000/944000, OKB9) → KP06 pianificazione costi per centro e classe nella versione 0 → KP26 ore dei reparti e LTP volume annuo → KSU1 ribaltamento → KSPI tariffe → CK11N/CK24 → KSB1 consuntivo e KB11N rettifiche. Reparti 4210 Taglio, 4220 Piegatura e 4230 Saldatura con personale 36.000 € ciascuno; costi comuni di stabilimento sul centro 4200 Produzione 18.000 € ribaltati per ore (1.500 ciascuno): 6.000 € per reparto, quindi tariffa (36.000 + 6.000) / 1.500 = 28 €/h. I costi amministrativi non produttivi sono esclusi. Volume annuo 1.200 transenne, distinto dall’ordine di 300. Distinta 8 kg a 0,95 €/kg, ciclo 0,25 + 0,20 + 0,40 ore: standard unitario 31,40 €. Budget e ribaltamenti analitici non creano una seconda scrittura del costo già registrato in contabilità. La tabella di controllo del budget del personale confronta il piano KP06 con il costo dei dipendenti del registro paghe (PCP nella versione 1) e, dopo le paghe, con il consuntivo. Sopra il piano CO il modulo BPC prepara budget e forecast mese per mese, li fa approvare e li ritrasferisce in KP06.
+**Controllo di gestione (ciclo CO come in ERP enterprise):** passo 1 anagrafiche (gerarchia H-FT, centri 4100–4300 con gli stessi codici delle paghe, tipi di attività ORE, classi di costo secondarie 943000/944000, OKB9) → KP06 pianificazione costi per centro e classe nella versione 0 → KP26 ore dei reparti e LTP volume annuo → KSU1 ribaltamento → KSPI tariffe → CK11N/CK24 → KSB1 consuntivo e KB11N rettifiche. Reparti 4210 Taglio, 4220 Piegatura e 4230 Saldatura con personale 36.000 € ciascuno; costi comuni di stabilimento sul centro 4200 Produzione 18.000 € ribaltati per ore (1.500 ciascuno): 6.000 € per reparto, quindi tariffa (36.000 + 6.000) / 1.500 = 28 €/h. I costi amministrativi non produttivi sono esclusi. Volume annuo 1.200 transenne, distinto dall’ordine di 300. Distinta 8 kg a 0,95 €/kg, ciclo 0,25 + 0,20 + 0,40 ore: standard unitario 31,40 €. Budget e ribaltamenti analitici non creano una seconda scrittura del costo già registrato in contabilità. La tabella di controllo del budget del personale confronta il piano KP06 con il costo dei dipendenti del registro paghe (PCP nella versione 1) e, dopo le paghe, con il consuntivo. Sopra il piano CO il modulo BPC prepara budget e forecast mese per mese, li fa approvare e li ritrasferisce in KP06.
 
 **Prima prova, poi confronta:** quando un’operazione genera una scrittura, compila conto, Dare/Avere e importo e invia un tentativo valido. Giornale, mastrini, altre schermate integrate e stampe restano oscurati prima del tentativo. Un tentativo completo anche errato consente il confronto; clic vuoti no. Risposta corretta e soluzione consultata restano distinte. Il PDF contiene risultati attesi: il docente può distribuirli progressivamente per non anticipare le soluzioni.
 
@@ -111,7 +111,7 @@ Riferimenti contabili, fiscali e alle logiche ERP sono semplificazioni formative
 **Risultato / controllo atteso:** Distinguere avanzamento di produzione, movimento fisico, movimento contabile e valorizzazione. Nessun collegamento con magazzini, hardware, SdI, banche o automazioni reali.
 
 
-**Attenzione e ragionamento:** Il PDF FORMAS è un calendario con titoli UF, non il programma analitico. I dettagli degli esercizi sono una proposta didattica verificata sul codice Academy. Non è SAP e non è una procedura fiscale o professionale certificata.
+**Attenzione e ragionamento:** Il PDF FORMAS è un calendario con titoli UF, non il programma analitico. I dettagli degli esercizi sono una proposta didattica verificata sul codice Academy. Non è un gestionale commerciale e non è una procedura fiscale o professionale certificata.
 
 
 **Evidenza allievo:** documento __________; quantità/valore prima e dopo __________; spiegazione __________.  
@@ -710,10 +710,10 @@ Riferimenti contabili, fiscali e alle logiche ERP sono semplificazioni formative
 - **Controlla:** BUDGET V1 = piano KP06 versione 0 diviso in 12 mesi uguali: 4210, 4220, 4230 3.000 al mese di classe 80; 4200 fitto 1.000 al mese
 
 
-**Risultato / controllo atteso:** Ambiente FT_PLAN, modello COSTI_CENTRI 2026 creato. Nessuna scrittura contabile, nessuna modifica al piano di S/4.
+**Risultato / controllo atteso:** Ambiente FT_PLAN, modello COSTI_CENTRI 2026 creato. Nessuna scrittura contabile, nessuna modifica al piano del sistema integrato.
 
 
-**Attenzione e ragionamento:** In SAP il budget di dettaglio si prepara in BPC (Business Planning and Consolidation) e poi torna in S/4. Qui il punto di partenza è il piano che hai appena scritto in KP06.
+**Attenzione e ragionamento:** Negli ERP enterprise il budget di dettaglio si prepara in BPC (Business Planning and Consolidation) e poi torna nel sistema integrato. Qui il punto di partenza è il piano che hai appena scritto in KP06.
 
 
 **Evidenza allievo:** documento __________; quantità/valore prima e dopo __________; spiegazione __________.  
@@ -750,14 +750,14 @@ Riferimenti contabili, fiscali e alle logiche ERP sono semplificazioni formative
 **Verifica:** riscontro manuale con evidenze e docente.
 
 
-### 21. BPC · Approvazione: ogni centro invia, il controller approva, poi ritrasferisci in S/4
+### 21. BPC · Approvazione: ogni centro invia, il controller approva, poi ritrasferisci nel sistema integrato
 
-**Percorso:** BPC → Pianificazione e budget → 3 · Approvazione e ritrasferimento in S/4  
+**Percorso:** BPC → Pianificazione e budget → 3 · Approvazione e ritrasferimento nel sistema integrato  
 **Schermata:** `erp_bpc.processo`
 
 **Data aziendale simulata:** 01/12/2026
 
-- **Pagina:** Pianificazione e budget → 3 · Approvazione e ritrasferimento in S/4
+- **Pagina:** Pianificazione e budget → 3 · Approvazione e ritrasferimento nel sistema integrato
 
 - **Per ognuno dei sei centri (4100, 4200, 4210, 4220, 4230, 4300):** Centro → Azione «Invia al controller» → Esegui
 
@@ -765,7 +765,7 @@ Riferimenti contabili, fiscali e alle logiche ERP sono semplificazioni formative
 
 - **Prova facoltativa:** Prima di approvare puoi respingere un centro: la nota è obbligatoria e il centro torna modificabile. Poi invialo di nuovo
 
-- **Ritrasferimento:** Quando i sei centri sono verdi: scrivi TRASFERISCI → Ritrasferisci in S/4
+- **Ritrasferimento:** Quando i sei centri sono verdi: scrivi TRASFERISCI → Ritrasferisci nel sistema integrato
 
 
 **Risultato / controllo atteso:** Il budget approvato diventa il piano KP06 versione 0 con una nuova revisione. Gli importi annui sono gli stessi (126.000), quindi dopo KSPI le tariffe restano 28 €/h. Nessuna scrittura FI.
@@ -3051,7 +3051,7 @@ Riferimenti contabili, fiscali e alle logiche ERP sono semplificazioni formative
 **Risultato / controllo atteso:** Il consuntivo dei centri coincide con le scritture FI dell’anno: paghe sul centro del dipendente, gli altri costi con la tabella OKB9. Nessuna scrittura aggiuntiva, il risultato FI del caso non cambia.
 
 
-**Attenzione e ragionamento:** In S/4HANA FI e CO stanno nello stesso libro giornale (ACDOCA): per questo il consuntivo non si ricopia. Non concludere «inefficienza» dal solo residuo e non generare scritture FI di WIP.
+**Attenzione e ragionamento:** In ERP enterprise FI e CO stanno nello stesso libro giornale (ACDOCA): per questo il consuntivo non si ricopia. Non concludere «inefficienza» dal solo residuo e non generare scritture FI di WIP.
 
 
 **Evidenza allievo:** documento __________; quantità/valore prima e dopo __________; spiegazione __________.  
@@ -3065,7 +3065,7 @@ Riferimenti contabili, fiscali e alle logiche ERP sono semplificazioni formative
 
 **Data aziendale simulata:** 31/12/2026
 
-- **Carica il consuntivo da S/4:** Fino al mese 12 → Carica il consuntivo
+- **Carica il consuntivo dal sistema integrato:** Fino al mese 12 → Carica il consuntivo
 
 - **Crea un forecast:** Nome della versione F1 · Mesi a consuntivo 11 → Crea il forecast
 
@@ -3445,7 +3445,7 @@ Riferimenti contabili, fiscali e alle logiche ERP sono semplificazioni formative
 
 ### 119. Prima barriera: un account TEST non è una guida diversa
 
-**Percorso:** Docente → Nuovo allievo; poi accesso TEST → Sistema integrato S/4  
+**Percorso:** Docente → Nuovo allievo; poi accesso TEST → Sistema integrato  
 **Schermata:** `erp_dati.avvio`
 
 - **Docente, se serve:** Nome e cognome = TEST FORMAS Laboratorio; Nome utente (per accedere) = test.formas.lab (oppure un suffisso libero); Email vuota; Password iniziale dedicata, non riusata; «Crea l’allievo»
@@ -7495,6 +7495,6 @@ Ricerca dei conti nel quiz; scheda tecnica e codifica macchina; manutenzioni did
 
 **Controllo di gestione (CO → Controllo di gestione):** Apri il piano CO (passo 1, conferma ATTIVA); KP06 Salva il piano del centro, per versione e centro; PCP Trasferisci dalle paghe (versione 1, la versione 0 solo con SOSTITUISCI); tabella di controllo del budget del personale; KP26 Salva le ore pianificate e LTP Salva il volume; KSU1 Salva il ciclo di ribaltamento (ore o percentuali che sommano a 100); KSPI Calcola le tariffe (obbligatorio prima di CK11N: ogni modifica del piano crea una revisione e richiede un nuovo KSPI); KSB1 consuntivo dei centri dalle righe FI (centro sulla riga o regola OKB9); KB11N rettifica solo CO; report piano/consuntivo S_ALR_87013611.
 
-**Pianificazione e budget (BPC):** Modello e Data Manager (CREA, carica il consuntivo da S/4, copia nel forecast con mesi di consuntivo); modulo di inserimento EPM mese per mese e spalmatura di un totale annuo; processo di approvazione per centro (invia, approva, respingi con motivo) e ritrasferimento in KP06 versione 0 con TRASFERISCI; report budget, consuntivo e forecast per centro. Il BPC non registra niente in contabilità.
+**Pianificazione e budget (BPC):** Modello e Data Manager (CREA, carica il consuntivo dal sistema integrato, copia nel forecast con mesi di consuntivo); modulo di inserimento EPM mese per mese e spalmatura di un totale annuo; processo di approvazione per centro (invia, approva, respingi con motivo) e ritrasferimento in KP06 versione 0 con TRASFERISCI; report budget, consuntivo e forecast per centro. Il BPC non registra niente in contabilità.
 
 **Vendite · controllo di disponibilità (ATP):** ogni ordine cliente mostra il semaforo — verde confermabile alla data richiesta, giallo confermabile in parte o più tardi, rosso non confermabile — con quantità e data confermabile. Il controllo (CO09) consuma prima la giacenza disponibile e poi le entrate pianificate (ordini d’acquisto e di produzione) in ordine di data dell’ordine cliente, e mostra le righe di schedulazione.

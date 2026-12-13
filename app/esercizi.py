@@ -77,7 +77,7 @@ ESERCIZI = {
         "versione": "erp-ft",
         "attesi": [
             ("pf_v1", "Budget V1 dei sei centri di costo", 197200.00, 0.05),
-            ("pf_v1_approvato", "Budget V1 approvato e ritrasferito in S/4", "sì", None),
+            ("pf_v1_approvato", "Budget V1 approvato e ritrasferito nel sistema integrato", "sì", None),
             ("pf_energia_v1", "Energia 4200 mese per mese nel V1", "400/350/300/200/150/150/200/100/200/300/350/400", None),
             ("pf_mesi_chiusi", "Mesi chiusi dall'amministrazione", 9, 0),
             ("pf_actual_fino", "Consuntivo caricato in BPC fino al mese", 9, 0),
@@ -223,7 +223,7 @@ ESERCIZI = {
         ],
     },
     "s4-vendite-copa": {
-        "titolo": "Sistema integrato S/4 — vendite, resi, acconti e redditività (gennaio)",
+        "titolo": "Sistema integrato — vendite, resi, acconti e redditività (gennaio)",
         "versione": "erp-ft",
         "attesi": [
             ("ordini_or", "Ordini cliente (VA01)", 4, 0),
@@ -237,7 +237,7 @@ ESERCIZI = {
         ],
     },
     "s4-costi-ml": {
-        "titolo": "Sistema integrato S/4 — costi del prodotto e Material Ledger (febbraio)",
+        "titolo": "Sistema integrato — costi del prodotto e Material Ledger (febbraio)",
         "versione": "erp-ft",
         "attesi": [
             ("std_tr_std", "Nuovo costo standard TR-STD con i sovraccosti (CK24)", 34.47, 0.005),
@@ -251,7 +251,7 @@ ESERCIZI = {
         ],
     },
     "s4-magazzino": {
-        "titolo": "Sistema integrato S/4 — magazzino WMS e inventario (marzo, UF 9)",
+        "titolo": "Sistema integrato — magazzino WMS e inventario (marzo, UF 9)",
         "versione": "erp-ft",
         "attesi": [
             ("wm_attivo", "Magazzino W100 attivo", "sì", None),
@@ -265,7 +265,7 @@ ESERCIZI = {
         ],
     },
     "s4-spedizione": {
-        "titolo": "Sistema integrato S/4 — spedizione: prelievo, imballo, trasporto, DDT (aprile, UF 10)",
+        "titolo": "Sistema integrato — spedizione: prelievo, imballo, trasporto, DDT (aprile, UF 10)",
         "versione": "erp-ft",
         "attesi": [
             ("consegne_wm_uscite", "Consegne uscite dal magazzino a ubicazioni", 2, 0),
@@ -279,7 +279,7 @@ ESERCIZI = {
         ],
     },
     "s4-innovazione": {
-        "titolo": "Sistema integrato S/4 — innovazione del magazzino: slotting, ondate, RFID (maggio, UF 11)",
+        "titolo": "Sistema integrato — innovazione del magazzino: slotting, ondate, RFID (maggio, UF 11)",
         "versione": "erp-ft",
         "attesi": [
             ("slotting", "Trasferimenti di slotting confermati", 3, 0),
@@ -293,7 +293,7 @@ ESERCIZI = {
         ],
     },
     "s4-tesoreria-paghe": {
-        "titolo": "Sistema integrato S/4 — tesoreria e paghe (giugno)",
+        "titolo": "Sistema integrato — tesoreria e paghe (giugno)",
         "versione": "erp-ft",
         "attesi": [
             ("f110_totale", "Pagamenti F110 eseguiti", 10980.00, 0.005),
@@ -307,7 +307,7 @@ ESERCIZI = {
         ],
     },
     "s4-valute": {
-        "titolo": "Sistema integrato S/4 — valute estere e F24 (luglio)",
+        "titolo": "Sistema integrato — valute estere e F24 (luglio)",
         "versione": "erp-ft",
         "attesi": [
             ("fatture_valuta", "Fatture in valuta registrate", 3, 0),
@@ -321,7 +321,7 @@ ESERCIZI = {
         ],
     },
     "s4-controlli": {
-        "titolo": "Sistema integrato S/4 — ruoli, crediti, storni e SdI, acquisti approvati, lotti e seriali, tredicesima (agosto – dicembre)",
+        "titolo": "Sistema integrato — ruoli, crediti, storni e SdI, acquisti approvati, lotti e seriali, tredicesima (agosto – dicembre)",
         "versione": "erp-ft",
         "attesi": [
             ("ordini_rilasciati_vkm1", "Ordini rilasciati dal responsabile crediti (VKM1)", 1, 0),

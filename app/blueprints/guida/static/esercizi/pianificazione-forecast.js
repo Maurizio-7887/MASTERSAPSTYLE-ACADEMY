@@ -1,4 +1,4 @@
-/* Esercitazione «Pianificazione e forecast 2027» per il corso di controllo di gestione «Pianificazione SAP vs Microsoft Dynamics».
+/* Esercitazione «Pianificazione e forecast 2027» per il corso di controllo di gestione «Pianificazione ERP vs ERP per PMI».
    L'allievo è il controller della Ferro & Transenne: prepara il budget dei sei centri di costo (KP06 → BPC), lo fa approvare e lo blocca
    (V1), poi a ogni trimestre l'amministrazione chiude i mesi e lui costruisce il forecast 3+9, 6+6 e 9+3 in BPC.
    Nessuna scrittura da ricostruire: il controller legge i consuntivi. Numeri del caso: app/static/js/erp/nucleo.js (PIANIFICAZIONE).
@@ -48,7 +48,7 @@
         attesa: att, fatto: function (h) { return rigaUguale(h, 'FORECAST', F, cdc, '80', da(v), n); }};
     };
     return [
-      {id: 'pf-actual-' + n, g: g, data: data, titolo: 'BPC Data Manager: carica il consuntivo fino a ' + meseNome, dove: {ep: BP + 'modello'}, percorso: 'BPC → 1 · Modello e Data Manager → «carica il consuntivo da S/4»',
+      {id: 'pf-actual-' + n, g: g, data: data, titolo: 'BPC Data Manager: carica il consuntivo fino a ' + meseNome, dove: {ep: BP + 'modello'}, percorso: 'BPC → 1 · Modello e Data Manager → «carica il consuntivo dal sistema integrato»',
        punti: [campo('#bpc-actual-mese', 'Fino al mese (1–12)', String(n)), premi(btn('bpc-actual', 'actual'), 'Carica il consuntivo')],
        campi: [['Fino al mese', String(n)], ['Pulsante', 'Carica il consuntivo']], attesa: 'ACTUAL caricato fino a ' + meseNome + '.',
        fatto: function (h) { var b = bpc(h); return !!b && b.actualFino >= n; }},
@@ -67,8 +67,8 @@
      punti: [leggi('Ottobre: prepari il budget dei sei centri di costo, lo fai approvare e lo blocchi (V1).'),
        leggi('Fine marzo, giugno, settembre: l’amministrazione chiude i mesi; tu carichi il consuntivo e fai il forecast 3+9, 6+6, 9+3.'),
        leggi('Il budget approvato non si tocca mai: le nuove ipotesi vanno nelle versioni di forecast.')],
-     campi: [['Account', 'Dedicato a questa esercitazione: un account = un’azienda'], ['Metodo', 'SAP S/4HANA (KP06, KSB1) + SAP BPC (modello, approvazione, forecast)'],
-       ['Nel corso MasterLedger', 'Lo stesso calendario si fa con Master ERP PMI (versioni di budget, Copia budget) per il metodo Dynamics']],
+     campi: [['Account', 'Dedicato a questa esercitazione: un account = un’azienda'], ['Metodo', 'ERP enterprise (KP06, KSB1) + BPC (modello, approvazione, forecast)'],
+       ['Nel corso MasterLedger', 'Lo stesso calendario si fa con Master ERP PMI (versioni di budget, Copia budget) per il metodo ERP per PMI']],
      attesa: 'Hai chiaro il calendario del controller: budget a ottobre, consuntivo a ogni chiusura, forecast trimestrale.', nota: 'Non registri fatture o paghe: le registra l’amministrazione con «Chiudi il mese».'},
     {id: 'pf-avvio', g: '0 · Il tuo ruolo', data: '02/01/2027', titolo: 'Crea l’azienda 2027 per la pianificazione', dove: {ep: DT + 'avvio'}, percorso: 'Avvio e dati di base → Nuova azienda / Avvio → riquadro «Pianificazione e forecast 2027»',
      punti: [campo('#pf-data', 'Data di partenza (fissa)', '2027-01-02'), premi(btn('pf'), 'Crea l’azienda 2027 per la pianificazione')],
@@ -81,7 +81,7 @@
      punti: [campo('#cpm-start-conferma', 'Per confermare scrivi ATTIVA', 'ATTIVA'), premi(btn('cpm-start', 'start'), 'Apri il piano CO'),
        leggi('Centri: 4100 Magazzino · 4200 Produzione (costi comuni) · 4210 Taglio · 4220 Piegatura · 4230 Saldatura · 4300 Amministrazione')],
      campi: [['Per confermare scrivi ATTIVA', 'ATTIVA'], ['Pulsante', 'Apri il piano CO']],
-     attesa: 'Piano CO 2027 aperto. Il budget 2027 si prepara a ottobre 2026: nel simulatore lo inserisci adesso, prima di chiudere gennaio.', nota: 'In S/4HANA i piani stanno nella tabella ACDOCP; SAP consiglia di pianificare in SAP Analytics Cloud. Qui usi KP06 e BPC.',
+     attesa: 'Piano CO 2027 aperto. Il budget 2027 si prepara a ottobre 2026: nel simulatore lo inserisci adesso, prima di chiudere gennaio.', nota: 'In ERP enterprise i piani stanno nella tabella ACDOCP; ERP consiglia di pianificare negli ERP enterprise Analytics Cloud. Qui usi KP06 e BPC.',
      fatto: function (h) { var m = cpm(h); return !!m && m.anno === 2027; }},
     {id: 'pf-kp06-4100', g: '1 · Ottobre: il budget 2027', data: '02/01/2027', titolo: 'KP06: budget annuo del centro 4100 Magazzino', dove: {ep: CO + 'kp06'}, percorso: 'CO → Controllo di gestione → 2 · Pianificazione costi per centro',
      punti: kp06Punti('4100', 'Magazzino'), campi: [['Versione', '0'], ['Centro', '4100 Magazzino'], ['80 Salari e stipendi', '30000; tutte le altre classi 0']],
@@ -100,22 +100,22 @@
     {id: 'pf-bpc-modello', g: '1 · Ottobre: il budget 2027', data: '02/01/2027', titolo: 'BPC: crea il modello di budget dal piano KP06', dove: {ep: BP + 'modello'}, percorso: 'BPC → Pianificazione e budget → 1 · Modello e Data Manager',
      punti: [campo('#bpc-crea-conferma', 'Per confermare scrivi CREA', 'CREA'), premi(btn('bpc-crea', 'crea'), 'Crea il modello')],
      campi: [['Per confermare scrivi CREA', 'CREA'], ['Pulsante', 'Crea il modello']],
-     attesa: 'BUDGET V1 = piano KP06 diviso in 12 mesi uguali (4200: fitto 1.000 al mese, energia 258,33 al mese).', nota: 'In SAP Analytics Cloud questo sarebbe il modello di pianificazione con la dimensione Versione (categoria Budget).',
+     attesa: 'BUDGET V1 = piano KP06 diviso in 12 mesi uguali (4200: fitto 1.000 al mese, energia 258,33 al mese).', nota: 'Negli ERP enterprise Analytics Cloud questo sarebbe il modello di pianificazione con la dimensione Versione (categoria Budget).',
      fatto: function (h) { var b = bpc(h); return !!b && b.anno === 2027; }},
     {id: 'pf-bpc-stagione', g: '1 · Ottobre: il budget 2027', data: '02/01/2027', titolo: 'BPC: l’energia del centro 4200 mese per mese (stagionalità)', dove: {ep: BP + 'input'}, percorso: 'BPC → Pianificazione e budget → 2 · Modulo di inserimento (EPM)',
      punti: [scegli('#cat', 'Categoria', 'BUDGET'), scegli('#ver', 'Versione', 'V1'), scegli('#cdc', 'Centro', '4200', '4200 Produzione')].concat(mesi('54', STAGIONE)).concat([premi(btn('epm', 'salva'), 'Salva nel modello')]),
      campi: [['Categoria / Versione / Centro', 'BUDGET / V1 / 4200'], ['Riga 54', STAGIONE.join(' · ') + ' (totale 3.100)'], ['Pulsante', 'Salva nel modello']],
      attesa: 'Totale riga 54 = 3.100 €: il budget annuo non cambia, cambia la distribuzione nei mesi (più energia d’inverno).', nota: 'Senza stagionalità, a marzo confronteresti 3/12 del budget con un consumo invernale: falso scostamento.',
      fatto: function (h) { return rigaUguale(h, 'BUDGET', 'V1', '4200', '54', STAGIONE); }},
-    {id: 'pf-bpc-invia', g: '1 · Ottobre: il budget 2027', data: '02/01/2027', titolo: 'BPC: ogni responsabile invia il budget del suo centro', dove: {ep: BP + 'processo'}, percorso: 'BPC → Pianificazione e budget → 3 · Approvazione e ritrasferimento in S/4',
+    {id: 'pf-bpc-invia', g: '1 · Ottobre: il budget 2027', data: '02/01/2027', titolo: 'BPC: ogni responsabile invia il budget del suo centro', dove: {ep: BP + 'processo'}, percorso: 'BPC → Pianificazione e budget → 3 · Approvazione e ritrasferimento nel sistema integrato',
      punti: [leggi('Per ognuno dei sei centri: menu «Centro» → menu «Azione» = «Invia al controller» → «Esegui»'), leggi('La tabella in alto diventa gialla: «Inviato al controller». Il centro inviato è bloccato.')],
      campi: [['Centri', CDC6.join(', ')], ['Azione', 'Invia al controller']],
      attesa: 'Sei centri inviati: nessuno può più modificare il proprio budget.', nota: 'In SAC è la pubblicazione della versione privata e l’attività «invio» del calendario; in BPC il Business Process Flow con il work status.',
      fatto: function (h) { var b = bpc(h); return !!b && CDC6.every(function (c) { var s = ((b.stato || {})['BUDGET|V1|' + c] || {}).stato; return s === 'inviato' || s === 'approvato'; }); }},
-    {id: 'pf-bpc-approva', g: '1 · Ottobre: il budget 2027', data: '02/01/2027', titolo: 'BPC: approva i sei centri e blocca il budget V1', dove: {ep: BP + 'processo'}, percorso: 'BPC → Pianificazione e budget → 3 · Approvazione e ritrasferimento in S/4',
-     punti: [leggi('Per ognuno dei sei centri: «Centro» → «Approva (controller)» → nota «ok» → «Esegui»'), campo('#retract-conferma', 'Per confermare scrivi TRASFERISCI', 'TRASFERISCI'), premi(btn('retract'), 'Ritrasferisci in S/4')],
-     campi: [['Azione', 'Approva (controller), nota «ok», per i sei centri'], ['Poi', 'scrivi TRASFERISCI → Ritrasferisci in S/4']],
-     attesa: 'Budget V1 approvato e bloccato, 197.200 €, ritrasferito in S/4 come piano KP06 versione 0. Da qui in poi è il benchmark dell’anno.', nota: 'In SAC il V1 approvato è una versione pubblica protetta con il data locking.',
+    {id: 'pf-bpc-approva', g: '1 · Ottobre: il budget 2027', data: '02/01/2027', titolo: 'BPC: approva i sei centri e blocca il budget V1', dove: {ep: BP + 'processo'}, percorso: 'BPC → Pianificazione e budget → 3 · Approvazione e ritrasferimento nel sistema integrato',
+     punti: [leggi('Per ognuno dei sei centri: «Centro» → «Approva (controller)» → nota «ok» → «Esegui»'), campo('#retract-conferma', 'Per confermare scrivi TRASFERISCI', 'TRASFERISCI'), premi(btn('retract'), 'Ritrasferisci nel sistema integrato')],
+     campi: [['Azione', 'Approva (controller), nota «ok», per i sei centri'], ['Poi', 'scrivi TRASFERISCI → Ritrasferisci nel sistema integrato']],
+     attesa: 'Budget V1 approvato e bloccato, 197.200 €, ritrasferito nel sistema integrato come piano KP06 versione 0. Da qui in poi è il benchmark dell’anno.', nota: 'In SAC il V1 approvato è una versione pubblica protetta con il data locking.',
      fatto: function (h) { var b = bpc(h); return !!b && (b.retract || []).length > 0 && CDC6.every(function (c) { return ((b.stato || {})['BUDGET|V1|' + c] || {}).stato === 'approvato'; }); }},
 
     // ══════════ 2 · aprile: forecast 3+9 ══════════
@@ -128,7 +128,7 @@
      punti: [leggi('Scegli il centro 4200: energia 480 + 420 + 360 = 1.260 € (budget 1.050), fitto 3.000, ammortamenti 725,01'), leggi('Le righe hanno origine «riga FI»: il centro arriva dalla registrazione, non lo riscrivi')],
      campi: [['4200 gennaio–marzo', 'consuntivo 4.985,01 contro budget 4.775,01: +210 di energia (+20%)'], ['Altri centri', 'in linea con il budget']],
      attesa: 'Il consuntivo dei centri è letto dal giornale: nessun dato si ricopia.'},
-    {id: 'pf-actual-3', g: '2 · Aprile: forecast 3+9', data: '06/04/2027', titolo: 'BPC Data Manager: carica il consuntivo fino a marzo', dove: {ep: BP + 'modello'}, percorso: 'BPC → Pianificazione e budget → 1 · Modello e Data Manager → «carica il consuntivo da S/4»',
+    {id: 'pf-actual-3', g: '2 · Aprile: forecast 3+9', data: '06/04/2027', titolo: 'BPC Data Manager: carica il consuntivo fino a marzo', dove: {ep: BP + 'modello'}, percorso: 'BPC → Pianificazione e budget → 1 · Modello e Data Manager → «carica il consuntivo dal sistema integrato»',
      punti: [campo('#bpc-actual-mese', 'Fino al mese (1–12)', '3'), premi(btn('bpc-actual', 'actual'), 'Carica il consuntivo')],
      campi: [['Fino al mese', '3'], ['Pulsante', 'Carica il consuntivo']], attesa: 'ACTUAL caricato da gennaio a marzo.',
      fatto: function (h) { var b = bpc(h); return !!b && b.actualFino >= 3; }},
@@ -174,7 +174,7 @@
      punti: [scegli('#mese', 'Fino al mese', '9', 'Set'), scegli('#fc', 'Forecast', 'F9'),
        leggi('V1 197.200 · F3 200.315 · F6 198.960 · F9 198.960: il V1 non è mai cambiato'),
        leggi('A settembre: 4200 +260 (energia del 1° semestre), 4230 +1.800 (straordinari), 4210 −600 (part-time)'),
-       leggi('Lo stesso calendario in Dynamics: Budget C/G con nome (V1, FC3+9…) e «Copia budget C/G» in Business Central; scenari del Budget planning in Finance')],
+       leggi('Lo stesso calendario in ERP per PMI: Budget C/G con nome (V1, FC3+9…) e «Copia budget C/G» in ERP per PMI; scenari del Budget planning in Finance')],
      campi: [['Messaggio per la Direzione', 'l’anno chiuderà a circa 198.960 € di costi dei centri, +1.760 sul budget: straordinari in Saldatura in parte compensati dal part-time del Taglio']],
      attesa: 'Sai costruire, leggere e spiegare budget e forecast come un controller: V1 bloccato come benchmark, forecast come fotografie successive.'}
   ]);

@@ -1,4 +1,4 @@
-"""Blueprint «Finanza e adempimenti» del sistema integrato S/4 — una pagina HTML per ogni pezzo in templates/erp_finanza/.
+"""Blueprint «Finanza e adempimenti» del sistema integrato — una pagina HTML per ogni pezzo in templates/erp_finanza/.
 Cambiali e bolli, assegni, mutui, leasing, ritenute d'acconto, imposta di bollo, crediti dubbi, scambi intracomunitari."""
 from flask import Blueprint
 

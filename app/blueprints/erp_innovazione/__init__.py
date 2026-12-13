@@ -1,4 +1,4 @@
-"""Blueprint «Innovazione logistica» (UF 11) del sistema integrato S/4 — una pagina HTML per ogni pezzo in templates/erp_innovazione/."""
+"""Blueprint «Innovazione logistica» (UF 11) del sistema integrato — una pagina HTML per ogni pezzo in templates/erp_innovazione/."""
 from flask import Blueprint
 
 from ...laboratori import render_lab

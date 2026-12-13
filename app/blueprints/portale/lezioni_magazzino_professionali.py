@@ -1,5 +1,5 @@
 """Materiale avanzato per docenti e allievi, relativo al simulatore ERP Ferro & Transenne.
-Le definizioni e gli esempi di software sono didattici; non sostituiscono norme o manuali SAP.
+Le definizioni e gli esempi di software sono didattici; non sostituiscono norme o manuali ERP.
 """
 TEORIA_PROFESSIONALE = {
   "fondamenti": {
@@ -7,7 +7,7 @@ TEORIA_PROFESSIONALE = {
     "sections": [
       [
         "Architettura funzionale e governo del dato",
-        "Un sistema ERP integra processi che in molte aziende sono gestiti da reparti e documenti diversi. SD governa la domanda commerciale, MM l'approvvigionamento e i movimenti di materiali, PP l'esecuzione della produzione; il WMS organizza ubicazioni, unità di carico, code operative e conferme mediante terminali RF. L'integrazione non consiste nel mettere tutti gli archivi nello stesso computer, bensì nel mantenere relazioni verificabili fra ordine, materiale, quantità, luogo, data e responsabile. Nel simulatore le denominazioni delle transazioni sono ispirate a SAP, ma non implicano che il prodotto sia SAP originale."
+        "Un sistema ERP integra processi che in molte aziende sono gestiti da reparti e documenti diversi. SD governa la domanda commerciale, MM l'approvvigionamento e i movimenti di materiali, PP l'esecuzione della produzione; il WMS organizza ubicazioni, unità di carico, code operative e conferme mediante terminali RF. L'integrazione non consiste nel mettere tutti gli archivi nello stesso computer, bensì nel mantenere relazioni verificabili fra ordine, materiale, quantità, luogo, data e responsabile. Nel simulatore le denominazioni delle transazioni sono ispirate ai grandi ERP, ma non implicano che il prodotto sia ERP originale."
       ],
       [
         "Principio di unicità del movimento",

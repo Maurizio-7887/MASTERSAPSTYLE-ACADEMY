@@ -1,4 +1,4 @@
-/* SISTEMA INTEGRATO — Paghe in logica SAP HCM / Payroll Italia: anagrafica (PA30), calcolo del cedolino (PC00_M15_CALC),
+/* SISTEMA INTEGRATO — Paghe in logica HCM / Payroll Italia: anagrafica (PA30), calcolo del cedolino (PC00_M15_CALC),
    cedolino (PC00_M15_CEDT), registrazione in contabilità (PC00_M99_CIPE) con centri di costo, pagamento dei netti e F24.
    Parametri DIDATTICI e modificabili: IRPEF 2026 (23% fino a 28.000 · 33% fino a 50.000 · 43% oltre), detrazioni lavoro dipendente
    (art. 13 TUIR), cuneo fiscale semplificato, INPS 9,19% dipendente, contributi ditta e INAIL indicativi, TFR = retribuzione / 13,5

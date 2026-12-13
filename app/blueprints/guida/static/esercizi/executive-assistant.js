@@ -1,4 +1,4 @@
-/* Esercitazione «Executive Assistant: quattro mesi di un negozio di informatica» sul sistema integrato S/4 con il WMS.
+/* Esercitazione «Executive Assistant: quattro mesi di un negozio di informatica» sul sistema integrato con il WMS.
    Corso breve per segreteria e assistenti di direzione: niente produzione (PP), un'azienda commerciale che compra e rivende.
    Pixel & Bit S.r.l. apre il 01/09/2026: capitale 30.000 €, 4 fornitori di merce (PC, stampanti, monitor, mouse e cavi), il proprietario
    del locale, l'assicurazione e l'arredatore, 2 clienti, 1 dipendente. Settembre passo per passo; ottobre, novembre e dicembre con lo stesso

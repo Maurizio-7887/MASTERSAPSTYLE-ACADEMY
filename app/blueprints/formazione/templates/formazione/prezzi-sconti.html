@@ -5,7 +5,7 @@
   <li>Il trasporto a volte si addebita, a volte no; le provvigioni si calcolano a fine anno.</li>
 </ul>{% endblock %}
 {% block diagnosi %}
-<p>In SAP il prezzo <b>non si digita</b> nell'ordine: si registrano le <b>condizioni</b> (VK11) e il sistema le legge con la <b>procedura di calcolo</b> (V/08). Per ogni tipo di condizione una <b>sequenza di accesso</b> dice in che ordine cercare: prima il record più specifico (cliente/materiale), poi quello generale (materiale).</p>
+<p>Negli ERP enterprise il prezzo <b>non si digita</b> nell'ordine: si registrano le <b>condizioni</b> (VK11) e il sistema le legge con la <b>procedura di calcolo</b> (V/08). Per ogni tipo di condizione una <b>sequenza di accesso</b> dice in che ordine cercare: prima il record più specifico (cliente/materiale), poi quello generale (materiale).</p>
 <p class="lez-chiave">Le decisioni commerciali diventano dati: si possono controllare, cambiare con una data di validità e analizzare.</p>
 {% endblock %}
 {% block concetti %}
@@ -16,7 +16,7 @@
 <dt>Condizioni statistiche</dt><dd>VPRS non cambia il prezzo: porta il costo nella posizione e così il margine nell'ordine e nel CO-PA.</dd>
 {% endblock %}
 {% block esempio %}
-<p>Sistema integrato S/4 — Beta Costruzioni ordina 300 TR-STD (listino 60 €, sconto cliente 5%).</p>
+<p>Sistema integrato — Beta Costruzioni ordina 300 TR-STD (listino 60 €, sconto cliente 5%).</p>
 <table class="lez-tab"><tr><th>Cond.</th><th>Descrizione</th><th class="n">Base</th><th class="n">Importo</th></tr>
 <tr><td>PR00</td><td>Prezzo (record materiale: per Beta non c'è un prezzo speciale)</td><td class="n">60,00 × 300</td><td class="n">18.000,00</td></tr>
 <tr><td>ZSCA</td><td>Sconto quantità — scaglione da 300 pz</td><td class="n">4 %</td><td class="n">−720,00</td></tr>
@@ -37,6 +37,6 @@
 <tr><td>Videata prezzi della posizione</td><td>VA01 → Posizione → Condizioni (con «Analisi» della determinazione)</td></tr></table>{% endblock %}
 {% block domande %}
 <details><summary>Perché il prezzo speciale di Delta vince sul listino?</summary><p>La sequenza di accesso prova prima la chiave cliente/materiale, più specifica, e si ferma al primo record trovato.</p></details>
-<details><summary>Lo sconto quantità si calcola sul lordo o sul netto dopo lo sconto cliente?</summary><p>Dipende dalla procedura: qui entrambi sul lordo (passo 10). In SAP lo decide la colonna «Da passo» della procedura.</p></details>
+<details><summary>Lo sconto quantità si calcola sul lordo o sul netto dopo lo sconto cliente?</summary><p>Dipende dalla procedura: qui entrambi sul lordo (passo 10). Negli ERP enterprise lo decide la colonna «Da passo» della procedura.</p></details>
 <details><summary>A cosa serve VPRS se non cambia il prezzo?</summary><p>Porta il costo standard nella posizione: margine nell'ordine e costo del venduto nel CO-PA.</p></details>
 {% endblock %}

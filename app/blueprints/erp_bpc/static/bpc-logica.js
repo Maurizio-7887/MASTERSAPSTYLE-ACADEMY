@@ -1,14 +1,14 @@
-/* SISTEMA INTEGRATO — Pianificazione SAP BPC (Business Planning and Consolidation) sopra il piano CO di S/4HANA.
+/* SISTEMA INTEGRATO — Pianificazione BPC (Business Planning and Consolidation) sopra il piano CO di ERP enterprise.
    Ambiente FT_PLAN, modello COSTI_CENTRI; dimensioni CONTO (classi di costo), CENTRO (centri di costo CO), CATEGORIA
    (ACTUAL · BUDGET · FORECAST), VERSIONE, TEMPO (12 mesi dell'anno del piano).
-   Data Manager: carica dal piano S/4 (KP06 v0), carica il consuntivo da S/4 (ACDOCA), copia versione (forecast n+12−n).
+   Data Manager: carica dal piano ERP (KP06 v0), carica il consuntivo dal sistema integrato (ACDOCA), copia versione (forecast n+12−n).
    Business Process Flow: ogni centro invia il budget, il controller approva o respinge; con tutti i centri approvati
-   il budget si ritrasferisce in S/4 (retraction) e diventa la versione 0 di KP06. Nessuna scrittura FI. */
+   il budget si ritrasferisce nel sistema integrato (retraction) e diventa la versione 0 di KP06. Nessuna scrittura FI. */
 window.BPC4 = (function () {
   'use strict';
   var L = window.LabMotore, r2 = L.r2;
   var N = function () { return window.SD4.N; }, S = function () { return N().S; }, cp = function () { return window.PC4.cpm; };
-  var CATEGORIE = {ACTUAL: 'Consuntivo (caricato da S/4)', BUDGET: 'Budget', FORECAST: 'Forecast'};
+  var CATEGORIE = {ACTUAL: 'Consuntivo (caricato dal sistema integrato)', BUDGET: 'Budget', FORECAST: 'Forecast'};
   var STATI = {aperto: 'Aperto', inviato: 'Inviato al controller', approvato: 'Approvato', respinto: 'Respinto: da rivedere'};
   var MESI = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
   function M() { return (S().costing || {}).bpc || null; }
@@ -26,21 +26,21 @@ window.BPC4 = (function () {
   function statoDi(cdc) { var m = richiesto(); return (m.stato['BUDGET|V1|' + cdc] || {stato: 'aperto', storia: []}); }
   function log(testo) { richiesto().log.push({quando: new Date().toISOString(), testo: testo}); }
 
-  // modello: nasce dal piano S/4 (KP06 versione 0), spalmato in 12 mesi uguali (chiave di distribuzione 1)
+  // modello: nasce dal piano ERP (KP06 versione 0), spalmato in 12 mesi uguali (chiave di distribuzione 1)
   function crea(i) {
     if (M()) throw Error('Il modello BPC esiste già.');
-    if (!cp().attivo()) throw Error('Prima apri il piano CO in S/4 (CO → Centri, attività e classi di costo → passo 1).');
+    if (!cp().attivo()) throw Error('Prima apri il piano CO nel sistema integrato (CO → Centri, attività e classi di costo → passo 1).');
     if (String((i || {}).conferma) !== 'CREA') throw Error('Scrivi CREA per creare il modello di pianificazione.');
     var p = cp().prepara(), dati = {};
     cp().CDC.forEach(function (c) { var r = p.piano['0'][c.codice] || {};
       Object.keys(r).forEach(function (k) { if (r[k]) dati[chiave('BUDGET', 'V1', c.codice, k)] = spalma(r[k]); }); });
     S().costing.bpc = {ambiente: 'FT_PLAN', modello: 'COSTI_CENTRI', anno: p.anno, versioni: {ACTUAL: ['A'], BUDGET: ['V1'], FORECAST: []}, dati: dati, stato: {}, log: [], retract: []};
-    log('Modello creato dal piano S/4 KP06 versione 0, revisione ' + p.revisione);
+    log('Modello creato dal piano ERP KP06 versione 0, revisione ' + p.revisione);
     N().salva();
-    return '<p class="lab-nota">Ambiente FT_PLAN · modello COSTI_CENTRI ' + p.anno + ' creato. Il BUDGET V1 parte dal piano di S/4 (KP06 versione 0) diviso in 12 mesi. Ora ogni centro lo rivede nel modulo di inserimento.</p>';
+    return '<p class="lab-nota">Ambiente FT_PLAN · modello COSTI_CENTRI ' + p.anno + ' creato. Il BUDGET V1 parte dal piano del sistema integrato (KP06 versione 0) diviso in 12 mesi. Ora ogni centro lo rivede nel modulo di inserimento.</p>';
   }
   function bloccato(cat, ver, cdc) {
-    if (cat === 'ACTUAL') return 'Il consuntivo non si scrive a mano: si carica da S/4 (Data Manager).';
+    if (cat === 'ACTUAL') return 'Il consuntivo non si scrive a mano: si carica dal sistema integrato (Data Manager).';
     if (cat === 'BUDGET' && ver === 'V1') { var st = statoDi(cdc).stato; if (st === 'inviato' || st === 'approvato') return 'Centro ' + cdc + ' ' + STATI[st].toLowerCase() + ': il budget è bloccato (work status). Per cambiarlo il controller deve respingerlo.'; }
     return '';
   }
@@ -59,7 +59,7 @@ window.BPC4 = (function () {
     log('Input ' + cat + ' ' + ver + ' centro ' + cdc); N().salva();
     return '<p class="lab-nota">Dati salvati nel modello: ' + cat + ' ' + ver + ' · centro ' + cdc + '. Totale annuo ' + L.eur(cp().CLASSI.reduce(function (t, c) { return t + totaleRiga(riga(cat, ver, cdc, c[0])); }, 0)) + ' €.</p>';
   }
-  // Data Manager: consuntivo mensile da S/4 (ACDOCA), mese per mese fino al mese indicato
+  // Data Manager: consuntivo mensile dal sistema integrato (ACDOCA), mese per mese fino al mese indicato
   function caricaActual(i) {
     var m = richiesto(), fino = Math.round(num(i.mese, 'Mese'));
     if (fino < 1 || fino > 12) throw Error('Mese da 1 a 12.');
@@ -73,8 +73,8 @@ window.BPC4 = (function () {
     }
     Object.keys(m.dati).forEach(function (key) { if (key.indexOf('ACTUAL|') === 0) delete m.dati[key]; });
     Object.keys(nuove).forEach(function (key) { m.dati[key] = nuove[key]; });
-    m.actualFino = fino; log('Caricato il consuntivo da S/4 fino al mese ' + fino); N().salva();
-    return '<p class="lab-nota">Consuntivo caricato da S/4 (righe del libro giornale con centro o OKB9) da gennaio a ' + MESI[fino - 1] + ' ' + m.anno + '.</p>';
+    m.actualFino = fino; log('Caricato il consuntivo dal sistema integrato fino al mese ' + fino); N().salva();
+    return '<p class="lab-nota">Consuntivo caricato dal sistema integrato (righe del libro giornale con centro o OKB9) da gennaio a ' + MESI[fino - 1] + ' ' + m.anno + '.</p>';
   }
   // Data Manager: copia una versione; per il forecast i mesi già chiusi prendono il consuntivo (es. 9+3)
   function copia(i) {
@@ -101,7 +101,7 @@ window.BPC4 = (function () {
     log('Centro ' + cdc + ': ' + STATI[da] + ' → ' + STATI[a2]); N().salva();
     return '<p class="lab-nota">Centro ' + cdc + ': ' + STATI[a2] + '.</p>';
   }
-  // retraction: BPC → S/4 KP06 versione 0
+  // retraction: BPC → ERP KP06 versione 0
   function ritrasferisci(i) {
     var m = richiesto();
     var mancanti = cp().CDC.filter(function (c) { return statoDi(c.codice).stato !== 'approvato'; }).map(function (c) { return c.codice; });
@@ -109,9 +109,9 @@ window.BPC4 = (function () {
     if (String(i.conferma) !== 'TRASFERISCI') throw Error('Scrivi TRASFERISCI: il budget approvato sostituisce il piano KP06 versione 0 e cambia le tariffe.');
     var piano = {};
     cp().CDC.forEach(function (c) { piano[c.codice] = {}; cp().CLASSI.forEach(function (cl) { var t = totaleRiga(riga('BUDGET', 'V1', c.codice, cl[0])); if (t) piano[c.codice][cl[0]] = t; }); });
-    var out = cp().retract(piano, 'Budget BPC approvato ritrasferito in S/4 (KP06 versione 0).');
+    var out = cp().retract(piano, 'Budget BPC approvato ritrasferito nel sistema integrato (KP06 versione 0).');
     m.retract.push({quando: new Date().toISOString(), revisione: cp().modello().revisione});
-    log('Retraction in S/4: revisione del piano ' + cp().modello().revisione); N().salva();
+    log('Retraction nel sistema integrato: revisione del piano ' + cp().modello().revisione); N().salva();
     return out;
   }
   function report(i) {

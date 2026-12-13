@@ -33,7 +33,7 @@
 <p class="lez-nota">Si riordina quando il flusso netto entra nel giallo o nel rosso; la priorità di esecuzione è la percentuale del buffer, non la data di scadenza.</p>
 {% endblock %}
 {% block sap %}
-<p>S/4HANA include il DDMRP con app Fiori dedicate: classificazione dei prodotti, posizionamento dei buffer, proposte di livello, pianificazione ed esecuzione per priorità di buffer. I codici disaccoppiati usano tipi MRP dedicati (famiglia D). Va verificato quali funzioni sono coperte dalla licenza e dalla release installata.</p>{% endblock %}
+<p>ERP enterprise include il DDMRP con app dedicate: classificazione dei prodotti, posizionamento dei buffer, proposte di livello, pianificazione ed esecuzione per priorità di buffer. I codici disaccoppiati usano tipi MRP dedicati (famiglia D). Va verificato quali funzioni sono coperte dalla licenza e dalla release installata.</p>{% endblock %}
 {% block domande %}
 <details><summary>Esercizio: ADU 8, DLT 20, LTF 0,4, VF 0,6, MOQ 100, ciclo 7; giacenza 150, in arrivo 60, domanda 30. Quanto ordinare?</summary><p>Rosso 64 + 38,4 = 102,4; giallo 160 (cima 262,4); verde max(64; 100; 56) = 100 (cima 362,4). NFP 180, sotto la gialla: ordina 362,4 − 180 = 183 pezzi.</p></details>
 <details><summary>Perché la domanda qualificata non comprende tutti gli ordini futuri?</summary><p>Perché i normali ordini futuri li copre già il buffer: contano solo scaduti, di oggi e picchi oltre soglia.</p></details>
