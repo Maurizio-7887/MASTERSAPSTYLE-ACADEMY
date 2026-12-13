@@ -120,7 +120,7 @@
             });
             righe.push(['<b>Totale</b>', '<b>' + eur(tot.v1) + '</b>'].concat(fcs.map(function (f) { return '<b>' + eur(tf[f]) + '</b> <small>(' + (tf[f] - tot.v1 >= 0 ? '+' : '') + eur(tf[f] - tot.v1) + ')</small>'; })).concat(['<b>' + eur(tot.act) + '</b>']));
             return L.tabella(['Centro', 'Budget V1 anno €›'].concat(fcs.map(function (f) { return 'Forecast ' + e(f) + ' €› (vs V1)'; })).concat(['Consuntivo caricato €›']), righe) +
-              '<p class="lab-nota">Ogni forecast = mesi chiusi a consuntivo + mesi rimanenti stimati. Il V1 non cambia mai: tra parentesi la distanza dal budget approvato. Negli ERP enterprise Analytics Cloud lo stesso confronto si fa con le versioni Actual, Budget e Forecast nella stessa tabella.</p>';
+              '<p class="lab-nota">Ogni forecast = mesi chiusi a consuntivo + mesi rimanenti stimati. Il V1 non cambia mai: tra parentesi la distanza dal budget approvato. Nelle suite cloud di pianificazione dei grandi ERP lo stesso confronto si fa con le versioni Actual, Budget e Forecast nella stessa tabella.</p>';
           })()) : '');
       ['mese', 'fc'].forEach(function (id) { var x = radice.querySelector('#' + id); if (x) x.onchange = function () { radice.dataset[id] = this.value; rendi(); }; });
     }
