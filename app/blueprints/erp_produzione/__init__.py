@@ -16,3 +16,8 @@ def ordini():
 @bp.route("/avanzamento")
 def avanzamento():
     return render_lab("erp_produzione", "avanzamento")
+
+
+@bp.route("/mrp")
+def mrp():
+    return render_lab("erp_produzione", "mrp")

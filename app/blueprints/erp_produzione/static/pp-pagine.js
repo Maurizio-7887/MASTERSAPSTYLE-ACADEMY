@@ -19,6 +19,41 @@
       }, []), 'Le dichiarazioni delle operazioni compaiono qui, separate e riferite allo stesso ordine.'));
   };
   var PAGINE = {
+    mrp: function () {
+      var R = window.MRP4, M = R.M(), liv = R.livelli(), mats = R.pianificabili().sort(function (a, b) { return liv[a] - liv[b] || (a < b ? -1 : 1); });
+      var opz = function (filtro) { return mats.filter(filtro || function () { return true; }).map(function (k) { return [k, k + ' — ' + S().materiali[k].nome]; }); };
+      var vendibili = opz(function (k) { return S().materiali[k].tipo === 'FERT' || S().materiali[k].tipo === 'HAWA'; });
+      var rdaMrp = (S().rda || []).filter(function (r) { return r.mrp; });
+      var ultima = M.esecuzioni[M.esecuzioni.length - 1];
+      radice.innerHTML = U.avviso(S()) + '<div class="lab-griglia">' +
+        L.scheda('📅', '1 · Piano di vendita', 'MD61', L.modulo('pir', [['materiale', 'Prodotto', 'select', 'TR-STD', vendibili], ['data', 'Un giorno del mese da pianificare', 'date'], ['qta', 'Quantità prevista nel mese (pz)', 'num']], [['pir', 'Salva il fabbisogno primario']]) +
+          L.tabella(['Mese', 'Prodotto', 'Pianificato›', 'Venduto›', 'Resta da pianificare›'], M.pir.map(function (p) { return [p.mese, p.materiale, n0(p.qta), n0(R.vendutoNelMese(p.materiale, p.mese)), '<b>' + n0(R.pirResiduo(p)) + '</b>']; }), 'Nessun fabbisogno primario: senza piano, l\'MRP pianifica solo gli ordini cliente già presi.') +
+          '<p class="lab-nota">Esempio concreto: il commerciale prevede 300 transenne standard a marzo. Se a marzo entrano ordini cliente per 120 pezzi, il piano non si somma: gli ordini lo <b>consumano</b> (strategia 40) e restano da pianificare 180 pezzi. Così la fabbrica non produce due volte la stessa transenna.</p>') +
+        L.scheda('⚙️', '2 · Parametri MRP', 'MM02', L.modulo('par', [['materiale', 'Materiale', 'select', 'TR-STD', opz()], ['lotto', 'Dimensione del lotto', 'select', 'EX', Object.keys(R.LOTTI).map(function (k) { return [k, R.LOTTI[k]]; })], ['fisso', 'Lotto fisso (solo FX)', 'num'], ['minimo', 'Lotto minimo', 'num'], ['sicurezza', 'Scorta di sicurezza', 'num'], ['gg', 'Giorni di produzione (E) o di consegna del fornitore (F)', 'num']], [['par', 'Salva la vista MRP']]) +
+          L.tabella(['Liv.', 'Materiale', 'Proc. · lotto', 'Sicur.›', 'Gg›'], mats.map(function (k) { var p = R.param(k), c = R.componente(k);
+            return [liv[k], k + (c ? '<br><small>usa ' + n0(c.q) + ' ' + (S().materiali[c.mat].um || '') + ' ' + c.mat + '</small>' : ''), p.proc + ' · ' + p.lotto + (p.lotto === 'FX' ? ' ' + n0(p.fisso) : '') + (p.minimo ? ' · min ' + n0(p.minimo) : ''), n0(p.sicurezza), n0(p.gg)]; })) +
+          '<p class="lab-nota"><b>Livello</b> (codice di basso livello): 0 i prodotti finiti, poi i semilavorati, in fondo il ferro. <b>E</b> = l\'MRP propone ordini pianificati da trasformare in ordini di produzione; <b>F</b> = propone richieste d\'acquisto per l\'ufficio acquisti. La <b>scorta di sicurezza</b> è il cuscinetto sotto cui l\'MRP non lascia mai scendere la giacenza.</p>') +
+        L.scheda('▶️', '3 · Lancia la pianificazione', 'MD01N', L.modulo('run', [['data', 'Data di pianificazione (oggi)', 'date']], [['run', 'Pianifica tutti i materiali']]) +
+          (ultima ? '<p class="lab-nota">Ultima pianificazione: <b>' + fd(ultima.data) + '</b> · ' + ultima.pianificati + ' ordini pianificati · ' + ultima.richieste + ' richieste d\'acquisto.</p>' : '') +
+          '<p class="lab-nota">Per ogni materiale l\'MRP mette in fila, per data, <b>coperture</b> (giacenza, ordini di produzione, ordini e richieste d\'acquisto) e <b>fabbisogni</b> (ordini cliente, piano di vendita, componenti degli ordini dei padri). Dove la disponibilità scende sotto la scorta di sicurezza propone quanto manca, arrotondato al lotto, anticipato dei giorni di produzione o di consegna. Ogni lancio cancella e rifà le proposte non ancora fissate.</p>') +
+        '</div>' +
+        L.scheda('🧾', '4 · Proposte dell\'MRP', 'CO40 · ME54N', L.modulo('cv', [['pianificato', 'Ordine pianificato', 'select', '', U.lista(M.proposte, function (x) { return x.numero + ' · ' + x.materiale + ' · ' + n0(x.qta) + ' pz · inizio ' + fd(x.inizio); }, '— nessun ordine pianificato: lancia la pianificazione —')], ['data', 'Data di inizio (vuota = quella proposta)', 'date']], [['cv', 'Converti in ordine di produzione']]) +
+          L.tabella(['Ordine pianificato', 'Materiale', 'Q.tà›', 'Inizio', 'Fine', 'Per coprire', 'Eccezione'], M.proposte.map(function (x) { return [x.numero, x.materiale, n0(x.qta), fd(x.inizio), fd(x.fine), x.perche, x.eccezione || '—']; }), 'Nessun ordine pianificato.') +
+          L.tabella(['Richiesta d\'acquisto', 'Materiale', 'Q.tà›', 'Consegna', 'Stato', 'Eccezione'], rdaMrp.map(function (r) { return [r.numero, r.materiale, n0(r.qta) + ' ' + (S().materiali[r.materiale].um || ''), fd(r.consegna), r.stato, r.eccezione || '—']; }), 'Nessuna richiesta d\'acquisto creata dall\'MRP.') +
+          '<p class="lab-nota">L\'ordine pianificato è una <b>proposta</b>: il pianificatore la trasforma in ordine di produzione (CO40), che poi richiede il costo standard rilasciato come CO01. Le richieste d\'acquisto dell\'MRP vanno in <b>Acquisti → Richieste d\'acquisto</b>: si approvano (ME54N) e diventano ordini al fornitore. Eccezione <b>06</b>: la data di inizio sarebbe già passata, quindi la copertura arriva in ritardo rispetto al fabbisogno.</p>') +
+        L.scheda('📋', '5 · Lista fabbisogni/scorte', 'MD04', L.modulo('md', [['materiale', 'Materiale', 'select', 'TR-STD', opz()]], [['md', 'Mostra la situazione', 'sec']]) +
+          '<p class="lab-nota">La MD04 è la prima transazione che un pianificatore apre la mattina: una riga per ogni elemento, in ordine di data, con la <b>disponibilità progressiva</b>. Dove diventa rossa manca materiale.</p>');
+      L.collega(radice, 'pir', {pir: R.fabbisognoPrimario}, rendi);
+      L.collega(radice, 'par', {par: R.impostaParametri}, rendi);
+      L.collega(radice, 'run', {run: R.pianifica}, rendi);
+      L.collega(radice, 'cv', {cv: R.converti}, rendi);
+      L.collega(radice, 'md', {md: function (v) {
+        var x = R.lista(v.materiale), um = S().materiali[v.materiale].um || '';
+        return '<!--info--><p class="lab-nota"><b>' + v.materiale + '</b> · scorta di sicurezza ' + n0(x.param.sicurezza) + ' ' + um + '</p>' +
+          L.tabella(['Data', 'Elemento', 'Dati dell\'elemento', 'Entrata/fabbisogno›', 'Disponibile›'], x.righe.map(function (r) {
+            return [r.data ? fd(r.data) : '', r.el, r.testo, (r.qta > 0 ? '+' : '') + n0(r.qta), r.sotto ? '<b style="color:#b00">' + n0(r.saldo) + '</b>' : n0(r.saldo)]; })) +
+          '<p class="lab-nota">Legenda: Giac. giacenza · OrdV ordine cliente · FabPr fabbisogno primario pianificato · FbDip fabbisogno dipendente (componente) · OrdPr ordine di produzione · OrdPi ordine pianificato · OrdAc ordine d\'acquisto · RdA richiesta d\'acquisto.</p>'; }}, null);
+    },
     ordini: function () {
       radice.innerHTML = U.avviso(S()) + '<div class="lab-griglia">' +
         L.scheda('🆕', 'Crea ordine di produzione', 'CO01 · tipo PP01', L.modulo('co', [['materiale', 'Materiale', 'select', 'TR-STD', U.materiali(S())], ['qta', 'Quantità (pz)', 'num'], ['data', 'Data di inizio', 'date'], ['fine', 'Data di fine pianificata (vuota = inizio + 5 giorni)', 'date']], [['piano', 'Mostra costi pianificati', 'sec'], ['co', 'Rilascia ordine']])) +
