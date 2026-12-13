@@ -10,7 +10,7 @@ from app import esame_moduli
 from app.corsi_privati import CORSI, DOMANDE
 from app.db import db, Iscrizione, StatoLavoro, TentativoEsame, Utente
 
-assert CORSI["erp"]["ore"] == 80, "il monte ore pubblicizzato non cambia"
+assert CORSI["erp"]["ore"] == 180, "il monte ore pubblicizzato non cambia"
 finale = json.loads((Path(__file__).parent / "dicembre-wms-finale.json").read_text())
 senza_copa = dict(finale, copa=[])          # stessi numeri, ma niente redditività per segmento: Vendite e CO scendono sotto l'80%
 

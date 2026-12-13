@@ -12,8 +12,8 @@
       {% for s in m[3] %}{% set aperta = (not prova) or (s in c.gratis) %}
         <div style="font-size:13px">🎓 {% if aperta %}<a href="{{ url_for('formazione.' ~ s.replace('-', '_'), versione='vuoto') }}">{{ caso_titolo(s) }}</a>{% else %}<span title="Si apre con l'iscrizione">🔒 {{ caso_titolo(s) }}</span>{% endif %}</div>
       {% endfor %}
-      {% for ep, et in m[4] %}
-        <div style="font-size:13px">🖥️ {% if not prova %}<a href="{{ url_for(ep, versione='vuoto') }}">{{ et }}</a>{% else %}<span title="Si apre con l'iscrizione">🔒 {{ et }}</span>{% endif %}</div>
+      {% for x in m[4] %}{% set ep, et = x[0], x[1] %}
+        <div style="font-size:13px">🖥️ {% if not prova %}<a href="{{ url_for(ep, versione='vuoto', esercizio_guida=x[2]) if x|length > 2 else url_for(ep, versione='vuoto') }}">{{ et }}</a>{% else %}<span title="Si apre con l'iscrizione">🔒 {{ et }}</span>{% endif %}</div>
       {% endfor %}
       {% if c.scm and loop.last %}<div style="font-size:13px">🔗 {% if not prova %}<a href="{{ scm_url }}" target="_blank" rel="noopener">MasterSupplyChain Academy</a>{% if isc and isc.codice_scm %} · codice di attivazione <b>{{ isc.codice_scm }}</b>{% else %} · il codice di attivazione arriva dal docente{% endif %}{% else %}🔒 MasterSupplyChain Academy{% endif %}</div>{% endif %}
     {% else %}

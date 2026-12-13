@@ -8,36 +8,57 @@ from .blueprints.formazione.wms_testi import VERIFICA
 
 # modulo: (titolo, ore, contenuti, lezioni «Che situazione hai?», app del simulatore [(endpoint, etichetta)])
 MODULI_ERP = [
-    ("Avvio, costituzione e dati di base", 6,
+    # 180 ore: le ore di ogni modulo comprendono le esercitazioni guidate del sistema integrato collegate qui sotto
+    # (Dicembre 214 passi, percorso gennaio-dicembre 173, ragioneria con WMS 67, laboratori di produzione 53,
+    # riconciliazione 5, maggio 2027 33, pianificazione 32: oltre 570 passi controllati in automatico).
+    # Per collegare un esercizio guidato: (endpoint, etichetta, esercizio_guida).
+    ("Avvio, costituzione e dati di base", 10,
      "L'azienda nasce dal notaio: capitale, anagrafiche di clienti, fornitori e materiali, condizioni di prezzo, ruoli e autorizzazioni.",
      ["ciclo-completo", "chi-fa-cosa"], [("erp_dati.avvio", "Avvio dell'azienda"), ("erp_dati.anagrafiche", "Anagrafiche"), ("erp_dati.ruoli", "Ruoli")]),
-    ("Contabilità generale (FI)", 10,
-     "Registrazioni in partita doppia, fatture attive e passive, IVA e SDI, storni, libro giornale, mastri e bilancio di verifica.",
-     ["fattura-sbagliata"], [("erp_fi.giornale", "Libro giornale"), ("erp_fi.fatture", "Fatture"), ("erp_fi.storni", "Storni"), ("erp_fi.mastro", "Mastri")]),
-    ("Vendite (SD)", 9,
-     "Ordine cliente, consegna, fattura e incasso; listini e prezzi speciali, acconti, resi e abbuoni, controllo del fido.",
-     ["prezzi-sconti", "acconti", "resi-abbuoni"], [("erp_vendite.ordini", "Ordini cliente"), ("erp_vendite.consegne", "Consegne"), ("erp_vendite.fatture", "Fatture di vendita"), ("erp_vendite.resi", "Resi")]),
-    ("Acquisti e magazzino (MM)", 9,
-     "Richiesta d'acquisto, offerte, ordine al fornitore, entrata merci (MIGO) e fattura (MIRO) con le differenze prezzo; merce danneggiata e rottamazioni.",
-     ["merce-danneggiata", "valorizzazione"], [("erp_acquisti.richieste", "Richieste d'acquisto"), ("erp_acquisti.ordini", "Ordini d'acquisto"), ("erp_acquisti.entrate", "Entrate merci"), ("erp_acquisti.fatture", "Fatture d'acquisto")]),
-    ("Produzione (PP)", 10,
-     "Distinta base e ciclo, ordini di produzione a operazioni, prelievi, dichiarazioni di fase, versamenti e semilavorati a scorta.",
-     ["ordini-lunghi", "wip-fine-mese", "lead-time"], [("erp_produzione.ordini", "Ordini di produzione"), ("erp_produzione.avanzamento", "Avanzamento e dichiarazioni")]),
-    ("Magazzino operativo (WMS)", 8,
-     "Struttura e ubicazioni, compiti di magazzino con la pistola RF, merce bloccata, prelievo, imballo con SSCC, trasporto e DDT.",
-     ["dove-merce", "processo-spedizione", "ddt-sscc"], [("erp_magazzino.mappa", "Mappa del magazzino"), ("erp_magazzino.rf", "Pistola RF"), ("erp_spedizione.monitor", "Monitor delle consegne"), ("erp_spedizione.ddt", "DDT")]),
-    ("Controllo di gestione (CO)", 8,
-     "Centri di costo, calcolo del costo standard con i sovraccosti, chiusura degli ordini e varianze, redditività per cliente (CO-PA).",
-     ["sovraccosti", "varianze", "redditivita-clienti"], [("erp_controllo.centri", "Centri di costo"), ("erp_costi.calcolo", "Costo standard"), ("erp_costi.chiusura", "Chiusura ordini"), ("erp_copa.ke30", "Redditività")]),
-    ("Tesoreria, valute e personale", 6,
-     "Pagamenti e incassi, estratti conto, Ri.Ba. e factoring; fatture in dollari e differenze cambio; cedolini e costo del personale.",
-     ["previsione-cassa", "valute-estere", "costo-personale"], [("erp_tesoreria.pagamenti", "Pagamenti"), ("erp_valute.documenti", "Documenti in valuta"), ("erp_paghe.cedolino", "Cedolini")]),
-    ("Cespiti, chiusura e riapertura", 8,
-     "Acquisto, ammortamento e cessione dei cespiti; ratei, risconti e assestamenti; liquidazione IVA, IRES e IRAP; chiusura e riapertura dei conti.",
-     [], [("erp_cespiti.registro", "Registro cespiti"), ("erp_chiusura.assestamenti", "Assestamenti"), ("erp_chiusura.imposte", "Imposte"), ("erp_chiusura.riapertura", "Riapertura")]),
-    ("Esercizio annuale guidato e consegna", 6,
-     "«Dicembre: dalla costituzione alla riapertura»: oltre 450 passi guidati con controllo automatico, poi la consegna con il confronto dei numeri attesi.",
-     [], [("erp_dati.avvio", "Apri l'esercizio passo passo")]),
+    ("Contabilità generale (FI)", 24,
+     "Registrazioni in partita doppia, fatture attive e passive, IVA e SDI, storni, libro giornale, mastri e bilancio di verifica. "
+     "Esercitazione «Ragioneria con WMS» (67 passi): acquisto, produzione, vendita e banca registrati e riletti nel libro giornale.",
+     ["fattura-sbagliata"], [("erp_fi.giornale", "Libro giornale"), ("erp_fi.fatture", "Fatture"), ("erp_fi.storni", "Storni"), ("erp_fi.mastro", "Mastri"),
+                             ("erp_dati.avvio", "Esercitazione «Ragioneria con WMS»", "ragioneria-wms")]),
+    ("Vendite (SD)", 18,
+     "Ordine cliente, consegna, fattura e incasso; listini e prezzi speciali, acconti, resi e abbuoni, controllo del fido. "
+     "Nel percorso gennaio-dicembre: il mese di gennaio con vendite, resi, acconti e redditività.",
+     ["prezzi-sconti", "acconti", "resi-abbuoni"], [("erp_vendite.ordini", "Ordini cliente"), ("erp_vendite.consegne", "Consegne"), ("erp_vendite.fatture", "Fatture di vendita"), ("erp_vendite.resi", "Resi"),
+                                                    ("erp_dati.avvio", "Percorso gennaio-dicembre", "s4-integrato")]),
+    ("Acquisti e magazzino (MM)", 18,
+     "Richiesta d'acquisto, offerte, ordine al fornitore, entrata merci (MIGO) e fattura (MIRO) con le differenze prezzo; merce danneggiata e rottamazioni. "
+     "Nel percorso gennaio-dicembre: marzo con il magazzino e l'inventario.",
+     ["merce-danneggiata", "valorizzazione"], [("erp_acquisti.richieste", "Richieste d'acquisto"), ("erp_acquisti.ordini", "Ordini d'acquisto"), ("erp_acquisti.entrate", "Entrate merci"), ("erp_acquisti.fatture", "Fatture d'acquisto"),
+                                              ("erp_dati.avvio", "Percorso gennaio-dicembre", "s4-integrato")]),
+    ("Produzione (PP)", 20,
+     "Distinta base e ciclo, ordini di produzione a operazioni, prelievi, dichiarazioni di fase, versamenti e semilavorati a scorta. "
+     "Laboratori: alta varietà con semilavorati a scorta (36 passi) e produzione ripetitiva del modello trattore (17 passi).",
+     ["ordini-lunghi", "wip-fine-mese", "lead-time"], [("erp_produzione.ordini", "Ordini di produzione"), ("erp_produzione.avanzamento", "Avanzamento e dichiarazioni"),
+                                                       ("alta_varieta.anagrafica", "Laboratorio alta varietà"), ("ripetitiva.pianificazione", "Laboratorio produzione ripetitiva")]),
+    ("Magazzino operativo (WMS)", 14,
+     "Struttura e ubicazioni, compiti di magazzino con la pistola RF, merce bloccata, prelievo, imballo con SSCC, trasporto e DDT. "
+     "Nel percorso gennaio-dicembre: aprile con la spedizione e maggio con slotting, ondate e RFID.",
+     ["dove-merce", "processo-spedizione", "ddt-sscc"], [("erp_magazzino.mappa", "Mappa del magazzino"), ("erp_magazzino.rf", "Pistola RF"), ("erp_spedizione.monitor", "Monitor delle consegne"), ("erp_spedizione.ddt", "DDT"),
+                                                         ("erp_dati.avvio", "Percorso gennaio-dicembre", "s4-integrato")]),
+    ("Controllo di gestione (CO)", 20,
+     "Centri di costo, calcolo del costo standard con i sovraccosti, chiusura degli ordini e varianze, redditività per cliente (CO-PA). "
+     "Nel percorso gennaio-dicembre: febbraio con i costi del prodotto; poi l'esercitazione «Pianificazione e forecast 2027» (32 passi).",
+     ["sovraccosti", "varianze", "redditivita-clienti"], [("erp_controllo.centri", "Centri di costo"), ("erp_costi.calcolo", "Costo standard"), ("erp_costi.chiusura", "Chiusura ordini"), ("erp_copa.ke30", "Redditività"),
+                                                          ("erp_dati.avvio", "Esercitazione «Pianificazione e forecast 2027»", "pianificazione-forecast")]),
+    ("Tesoreria, valute e personale", 14,
+     "Pagamenti e incassi, estratti conto, Ri.Ba. e factoring; fatture in dollari e differenze cambio; cedolini e costo del personale. "
+     "Nel percorso gennaio-dicembre: giugno con tesoreria e paghe, luglio con valute estere e F24.",
+     ["previsione-cassa", "valute-estere", "costo-personale"], [("erp_tesoreria.pagamenti", "Pagamenti"), ("erp_valute.documenti", "Documenti in valuta"), ("erp_paghe.cedolino", "Cedolini"),
+                                                                ("erp_dati.avvio", "Percorso gennaio-dicembre", "s4-integrato")]),
+    ("Cespiti, chiusura e riapertura", 16,
+     "Acquisto, ammortamento e cessione dei cespiti; ratei, risconti e assestamenti; liquidazione IVA, IRES e IRAP; chiusura e riapertura dei conti. "
+     "Nel percorso gennaio-dicembre: i controlli da agosto a dicembre; laboratorio di riconciliazione dei mastrini.",
+     [], [("erp_cespiti.registro", "Registro cespiti"), ("erp_chiusura.assestamenti", "Assestamenti"), ("erp_chiusura.imposte", "Imposte"), ("erp_chiusura.riapertura", "Riapertura"),
+          ("riconciliazione.normalizza", "Laboratorio riconciliazione mastrini")]),
+    ("Esercizio annuale guidato e consegna", 26,
+     "«Dicembre: dalla costituzione alla riapertura»: 214 passi guidati con controllo automatico, poi la consegna con il confronto dei numeri attesi. "
+     "Si prosegue con «Maggio 2027: qualità, manutenzione e un investimento» (33 passi) sulla stessa azienda.",
+     [], [("erp_dati.avvio", "Apri l'esercizio passo passo"), ("erp_qualita.piani", "Maggio 2027: qualità, manutenzione e progetti", "qualita-manutenzione-progetti")]),
 ]
 
 MODULI_MAG = [
