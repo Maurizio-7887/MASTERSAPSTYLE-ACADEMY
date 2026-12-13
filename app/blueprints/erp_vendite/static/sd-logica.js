@@ -58,9 +58,10 @@ window.SD4 = (function () {
   function trova(tipo, f) { return S().condizioni.filter(function (c) { return c.tipo === tipo && f(c); })[0] || null; }
 
   // determinazione prezzi (come la videata «Condizioni» della posizione)
-  function prezzi(cliente, mat, qta) {
+  function prezzi(cliente, mat, qta, fissi) {
     var cli = N.cliente(cliente); N.materiale(mat);
     var traccia = [];
+    if (fissi) return prezziCopiati(cliente, mat, qta, fissi);
     var pr = trova('PR00', function (c) { return c.chiave === 'cliente/materiale' && c.cliente === cliente && c.materiale === mat; });
     traccia.push({tipo: 'PR00', accesso: '1 cliente/materiale', esito: pr ? 'trovato ' + L.eur(pr.valore) : 'non trovato'});
     if (!pr) { pr = trova('PR00', function (c) { return c.chiave === 'materiale' && c.materiale === mat; }); traccia.push({tipo: 'PR00', accesso: '2 materiale', esito: pr ? 'trovato ' + L.eur(pr.valore) : 'non trovato'}); }
@@ -76,6 +77,73 @@ window.SD4 = (function () {
     return {qta: qta, prezzo: pr.valore, prezzoDa: pr.chiave, lordo: lordo, scontoQPerc: pq, scontoQ: scQ, scontoCPerc: k7 ? k7.valore : 0, scontoC: scC,
             trasportoUnit: kf ? kf.valore : 0, trasporto: tr, netto: netto, ivaPerc: aliq, iva: iva, totale: r2(netto + iva), costo: costo, margine: r2(netto - costo),
             provvPerc: erb ? erb.valore : 0, provvigione: provv, traccia: traccia};
+  }
+
+  // prezzi copiati dall'offerta o dal contratto (controllo copia, tipo prezzo «copia invariata»): prezzo, sconti e trasporto
+  // restano quelli concordati; IVA, costo standard (VPRS) e provvigione si ricalcolano oggi
+  function prezziCopiati(cliente, mat, qta, f) {
+    var lordo = r2(f.prezzo * qta), scQ = r2(lordo * f.scontoQPerc / 100), scC = r2(lordo * f.scontoCPerc / 100), tr = r2(f.trasportoUnit * qta);
+    var erb = trova('ERB1', function () { return true; }), aliq = ivaCli(cliente), netto = r2(lordo - scQ - scC + tr), iva = r2(netto * aliq / 100), costo = r2(qta * N.materiale(mat).std);
+    return {qta: qta, prezzo: f.prezzo, prezzoDa: 'copiato da ' + f.da, lordo: lordo, scontoQPerc: f.scontoQPerc, scontoQ: scQ, scontoCPerc: f.scontoCPerc, scontoC: scC,
+            trasportoUnit: f.trasportoUnit, trasporto: tr, netto: netto, ivaPerc: aliq, iva: iva, totale: r2(netto + iva), costo: costo, margine: r2(netto - costo),
+            provvPerc: erb ? erb.valore : 0, provvigione: r2(netto * (erb ? erb.valore : 0) / 100), traccia: [{tipo: 'PR00', accesso: 'riferimento', esito: 'copiato da ' + f.da + ' ' + L.eur(f.prezzo)}]};
+  }
+  var fissiDi = function (p, da) { return {prezzo: p.prezzo, scontoQPerc: p.scontoQPerc, scontoCPerc: p.scontoCPerc, trasportoUnit: p.trasportoUnit, da: da}; };
+  var piuGiorniData = function (d, g) { var x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + g); return x.toISOString().slice(0, 10); };
+  function presales() { var s = S(); if (!s.offerte) s.offerte = []; if (!s.contratti) s.contratti = []; if (s.numeri.offerta == null) s.numeri.offerta = 20000000; if (s.numeri.contratto == null) s.numeri.contratto = 40000000; return s; }
+  // VA21 offerta (tipo AG): impegna il prezzo fino alla data di validità, nessun effetto su magazzino e contabilità
+  function offerta(i) {
+    var s = presales(), data = N.data(i.data), cliente = i.cliente, mat = i.materiale, qta = L.num(i.qta, 'Quantità', 1);
+    var fino = i.validaFino ? L.dataOk(i.validaFino) : piuGiorniData(data, 30); if (fino < data) throw Error('La validità dell’offerta non può finire prima della sua data.');
+    var m = N.materiale(mat); if (m.tipo !== 'FERT' && m.tipo !== 'HAWA') throw Error('Si offre solo ciò che si vende: ' + mat + ' non è un prodotto di vendita.');
+    var p = prezzi(cliente, mat, qta), o = {numero: N.numero('offerta'), tipo: 'AG', data: data, validaFino: fino, cliente: cliente, materiale: mat, qta: qta, ordinato: 0, prezzi: p, stato: 'aperta'};
+    s.offerte.push(o); N.salva();
+    return '<p class="lab-nota">Offerta <b>' + o.numero + '</b> (tipo AG) per ' + L.n0(qta) + ' pz ' + mat + ' a ' + N.cliente(cliente).nome + ': netto ' + L.eur(p.netto) + ' €, valida fino al ' + L.fd(fino) +
+      '. Nessuna scrittura e nessuna merce riservata: è una proposta. Se il cliente accetta, l’ordine si crea <b>con riferimento</b> all’offerta e ne copia i prezzi.</p>';
+  }
+  function rifiutaOfferta(i) {
+    var o = (presales().offerte).find(function (x) { return x.numero === String(i.offerta); }); if (!o) throw Error('Scegli un’offerta.');
+    if (o.stato !== 'aperta') throw Error('L’offerta ' + o.numero + ' è già ' + o.stato + '.');
+    var motivo = String(i.motivo || '').trim(); if (!motivo) throw Error('Scrivi il motivo di rifiuto: serve all’analisi delle offerte perse.');
+    o.stato = 'rifiutata'; o.motivo = motivo; N.salva();
+    return '<p class="lab-nota">Offerta ' + o.numero + ' <b>rifiutata</b> (motivo: ' + L.esc(motivo) + '). Resta in archivio e conta nel tasso di conversione.</p>';
+  }
+  // VA41 contratto quadro di quantità (tipo MK): quantità obiettivo e periodo; gli ordini di richiamo la consumano
+  function contratto(i) {
+    var s = presales(), inizio = N.data(i.inizio), fine = L.dataOk(i.fine), cliente = i.cliente, mat = i.materiale, qta = L.num(i.qta, 'Quantità obiettivo', 1);
+    if (fine <= inizio) throw Error('La fine del contratto deve venire dopo l’inizio.');
+    var m = N.materiale(mat); if (m.tipo !== 'FERT' && m.tipo !== 'HAWA') throw Error('Il contratto riguarda un prodotto di vendita.');
+    var p = prezzi(cliente, mat, qta), k = {numero: N.numero('contratto'), tipo: 'MK', inizio: inizio, fine: fine, cliente: cliente, materiale: mat, qta: qta, richiamato: 0, prezzi: p};
+    s.contratti.push(k); N.salva();
+    return '<p class="lab-nota">Contratto quadro <b>' + k.numero + '</b> (tipo MK): ' + L.n0(qta) + ' pz ' + mat + ' dal ' + L.fd(inizio) + ' al ' + L.fd(fine) + ', prezzo concordato ' + L.eur(p.prezzo) + ' €/pz con lo sconto quantità calcolato sull’intera quantità obiettivo (' + L.n0(p.scontoQPerc) + ' %).' +
+      ' Nessuna scrittura: il cliente richiamerà la merce con ordini di richiamo, ognuno con il prezzo del contratto.</p>';
+  }
+  // VA01 con riferimento: l’ordine copia cliente, materiale e prezzi dall’offerta o dal contratto
+  function ordineDaRiferimento(i) {
+    var s = presales(), num = String(i.documento || ''), data = N.data(i.data), qta = L.num(i.qta, 'Quantità', 1);
+    var off = s.offerte.find(function (x) { return x.numero === num; }), k = s.contratti.find(function (x) { return x.numero === num; });
+    if (!off && !k) throw Error('Scegli l’offerta o il contratto di riferimento.');
+    var doc = off || k, resta = off ? r2(off.qta - off.ordinato) : r2(k.qta - k.richiamato);
+    if (off) {
+      if (off.stato === 'rifiutata') throw Error('L’offerta ' + off.numero + ' è stata rifiutata: non si può più ordinare.');
+      if (data < off.data) throw Error('L’ordine non può precedere l’offerta.');
+      if (data > off.validaFino) throw Error('Offerta scaduta il ' + L.fd(off.validaFino) + ': i prezzi non sono più garantiti. Fai una nuova offerta o un ordine normale a listino.');
+    } else {
+      if (data < k.inizio || data > k.fine) throw Error('Fuori dal periodo del contratto (' + L.fd(k.inizio) + ' – ' + L.fd(k.fine) + '): l’ordine di richiamo non è ammesso.');
+    }
+    if (qta > resta + 1e-9) throw Error('Restano ' + L.n0(resta) + ' pz da ' + (off ? 'ordinare sull’offerta' : 'richiamare sul contratto') + ' ' + doc.numero + ': ' + L.n0(qta) + ' è troppo.');
+    var html = ordine({cliente: doc.cliente, materiale: doc.materiale, qta: qta, data: data, consegna: i.consegna, rif: String(i.rif || '').trim() || (off ? 'Offerta ' : 'Contratto ') + doc.numero,
+      _fissi: fissiDi(doc.prezzi, (off ? 'offerta ' : 'contratto ') + doc.numero), _riferimento: {tipo: off ? 'AG' : 'MK', numero: doc.numero}});
+    if (off) { off.ordinato = r2(off.ordinato + qta); if (off.ordinato >= off.qta - 1e-9) off.stato = 'completata'; else off.stato = 'aperta'; }
+    else k.richiamato = r2(k.richiamato + qta);
+    N.salva();
+    return html + '<p class="lab-nota">🔗 Creato <b>con riferimento</b> a ' + (off ? 'offerta ' : 'contratto ') + doc.numero + ': prezzo e sconti copiati, IVA e costo standard ricalcolati. ' +
+      (off ? 'Restano da ordinare ' + L.n0(r2(off.qta - off.ordinato)) + ' pz.' : 'Restano da richiamare ' + L.n0(r2(k.qta - k.richiamato)) + ' pz fino al ' + L.fd(k.fine) + '.') + '</p>';
+  }
+  function statoOfferta(o, oggi) { return o.stato === 'aperta' && oggi && oggi > o.validaFino ? 'scaduta' : o.stato; }
+  function conversione() {
+    var off = presales().offerte, q = off.reduce(function (t, o) { return t + o.qta; }, 0), ord = off.reduce(function (t, o) { return t + o.ordinato; }, 0);
+    return {offerte: off.length, qtaOfferta: q, qtaOrdinata: ord, perc: q ? r2(ord / q * 100) : 0};
   }
 
   // ── controllo di disponibilità (ATP) e controllo crediti (fido) ──
@@ -179,8 +247,9 @@ window.SD4 = (function () {
 
   function ordine(i) {
     var data = N.data(i.data), cliente = i.cliente, mat = i.materiale, qta = L.num(i.qta, 'Quantità', 1);
-    var p = prezzi(cliente, mat, qta);
+    var p = prezzi(cliente, mat, qta, i._fissi);
     var o = {numero: N.numero('ordine'), tipo: 'OR', data: data, cliente: cliente, materiale: mat, qta: qta, rif: String(i.rif || '').trim(), prezzi: p, consegnato: 0, fatturato: 0};
+    if (i._riferimento) o.riferimento = i._riferimento;
     if (i.consegna) { var rq = L.dataOk(i.consegna); if (rq < data) throw Error('La data di consegna richiesta non può precedere la data dell’ordine.'); o.consegnaRichiesta = rq; }
     var a = atp(mat, o); o.confermata = Math.min(qta, a.disponibile); o.atp = a;
     S().ordini.push(o);
@@ -390,7 +459,10 @@ window.SD4 = (function () {
   }
   // VA03 flusso documenti dell'ordine
   function flusso(numero) {
-    var s = S(), o = ord(numero), out = [{livello: 0, tipo: o.tipo === 'OR' ? 'Ordine cliente' : o.tipo === 'RE' ? 'Ordine di reso' : 'Richiesta nota di credito', numero: o.numero, data: o.data, stato: ''}];
+    var s = S(), o = ord(numero), pre = [];
+    if (o.riferimento) { var d = (o.riferimento.tipo === 'AG' ? s.offerte : s.contratti || []).find(function (x) { return x.numero === o.riferimento.numero; });
+      if (d) pre.push({livello: 0, tipo: o.riferimento.tipo === 'AG' ? 'Offerta (AG)' : 'Contratto quadro (MK)', numero: d.numero, data: d.data || d.inizio, stato: o.riferimento.tipo === 'AG' ? d.stato : 'richiamati ' + L.n0(d.richiamato) + ' di ' + L.n0(d.qta)}); }
+    var out = pre.concat([{livello: pre.length, tipo: o.tipo === 'OR' ? 'Ordine cliente' : o.tipo === 'RE' ? 'Ordine di reso' : 'Richiesta nota di credito', numero: o.numero, data: o.data, stato: ''}]);
     s.acconti.filter(function (a) { return a.ordine === o.numero; }).forEach(function (a) { out.push({livello: 1, tipo: 'Richiesta di acconto (F-37)', numero: a.numero, data: a.data, stato: a.pagato ? 'incassata ' + L.fd(a.pagato) : 'aperta'}); });
     s.consegne.filter(function (c) { return c.ordine === o.numero; }).forEach(function (c) {
       out.push({livello: 1, tipo: c.tipo === 'LR' ? 'Consegna di reso (651)' : 'Consegna (601)', numero: c.numero, data: c.data, stato: c.tipo === 'LF' ? (c.pgi === false ? 'in prelievo (WMS)' : c.fatturata ? 'fatturata' : 'da fatturare') : ''});
@@ -409,7 +481,8 @@ window.SD4 = (function () {
       return {data: r.data, numero: r.numero, descrizione: r.descrizione, importo: r2(v)};
     });
   }
-  return {avvia: avvia, get N() { return N; }, get M() { return N; }, TIPI: TIPI, IVA: IVA, regime: regime, ivaCli: ivaCli, creaCondizione: creaCondizione, prezzi: prezzi, ordine: ordine, atp: atp, disponibilita: disponibilita, entrate: entrate, pianoATP: pianoATP, confermabilita: confermabilita, riconferma: riconferma, esposizione: esposizione, controlloCredito: controlloCredito, decisioneCredito: decisioneCredito, anagraficaCredito: anagraficaCredito, richiestaAcconto: richiestaAcconto,
+  return {offerta: offerta, rifiutaOfferta: rifiutaOfferta, contratto: contratto, ordineDaRiferimento: ordineDaRiferimento, statoOfferta: statoOfferta, conversione: conversione, presales: presales,
+    avvia: avvia, get N() { return N; }, get M() { return N; }, TIPI: TIPI, IVA: IVA, regime: regime, ivaCli: ivaCli, creaCondizione: creaCondizione, prezzi: prezzi, ordine: ordine, atp: atp, disponibilita: disponibilita, entrate: entrate, pianoATP: pianoATP, confermabilita: confermabilita, riconferma: riconferma, esposizione: esposizione, controlloCredito: controlloCredito, decisioneCredito: decisioneCredito, anagraficaCredito: anagraficaCredito, richiestaAcconto: richiestaAcconto,
     incassoAcconto: incassoAcconto, consegna: consegna, uscitaMerci: uscitaMerci, fattura: fattura, reso: reso, entrataReso: entrataReso, notaCreditoReso: notaCreditoReso,
     richiestaAbbuono: richiestaAbbuono, approvaAbbuono: approvaAbbuono, notaCreditoAbbuono: notaCreditoAbbuono, incasso: incasso, flusso: flusso, partite: partite,
     avviaSistema: function (i) { return N.avvia(i); }};
