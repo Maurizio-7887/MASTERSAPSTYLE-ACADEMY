@@ -409,7 +409,7 @@ class Lavoro:
                     ok = abs(float(reale) - float(atteso)) <= tol + 1e-9
                 except (TypeError, ValueError):
                     ok = False
-            righe.append({"etichetta": etichetta, "atteso": atteso, "reale": reale, "ok": ok,
+            righe.append({"chiave": chiave, "etichetta": etichetta, "atteso": atteso, "reale": reale, "ok": ok,
                           "numero": tol is not None, "diff": (float(reale) - float(atteso)) if tol is not None and isinstance(reale, (int, float)) else None})
         return righe
 

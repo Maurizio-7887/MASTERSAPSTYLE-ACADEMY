@@ -97,13 +97,16 @@ window.PY4 = (function () {
     var mesiAnno = Math.max(0, mese - primoMese(d, per.slice(0, 4)) + 1);   // mesi lavorati nell'anno fino a questo (13ª, ferie e permessi maturano solo da lì)
     if (mesiAnno <= 0) throw Error(d.nome + ' è assunto il ' + L.fd(d.assunzione) + ': nessun cedolino per ' + per + '.');
     var ordinario = r2(d.lordo + straord - assenze), tredicesima = !semplice && mese === 12 ? r2(d.lordo * mesiAnno / 12) : 0;
-    var lordo = r2(ordinario + tredicesima), inpsDip = r2(lordo * p.inpsDip / 100), inpsOrd = r2(ordinario * p.inpsDip / 100), imponibile = r2(ordinario - inpsOrd);
+    // premio di risultato deciso nella gestione dei talenti (TA4): una tantum, contributi INPS e IRPEF all'aliquota marginale come la 13ª.
+    // Didattico: niente imposta sostitutiva sui premi di produttività, che richiede un accordo aziendale o territoriale depositato.
+    var premio = !semplice ? r2(((H().premi || {})[per + '/' + d.matricola] || {}).importo || 0) : 0;
+    var lordo = r2(ordinario + tredicesima + premio), inpsDip = r2(lordo * p.inpsDip / 100), inpsOrd = r2(ordinario * p.inpsDip / 100), imponibile = r2(ordinario - inpsOrd);
     var annuo = imponibile * p.mensilita, cu = cuneo(annuo), imponibileFisc = r2(imponibile - cu.esente / p.mensilita);
     var irpefLorda = r2(irpefAnnua(imponibileFisc * 12) / 12);
     var detr = r2(detrazione(annuo - cu.esente) / 12), ulter = r2(cu.detrazione / 12);
     var irpefOrd = r2(Math.max(0, irpefLorda - detr - ulter)), ra = rateAddizionali(d, per), addiz = ra.totale;
-    var imp13 = r2(tredicesima - (inpsDip - inpsOrd)), irpef13 = tredicesima ? r2(imp13 * marginale(annuo) / 100) : 0;
-    var c = {periodo: per, matricola: d.matricola, nome: d.nome, cdc: d.cdc, cdcNome: d.cdcNome, base: d.lordo, oreStraord: pr.straordinari, straordinari: straord, assenze: assenze, tredicesima: tredicesima, lordo: lordo,
+    var imp13 = r2(tredicesima + premio - (inpsDip - inpsOrd)), irpef13 = tredicesima || premio ? r2(imp13 * marginale(annuo) / 100) : 0;
+    var c = {periodo: per, matricola: d.matricola, nome: d.nome, cdc: d.cdc, cdcNome: d.cdcNome, base: d.lordo, oreStraord: pr.straordinari, straordinari: straord, assenze: assenze, tredicesima: tredicesima, premio: premio, lordo: lordo,
       inpsDip: inpsDip, imponibile: r2(imponibile + imp13), sommaEsente: r2(cu.esente / p.mensilita), imponibileFiscale: r2(imponibileFisc + imp13), irpefLorda: irpefLorda, detrazioni: detr, ulterioreDetrazione: ulter,
       irpefOrdinaria: irpefOrd, irpef13: irpef13, conguaglio: 0, irpef: r2(irpefOrd + irpef13), addizionali: addiz, addizionaliRate: ra, redditoAnnuoPresunto: r2(annuo)};
     if (!semplice) {
