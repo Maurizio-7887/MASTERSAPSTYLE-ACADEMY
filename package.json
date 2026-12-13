@@ -26,7 +26,8 @@
     "test:magazziniere": "node tests/firenze-30.js && node tests/magazziniere-prima-lezione.js && node tests/guida_blocco_avanzamento.js && node tests/esercizio-magazziniere.js senza-quiz && python3 tests/test_magazziniere.py && python3 -m tests.test_magazzino_lezioni && python3 -m tests.test_uf9_laboratorio && python3 -m tests.test_tre_accessi_corsi && node tests/magazzino-integrazione.js",
     "test:dicembre-magazzino": "node tests/esercizio-dicembre-magazzino.js && node tests/esercizio-dicembre-magazzino.js 30 && python3 tests/test_dicembre_magazzino.py && node tests/check-allievo.js && python3 tests/test_check_allievo.py",
     "test:fico-ponte": "python3 tests/test_fico_ponte.py",
-    "test:moduli-qm-pm-ps": "node tests/moduli-qm-pm-ps.js"
+    "test:moduli-qm-pm-ps": "node tests/moduli-qm-pm-ps.js",
+    "test:marchi": "node tests/marchi.js"
   },
   "devDependencies": {
     "jsdom": "24.1.3"

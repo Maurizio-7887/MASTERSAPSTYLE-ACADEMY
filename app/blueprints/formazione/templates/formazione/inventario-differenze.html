@@ -5,7 +5,7 @@
   <li>Nessuno distingue l'errore di conta dalla merce davvero mancante.</li>
 </ul>{% endblock %}
 {% block diagnosi %}
-<p>L'<b>inventario fisico</b> è una procedura con un <b>documento</b>: si decide cosa contare, si <b>blocca</b> l'ubicazione, si conta <b>alla cieca</b>, si <b>riconta</b> quando la differenza è oltre la tolleranza, si chiude e solo allora la differenza passa in contabilità. In SAP le differenze aspettano nella <b>zona 999</b>: il magazzino fisico è già corretto, la contabilità no, finché qualcuno non le approva e le registra.</p>
+<p>L'<b>inventario fisico</b> è una procedura con un <b>documento</b>: si decide cosa contare, si <b>blocca</b> l'ubicazione, si conta <b>alla cieca</b>, si <b>riconta</b> quando la differenza è oltre la tolleranza, si chiude e solo allora la differenza passa in contabilità. Negli ERP enterprise le differenze aspettano nella <b>zona 999</b>: il magazzino fisico è già corretto, la contabilità no, finché qualcuno non le approva e le registra.</p>
 <p class="lez-chiave">Inventario fisico = quanto c'è davvero. Inventario contabile = quanto dice il sistema. La differenza si documenta, si verifica, si registra.</p>
 {% endblock %}
 {% block concetti %}
@@ -27,7 +27,7 @@
 <div class="lez-flusso"><span class="b"><b>Crea</b>LI01N</span><span class="f">→</span><span class="b"><b>Attiva</b>blocco · lista cieca</span><span class="f">→</span><span class="b"><b>Conta</b>LI11N · RF</span><span class="f">→</span><span class="b"><b>Riconta</b>LI14 se oltre tolleranza</span><span class="f">→</span><span class="b mag"><b>Chiudi</b>LI20 → 999</span><span class="f">→</span><span class="b"><b>Registra</b>LI21 · 711 · D 65</span></div>
 {% endblock %}
 {% block sap %}
-<table class="lez-tab"><tr><th>Cosa</th><th>SAP WM</th><th>SAP EWM / MM</th></tr>
+<table class="lez-tab"><tr><th>Cosa</th><th>WM</th><th>EWM / MM</th></tr>
 <tr><td>Crea e attiva</td><td>LI01N · LI02N</td><td>/SCWM/PI_CREATE · MI01 (solo MM)</td></tr>
 <tr><td>Stampa la lista</td><td>LI04</td><td>/SCWM/PI_PROCESS · MI21</td></tr>
 <tr><td>Conta e riconta</td><td>LI11N · LI14</td><td>/SCWM/PI_COUNT · RF · MI04 · MI11</td></tr>

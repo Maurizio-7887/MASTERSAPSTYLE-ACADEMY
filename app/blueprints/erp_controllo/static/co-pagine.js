@@ -1,4 +1,4 @@
-/* SISTEMA INTEGRATO — Contabilità dei centri di costo (CO-OM-CCA) come in SAP S/4HANA:
+/* SISTEMA INTEGRATO — Contabilità dei centri di costo (CO-OM-CCA) come in ERP enterprise:
    KS03/KSH3/KL03/KA03/OKB9 anagrafiche · KP06 costi pianificati per centro e classe (versioni, PCP dalle paghe) ·
    KP26 attività e LTP volumi · KSU1/KSU8 ribaltamento · KSPI tariffe · KSB1/KB11N consuntivo · S_ALR_87013611 piano/consuntivo.
    Il motore è PC4.cpm (copc-logica.js): un solo stato, nessuna scrittura FI dal piano. */
@@ -17,7 +17,7 @@
   // ── Passo 1: aprire il piano (prima era «Scrivi ATTIVA» senza spiegazioni) ──
   function apertura() {
     return L.scheda('1️⃣', 'Passo 1 · Apri il piano CO ' + String(S().avviato || '2026').slice(0, 4), 'OKEQ · versione 0 · CO-OM',
-      '<p><b>Che cosa fa questo passo.</b> Prepara il controllo di gestione dell’anno come in SAP: crea la <b>versione di piano 0</b> e i dati di partenza che userai nelle pagine successive.</p>' +
+      '<p><b>Che cosa fa questo passo.</b> Prepara il controllo di gestione dell’anno come nei grandi ERP: crea la <b>versione di piano 0</b> e i dati di partenza che userai nelle pagine successive.</p>' +
       '<ol class="lab-elenco"><li><b>Sei centri di costo</b> con gli stessi codici delle paghe: 4100 Magazzino e 4200 Produzione (centri di servizio), 4210 Taglio, 4220 Piegatura, 4230 Saldatura (centri produttivi), 4300 Amministrazione.</li>' +
       '<li><b>Un tipo di attività ORE</b> per ogni centro produttivo: è la tariffa €/h che entrerà nel costo standard.</li>' +
       '<li><b>Il ciclo standard della transenna TR-STD</b>: 8 kg di ferro, 0,25 h Taglio, 0,20 h Piegatura, 0,40 h Saldatura, senza attrezzaggio.</li>' +
@@ -44,7 +44,7 @@
             return '<li><b>' + e(g) + '</b>: ' + cp.CDC.filter(function (c) { return c.gruppo === g; }).map(function (c) { return c.codice + ' ' + e(c.nome); }).join(' · ') + '</li>'; }).join('') + '</ul></li></ul>' +
           L.tabella(['Centro', 'Descrizione', 'Categoria', 'Responsabile', 'Tipo attività', 'Dipendenti dalle paghe (PA30)'], cp.CDC.map(function (c) {
             return [c.codice, e(c.nome), TIPI[c.tipo], e(c.responsabile), c.attivita || '—', pc[c.codice] ? e(pc[c.codice].dipendenti.join(', ')) : '—']; })) +
-          '<p class="lab-nota">I codici sono gli stessi delle paghe: il costo di un dipendente registrato con PC00_M99_CIPE arriva da solo sul suo centro. In SAP un centro produttivo eroga attività (ore) agli ordini; un centro di servizio non ha tariffa e si <b>ribalta</b> sui produttivi; l’amministrazione resta fuori dal costo del prodotto.</p>') +
+          '<p class="lab-nota">I codici sono gli stessi delle paghe: il costo di un dipendente registrato con PC00_M99_CIPE arriva da solo sul suo centro. Negli ERP enterprise un centro produttivo eroga attività (ore) agli ordini; un centro di servizio non ha tariffa e si <b>ribalta</b> sui produttivi; l’amministrazione resta fuori dal costo del prodotto.</p>') +
         L.scheda('⏱️', 'Tipi di attività', 'KL03 · categoria 1 (manuale), unità H',
           L.tabella(['Tipo attività', 'Descrizione', 'Centro', 'Unità', 'Classe secondaria', 'Tariffa di piano (KSPI)›'], cp.centri.map(function (k) {
             var c = cp.cdcDi(cp.CODICE[k]); return [c.attivita, 'Ore ' + k.toLowerCase(), c.codice + ' ' + k, 'H', '944000', m.kspi && m.kspi.revisione === m.revisione ? eur(m.kspi.tariffe[k]) + ' €/h' : '<span class="lab-bd giallo">da calcolare: ' + eur(ts[k].tariffa) + '</span>']; }))) +
@@ -52,7 +52,7 @@
           L.tabella(['Classe', 'Descrizione', 'Tipo', 'Natura nel piano'], cp.CLASSI.map(function (c) { return [c[0], e(c[1]), '1 · primaria = conto di costo FI', c[2] === 'personale' ? 'Personale' : 'Altri costi del centro']; })
             .concat(cp.SECONDARIE.map(function (c) { return [c[0], e(c[1]), c[2], 'solo CO, nessun conto FI']; })))) +
         L.scheda('🔀', 'Assegnazione automatica del centro', 'OKB9 · per le righe di costo senza centro',
-          '<p class="lab-nota">In S/4HANA ogni costo deve finire su un oggetto CO. Le paghe scrivono già il centro; per fitti, assicurazioni, ammortamenti e servizi il centro arriva da questa tabella. Cambiarla rilegge subito il consuntivo.</p>' +
+          '<p class="lab-nota">In ERP enterprise ogni costo deve finire su un oggetto CO. Le paghe scrivono già il centro; per fitti, assicurazioni, ammortamenti e servizi il centro arriva da questa tabella. Cambiarla rilegge subito il consuntivo.</p>' +
           L.modulo('okb9', cp.CLASSI.map(function (c) { return ['c' + c[0], c[0] + ' ' + c[1], 'select', m.okb9[c[0]], cp.CDC.map(function (x) { return [x.codice, x.codice + ' ' + x.nome]; })]; }), [['okb9', 'Salva le assegnazioni']]));
       L.collega(radice, 'okb9', {okb9: cp.okb9}, rendi);
     },
@@ -72,7 +72,7 @@
         '<span class="lab-nota">Anno ' + m.anno + ' · periodi 1–12 · valuta EUR · layout 1-101 «classi di costo indipendenti dall’attività»</span></div>' +
         '<div class="lab-griglia">' +
         L.scheda('✏️', 'Pianifica il centro ' + nomeCdc(cdc), 'KP06 · versione ' + ver,
-          '<p class="lab-nota">Importi <b>annui</b> (SAP li distribuisce in 12 periodi uguali, chiave 1). ' + (ver === '0' ? 'La versione 0 è quella che forma le tariffe.' : 'La versione 1 serve solo da confronto: non cambia tariffe né costi standard.') + '</p>' +
+          '<p class="lab-nota">Importi <b>annui</b> (ERP li distribuisce in 12 periodi uguali, chiave 1). ' + (ver === '0' ? 'La versione 0 è quella che forma le tariffe.' : 'La versione 1 serve solo da confronto: non cambia tariffe né costi standard.') + '</p>' +
           L.modulo('kp06', cp.CLASSI.map(function (k) { return ['k' + k[0], k[0] + ' ' + k[1] + ' €/anno', 'num', riga[k[0]] || 0]; }), [['kp06', 'Salva il piano del centro']])) +
         L.scheda('👥', 'Riprendi i costi del personale dalle paghe', 'PCP · Personnel Cost Planning → KP06',
           '<p class="lab-nota">Per ogni dipendente in PA30: retribuzione × 13 mensilità (classe 80), INPS ditta e INAIL (81), TFR = retribuzione / 13,5 (82), sul centro di costo del dipendente. È il costo annuo <b>a regime</b> dei dipendenti in forza oggi.</p>' +

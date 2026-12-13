@@ -5,7 +5,7 @@
   <li>Si chiudono a forza ordini incompleti: poi i pezzi prodotti dopo non hanno più un ordine, e le varianze sono false.</li>
 </ul>{% endblock %}
 {% block diagnosi %}
-<p>In SAP si chiude il <b>periodo contabile</b>, non l'ordine. Un ordine può durare più mesi: a ogni fine mese il suo saldo — costi caricati meno quanto è già entrato a magazzino — diventa <b>WIP</b>, una rimanenza di prodotti in corso di lavorazione. Il WIP neutralizza i costi sul conto economico; quando l'ordine è finito il WIP si annulla e si calcola la varianza.</p>
+<p>Negli ERP enterprise si chiude il <b>periodo contabile</b>, non l'ordine. Un ordine può durare più mesi: a ogni fine mese il suo saldo — costi caricati meno quanto è già entrato a magazzino — diventa <b>WIP</b>, una rimanenza di prodotti in corso di lavorazione. Il WIP neutralizza i costi sul conto economico; quando l'ordine è finito il WIP si annulla e si calcola la varianza.</p>
 <p>Se a fine mese «i costi restano sospesi», di solito manca la <b>configurazione del WIP</b> (chiave di analisi dei risultati nel tipo d'ordine), non serve chiudere gli ordini.</p>
 <p class="lez-chiave">Ordine aperto a fine mese → WIP. Ordine finito → storno del WIP, varianza, liquidazione.</p>
 {% endblock %}
@@ -37,7 +37,7 @@
 <table class="lez-tab"><tr><th>Passo di fine mese</th><th>Singolo</th><th>Collettivo</th></tr>
 <tr><td>Sovraccosti</td><td>KGI2</td><td>CO43</td></tr><tr><td>Calcolo WIP</td><td>KKAX</td><td>KKAO</td></tr>
 <tr><td>Varianze</td><td>KKS2</td><td>KKS1</td></tr><tr><td>Liquidazione</td><td>KO88</td><td>CO88</td></tr></table>
-<p class="lez-nota">In S/4HANA esiste anche la contabilizzazione per evento di WIP e varianze: più tempestiva, stessa logica.</p>{% endblock %}
+<p class="lez-nota">In ERP enterprise esiste anche la contabilizzazione per evento di WIP e varianze: più tempestiva, stessa logica.</p>{% endblock %}
 {% block domande %}
 <details><summary>In quali stati dell'ordine si calcola il WIP e in quali le varianze?</summary><p>WIP sugli ordini rilasciati non ancora consegnati del tutto (REL, PDLV); varianze sugli ordini consegnati o chiusi tecnicamente (DLV, TECO).</p></details>
 <details><summary>Perché il WIP «neutralizza» i costi a fine mese?</summary><p>Perché la variazione positiva delle rimanenze (A.2) compensa a conto economico i costi sostenuti per pezzi non ancora finiti.</p></details>

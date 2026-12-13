@@ -1,4 +1,4 @@
-/* Esercitazione «Dicembre: dalla costituzione alla riapertura» sul sistema integrato S/4 con il WMS attivo.
+/* Esercitazione «Dicembre: dalla costituzione alla riapertura» sul sistema integrato con il WMS attivo.
    L'azienda nasce il 01/12/2026 da zero: capitale, macchinari, affitto del capannone (cauzione e trimestre anticipato), assicurazione, ferro, un ordine transenna
    con tre fasi e WIP analitico, un semilavorato autonomo a scorta, consegna con picking WMS, fatture,
    anticipo su fatture, pagamenti, sopravvenienza, cessioni con plus e minusvalenza, stipendi, ratei e risconti,
@@ -570,7 +570,7 @@
     {g:'14 · Inventario di fine anno',data:'31/12/2026',titolo:'Trasferimento: 10 kit al deposito esterno D200',dove:{ep:M+'depositi'},percorso:'WMS → Deposito esterno e merce in viaggio → 1 · Crea il trasferimento',
      campi:[['Da dove parte','dal magazzino W100 al deposito esterno D200'],['Materiale','SL-TAGLIO'],['Quantità da trasferire','10'],['Data','31/12/2026'],['Arrivo previsto','02/01/2027'],['Pulsante','Crea il trasferimento']],
      attesa:'Trasferimento UB001 e 1 compito «Prelievo per il deposito esterno»: 10 kit dal cassone in 03-05-2 alla banchina GI-ZONE. Nessuna scrittura: la merce resta nostra.',
-     nota:'La filiale vicina ai cantieri vuole 10 kit pronti per gennaio. In SAP è un ordine di trasferimento (tipo UB) tra due depositi della stessa azienda.',fatto:function(h){return !!trasfKit(h);}},
+     nota:'La filiale vicina ai cantieri vuole 10 kit pronti per gennaio. Negli ERP enterprise è un ordine di trasferimento (tipo UB) tra due depositi della stessa azienda.',fatto:function(h){return !!trasfKit(h);}},
     {g:'14 · Inventario di fine anno',data:'31/12/2026',titolo:'RF: preleva i 10 kit per il deposito',dove:{ep:M+'rf'},percorso:'WMS → Pistola RF → Compiti',campi:[['Data di lavoro','31/12/2026'],['Compito','il «Prelievo per il deposito esterno» da 03-05-2 a GI-ZONE']],
      attesa:'10 kit in banchina GI-ZONE, 9 restano nel cassone in 03-05-2. Il trasferimento è «prelevato, pronto da spedire».',nota:rf,fatto:function(h){return fatti(compiti(h,'DEPOSITO'),1);}},
     {g:'14 · Inventario di fine anno',data:'31/12/2026',titolo:'Uscita 351: il camion parte, i kit sono in viaggio',dove:{ep:M+'depositi'},percorso:'WMS → Deposito esterno e merce in viaggio → 2 · Carica il camion',

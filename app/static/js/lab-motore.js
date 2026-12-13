@@ -122,7 +122,7 @@
     return M;
   }
 
-  // ── formattazione e piccoli componenti in stile Fiori ──
+  // ── formattazione e piccoli componenti in stile launchpad ──
   var eur = function (x) { return (Number(x) || 0).toLocaleString('it-IT', {minimumFractionDigits: 2, maximumFractionDigits: 2}); };
   var n0 = function (x) { return (Number(x) || 0).toLocaleString('it-IT', {maximumFractionDigits: 2}); };
   function fmtQ(q, mat) { var m = MATERIALI[mat]; return n0(q) + ' ' + (m ? m.um : ''); }
@@ -134,7 +134,7 @@
       (righe.length ? righe.map(function (r) { return '<tr' + (r.cls ? ' class="' + r.cls + '"' : '') + '>' + (r.celle || r).map(function (c, i) { return '<td' + (dx[i] ? ' class="n"' : '') + '>' + (c == null ? '' : c) + '</td>'; }).join('') + '</tr>'; }).join('')
         : '<tr><td colspan="' + testa.length + '" class="lab-vuoto">' + (vuoto || 'Nessun dato.') + '</td></tr>') + '</table></div>';
   }
-  // Codici SAP: nascosti di default, li mostra il pulsante «Scopri i codici SAP». Un sottotitolo fatto solo di codici (XD03, MM03 · MMBE, F-28…) è un codice SAP.
+  // Codici Negli ERP enterprise: nascosti di default, li mostra il pulsante «Scopri i codici ERP». Un sottotitolo fatto solo di codici (XD03, MM03 · MMBE, F-28…) è un codice ERP.
   function eCodiceSap(t) { return String(t).split(/\s*[·+]\s*/).every(function (x) { return /^[A-Z][A-Z0-9\/_-]{2,}$/.test(x.trim()); }); }
   function sap(codice) { return '<span class="sap"> (' + esc(codice) + ')</span>'; }
   function scheda(icona, titolo, tcode, corpo, id) {

@@ -1,4 +1,4 @@
-"""Blueprint «Spedizione» del sistema integrato S/4 — una pagina HTML per ogni pezzo in templates/erp_spedizione/."""
+"""Blueprint «Spedizione» del sistema integrato — una pagina HTML per ogni pezzo in templates/erp_spedizione/."""
 from flask import Blueprint
 
 from ...laboratori import render_lab

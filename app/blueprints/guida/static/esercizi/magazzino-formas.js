@@ -24,7 +24,7 @@
     'L’intestazione del calendario cita 30 aprile–31 luglio 2026 ma le righe arrivano al 15 marzo 2027. Il 26/11/2026 11–13 UF11 riporta 4 ore pur durando 2; l’ultima progressiva è #RIF!. Conservare queste anomalie, non inventare una revisione corretta.',
     'L’allievo distingue la fonte dei titoli dalla proposta del docente e sa che gli esercizi non aggiungono un nuovo gestionale o un nuovo conto aziendale.', [], 'lettura', true);
 
-  p('isola', 'UF10', 'Prima barriera: un account TEST non è una guida diversa', 'erp_dati.avvio', 'Docente → Nuovo allievo; poi accesso TEST → Sistema integrato S/4',
+  p('isola', 'UF10', 'Prima barriera: un account TEST non è una guida diversa', 'erp_dati.avvio', 'Docente → Nuovo allievo; poi accesso TEST → Sistema integrato',
     [['Docente, se serve', 'Nome e cognome = TEST FORMAS Laboratorio; Nome utente (per accedere) = test.formas.lab (oppure un suffisso libero); Email vuota; Password iniziale dedicata, non riusata; «Crea l’allievo»'], ['Accesso', 'Chiudere la sessione del caso principale; aprire un profilo browser separato ed entrare come TEST; al primo accesso scegliere la password'], ['Verifica prima di procedere', 'Controllare identità TEST e sistema integrato erp-ft; se contiene lavoro da conservare, STOP: altro account oppure backup verificato dal docente']],
     'Cambiare guida, versione di esercizio o pagina non separa i dati di erp-ft. Non copiare il lavoro del docente nel TEST e non usare «Carica nel mio simulatore» sul docente del caso principale. Questa guida non crea account né modifica stato automaticamente.',
     'Account e profilo dedicati identificati sul verbale. Il caso principale resta invariato. Tutti i rami sotto sono manuali e isolati.', [], 'preparazione');

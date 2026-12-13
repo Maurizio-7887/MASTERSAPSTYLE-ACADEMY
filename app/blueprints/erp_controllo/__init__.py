@@ -1,4 +1,4 @@
-"""Blueprint «Contabilità dei centri di costo (CO-OM)» del sistema integrato S/4 — ciclo di pianificazione SAP:
+"""Blueprint «Contabilità dei centri di costo (CO-OM)» del sistema integrato — ciclo di pianificazione Negli ERP enterprise:
 anagrafiche, KP06, KP26, ribaltamento, KSPI, consuntivo KSB1 e report. Una pagina HTML per ogni pezzo in templates/erp_controllo/."""
 from flask import Blueprint
 

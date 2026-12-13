@@ -1,10 +1,10 @@
-/* «Cosa stiamo facendo e perché» per i 173 passi del Sistema integrato S/4 (gennaio → dicembre 2027).
+/* «Cosa stiamo facendo e perché» per i 173 passi del Sistema integrato (gennaio → dicembre 2027).
    Chiave = titolo esatto del passo. Le mostrano il pannello («A CHE COSA SERVE QUESTO PASSO») e la nuvoletta. */
 (window.MSA_SPIEGAZIONI = window.MSA_SPIEGAZIONI || {})['s4-integrato'] = {
   // ── GENNAIO: vendite, acconti, resi, redditività ──
   'Che cosa è il sistema integrato': 'CAPIAMO LE REGOLE DEL GIOCO. In un ERP non si scrive il libro giornale a mano: ogni documento (consegna, fattura, entrata merci) genera da solo la sua registrazione. Tu fai il lavoro dell’ufficio, il sistema tiene la contabilità.',
   'Avvia il sistema': 'ACCENDIAMO L’AZIENDA AL 2 GENNAIO 2027. Il sistema carica i saldi di apertura: 50.000 € in banca e le transenne a magazzino a costo standard. È il punto di partenza di tutto l’anno.',
-  'VK11: prezzo speciale per Delta Noleggi': 'FISSIAMO UN PREZZO DEDICATO A UN CLIENTE. Delta paga la TR-ALTA 70 € invece dei 72 € di listino. In SAP i prezzi non si scrivono sugli ordini: si registrano qui una volta e il sistema li applica da solo.',
+  'VK11: prezzo speciale per Delta Noleggi': 'FISSIAMO UN PREZZO DEDICATO A UN CLIENTE. Delta paga la TR-ALTA 70 € invece dei 72 € di listino. Negli ERP enterprise i prezzi non si scrivono sugli ordini: si registrano qui una volta e il sistema li applica da solo.',
   'VK11: sconto cliente 5% a Beta': 'REGISTRIAMO UNO SCONTO CONTRATTUALE. Beta Costruzioni ha diritto al 5% su tutto: da ora ogni suo ordine lo calcolerà in automatico, senza che il venditore debba ricordarselo.',
   'VK11: sconto cliente 3% al Comune di Gamma': 'SCONTO DEL 3% ALL’ENTE PUBBLICO. È la condizione concordata con il Comune: anche questa si imposta una volta sola nei dati di base e poi lavora da sola sugli ordini.',
   'VA01: Edil Sigma — 150 TR-STD': 'PRENDIAMO IL PRIMO ORDINE DEL CLIENTE. L’ordine fissa cosa, quanto, a che prezzo e quando consegnare. Non è ancora contabilità: nessuna scrittura, ma da qui partono consegna e fattura.',
@@ -22,7 +22,7 @@
   'Approva l\'abbuono (togli il blocco 08)': 'IL RESPONSABILE APPROVA LO SCONTO. È il controllo a quattro occhi: chi chiede l’abbuono non è chi lo autorizza. Senza approvazione la nota di credito non parte.',
   'Nota di credito G2': 'EMETTIAMO LA NOTA DI CREDITO DELL’ABBUONO. Il credito verso il Comune scende di 366 €. Nessun movimento di magazzino: la merce è rimasta al cliente.',
   'F-28: incasso da Delta Noleggi': 'INCASSIAMO DA DELTA. Il bonifico chiude la sua fattura: la banca sale, il credito verso il cliente va a zero. Lo vedi nelle partite aperte (FBL5N).',
-  'Flusso documenti dell\'ordine di Beta': 'GUARDIAMO TUTTA LA STORIA DI UN ORDINE. Ordine → consegna → fattura → reso → nota di credito: in SAP ogni documento è collegato al precedente, così si ricostruisce tutto in un clic.',
+  'Flusso documenti dell\'ordine di Beta': 'GUARDIAMO TUTTA LA STORIA DI UN ORDINE. Ordine → consegna → fattura → reso → nota di credito: negli ERP enterprise ogni documento è collegato al precedente, così si ricostruisce tutto in un clic.',
   'KE30: quanto guadagni su ogni cliente': 'MISURIAMO IL MARGINE PER CLIENTE. Ogni fattura ha scritto una riga di redditività: ora vediamo che il cliente più grande (Beta) non è il più redditizio, per colpa di sconto e reso.',
   'Bilancio di verifica': 'CONTROLLIAMO CHE I CONTI QUADRINO. Totale Dare uguale a totale Avere: tutto quello che hai fatto a gennaio è finito in contabilità senza scrivere una sola riga a mano.',
   'Consegna gennaio al docente (facoltativo)': 'CONSEGNIAMO IL LAVORO DI GENNAIO. Il docente vede i tuoi numeri al 31/01 e può correggerli. Puoi anche aspettare la fine di febbraio.',

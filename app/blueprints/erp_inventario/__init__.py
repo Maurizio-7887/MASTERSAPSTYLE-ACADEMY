@@ -1,4 +1,4 @@
-"""Blueprint «Inventari fisici e contabili» del sistema integrato S/4 — una pagina HTML per ogni pezzo in templates/erp_inventario/."""
+"""Blueprint «Inventari fisici e contabili» del sistema integrato — una pagina HTML per ogni pezzo in templates/erp_inventario/."""
 from flask import Blueprint
 
 from ...laboratori import render_lab

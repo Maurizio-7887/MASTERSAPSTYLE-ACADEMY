@@ -1,4 +1,4 @@
-/* «Scopri i codici SAP»: pulsante in basso a sinistra su ogni pagina; i codici SAP restano nascosti finché non si preme. */
+/* «Scopri i codici ERP»: pulsante in basso a sinistra su ogni pagina; i codici ERP restano nascosti finché non si preme. */
 (function () {
   'use strict';
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
@@ -18,20 +18,20 @@
     var attivo = false; try { attivo = localStorage.getItem(CHIAVE) === '1'; } catch (e) { /* senza memoria locale */ }
     var btn = document.createElement('button'); btn.type = 'button'; btn.id = 'msa-sap-btn';
     var pan = null;
-    function applica() { document.body.classList.toggle('msa-sap', attivo); btn.setAttribute('aria-pressed', attivo ? 'true' : 'false'); btn.textContent = attivo ? '🔎 Nascondi i codici SAP' : '🔎 Scopri i codici SAP'; }
+    function applica() { document.body.classList.toggle('msa-sap', attivo); btn.setAttribute('aria-pressed', attivo ? 'true' : 'false'); btn.textContent = attivo ? '🔎 Nascondi i codici ERP' : '🔎 Scopri i codici ERP'; }
     function elenco() {
       var righe = [].map.call(document.querySelectorAll('.lab-card'), function (c) {
         var t = c.querySelector('header .tc.sap'), h = c.querySelector('header h2'); return t && h ? '<tr><td>' + esc(h.textContent) + '</td><td>' + esc(t.textContent) + '</td></tr>' : '';
       }).join('');
       var extra = [].map.call(document.querySelectorAll('.sap:not(.tc)'), function (x) { var p = x.parentElement; return '<tr><td>' + esc((p ? p.textContent.replace(x.textContent, '') : '').trim().slice(0, 70)) + '</td><td>' + esc(x.textContent.replace(/[()]/g, '').trim()) + '</td></tr>'; }).join('');
-      return '<h3>Moduli: nome nel corso → sigla SAP</h3><table>' + MODULI.map(function (m) { return '<tr><td>' + m[0] + '</td><td>' + m[1] + '</td></tr>'; }).join('') + '</table>' +
-        (righe || extra ? '<h3>In questa pagina: attività → codice SAP</h3><table>' + righe + extra + '</table>' : '');
+      return '<h3>Moduli: nome nel corso → sigla ERP</h3><table>' + MODULI.map(function (m) { return '<tr><td>' + m[0] + '</td><td>' + m[1] + '</td></tr>'; }).join('') + '</table>' +
+        (righe || extra ? '<h3>In questa pagina: attività → codice ERP</h3><table>' + righe + extra + '</table>' : '');
     }
     btn.onclick = function () {
       attivo = !attivo; try { localStorage.setItem(CHIAVE, attivo ? '1' : '0'); } catch (e) { /* ok */ }
       applica();
       if (pan) { pan.remove(); pan = null; }
-      if (attivo) { pan = document.createElement('div'); pan.id = 'msa-sap-pan'; pan.innerHTML = '<p style="margin:0 0 8px"><b>Corrispondenze con SAP</b> — i codici ora compaiono accanto ai nomi.</p>' + elenco(); document.body.appendChild(pan); }
+      if (attivo) { pan = document.createElement('div'); pan.id = 'msa-sap-pan'; pan.innerHTML = '<p style="margin:0 0 8px"><b>Corrispondenze con gli ERP enterprise</b> — i codici ora compaiono accanto ai nomi.</p>' + elenco(); document.body.appendChild(pan); }
     };
     document.body.appendChild(btn); applica();
   })();

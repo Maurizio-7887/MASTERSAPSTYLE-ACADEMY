@@ -28,7 +28,7 @@
 <div class="lez-flusso"><span class="b"><b>VA01</b>ordine</span><span class="f">→</span><span class="b"><b>VL01N</b>consegna</span><span class="f">→</span><span class="b"><b>Prelievo</b>RF · FIFO</span><span class="f">→</span><span class="b"><b>Imballo</b>SSCC</span><span class="f">→</span><span class="b mag"><b>Trasporto</b>carico</span><span class="f">→</span><span class="b"><b>601 + DDT</b>partenza</span><span class="f">→</span><span class="b"><b>VF01</b>fattura</span></div>
 {% endblock %}
 {% block sap %}
-<table class="lez-tab"><tr><th>Cosa</th><th>SAP ECC (LE-SHP / WM)</th><th>SAP S/4HANA (EWM)</th></tr>
+<table class="lez-tab"><tr><th>Cosa</th><th>ERP ECC (LE-SHP / WM)</th><th>ERP enterprise (EWM)</th></tr>
 <tr><td>Consegna</td><td>VL01N · VL06O</td><td>VL01N · /SCWM/PRDO</td></tr>
 <tr><td>Prelievo</td><td>LT03 · LT12 · RF LM05</td><td>/SCWM/RFUI · ondate /SCWM/WAVE</td></tr>
 <tr><td>Imballo</td><td>VL02N → Imballaggio · HU02</td><td>/SCWM/PACK</td></tr>

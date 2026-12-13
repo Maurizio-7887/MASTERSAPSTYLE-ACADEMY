@@ -1,4 +1,4 @@
-"""Lezioni di Magazziniere 5.0 in MASTER SAP STYLE. Dati di esempio simulati, non SAP originale."""
+"""Lezioni di Magazziniere 5.0 in MASTER ERP STYLE. Dati di esempio simulati, non un ERP commerciale originale."""
 LEZIONI = {
   "fondamenti": {
     "id": "fondamenti",

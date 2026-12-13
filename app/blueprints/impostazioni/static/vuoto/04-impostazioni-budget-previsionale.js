@@ -260,7 +260,7 @@ function commesseAperte(){
 
 // ── Budget Annuo di Produzione ────────────────────────────────────────────
 // La tabella "Capacità" non si limita a segnalare lo sforamento (LTP di
-// SAP: Capacity Evaluation) — quando la saturazione supera il 100% calcola
+// Negli ERP enterprise: Capacity Evaluation) — quando la saturazione supera il 100% calcola
 // anche QUANTO PERSONALE IN PIÙ servirebbe per reggere il volume pianificato
 // (ore mancanti ÷ ore standard/anno di un singolo addetto, arrotondate per
 // eccesso: una persona parziale non esiste) e, da lì, lo stipendio mensile

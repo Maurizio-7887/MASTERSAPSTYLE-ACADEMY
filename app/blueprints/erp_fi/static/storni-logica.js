@@ -1,4 +1,4 @@
-/* SISTEMA INTEGRATO — Storni e annullamenti in logica SAP. Ogni storno è un documento nuovo, con le stesse righe a segni invertiti
+/* SISTEMA INTEGRATO — Storni e annullamenti in logica ERP. Ogni storno è un documento nuovo, con le stesse righe a segni invertiti
    e il riferimento al documento stornato (FB08 / MBST / VF11 / VL09 / MR8M / CO13); il documento d'origine resta, segnato come stornato.
    Regole: non si storna un documento che ha già documenti successivi (prima si storna quello dopo).
    Fattura elettronica: una fattura già trasmessa allo SdI (Sistema di Interscambio dell'Agenzia delle Entrate) NON si storna:

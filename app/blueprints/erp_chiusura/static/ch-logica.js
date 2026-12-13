@@ -5,7 +5,7 @@
    Imposte: IRES 24% e IRAP 3,9% con le variazioni fiscali (ammortamenti oltre i coefficienti, primo anno a metà) e le imposte anticipate.
    Chiusura (31/12): epilogo dei costi e dei ricavi nel Conto economico (90), risultato al conto 32, chiusura delle attività e passività
    nello Stato patrimoniale finale (91). Riapertura (1/1): le stesse attività e passività dallo Stato patrimoniale iniziale (92).
-   In SAP il riporto dei saldi è FAGLGVTR (e F.16 per clienti e fornitori): le partite aperte restano quelle dei documenti originali. */
+   Negli ERP enterprise il riporto dei saldi è FAGLGVTR (e F.16 per clienti e fornitori): le partite aperte restano quelle dei documenti originali. */
 window.CH4 = (function () {
   'use strict';
   var L = window.LabMotore, r2 = L.r2;

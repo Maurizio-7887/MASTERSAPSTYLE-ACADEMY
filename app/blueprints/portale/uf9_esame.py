@@ -45,7 +45,7 @@ PROVA = {
     "titolo": "Prova intermedia UF 9 — simulazione di un processo inventariale",
     "durata_suggerita": "90–120 minuti, compresa verifica documenti (indicativa, non specificata dall'ente)",
     "contesto": (
-        "Ferro & Transenne S.r.l., scenario gennaio 2027 di MASTER SAP STYLE. "
+        "Ferro & Transenne S.r.l., scenario gennaio 2027 di MASTER ERP STYLE. "
         "La prova si svolge dopo la pratica guidata: utilizza le operazioni reali del gestionale, "
         "senza inventare giacenze né ripetere i movimenti già registrati. "
         "Il docente raccoglie schermate, codici documento, conte e prospetti; "

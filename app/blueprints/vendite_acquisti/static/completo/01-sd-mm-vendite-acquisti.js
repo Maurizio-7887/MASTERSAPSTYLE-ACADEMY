@@ -32,9 +32,9 @@ function def(){
       {id:'F-003', nome:'Siderurgica Toscana Srl', citta:'59100 Prato (PO)', piva:'IT03344556677', pagamentoGg:45},
       {id:'F-004', nome:'Metalli Nord Import Srl', citta:'20100 Milano (MI)', piva:'IT04455667788', pagamentoGg:30},
     ],
-    // Quando nasce il costo del venduto (41/13): 'FATTURA' = nella scrittura della fattura, come in Nuova Registrazione · 'DDT' = con l'uscita merci, come in SAP
-    // Acquisti: 'MIRO' = tutto nella scrittura della fattura fornitore (12 a standard / 20 / 62 / 14), come in Nuova Registrazione · 'MIGO' = entrata merci e fattura separate con conto ponte GR/IR, come in SAP
-    opz:{cdv:'DDT', acq:'MIGO', v:2},   // di default il criterio SAP: costo del venduto all'uscita merci (DDT), acquisti con entrata merci e conto ponte GR/IR (MIGO)
+    // Quando nasce il costo del venduto (41/13): 'FATTURA' = nella scrittura della fattura, come in Nuova Registrazione · 'DDT' = con l'uscita merci, come nei grandi ERP
+    // Acquisti: 'MIRO' = tutto nella scrittura della fattura fornitore (12 a standard / 20 / 62 / 14), come in Nuova Registrazione · 'MIGO' = entrata merci e fattura separate con conto ponte GR/IR, come nei grandi ERP
+    opz:{cdv:'DDT', acq:'MIGO', v:2},   // di default il criterio standard degli ERP: costo del venduto all'uscita merci (DDT), acquisti con entrata merci e conto ponte GR/IR (MIGO)
     ordini:[], rfq:[], po:[], pick:[], ddt:[], fatture:[], migo:[], miro:[],
     creditLog:[],   // registro delle decisioni del Credit Manager
     cnt:{so:10000000, cf:20000000, pk:30000000, dl:80000000, bl:90000000, rfq:60000000, po:45000000, mg:50000000, mr:51000000},
@@ -48,7 +48,7 @@ function migra(s){
     Object.keys(d).forEach(k => { if(sd[k] === undefined) sd[k] = d[k]; });
     Object.keys(d.cnt).forEach(k => { if(sd.cnt[k] === undefined) sd.cnt[k] = d.cnt[k]; });
     if(!opzVecchia || opzVecchia.v !== 2){
-      // Il criterio predefinito è quello SAP. Si resta sull'altro criterio solo se una fattura/MIRO è già stata scritta con il costo dentro (altrimenti si conterebbe due volte).
+      // Il criterio predefinito è quello standard degli ERP. Si resta sull'altro criterio solo se una fattura/MIRO è già stata scritta con il costo dentro (altrimenti si conterebbe due volte).
       // DDT e MIGO rimasti senza scrittura si sistemano dal pulsante "Contabilizza" del documento.
       const cdvFatt = (sd.fatture || []).some(f => f.cdvIn > 0), acqMiro = (sd.miro || []).some(m => m.completa);
       sd.opz = {cdv:cdvFatt ? 'FATTURA' : 'DDT', acq:acqMiro ? 'MIRO' : 'MIGO', v:2};
@@ -67,7 +67,7 @@ function resetDocumenti(){
   ['ordini','rfq','po','pick','ddt','fatture','migo','miro'].forEach(k => s[k] = []);
   s.cnt = d.cnt; s.creditLog = [];
   s.clienti.forEach(c => { c.bloccoCredito = false; c.bloccoMotivo = ''; });
-  s.opz = d.opz;   // un giro nuovo riparte dal criterio SAP: lo si può cambiare nelle schermate DDT/Fattura e MIGO/MIRO prima del primo documento
+  s.opz = d.opz;   // un giro nuovo riparte dal criterio standard degli ERP: lo si può cambiare nelle schermate DDT/Fattura e MIGO/MIRO prima del primo documento
   s.clienti.forEach(c => { c.fido = c.fidoBase; });
   ui.sel = {}; ui.chk = {}; ui.msg = {};
 }
@@ -231,7 +231,7 @@ function mpFisicoVecchio(){
   });
   return q + sum(S().migo, m => m.qty);
 }
-// ── Rischedulazione ATP (backorder processing, come SAP V_V2) ──────────────────────────
+// ── Rischedulazione ATP (backorder processing, come la transazione V_V2 dei grandi ERP) ──────────────────────────
 // Chiamata dal Libro Giornale ogni volta che una dichiarazione di produzione viene registrata o eliminata.
 // 1) se la giacenza non copre più le conferme (produzione eliminata) riduce le conferme più recenti,
 //    mai sotto i pezzi già consegnati o già in area di spedizione;
@@ -413,7 +413,7 @@ function postDoc(kind, doc){
 }
 
 // ═══════════════════════════════════════════════════════════════════════
-// INTERFACCIA — Shadow DOM: lo stile SAP non tocca (e non è toccato da) il resto del simulatore
+// INTERFACCIA — Shadow DOM: lo stile ERP enterprise non tocca (e non è toccato da) il resto del simulatore
 // ═══════════════════════════════════════════════════════════════════════
 let R = null;
 const $ = id => R.getElementById(id);
@@ -539,7 +539,7 @@ const TITOLI = {home:'Launchpad', credit:'Credit Manager — castelletto e decis
 
 function shell(){
   R.innerHTML = `<style>${CSS}</style><div class="app">
-    <header class="top"><span class="logo">SAP</span><span class="ttl">S/4HANA — SD / MM · Vendite &amp; Acquisti | <b>Ferro &amp; Transenne S.r.l.</b></span>
+    <header class="top"><span class="logo">ERP</span><span class="ttl">ERP enterprise — SD / MM · Vendite &amp; Acquisti | <b>Ferro &amp; Transenne S.r.l.</b></span>
       <span class="hr">User: KEY_USER_01 · Client 800 · Sales Area ${esc(S().struttura.areaVendite)} · Plant ${esc(S().struttura.stabilimento)}</span></header>
     <div class="bar"><button class="btn sm" onclick="SDMM.vai('home')">🏠 Launchpad</button><span class="crumb" id="sd-crumb"></span>
       <span class="tc"><input id="sd-tc" placeholder="Transazione: VA01 · VL02N · VF01 · ME41 · MIGO · MIRO…" onkeydown="if(event.key==='Enter')SDMM.tcode(this.value)"><button class="btn sm" onclick="SDMM.tcode(this.previousElementSibling.value)">OK</button></span></div>
@@ -799,7 +799,7 @@ function righeDDTPrev(q){ const c = costoUscitaFIFO(q); return righeDDT({importo
 function scegliCdV(){
   const bloccato = S().ddt.length > 0 || S().fatture.length > 0, m = cdvAlDDT() ? 'DDT' : 'FATTURA';
   const r = (v, t) => `<label style="display:flex;gap:6px;align-items:center;color:#32363A"><input type="radio" name="cdv-mode" style="width:auto" ${m === v ? 'checked' : ''} ${bloccato ? 'disabled' : ''} onchange="SDMM.setCdv('${v}')"> ${t}</label>`;
-  return `<div class="info"><b>Costo del venduto (41/13): quando si contabilizza?</b><div style="display:flex;gap:22px;flex-wrap:wrap;margin-top:6px">${r('DDT', 'con il <b>DDT</b> — scrittura separata all\'uscita merci, come in SAP')}${r('FATTURA', 'con la <b>fattura</b> — una sola scrittura, come in Nuova Registrazione')}</div>${bloccato ? '<div class="small" style="margin-top:4px">Non modificabile: ci sono già DDT o fatture in questo giro. Si cambia solo a inizio giro (Nuovo giro).</div>' : ''}</div>`;
+  return `<div class="info"><b>Costo del venduto (41/13): quando si contabilizza?</b><div style="display:flex;gap:22px;flex-wrap:wrap;margin-top:6px">${r('DDT', 'con il <b>DDT</b> — scrittura separata all\'uscita merci, come nei grandi ERP')}${r('FATTURA', 'con la <b>fattura</b> — una sola scrittura, come in Nuova Registrazione')}</div>${bloccato ? '<div class="small" style="margin-top:4px">Non modificabile: ci sono già DDT o fatture in questo giro. Si cambia solo a inizio giro (Nuovo giro).</div>' : ''}</div>`;
 }
 function boxDDT(q){
   const c = costoUscitaFIFO(q), cu = costoStandardTransenna(), cambiato = q > 0 && Math.abs(c.costoMedio - cu) > 0.005;
@@ -823,7 +823,7 @@ function pannelloVendita(f){
 function boxFattura(f){
   const cdv = r2(sum(S().ddt.filter(d => d.ordId === f.ordId), d => d.importoCdV)), dd = S().ddt.filter(d => d.ordId === f.ordId).map(d => d.id).join(', ');
   const zero = Math.abs(f.varianza) > 0.004 ? [] : [{conto:'63', testo:f.prezzoStd > 0 ? 'prezzo di vendita = standard' : 'prezzo standard non impostato nel Budget'}];
-  const nota = f.cdvIn > 0.004 ? `Il costo del venduto (Dare 41 / Avere 13) di <b>${euro(f.cdvIn)}</b> a standard è in questa scrittura, come nella Fattura di Vendita di Nuova Registrazione.` : `Il costo del venduto (Dare 41 / Avere 13) di <b>${euro(cdv)}</b> a standard è già stato contabilizzato con il DDT ${esc(dd)}: in SAP nasce con l'uscita merci, non si ripete in fattura.`;
+  const nota = f.cdvIn > 0.004 ? `Il costo del venduto (Dare 41 / Avere 13) di <b>${euro(f.cdvIn)}</b> a standard è in questa scrittura, come nella Fattura di Vendita di Nuova Registrazione.` : `Il costo del venduto (Dare 41 / Avere 13) di <b>${euro(cdv)}</b> a standard è già stato contabilizzato con il DDT ${esc(dd)}: negli ERP enterprise nasce con l'uscita merci, non si ripete in fattura.`;
   return anteprima(righeFattura(f), null, {kind:'FATT', edit:true, zero, nota}) + pannelloVendita(f);
 }
 function scrDDT(){
@@ -950,7 +950,7 @@ function righeMIGOPrev(p, q){
 function scegliAcq(){
   const bloccato = S().migo.length > 0 || S().miro.length > 0, m = acqAlMIRO() ? 'MIRO' : 'MIGO';
   const r = (v, t) => `<label style="display:flex;gap:6px;align-items:center;color:#32363A"><input type="radio" name="acq-mode" style="width:auto" ${m === v ? 'checked' : ''} ${bloccato ? 'disabled' : ''} onchange="SDMM.setAcq('${v}')"> ${t}</label>`;
-  return `<div class="info"><b>Acquisto del ferro: quando si contabilizza?</b><div style="display:flex;gap:22px;flex-wrap:wrap;margin-top:6px">${r('MIGO', 'con la <b>MIGO</b> e poi la MIRO — conto ponte fatture da ricevere (GR/IR), come in SAP')}${r('MIRO', 'con la <b>fattura fornitore (MIRO)</b> — una sola scrittura, come in Nuova Registrazione')}</div>${bloccato ? '<div class="small" style="margin-top:4px">Non modificabile: ci sono già MIGO o MIRO in questo giro. Si cambia solo a inizio giro (Nuovo giro).</div>' : ''}</div>`;
+  return `<div class="info"><b>Acquisto del ferro: quando si contabilizza?</b><div style="display:flex;gap:22px;flex-wrap:wrap;margin-top:6px">${r('MIGO', 'con la <b>MIGO</b> e poi la MIRO — conto ponte fatture da ricevere (GR/IR), come nei grandi ERP')}${r('MIRO', 'con la <b>fattura fornitore (MIRO)</b> — una sola scrittura, come in Nuova Registrazione')}</div>${bloccato ? '<div class="small" style="margin-top:4px">Non modificabile: ci sono già MIGO o MIRO in questo giro. Si cambia solo a inizio giro (Nuovo giro).</div>' : ''}</div>`;
 }
 function boxMIGO(p, q){
   if(acqAlMIRO()){

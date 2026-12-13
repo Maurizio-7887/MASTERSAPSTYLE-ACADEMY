@@ -51,7 +51,7 @@ def _lp(versione, **extra):
 
 @bp.route("/<versione>/")
 def ingresso(versione):
-    """Launchpad in stile SAP Fiori, primo livello: si sceglie il modulo (FI, CO, SD, MM, PP, HR…)."""
+    """Launchpad in stile launchpad a mattonelle, primo livello: si sceglie il modulo (FI, CO, SD, MM, PP, HR…)."""
     if versione not in VERSIONI:
         abort(404)
     return _lp(versione, template="portale/launchpad.html", modulo_attivo=None, endpoint_corrente="portale.ingresso")

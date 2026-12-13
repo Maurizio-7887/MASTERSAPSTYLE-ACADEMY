@@ -1,4 +1,4 @@
-/* SISTEMA INTEGRATO — Ciclo di pianificazione CO come in SAP S/4HANA: una barra con le sette tappe, sempre visibile
+/* SISTEMA INTEGRATO — Ciclo di pianificazione CO come in ERP enterprise: una barra con le sette tappe, sempre visibile
    nelle pagine CO, con lo stato di ognuna letto dai dati (✓ fatto · ● da fare adesso · ○ dopo). Solo presentazione. */
 (function () {
   'use strict';
@@ -28,7 +28,7 @@
   function html(S, corrente) {
     var t = tappe(S), primo = t.findIndex(function (x) { return !x[3]; });
     return '<nav class="lab-card" aria-label="Ciclo di pianificazione CO" style="padding:8px 12px">' +
-      '<div style="font-size:12px;color:#556;margin-bottom:4px"><b>Ciclo di pianificazione CO (SAP S/4HANA)</b> · si fa in quest’ordine; ogni modifica al piano crea una revisione e richiede di rifare tariffe e costo standard</div>' +
+      '<div style="font-size:12px;color:#556;margin-bottom:4px"><b>Ciclo di pianificazione CO (ERP enterprise)</b> · si fa in quest’ordine; ogni modifica al piano crea una revisione e richiede di rifare tariffe e costo standard</div>' +
       '<ol style="display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0">' + t.map(function (x, i) {
         var stato = x[3] ? '✓' : i === primo ? '●' : '○', qui = x[0] === corrente;
         return '<li><a href="' + url(x[0]) + '" class="lab-bd ' + (x[3] ? 'verde' : i === primo ? 'giallo' : 'grigio') + '" style="text-decoration:none;' + (qui ? 'font-weight:700;outline:2px solid #0a6ed1' : '') + '"' +

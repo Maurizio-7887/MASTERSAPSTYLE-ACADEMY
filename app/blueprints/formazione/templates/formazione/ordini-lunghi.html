@@ -12,7 +12,7 @@
 {% endblock %}
 {% block concetti %}
 <dt>Controllo costi per ordine</dt><dd>L'ordine di produzione raccoglie costi standard e costi effettivi; a fine vita calcola la varianza. È il modello giusto per lotti discreti (Product Cost by Order).</dd>
-<dt>Commessa</dt><dd>In italiano si usa per tutto; in SAP la commessa vera è l'ordine cliente o l'elemento WBS di progetto. L'ordine di produzione è un'altra cosa: confonderli porta a progetti sbagliati.</dd>
+<dt>Commessa</dt><dd>In italiano si usa per tutto; negli ERP enterprise la commessa vera è l'ordine cliente o l'elemento WBS di progetto. L'ordine di produzione è un'altra cosa: confonderli porta a progetti sbagliati.</dd>
 <dt>Punto di disaccoppiamento</dt><dd>Un magazzino posto in un punto scelto della distinta: interrompe la catena delle dipendenze. A monte si produce a scorta, a valle su ordine.</dd>
 <dt>Strategia 70</dt><dd>Pianificazione a livello di assieme: il semilavorato si pianifica e si produce da solo, i fabbisogni dei padri lo consumano.</dd>
 <dt>Strategia 50</dt><dd>Pianificazione senza assemblaggio finale: l'assemblaggio parte solo con l'ordine cliente.</dd>
@@ -35,14 +35,14 @@
 <div class="lez-flusso"><span class="b ko"><b>Errore</b>un solo ordine dal ferro alla transenna, aperto finché il cliente non ordina</span></div>
 {% endblock %}
 {% block sap %}
-<table class="lez-tab"><tr><th>Cosa</th><th>Dove in SAP</th><th>Nel laboratorio</th></tr>
+<table class="lez-tab"><tr><th>Cosa</th><th>Dove negli ERP enterprise</th><th>Nel laboratorio</th></tr>
 <tr><td>Strategia del materiale</td><td>MM02, vista MRP 3, gruppo di strategia (70 / 50)</td><td>Anagrafica e strategie</td></tr>
 <tr><td>Niente produzione diretta (ordine collettivo)</td><td>MRP 2, approvvigionamento speciale vuoto (non 52)</td><td>un ordine per ogni livello</td></tr>
 <tr><td>Ordine di produzione</td><td>CO01, poi 261 · CO11N · 101</td><td>Ordini di produzione</td></tr>
 <tr><td>Prezzo standard</td><td>Contabilità 1, controllo prezzo S; CK11N</td><td>costo standard in cascata 14,60 → 20,20 → 31,40</td></tr>
 </table>{% endblock %}
 {% block domande %}
-<details><summary>SAP obbliga a chiudere gli ordini di produzione entro il mese?</summary><p>No: obbliga a chiudere il periodo. Un ordine aperto a fine mese diventa WIP; le varianze si calcolano quando l'ordine è finito.</p></details>
+<details><summary>ERP obbliga a chiudere gli ordini di produzione entro il mese?</summary><p>No: obbliga a chiudere il periodo. Un ordine aperto a fine mese diventa WIP; le varianze si calcolano quando l'ordine è finito.</p></details>
 <details><summary>Perché la «commessa da 6 mesi» è un errore di modello?</summary><p>Perché tiene sull'ordine anche il tempo in cui il semilavorato è fermo a magazzino: WIP enorme, varianze illeggibili, semilavorato non utilizzabile per altri prodotti.</p></details>
 <details><summary>Dove si mette il punto di disaccoppiamento?</summary><p>Sui semilavorati comuni a molti padri e con lead time lungo a monte: nel laboratorio il telaio SL-PIEGA, che entra in tutte e tre le transenne.</p></details>
 <details><summary>Che differenza c'è tra strategia 50 e strategia 70?</summary><p>La 50 riguarda il prodotto finito (componenti sulla previsione, assemblaggio solo su ordine cliente); la 70 riguarda il semilavorato stesso, pianificato e prodotto a scorta, consumato dai padri.</p></details>

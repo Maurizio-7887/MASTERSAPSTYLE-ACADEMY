@@ -11,9 +11,9 @@ Campi di una pagina:
   modulo     per le pagine FI/CO/HR: area di FIModules da aprire (gl, aa, ar…)
   sd / pp    schermata iniziale del launchpad SD/MM o PP (facoltativa)
 
-Mattonelle (tile) del launchpad, stile SAP Fiori — dizionario TILE qui sotto:
+Mattonelle (tile) del launchpad, stile launchpad a mattonelle — dizionario TILE qui sotto:
   icona      simbolo della mattonella
-  tcode      transazioni SAP di riferimento (sottotitolo)
+  tcode      transazioni ERP di riferimento (sottotitolo)
   kpi        indicatore calcolato dal browser sui dati dello studente (static/js/launchpad.js)
 """
 
@@ -113,7 +113,7 @@ def tile(endpoint):
     return {"icona": icona, "tcode": tcode, "kpi": kpi}
 
 
-# ── Launchpad a due livelli: prima si sceglie il MODULO, poi l'app (stile SAP Fiori «spaces») ──
+# ── Launchpad a due livelli: prima si sceglie il MODULO, poi l'app (stile launchpad a mattonelle «spaces») ──
 # app: (blueprint.endpoint, schermata interna o None, titolo, icona, transazioni, indicatore)
 #   la schermata interna apre direttamente una funzione del launchpad SD/MM (?sd=…) o PP (?pp=…)
 SD, PP_ = "vendite_acquisti.sdmm", "produzione.pp"
@@ -179,7 +179,7 @@ MODULI = [
         ("pianificazione.fabbisogno", None, "Fabbisogno PP / MM", "🧭", "MD04 · ME51N", None),
      ]},
     {"codice": "wms", "breve": "Magazzino", "sigla": "WMS", "titolo": "Magazzino WMS", "icona": "🏬", "colore": "magazzino", "kpi": None,
-     "descrizione": "Magazzino a ubicazioni in logica SAP: entrate, pistola RF, compiti, lotti, inventari e spedizioni. Accesso diretto alle funzioni del sistema integrato.", "app": [
+     "descrizione": "Magazzino a ubicazioni in logica Negli ERP enterprise: entrate, pistola RF, compiti, lotti, inventari e spedizioni. Accesso diretto alle funzioni del sistema integrato.", "app": [
         ("erp_magazzino.struttura", None, "Struttura e attivazione", "🏬", "W100 · tipi · ubicazioni", None, "1 · Struttura del magazzino"),
         ("erp_magazzino.mappa", None, "Mappa delle ubicazioni", "🗺️", "🔎 Dove si trova? · LS26 · LS24", None, "1 · Struttura del magazzino"),
         ("erp_magazzino.etichette", None, "Etichette barcode e QR", "🏷️", "Code 128 · QR", None, "1 · Struttura del magazzino"),
@@ -312,7 +312,7 @@ LABORATORI = {
         {"endpoint": "pratica", "titolo": "Pratica di chiusura", "icona": "📑", "tcode": "Faldone · Excel"},
     ]},
 }
-# ── SISTEMA INTEGRATO S/4: più blueprint (un modulo SAP per cartella), un solo stato «erp-ft» e un solo libro giornale ──
+# ── SISTEMA INTEGRATO ERP: più blueprint (un modulo ERP per cartella), un solo stato «erp-ft» e un solo libro giornale ──
 _ERP_COMUNI = [("static", "js/erp/nucleo.js"), ("static", "js/erp/ui.js"), ("erp_vendite.static", "sd-logica.js"), ("erp_copa.static", "copa-logica.js"),
                ("erp_acquisti.static", "mm-logica.js"), ("erp_produzione.static", "pp-logica.js"), ("erp_costi.static", "copc-logica.js"), ("erp_bpc.static", "bpc-logica.js"), ("erp_controllo.static", "co-percorso.js"),
                ("erp_magazzino.static", "wm-logica.js"), ("erp_magazzino.static", "lotti-logica.js"), ("erp_inventario.static", "inv-logica.js"), ("erp_spedizione.static", "sp-logica.js"), ("erp_innovazione.static", "in-logica.js"),
@@ -320,11 +320,11 @@ _ERP_COMUNI = [("static", "js/erp/nucleo.js"), ("static", "js/erp/ui.js"), ("erp
                ("erp_cespiti.static", "ce-logica.js"), ("erp_tesoreria.static", "rb-logica.js"), ("erp_finanza.static", "fin-logica.js"), ("erp_chiusura.static", "ch-logica.js"), ("static", "js/erp/ruoli.js"), ("static", "js/lab-copioni.js"),
                ("static", "js/erp/lettore.js"), ("static", "vendor/jsbarcode-3.11.6.min.js"), ("static", "vendor/qrcode-generator-1.4.4.js"), ("static", "js/erp/etichette.js"),
                ("erp_qualita.static", "qm-logica.js"), ("erp_manutenzione.static", "pm-logica.js"), ("erp_progetti.static", "ps-logica.js")]
-# gruppi delle mattonelle del modulo S/4 (ogni gruppo è una cartella-blueprint)
+# gruppi delle mattonelle del modulo ERP (ogni gruppo è una cartella-blueprint)
 _ERP_GRUPPI = {"erp_dati": "Dati di base", "erp_vendite": "Vendite (SD)", "erp_acquisti": "Acquisti (MM)", "erp_produzione": "Produzione (PP)",
                "erp_controllo": "Contabilità dei centri di costo (CO-OM) · ciclo di pianificazione",
                "erp_costi": "Costi del prodotto (CO-PC) e Material Ledger",
-               "erp_bpc": "Pianificazione e budget (SAP BPC)", "erp_magazzino": "Magazzino a ubicazioni (WMS)",
+               "erp_bpc": "Pianificazione e budget (BPC)", "erp_magazzino": "Magazzino a ubicazioni (WMS)",
                "erp_inventario": "Inventari fisici e contabili", "erp_spedizione": "Spedizione (prelievo, imballo, trasporto, DDT)",
                "erp_innovazione": "Innovazione logistica (KPI, slotting, ondate, RFID)",
                "erp_tesoreria": "Tesoreria (cassa, pagamenti, estratti conto)", "erp_finanza": "Finanza e adempimenti (cambiali, assegni, mutui, leasing, ritenute, bolli)", "erp_valute": "Valute estere", "erp_paghe": "Paghe e costo del personale",
@@ -372,7 +372,7 @@ _ERP_PAGINE = {
                       {"endpoint": "report", "titolo": "Piano/consuntivo e scostamenti", "icona": "📊", "tcode": "S_ALR_87013611 · KSBT"}],
     "erp_bpc": [{"endpoint": "modello", "titolo": "Modello e Data Manager", "icona": "🗂️", "tcode": "BPC · FT_PLAN · LOAD · COPY"},
                 {"endpoint": "input", "titolo": "Modulo di inserimento del budget", "icona": "🧮", "tcode": "EPM · input form"},
-                {"endpoint": "processo", "titolo": "Approvazione e ritrasferimento in S/4", "icona": "🚦", "tcode": "BPF · work status · retraction"},
+                {"endpoint": "processo", "titolo": "Approvazione e ritrasferimento nel sistema integrato", "icona": "🚦", "tcode": "BPF · work status · retraction"},
                 {"endpoint": "report", "titolo": "Budget, forecast e consuntivo", "icona": "📈", "tcode": "EPM report"}],
     "erp_costi": [{"endpoint": "scheda", "titolo": "Distinta, ciclo e scheda di calcolo", "icona": "🔧", "tcode": "CS02 · CA02 · KZS2"},
                   {"endpoint": "calcolo", "titolo": "Calcolo del costo standard", "icona": "🏷️", "tcode": "CK11N · CK24 · CK13N"},
@@ -408,7 +408,7 @@ _ERP_PAGINE = {
     "erp_innovazione": [{"endpoint": "kpi", "titolo": "KPI di magazzino", "icona": "📈", "tcode": "accuratezza · ordini perfetti · dock-to-stock"},
                         {"endpoint": "slotting", "titolo": "Slotting ABC", "icona": "🧭", "tcode": "/SCWM/SLOT · ricollocazione"},
                         {"endpoint": "ondate", "titolo": "Prelievo a ondate e cross-docking", "icona": "🌊", "tcode": "/SCWM/WAVE · VL35"},
-                        {"endpoint": "rfid", "titolo": "Varco RFID", "icona": "📡", "tcode": "EPC SSCC-96 · SAP AII"}],
+                        {"endpoint": "rfid", "titolo": "Varco RFID", "icona": "📡", "tcode": "EPC SSCC-96 · ERP AII"}],
     "erp_tesoreria": [{"endpoint": "posizione", "titolo": "Posizione di cassa e previsione", "icona": "💧", "tcode": "FF7A · FF7B"},
                       {"endpoint": "partite", "titolo": "Partite aperte e scadenze", "icona": "📒", "tcode": "FBL5N · FBL1N · anzianità"},
                       {"endpoint": "pagamenti", "titolo": "Pagamenti automatici", "icona": "💸", "tcode": "F110 · SEPA pain.001"},
@@ -467,7 +467,7 @@ for _bp, _pp in _ERP_PAGINE.items():
         _p["gruppo"] = _ERP_GRUPPI[_bp]
 _ERP_NAV = [p for g in _ERP_GRUPPI for p in _ERP_PAGINE[g]]   # mattonelle del modulo, nell'ordine dei gruppi
 for _bp, _pp in _ERP_PAGINE.items():
-    LABORATORI[_bp] = {"slot": "erp-ft", "titolo": "Sistema integrato S/4", "sigla": "S/4", "codice": "wms" if _bp in _WMS else "s4", "esercizio": "s4-integrato",
+    LABORATORI[_bp] = {"slot": "erp-ft", "titolo": "Sistema integrato", "sigla": "ERP", "codice": "wms" if _bp in _WMS else "s4", "esercizio": "s4-integrato",
                        "js": _ERP_COMUNI + [(f"{_bp}.static", _ERP_JS[_bp])], "pagine": _pp, "nav": _pp, "copione": "SD4", "area": _ERP_GRUPPI[_bp]}
 # la pagina del libro giornale spiegato ha il suo file, caricato prima delle pagine del magazzino
 LABORATORI["erp_magazzino"]["js"].insert(-1, ("erp_magazzino.static", "giornale-magazzino.js"))
@@ -487,7 +487,7 @@ MODULI += [
     {"codice": "ric", "sigla": "RIC", "breve": "Riconciliazione", "titolo": "Riconciliazione mastrini", "icona": "🧮", "colore": "laboratorio", "kpi": None,
      "descrizione": "Laboratorio: quadratura dei saldi e riconciliazione dei mastri (fornitori, clienti, cassa, IVA/F24, carte, transitori) con i riscontri esterni, fino alla pratica di chiusura",
      "app": [(f"riconciliazione.{p['endpoint']}", None, p["titolo"], p["icona"], p["tcode"], None) for p in LABORATORI["riconciliazione"]["pagine"]]},
-    {"codice": "s4", "sigla": "S/4", "breve": "Sistema integrato", "titolo": "Sistema integrato S/4", "icona": "🏢", "colore": "laboratorio", "kpi": None,
+    {"codice": "s4", "sigla": "ERP", "breve": "Sistema integrato", "titolo": "Sistema integrato", "icona": "🏢", "colore": "laboratorio", "kpi": None,
      "descrizione": "Un solo libro giornale: vendite e resi, CO-PA; acquisti, produzione, costo standard, varianze di lotto, Material Ledger; magazzino a ubicazioni con pistola RF, inventari e spedizione; tesoreria, valute e paghe",
      "app": [(p["ep"], None, p["titolo"], p["icona"], p["tcode"], None, p["gruppo"]) for p in _ERP_NAV]},
 ]

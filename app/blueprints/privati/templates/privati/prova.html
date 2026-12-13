@@ -39,13 +39,13 @@
     <b>Controllo del credito: {{ 'superato' if ris.cred_ok else 'NON superato' }}.</b>
     Fatture aperte {{ eur(ris.aperte) }} + questo ordine {{ eur(ris.totale) }} = {{ eur(ris.dopo) }}, contro un fido di {{ eur(ris.fido) }}.
     {% if not ris.cred_ok %}L'ordine nasce <b>bloccato</b>: il responsabile crediti deve decidere se rilasciarlo, aumentare il fido o rifiutarlo.{% endif %}
-    <span class="sap">· SAP: VKM1 · FD32</span>
+    <span class="sap">· Negli ERP enterprise: VKM1 · FD32</span>
   </div>
   <div class="msa-msg {{ 'ok' if ris.mag_ok else 'errore' }}" style="margin-top:10px">
     <b>Controllo della disponibilità: {{ 'superato' if ris.mag_ok else 'NON superato' }}.</b>
     Richieste {{ ris.qta }} pz, libere {{ ris.disponibile }}.
     {% if not ris.mag_ok %}Il sistema conferma solo <b>{{ ris.confermabile }} pz</b>: le altre {{ ris.qta - ris.confermabile }} si confermano quando entra nuova produzione.{% endif %}
-    <span class="sap">· SAP: ATP · VA02</span>
+    <span class="sap">· Negli ERP enterprise: ATP · VA02</span>
   </div>
   {% if ris.registrato %}
   <div class="msa-msg ok" style="margin-top:10px"><b>Ordine confermato.</b> Il prossimo passo è il prelievo e la spedizione, poi la fattura (con le scritture contabili e il costo del venduto) e infine l'incasso.</div>

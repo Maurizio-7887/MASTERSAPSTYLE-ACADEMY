@@ -34,7 +34,7 @@
         L.scheda('📒', 'Partite aperte', lato === 'cliente' ? 'FBL5N' : 'FBL1N', L.tabella(['Partner', 'Documento', 'Data', 'Scadenza', 'Giorni di ritardo›', 'Importo›', 'Aperto›', 'Valuta'], p.map(function (x) {
           var rit = x.scadenza ? Math.round((Date.parse(alla) - Date.parse(x.scadenza)) / 864e5) : 0;
           return [e(x.nome), x.doc, fd(x.data), fd(x.scadenza), rit > 0 ? '<b>' + rit + '</b>' : '', eur(x.importo), eur(x.aperto), x.valuta + (x.apertoValuta != null ? ' ' + eur(x.apertoValuta) : '')]; }), 'Nessuna partita aperta.') +
-          '<p class="lab-nota">Pareggio come in SAP: un incasso con il riferimento chiude quella fattura; senza riferimento chiude le partite più vecchie. Le note di credito riducono le fatture.</p>') +
+          '<p class="lab-nota">Pareggio come nei grandi ERP: un incasso con il riferimento chiude quella fattura; senza riferimento chiude le partite più vecchie. Le note di credito riducono le fatture.</p>') +
         L.scheda('⏳', 'Anzianità dei ' + (lato === 'cliente' ? 'crediti' : 'debiti'), 'S_ALR_87012178', L.tabella(['Partner'].concat(a.fasce.map(function (f) { return f + '›'; })), Object.keys(a.righe).map(function (k) { var r = a.righe[k]; return [e(r.nome)].concat(a.fasce.map(function (f) { return r[f] ? eur(r[f]) : ''; })); }), 'Nessuna partita.'));
       radice.querySelector('#lato').onchange = function () { radice.dataset.lato = this.value; rendi(); };
       legaData('alla');

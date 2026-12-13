@@ -1,4 +1,4 @@
-/* MASTER SAP STYLE — tutor laterale contestuale CO / BPC / PP / CO-PC / chiusure.
+/* MASTER ERP STYLE — tutor laterale contestuale CO / BPC / PP / CO-PC / chiusure.
  * Presentazionale: non registra scritture né modifica dati o motori contabili.
  * Modalità assistita: illumina un solo controllo; modalità autonoma: nessun evidenziatore.
  * Guidare per titolo del widget consente di sopravvivere ai rerender L.collega().
@@ -41,7 +41,7 @@
       step('Modulo di inserimento','input','Inserisci gli importi mensili','Digita il dato nella casella della classe e del mese, controlla i totali e salva. I costi stipendiali e fissi devono essere coerenti con il piano CO sorgente.')],
     'bpc:processo': [
       step('Azioni sul budget','bpf','Invia e approva le revisioni','Il responsabile del centro invia; il controller approva o respinge motivando. Solo il budget approvato può ritornare alla versione 0 di KP06.','Esegui'),
-      step('Ritrasferimento','retract','Riporta il budget al piano S/4','Il piano approvato diventa base delle tariffe e delle stime standard. Non genera una seconda registrazione di stipendi o fitti.')],
+      step('Ritrasferimento','retract','Riporta il budget al piano ERP','Il piano approvato diventa base delle tariffe e delle stime standard. Non genera una seconda registrazione di stipendi o fitti.')],
     'produzione:ordini': [
       step('Crea ordine di produzione','co-materiale','Scegli HALB o FERT','HALB = semilavorato gestito a magazzino, per esempio SL-TAGLIO o SL-PIEGA. FERT = prodotto finito, per esempio TR-STD. ROH = materia prima acquistata: non è un ordine di prodotto.'),
       step('Crea ordine di produzione','co-qta','Indica pezzi da produrre','La quantità genera fabbisogno componenti e ore pianificate; non scarica ancora magazzino e non certifica produzione.'),
@@ -134,7 +134,7 @@
   function mount(){
     root=document.createElement('aside');
     root.id='msa-step-assistant';
-    root.setAttribute('aria-label','Tutor laterale SAP Style');
+    root.setAttribute('aria-label','Tutor laterale ERP Style');
     root.innerHTML='<div class="msa-step-heading"><strong>🧭 Tutor operativo</strong><button type="button" id="msa-step-hide" aria-label="Nascondi tutor">×</button></div>'+
       '<p class="msa-step-mode" id="msa-step-counter"></p><h3 id="msa-step-title"></h3><p id="msa-step-description"></p>'+
       '<div class="msa-step-controls"><button type="button" id="msa-step-prev">← Indietro</button><button type="button" id="msa-step-next">Passo successivo →</button></div>'+

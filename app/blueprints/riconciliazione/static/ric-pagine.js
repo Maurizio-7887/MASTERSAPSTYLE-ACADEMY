@@ -26,7 +26,7 @@
       var campi = D.NORMALIZZA.documenti.map(function (d, k) { return ['d' + k, 'Scrivi il numero normalizzato di «' + d[0] + '»', 'text', '']; })
         .concat(D.NORMALIZZA.importi.map(function (d, k) { return ['n' + k, 'Scrivi come numero l\'importo «' + d[0] + '»', 'text', '']; }));
       radice.innerHTML =
-        L.scheda('🔧', 'Programma 1 · il normalizzatore', 'Adapter / parser', '<p>Il CSV che esce da Zucchetti, SAP o altro ERP <b>non è mai pronto</b>: lo stesso documento si scrive «FT. 0010/2026» nel gestionale e «10/2026» nel portale del fornitore. Se non li rendi uguali, il programma non li abbina. Qui fai a mano ciò che il Programma 1 fa in automatico.</p>' +
+        L.scheda('🔧', 'Programma 1 · il normalizzatore', 'Adapter / parser', '<p>Il CSV che esce da Zucchetti, ERP o altro ERP <b>non è mai pronto</b>: lo stesso documento si scrive «FT. 0010/2026» nel gestionale e «10/2026» nel portale del fornitore. Se non li rendi uguali, il programma non li abbina. Qui fai a mano ciò che il Programma 1 fa in automatico.</p>' +
           '<ol class="lab-elenco"><li><b>Numeri documento:</b> togli il prefisso del tipo (FT, FATT, FAT, NC, PZ, BON, DIST, RIBA, EC, LIQ) con il suo punto, trattino o spazio, e togli gli zeri iniziali dai numeri. Es.: «FT. 0010/2026» → «10/2026».</li>' +
           '<li><b>Importi:</b> il gestionale scrive «2.440,00» (punto = migliaia, virgola = decimali). Come numero è 2440. Il «€» e gli spazi si tolgono.</li></ol>') +
         L.scheda('✍️', 'Prova tu', '', L.modulo('no', campi, [['no', 'Verifica la normalizzazione']])) +

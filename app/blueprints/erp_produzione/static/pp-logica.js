@@ -5,7 +5,7 @@
    Nell'azienda nuova (costituzione) la TR-STD si fa in tre stadi con materiali veri: SL-TAGLIO (consuma ferro, centro Taglio),
    SL-PIEGA (consuma SL-TAGLIO, Piegatura), TR-STD (consuma SL-PIEGA, Saldatura). Ogni stadio ha il suo ordine e la sua scorta:
    semilavorati a magazzino sul conto 07, consumo di semilavorati sul conto 71.
-   Come in S/4 (Universal Journal) anche i costi secondari sono righe del giornale: attività D 72 / A 75. */
+   Come nel sistema integrato (Universal Journal) anche i costi secondari sono righe del giornale: attività D 72 / A 75. */
 window.PP4 = (function () {
   'use strict';
   var L = window.LabMotore, r2 = L.r2;

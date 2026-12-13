@@ -50,7 +50,7 @@ window.MM4 = (function () {
     o.rilascio.stato = 'rilasciato'; o.rilascio.data = data; n.salva();
     return '<p class="lab-nota">Ordine ' + o.numero + ' <b>rilasciato</b> (ME29N, codice AC): ora si invia al fornitore e può ricevere la merce.</p>';
   }
-  // Conferma d'ordine del fornitore (in SAP: conferma AB, controllo conferme): l'ordine è un'offerta nostra finché il fornitore non risponde.
+  // Conferma d'ordine del fornitore (negli ERP enterprise: conferma AB, controllo conferme): l'ordine è un'offerta nostra finché il fornitore non risponde.
   // Si registra la conferma tornata (riferimento, data, consegna e prezzo confermati) e si segnalano gli scostamenti da ciò che abbiamo ordinato.
   function confermaFornitore(i) {
     var n = N(), o = oda(i.ordine), data = n.data(i.data), rif = String(i.rif || '').trim();

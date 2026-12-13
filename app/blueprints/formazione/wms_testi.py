@@ -1,6 +1,6 @@
 """Glossario e verifica del magazziniere (corso FORMAS, UF 9 · 10 · 11): i testi stanno qui, le pagine in templates/formazione/wms-*.html."""
 
-# (gruppo, termine, codice SAP, spiegazione)
+# (gruppo, termine, codice ERP, spiegazione)
 GLOSSARIO = [
     ("Struttura", "Numero magazzino", "W100", "Il magazzino fisico gestito dal sistema, con tutte le sue aree e ubicazioni."),
     ("Struttura", "Tipo magazzino", "001 · 002 · 902 · 916 · 980 · 999", "Un'area con le stesse regole: scaffalatura porta-pallet (001), catasta ferro (002), zona di ricevimento (902), zona di spedizione (916), quarantena (980), differenze (999)."),

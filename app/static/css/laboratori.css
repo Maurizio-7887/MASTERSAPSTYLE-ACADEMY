@@ -1,4 +1,4 @@
-/* Laboratori di produzione: schede, moduli e tabelle in stile Fiori */
+/* Laboratori di produzione: schede, moduli e tabelle in stile launchpad */
 .msa-lab .lab{display:block}
 .lab-tc{font:12px Consolas,monospace;color:var(--f-blu-scuro);background:#E8F4FD;border-radius:4px;padding:2px 7px;vertical-align:3px;margin-left:6px}
 .lab-griglia{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:12px;align-items:start}

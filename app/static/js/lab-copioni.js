@@ -59,7 +59,7 @@
     ['MFBF del 20/02', function (X) { [['TR-STD', 150], ['TR-ALTA', 90], ['TR-PED', 60]].forEach(function (x) { X.mfbf({mat: x[0], qta: x[1], data: '2027-02-20'}); }); }],
     ['Chiusura di febbraio', function (X) { X.chiusura({periodo: '2027-02'}); }],
   ];
-  // Sistema integrato S/4 — vendite e redditività (stessi titoli dei passi di s4-vendite-copa.js)
+  // Sistema integrato — vendite e redditività (stessi titoli dei passi di s4-vendite-copa.js)
   var o = function (X, c, t) { return X.N.S.ordini.filter(function (x) { return x.cliente === c && x.tipo === (t || 'OR'); }).slice(-1)[0].numero; };
   var f = function (X, c) { return X.N.S.fatture.filter(function (x) { return x.cliente === c && x.tipo === 'F2'; })[0].numero; };
   var SD4 = [

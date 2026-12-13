@@ -1,4 +1,4 @@
-"""Blueprint «Paghe» del sistema integrato S/4 — una pagina HTML per ogni pezzo in templates/erp_paghe/."""
+"""Blueprint «Paghe» del sistema integrato — una pagina HTML per ogni pezzo in templates/erp_paghe/."""
 from flask import Blueprint
 
 from ...laboratori import render_lab

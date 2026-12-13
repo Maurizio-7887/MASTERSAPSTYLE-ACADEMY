@@ -5,7 +5,7 @@
   <li>Il commerciale accetta ordini da 50 pezzi allo stesso prezzo di quelli da 500.</li>
 </ul>{% endblock %}
 {% block diagnosi %}
-<p>Il costo standard spalma l'<b>attrezzaggio</b> (costo fisso per lotto) sul <b>lotto di calcolo</b>. Se l'ordine è più piccolo, l'attrezzaggio resta uguale ma si divide su meno pezzi: nasce la <b>varianza di lotto</b>. SAP la separa nel calcolo delle varianze (KKS2) confrontando i <b>costi pianificati</b> del lotto reale con i <b>costi obiettivo</b> (standard × pezzi versati).</p>
+<p>Il costo standard spalma l'<b>attrezzaggio</b> (costo fisso per lotto) sul <b>lotto di calcolo</b>. Se l'ordine è più piccolo, l'attrezzaggio resta uguale ma si divide su meno pezzi: nasce la <b>varianza di lotto</b>. L’ERP la separa nel calcolo delle varianze (KKS2) confrontando i <b>costi pianificati</b> del lotto reale con i <b>costi obiettivo</b> (standard × pezzi versati).</p>
 <p class="lez-chiave">Costi effettivi − costi pianificati = varianze di input (quantità, efficienza, sovraccosti). Costi pianificati − costi obiettivo = varianza di lotto. Costi obiettivo − accredito = prezzo dell'output.</p>
 {% endblock %}
 {% block concetti %}
