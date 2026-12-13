@@ -72,3 +72,8 @@ def depositi():
 def giornale():
     """La ragioneria del magazzino: il libro giornale dell'allievo spiegato scrittura per scrittura (sola lettura)."""
     return render_lab("erp_magazzino", "giornale")
+
+
+@bp.route("/wm-ewm")
+def ewm():
+    return render_lab("erp_magazzino", "ewm")

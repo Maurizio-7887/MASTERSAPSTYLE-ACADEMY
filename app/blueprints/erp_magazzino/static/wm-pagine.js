@@ -412,6 +412,60 @@
       L.collega(radice, 'er', {er: WM.riceviTrasferimento}, rendi);
     },
   };
+  // WM classico ed EWM: tabella di confronto, Stock Room Management ed esercizio di riconoscimento (nessuna registrazione)
+  var CONFRONTO = [
+    ['Numero di magazzino', '3 caratteri (es. 100)', '4 caratteri (es. W100, come il nostro)', 'struttura', 'Struttura e attivazione'],
+    ['Struttura: tipo, sezione, ubicazione', 'LS01N · LS26', 'stessi termini; in più aree di attività e tipi di processo di magazzino', 'mappa', 'Mappa delle ubicazioni'],
+    ['Che cosa chiede di muovere merce', 'fabbisogno di trasferimento (LB01 · LB10)', 'richiesta di magazzino: consegna in entrata /SCWM/PRDI, in uscita /SCWM/PRDO', 'allocare', 'Merce da mettere a posto'],
+    ['Il documento che fa muovere la merce', 'ordine di trasferimento (LT01 crea · LT12 conferma)', 'compito di magazzino (/SCWM/ADPROD o /SCWM/ADHU crea · /SCWM/TO_CONF conferma), raccolti in ordini di magazzino', 'compiti', 'Compiti di magazzino'],
+    ['Lavorare con la pistola', 'LM00 (RF classico)', '/SCWM/RFUI (RF framework)', 'rf', 'Pistola RF'],
+    ['Vedere tutto il magazzino', 'LX02 · LS26 · LL01', '/SCWM/MON (monitor del magazzino)', 'monitor', 'Monitor del magazzino'],
+    ['Confronto scorte gestionale ↔ magazzino', 'LX23', '/SCWM/STOCK_COMP', 'monitor', 'Monitor del magazzino'],
+    ['Cambio di stato della merce (bloccata, libera)', 'LU04 · LQ02', '/SCWM/POST', 'bloccato', 'Merce bloccata e danneggiata'],
+    ['Prelievo a ondate', 'VL35', '/SCWM/WAVE', 'innovazione/ondate', 'Prelievo a ondate'],
+    ['Imballo e unità di movimentazione', 'VL02N · HU02', '/SCWM/PACK', 'spedizione/imballo', 'Imballo e SSCC'],
+    ['Riapprovvigionamento delle ubicazioni', 'LP21', '/SCWM/REPL', 'scorte', 'Scorta minima e riordino'],
+    ['Collocazione ottimale (slotting)', '— (non c\'è)', '/SCWM/SLOT · /SCWM/REARR', 'innovazione/slotting', 'Slotting ABC'],
+    ['Inventario fisico', 'LI01N crea · LI11N conta · LI20/LI21 differenze', '/SCWM/PI_CREATE · /SCWM/PI_COUNT · /SCWM/PI_PROCESS · /SCWM/DIFF_ANALYZER', 'inventario/', 'Documenti d\'inventario']];
+  var QUIZ = [
+    ['Devi confermare che il magazziniere ha messo il pallet nell\'ubicazione proposta.', '/SCWM/TO_CONF', ['/SCWM/TO_CONF', '/SCWM/PRDI', '/SCWM/MON', 'LT12'], 'In EWM si conferma il <b>compito di magazzino</b> con /SCWM/TO_CONF (o dalla pistola /SCWM/RFUI). LT12 è la stessa cosa nel WM classico: in S/4HANA con EWM non si usa.'],
+    ['Il capo magazzino vuole vedere in un colpo solo compiti aperti, scorte per ubicazione e consegne in corso.', '/SCWM/MON', ['/SCWM/MON', 'LX02', '/SCWM/WAVE', 'MMBE'], '/SCWM/MON è il <b>monitor del magazzino</b>: un albero con tutti gli oggetti (scorte, compiti, ordini, consegne). LX02 dava solo le scorte per ubicazione del WM classico; MMBE è la panoramica di gestione materiali, senza ubicazioni.'],
+    ['Arriva un camion: chi crea il documento che dice al magazzino cosa sta per entrare?', '/SCWM/PRDI', ['/SCWM/PRDI', '/SCWM/PRDO', 'LB01', '/SCWM/PACK'], 'L\'entrata merci dal fornitore diventa in EWM una <b>consegna in entrata</b> (/SCWM/PRDI). PRDO è la consegna in <b>uscita</b>; LB01 è il fabbisogno di trasferimento del WM classico.'],
+    ['Venti ordini cliente da prelevare insieme, con un giro solo del carrello.', '/SCWM/WAVE', ['/SCWM/WAVE', 'VL35', '/SCWM/REPL', '/SCWM/POST'], 'Le <b>ondate</b> in EWM si gestiscono con /SCWM/WAVE. VL35 era l\'ondata di prelievo del WM classico; REPL riempie le ubicazioni, POST cambia lo stato della merce.'],
+    ['La merce resa dal cliente è danneggiata: va messa in stato bloccato senza spostarla.', '/SCWM/POST', ['/SCWM/POST', '/SCWM/ADHU', 'LU04', '/SCWM/STOCK_COMP'], 'Un <b>cambio di stato</b> senza movimento fisico in EWM si registra con /SCWM/POST. ADHU crea un compito di movimento (sposta la merce); LU04 è il cambio di stato del WM classico.'],
+    ['A fine anno vuoi controllare che le quantità del gestionale e quelle del magazzino coincidano.', '/SCWM/STOCK_COMP', ['/SCWM/STOCK_COMP', '/SCWM/DIFF_ANALYZER', 'LX23', '/SCWM/MON'], '/SCWM/STOCK_COMP confronta le scorte della gestione materiali con quelle del magazzino. L\'analizzatore delle differenze (DIFF_ANALYZER) serve dopo l\'inventario, per registrare le differenze contate.'],
+    ['Gli articoli di classe A sono nelle ubicazioni più lontane: vuoi che il sistema proponga dove spostarli.', '/SCWM/SLOT', ['/SCWM/SLOT', '/SCWM/REPL', '/SCWM/WAVE', 'LP21'], 'Lo <b>slotting</b> (/SCWM/SLOT, poi /SCWM/REARR per i movimenti) calcola l\'ubicazione migliore in base a rotazione e misure. Nel WM classico non esisteva: è uno dei motivi per passare a EWM.'],
+    ['Hai contato le ubicazioni del corridoio 3 e devi registrare le quantità trovate.', '/SCWM/PI_COUNT', ['/SCWM/PI_COUNT', '/SCWM/PI_CREATE', 'LI11N', '/SCWM/DIFF_ANALYZER'], 'Il <b>conteggio</b> si registra con /SCWM/PI_COUNT. Prima si crea il documento (PI_CREATE), dopo si chiudono le differenze (PI_PROCESS e DIFF_ANALYZER). LI11N è il conteggio del WM classico.']];
+  PAGINE.ewm = function () {
+    var base = window.location.pathname.split('/s4/')[0] + '/s4/', link = function (d, t) { return '<a href="' + base + (d.indexOf('/') >= 0 ? d : 'magazzino/' + d) + '">' + e(t) + ' →</a>'; };
+    radice.innerHTML =
+      L.scheda('🔀', 'Due strade per lo stesso magazzino', 'LE-WM · Stock Room · EWM',
+        '<p>Il magazzino a ubicazioni di SAP ha due generazioni. Il <b>WM classico</b> (LE-WM) è nato con R/3 ed ECC: codici LTxx, LSxx, LIxx. <b>EWM</b> (Extended Warehouse Management) è la soluzione strategica di S/4HANA: codici /SCWM/… e, in più, slotting, ondate, gestione delle risorse e automazione.</p>' +
+        '<p>Dentro S/4HANA il WM classico è stato tollerato solo come «compatibilità»: per la maggior parte dei clienti i diritti d\'uso sono scaduti il <b>31/12/2025</b>; per S/4HANA installato in azienda SAP ha concesso una proroga finale fino a <b>fine maggio 2026</b> (nota SAP 2269324). Oggi un\'azienda su S/4HANA sceglie fra <b>EWM</b> (integrato nello stesso sistema o separato) e, per i magazzini semplici, <b>Stock Room Management</b>.</p>' +
+        '<p class="lab-nota">Nel nostro simulatore le pagine del sistema integrato lavorano come EWM (magazzino W100 a 4 caratteri, compiti di magazzino, monitor, pistola RF, ondate, slotting); accanto trovi anche i codici del WM classico, perché molte aziende italiane li usano ancora su ECC e li vedrai nei colloqui e nei manuali.</p>') +
+      L.scheda('📑', 'Tabella di confronto: stessa attività, due codici', 'ECC → S/4HANA',
+        L.tabella(['Attività', 'WM classico (ECC)', 'EWM in S/4HANA', 'Lo provi qui'], CONFRONTO.map(function (r) { return [r[0], '<code>' + e(r[1]) + '</code>', '<code>' + e(r[2]) + '</code>', link(r[3], r[4])]; })) +
+        '<p class="lab-nota">Il concetto più importante da ricordare: in ECC la merce si muove con l\'<b>ordine di trasferimento</b>; in EWM con il <b>compito di magazzino</b>, che viene raccolto in <b>ordini di magazzino</b> (il «giro» assegnato a un magazziniere). Il fabbisogno di trasferimento del WM classico diventa la <b>richiesta di magazzino</b>, cioè la consegna in entrata o in uscita.</p>') +
+      L.scheda('🏪', 'Stock Room Management: il WM classico ridotto', 'magazzini semplici',
+        '<p>È il WM classico che resta usabile in S/4HANA, ma <b>senza</b>: gestione di compiti e risorse (TRM), interfaccia verso impianti automatici, servizi a valore aggiunto, gestione del piazzale e cross-docking. SAP non lo sviluppa più: va bene per un piccolo magazzino manuale, non per un centro di distribuzione.</p>' +
+        '<p class="lab-nota">Esempio concreto: il magazzino ricambi di un\'officina con 3 scaffali può restare su Stock Room Management; il magazzino della Ferro &amp; Transenne, con pistole RF, ondate di prelievo e SSCC, va su EWM.</p>') +
+      L.scheda('🎯', 'Prova: quale codice useresti in EWM?', '8 domande · correzione spiegata',
+        QUIZ.map(function (q, i) {
+          return '<div class="lab-mod" data-quiz="' + i + '" style="margin:10px 0;padding:10px;border:1px solid #d9e2ec;border-radius:8px"><p><b>' + (i + 1) + '.</b> ' + e(q[0]) + '</p>' +
+            '<label><span>Codice EWM</span><select id="ewm-q' + i + '"><option value="">— scegli —</option>' + q[2].map(function (o) { return '<option>' + e(o) + '</option>'; }).join('') + '</select></label> ' +
+            '<button type="button" class="lab-btn sec" data-ver="' + i + '">Verifica</button><div class="lab-esito" id="ewm-e' + i + '"></div></div>';
+        }).join('') + '<p class="lab-nota" id="ewm-punti">Risposte giuste: 0 su 8.</p>');
+    var giuste = {};
+    radice.querySelectorAll('[data-ver]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var i = +b.dataset.ver, q = QUIZ[i], v = radice.querySelector('#ewm-q' + i).value, out = radice.querySelector('#ewm-e' + i);
+        if (!v) { L.esito(out, false, 'Scegli prima un codice.'); return; }
+        giuste[i] = v === q[1];
+        L.esito(out, v === q[1], (v === q[1] ? '✓ Giusto. ' : '✗ Non è ' + e(v) + ': la risposta è <b>' + e(q[1]) + '</b>. ') + q[3]);
+        radice.querySelector('#ewm-punti').textContent = 'Risposte giuste: ' + Object.keys(giuste).filter(function (k) { return giuste[k]; }).length + ' su 8.';
+      });
+    });
+  };
   // La ragioneria del magazzino: il libro giornale spiegato (giornale-magazzino.js), sola lettura
   PAGINE.giornale = function () {
     if (window.WMGiornale) window.WMGiornale.render(radice, N, L);

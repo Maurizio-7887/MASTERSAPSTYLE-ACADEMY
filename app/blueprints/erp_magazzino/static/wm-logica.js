@@ -584,6 +584,7 @@ window.WMGuida = (function () {
     return guida(r, pref) + box.innerHTML;
   };
   var percorso = {
+    ewm: 'Leggi la tabella riga per riga: a sinistra il codice del WM classico (ECC), al centro quello di EWM in S/4HANA, a destra la pagina del simulatore dove fai la stessa cosa → poi rispondi alle 8 domande in fondo: per ogni attività scegli il codice EWM giusto e premi «Verifica»; se sbagli, leggi il perché.',
     struttura: 'Controlla la situazione iniziale → scegli la data → attiva W100 → verifica UdC iniziali e Monitor. L’attivazione distribuisce stock esistente: non è MIGO 101. Non caricare scenari sostitutivi per ottenere una semplice guida.',
     mappa: 'Per sapere DOVE SI TROVA un articolo sceglilo nel menu «Dove si trova?»: le sue ubicazioni si colorano e la tabella dice quali sono libere da prelevare e quali sono bloccate, impegnate o in un’area di passaggio. Oppure tocca un’ubicazione → leggi materiale, quanto, quantità e UdC → controlla compiti da/a → per spostare vai a Compiti, non modificare un saldo. Bordo di arrivo = destinazione impegnata, non merce già presente.',
     allocare: 'Scegli la data di oggi → leggi le UdC arrivate e non ancora messe a scaffale (ricevimento, resi, merce sbloccata) con la destinazione proposta e i giorni di attesa → premi «Metti a posto»: si apre la pistola RF con quel compito → conferma origine, UdC e destinazione. La pagina non sposta niente da sola.',
