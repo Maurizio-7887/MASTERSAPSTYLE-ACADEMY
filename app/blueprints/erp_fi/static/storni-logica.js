@@ -202,15 +202,15 @@ window.ST4 = (function () {
       if (fp && (pagam || n.saldo('20', fp.fornitore) > -fp.totale + 0.004)) throw Error('La fattura ' + fp.rif + ' risulta già pagata (in tutto o in parte): non si storna più con FB08. Se è sbagliata, chiedi al docente.');
       if (fp) fp.stornata = true;
     }
-    if (r0.tipo === 'PAGAMENTO_F110') { var run = s.tes.pagamenti.find(function (x) { return x.contabile === r0.numero; }); if (run.addebitato) throw Error('La banca ha già addebitato la distinta: storna prima la riga dell\'estratto conto.'); run.annullato = true; run.addebitato = 'annullata'; }
+    if (r0.tipo === 'PAGAMENTO_F110') { var run = ((s.tes || {}).pagamenti || []).find(function (x) { return x.contabile === r0.numero; }); if (run.addebitato) throw Error('La banca ha già addebitato la distinta: storna prima la riga dell\'estratto conto.'); run.annullato = true; run.addebitato = 'annullata'; }
     if (r0.tipo === 'ACCONTO') { var a = s.acconti.find(function (x) { return x.numero === r0.rif; }); if (a.dedotto > 0.004) throw Error('L\'acconto è già dedotto in fattura: prima storna la fattura.'); a.pagato = null; }
     if (r0.tipo === 'PAGAMENTO_STIPENDI') { s.hr.registrati.find(function (x) { return 'STIPENDI ' + x.periodo === r0.rif; }).pagato = null; }
     if (r0.tipo === 'F24') { s.hr.registrati.find(function (x) { return 'F24 ' + x.periodo === r0.rif; }).f24 = null; }
     if (r0.tipo === 'INCASSO_VALUTA' || r0.tipo === 'PAGAMENTO_VALUTA') { var d = s.fx.documenti.find(function (x) { return 'REG ' + x.numero === r0.rif; }); d.chiuso = null; d.differenza = 0; d.cambioChiusura = null; }
     var r = inverti(r0, i.data, 'FB08 storno del documento ' + r0.numero + ' (' + FB08[r0.tipo] + ') — motivo ' + (i.motivo || '01 storno nello stesso periodo'));
     if (r0.tipo === 'ESTRATTO_CONTO') {
-      s.tes.estratti.forEach(function (e) { e.righe.forEach(function (x) { if (x.contabile === r0.numero) { x.stato = 'da abbinare'; x.contabile = ''; x.regola = 'stornata (FB08): da riabbinare'; } }); });
-      s.tes.pagamenti.forEach(function (p) { if (r0.righe.some(function (x) { return x.conto === '18'; }) && p.addebitato && !p.annullato && Math.abs(p.totale - r0.righe[0].importo) < 0.005) p.addebitato = false; });
+      ((s.tes || {}).estratti || []).forEach(function (e) { e.righe.forEach(function (x) { if (x.contabile === r0.numero) { x.stato = 'da abbinare'; x.contabile = ''; x.regola = 'stornata (FB08): da riabbinare'; } }); });
+      ((s.tes || {}).pagamenti || []).forEach(function (p) { if (r0.righe.some(function (x) { return x.conto === '18'; }) && p.addebitato && !p.annullato && Math.abs(p.totale - r0.righe[0].importo) < 0.005) p.addebitato = false; });
     }
     n.salva(); return r;
   }

@@ -6,7 +6,7 @@ window.TS4 = (function () {
   'use strict';
   var L = window.LabMotore, r2 = L.r2;
   var N = function () { return window.SD4.N; }, S = function () { return N().S; };
-  var T = function () { var s = S(); if (!s.tes) s.tes = {estratti: [], pagamenti: []}; return s.tes; };
+  var T = function () { var s = S(); s.tes = s.tes || {}; s.tes.estratti = s.tes.estratti || []; s.tes.pagamenti = s.tes.pagamenti || []; return s.tes; };   // rb-logica può aver creato s.tes solo con Ri.Ba. e anticipi
   var gg = function (testo) { var m = /(\d+)\s*gg/.exec(String(testo || '')); return m ? +m[1] : 30; };
   var piuGiorni = function (d, n) { var x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
   var giorni = function (a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 864e5); };
@@ -80,7 +80,7 @@ window.TS4 = (function () {
   // ── F110: programma di pagamento automatico ──
   function propostaPagamenti(i) {
     var data = i.data, entro = i.scadenzaEntro || data;
-    var parcelle = window.FIN4 && window.FIN4.X ? window.FIN4.X().parcelle : [];
+    var parcelle = (window.FIN4 && window.FIN4.X ? window.FIN4.X().parcelle : null) || [];
     return partite('fornitore', null, data).filter(function (x) {
       var parcellaDaGestireConRitenuta = parcelle.some(function (p) { return p.fornitore === x.partner && p.rif === x.doc && !p.pagata; });
       return x.aperto > 0.004 && x.scadenza <= entro && x.valuta === 'EUR' && !parcellaDaGestireConRitenuta &&
