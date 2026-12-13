@@ -318,7 +318,8 @@ _ERP_COMUNI = [("static", "js/erp/nucleo.js"), ("static", "js/erp/ui.js"), ("erp
                ("erp_magazzino.static", "wm-logica.js"), ("erp_magazzino.static", "lotti-logica.js"), ("erp_inventario.static", "inv-logica.js"), ("erp_spedizione.static", "sp-logica.js"), ("erp_innovazione.static", "in-logica.js"),
                ("erp_tesoreria.static", "tes-logica.js"), ("erp_valute.static", "val-logica.js"), ("erp_paghe.static", "py-logica.js"), ("erp_fi.static", "storni-logica.js"), ("erp_fi.static", "fs-logica.js"), ("erp_fi.static", "partitari-logica.js"),
                ("erp_cespiti.static", "ce-logica.js"), ("erp_tesoreria.static", "rb-logica.js"), ("erp_finanza.static", "fin-logica.js"), ("erp_chiusura.static", "ch-logica.js"), ("static", "js/erp/ruoli.js"), ("static", "js/lab-copioni.js"),
-               ("static", "js/erp/lettore.js"), ("static", "vendor/jsbarcode-3.11.6.min.js"), ("static", "vendor/qrcode-generator-1.4.4.js"), ("static", "js/erp/etichette.js")]
+               ("static", "js/erp/lettore.js"), ("static", "vendor/jsbarcode-3.11.6.min.js"), ("static", "vendor/qrcode-generator-1.4.4.js"), ("static", "js/erp/etichette.js"),
+               ("erp_qualita.static", "qm-logica.js"), ("erp_manutenzione.static", "pm-logica.js"), ("erp_progetti.static", "ps-logica.js")]
 # gruppi delle mattonelle del modulo S/4 (ogni gruppo è una cartella-blueprint)
 _ERP_GRUPPI = {"erp_dati": "Dati di base", "erp_vendite": "Vendite (SD)", "erp_acquisti": "Acquisti (MM)", "erp_produzione": "Produzione (PP)",
                "erp_controllo": "Contabilità dei centri di costo (CO-OM) · ciclo di pianificazione",
@@ -328,8 +329,21 @@ _ERP_GRUPPI = {"erp_dati": "Dati di base", "erp_vendite": "Vendite (SD)", "erp_a
                "erp_innovazione": "Innovazione logistica (KPI, slotting, ondate, RFID)",
                "erp_tesoreria": "Tesoreria (cassa, pagamenti, estratti conto)", "erp_finanza": "Finanza e adempimenti (cambiali, assegni, mutui, leasing, ritenute, bolli)", "erp_valute": "Valute estere", "erp_paghe": "Paghe e costo del personale",
                "erp_copa": "Redditività (CO-PA)", "erp_fi": "Contabilità (FI)", "erp_cespiti": "Cespiti (FI-AA)",
-               "erp_chiusura": "IVA, imposte, chiusura e riapertura"}
+               "erp_chiusura": "IVA, imposte, chiusura e riapertura",
+               "erp_qualita": "Qualità (QM)", "erp_manutenzione": "Manutenzione degli impianti (PM)", "erp_progetti": "Progetti e investimenti (PS)"}
 _ERP_PAGINE = {
+    "erp_qualita": [{"endpoint": "piani", "titolo": "Piani di controllo", "icona": "📐", "tcode": "QP01 · campionamento ISO 2859-1"},
+                    {"endpoint": "lotti", "titolo": "Lotti di controllo e risultati", "icona": "🧪", "tcode": "QA32 · QE51N"},
+                    {"endpoint": "decisione", "titolo": "Decisione d’impiego", "icona": "⚖️", "tcode": "QA11"},
+                    {"endpoint": "avvisi", "titolo": "Avvisi qualità (8D)", "icona": "📣", "tcode": "QM01 · QM02"},
+                    {"endpoint": "report", "titolo": "Cruscotto e fornitori", "icona": "📊", "tcode": "PPM · indice qualità"}],
+    "erp_manutenzione": [{"endpoint": "impianti", "titolo": "Impianti e contatori", "icona": "🏭", "tcode": "IE03 · IK11"},
+                         {"endpoint": "piani", "titolo": "Piani preventivi e scadenze", "icona": "🗓️", "tcode": "IP41 · IP10"},
+                         {"endpoint": "ordini", "titolo": "Guasti, ordini e conferme", "icona": "🔧", "tcode": "IW21 · IW31 · IW41"},
+                         {"endpoint": "indicatori", "titolo": "MTBF, MTTR e disponibilità", "icona": "📊", "tcode": "MCI5"}],
+    "erp_progetti": [{"endpoint": "struttura", "titolo": "Struttura WBS e budget", "icona": "🌳", "tcode": "CJ20N · CJ30"},
+                     {"endpoint": "costi", "titolo": "Fatture e ore sulle WBS", "icona": "🧾", "tcode": "CJI3 · CAT2"},
+                     {"endpoint": "avanzamento", "titolo": "Avanzamento, liquidazione e chiusura", "icona": "🏁", "tcode": "CJ88 · CJ74"}],
     "erp_dati": [{"endpoint": "avvio", "titolo": "Nuova azienda / Avvio", "icona": "🚀", "tcode": "costituzione · saldi pronti"},
                  {"endpoint": "anagrafiche", "titolo": "Clienti e materiali", "icona": "👥", "tcode": "XD03 · MM03 · MMBE"},
                  {"endpoint": "condizioni", "titolo": "Condizioni di prezzo", "icona": "🏷️", "tcode": "VK11 · VK13 · V/08"},
@@ -444,7 +458,8 @@ _ERP_JS = {"erp_controllo": "co-pagine.js", "erp_bpc": "bpc-pagine.js", "erp_dat
            "erp_acquisti": "mm-pagine.js", "erp_produzione": "pp-pagine.js", "erp_costi": "copc-pagine.js",
            "erp_magazzino": "wm-pagine.js", "erp_inventario": "inv-pagine.js", "erp_spedizione": "sp-pagine.js", "erp_innovazione": "in-pagine.js",
            "erp_tesoreria": "tes-pagine.js", "erp_finanza": "fin-pagine.js", "erp_valute": "val-pagine.js", "erp_paghe": "py-pagine.js",
-           "erp_cespiti": "ce-pagine.js", "erp_chiusura": "ch-pagine.js"}
+           "erp_cespiti": "ce-pagine.js", "erp_chiusura": "ch-pagine.js",
+           "erp_qualita": "qm-pagine.js", "erp_manutenzione": "pm-pagine.js", "erp_progetti": "ps-pagine.js"}
 _WMS = {"erp_magazzino", "erp_inventario", "erp_spedizione", "erp_innovazione"}   # pagine che stanno «di casa» nel modulo WMS
 for _bp, _pp in _ERP_PAGINE.items():
     for _p in _pp:
@@ -540,6 +555,9 @@ MODULI = [
     _integrato("tes", "TES", "Tesoreria e finanza", "🏦", "contabilita", ["erp_tesoreria", "erp_finanza"]),
     _integrato("val", "FX", "Valute estere", "💱", "contabilita", ["erp_valute"]),
     _integrato("hr", "HR", "Paghe e personale", "👤", "personale", ["erp_paghe"]),
+    _integrato("qm", "QM", "Qualità", "✅", "produzione", ["erp_qualita"]),
+    _integrato("pm", "PM", "Manutenzione", "🔧", "produzione", ["erp_manutenzione"]),
+    _integrato("ps", "PS", "Progetti e investimenti", "🌳", "controllo", ["erp_progetti"]),
     {**_casi, "app": [a for a in _casi["app"] if a[0].split(".")[-1] not in _casi_esclusi]},
 ]
 for _bp, _lab in LABORATORI.items():
@@ -547,4 +565,5 @@ for _bp, _lab in LABORATORI.items():
         _lab["codice"] = ({"erp_dati": "img", "erp_vendite": "sd", "erp_acquisti": "mm",
                            "erp_produzione": "pp", "erp_costi": "co", "erp_controllo": "co", "erp_bpc": "bpc", "erp_copa": "co",
                            "erp_fi": "fi", "erp_tesoreria": "tes", "erp_finanza": "tes", "erp_valute": "val",
-                           "erp_paghe": "hr", "erp_cespiti": "fi", "erp_chiusura": "fi"}).get(_bp, "wms")
+                           "erp_paghe": "hr", "erp_cespiti": "fi", "erp_chiusura": "fi",
+                           "erp_qualita": "qm", "erp_manutenzione": "pm", "erp_progetti": "ps"}).get(_bp, "wms")

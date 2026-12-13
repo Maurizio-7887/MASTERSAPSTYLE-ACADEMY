@@ -50,6 +50,8 @@
     ['29.10', 'Erario c/ritenute lavoro autonomo (cod. 1040)', 'PASSIVO'], ['37.10', 'Mutui passivi (debiti verso banche)', 'PASSIVO'],
     ['62', 'Perdite su crediti', 'COSTO'],
     // spese generali con regole fiscali proprie (IVA detraibile in parte, IRES deducibile in parte): non entrano nei centri di costo CO
+    // progetti d'investimento (PS): immobilizzazioni in corso e lavori interni capitalizzati (art. 2425 c.c., voce A4)
+    ['01.90', 'Immobilizzazioni in corso e acconti', 'ATTIVO'], ['43', 'Incrementi di immobilizzazioni per lavori interni', 'RICAVO'],
     ['54.10', 'Spese telefoniche', 'COSTO'], ['54.20', 'Manutenzioni e riparazioni', 'COSTO'], ['54.30', 'Carburanti e lubrificanti (auto a uso promiscuo)', 'COSTO'],
     ['54.40', 'Viaggi e soggiorni (alberghi)', 'COSTO'], ['54.50', 'Spese di rappresentanza', 'COSTO'], ['57.10', 'Trasporti su vendite (corrieri)', 'COSTO'], ['87.10', 'Imposta di registro', 'COSTO'], ['10.50', 'Cassa contanti', 'ATTIVO'], ['54.60', 'Materiali di consumo', 'COSTO'], ['80.40', 'Compensi amministratori', 'COSTO'], ['81.40', 'Contributi INPS su compensi amministratori', 'COSTO'], ['27.10', 'Debiti verso amministratori (compensi netti e rimborsi spese)', 'PASSIVO'], ['74', 'Interessi passivi su mutui', 'COSTO'], ['87', 'Imposta di bollo', 'COSTO'], ['88', 'Canoni di leasing', 'COSTO'], ['89', 'Svalutazione crediti', 'COSTO'],
   ];

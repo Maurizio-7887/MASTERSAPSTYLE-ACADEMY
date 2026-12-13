@@ -1,0 +1,109 @@
+/* SISTEMA INTEGRATO — Qualità (QM): piani di controllo, lotti, risultati, decisione d'impiego, avvisi 8D, valutazione fornitori. */
+(function () {
+  'use strict';
+  var L = window.LabMotore, U = window.S4UI, SD = window.SD4, QM = window.QM4, C = window.LAB_PAGINA || {};
+  var N = SD.avvia(C.chiave), radice = document.getElementById('lab');
+  if (!radice) return;
+  var e = L.esc, fd = L.fd, n0 = L.n0, S = function () { return N.S; };
+  var oggi = function () { return S().avviato || ''; };
+  var limiti = function (c) { return c.tipo === 'S' ? 'conforme / non conforme' : (c.min != null ? 'min ' + String(c.min).replace('.', ',') : '') + (c.min != null && c.max != null ? ' · ' : '') + (c.max != null ? 'max ' + String(c.max).replace('.', ',') : '') + ' ' + (c.um || ''); };
+  var STATO = {aperto: '🟡 da controllare', risultati: '🟠 da decidere', 'attesa movimento': '🔴 attesa blocco nel WMS', chiuso: '🟢 chiuso'};
+  var nome = function (f) { return f && S().fornitori[f] ? S().fornitori[f].nome : (f || ''); };
+  var mostra = function (l) { return l.numero + ' · ' + l.mat + ' · ' + n0(l.qta) + ' ' + (S().materiali[l.mat] || {}).um + ' del ' + fd(l.data) + ' · ' + (STATO[l.stato] || l.stato); };
+  // se dopo l'azione il modulo sparisce (lotto deciso, ordine chiuso…), l'esito resta visibile in alto
+  var ultimo = null;
+  var conEsito = function (pref, azioni) { var out = {}; Object.keys(azioni).forEach(function (k) { out[k] = function (v) { var r = azioni[k](v); ultimo = {pref: pref, r: r}; return r; }; }); return out; };
+  function mostraUltimo() {
+    if (!ultimo) return; var u = ultimo; ultimo = null;
+    if (radice.querySelector('[data-prefisso="' + u.pref + '"]')) return;
+    var d = document.createElement('div'); d.className = 'lab-esito ok lab-esito-globale';
+    d.innerHTML = '✓ Registrato.' + (typeof u.r === 'string' ? u.r : '<p class="lab-nota">Scrittura ' + L.esc((u.r || {}).numero || '') + ' registrata nel libro giornale.</p>');
+    radice.insertBefore(d, radice.firstChild);
+  }
+  var PAGINE = {
+    piani: function () {
+      var q = QM.Q();
+      radice.innerHTML = U.avviso(S()) + Object.keys(q.piani).map(function (m) {
+        var p = q.piani[m];
+        return L.scheda('📐', 'Piano di controllo · ' + e(m) + ' — ' + e(p.descrizione), 'QP01 · origine ' + p.origine + (p.origine === '01' ? ' entrata merci' : ' produzione'),
+          L.tabella(['Codice', 'Caratteristica', 'Tipo', 'Nominale›', 'Limiti'], p.caratteristiche.map(function (c) {
+            return [e(c.cod), e(c.nome), c.tipo === 'S' ? 'attributo (sì/no)' : 'misura', c.nominale == null ? '' : String(c.nominale).replace('.', ',') + ' ' + (c.um || ''), e(limiti(c))]; })));
+      }).join('') +
+        L.scheda('➕', 'Aggiungi una caratteristica', 'QP02', L.modulo('pc', [['materiale', 'Materiale', 'select', 'TR-STD', Object.keys(S().materiali).map(function (m) { return [m, m + ' — ' + S().materiali[m].nome]; })],
+          ['origine', 'Quando si controlla (solo per un piano nuovo)', 'select', '04', [['01', '01 · all’entrata merci da fornitore'], ['04', '04 · al versamento dalla produzione']]],
+          ['codice', 'Codice breve', 'text', ''], ['nome', 'Che cosa si controlla', 'text', ''], ['tipo', 'Tipo', 'select', 'Q', [['Q', 'misura con limiti'], ['S', 'attributo sì/no']]],
+          ['um', 'Unità di misura', 'text', 'mm'], ['nominale', 'Valore nominale', 'num', ''], ['min', 'Limite inferiore', 'num', ''], ['max', 'Limite superiore', 'num', '']], [['pc', 'Aggiungi al piano']]) +
+          '<p class="lab-nota">Il piano dice <b>che cosa</b> si controlla, <b>con quali limiti</b> e <b>quanti pezzi</b>. Il campionamento segue la ISO 2859-1 (livello generale II): un lotto di 300 transenne si giudica su 50 pezzi, non su tutti.</p>');
+      L.collega(radice, 'pc', conEsito('pc', {pc: QM.caratteristica}), rendi);
+    },
+    lotti: function () {
+      var q = QM.Q(); QM.aggiornaMovimenti();
+      var aperti = q.lotti.filter(function (l) { return l.stato === 'aperto' || l.stato === 'risultati'; });
+      var sel = radice.dataset.lotto && q.lotti.some(function (l) { return l.numero === radice.dataset.lotto; }) ? radice.dataset.lotto : (aperti[0] || {}).numero;
+      var l = sel ? QM.lotto(sel) : null;
+      var form = '';
+      if (l && !l.risultati) {
+        form = L.modulo('rs', [['lotto', 'Lotto di controllo', 'select', l.numero, U.lista(aperti, mostra)], ['data', 'Data del controllo', 'date', l.data], ['esaminati', 'Pezzi o prelievi esaminati', 'num', l.campione]]
+          .concat(l.piano.map(function (c) { return c.tipo === 'S' ? ['c_' + c.cod, e(c.nome), 'select', '', [['', '— scegli —'], ['si', 'conforme'], ['no', 'non conforme']]] : ['c_' + c.cod, e(c.nome) + ' (' + e(limiti(c)) + ') — media del campione', 'num', '']; }))
+          .concat([['difettosi', 'Pezzi difettosi trovati nel campione', 'num', 0]]), [['rs', 'Registra i risultati']]) +
+          '<p class="lab-nota">' + e(l.regola) + '. Per una misura scrivi la <b>media</b> del campione; se anche un solo pezzo è fuori, contalo tra i difettosi.</p>';
+      } else if (l) form = '<p class="lab-nota">Il lotto ' + l.numero + ' ha già i risultati del ' + fd(l.risultati.data) + ': passa alla <b>Decisione d’impiego</b>.</p>';
+      radice.innerHTML = U.avviso(S()) + '<div class="lab-griglia">' +
+        L.scheda('🧪', 'Genera i lotti di controllo dai movimenti', 'QA51 · origine 01 e 04', L.modulo('gl', [['data', 'Fino alla data (vuoto = tutti)', 'date', '']], [['gl', 'Genera lotti']]) +
+          '<p class="lab-nota">Ogni entrata merci 101 di un materiale con piano «01» e ogni versamento 101 da un ordine di produzione con piano «04» apre un lotto di controllo. Un movimento non apre mai due lotti.</p>') +
+        L.scheda('📝', 'Registra i risultati', 'QE51N', form || '<p class="lab-vuoto">Nessun lotto da controllare. Prima registra un’entrata merci o un versamento, poi «Genera lotti».</p>') + '</div>' +
+        L.scheda('📋', 'Lotti di controllo', 'QA32', L.tabella(['Lotto', 'Origine', 'Materiale', 'Quantità›', 'Data', 'Riferimento', 'Fornitore', 'Campione›', 'Stato'], q.lotti.slice().reverse().map(function (x) {
+          return [x.numero, x.origine === '01' ? '01 entrata' : '04 produzione', x.mat, n0(x.qta), fd(x.data), x.rif + (x.lotto ? ' · ' + e(x.lotto) : ''), e(nome(x.fornitore)), x.campione, STATO[x.stato] || x.stato]; }), 'Nessun lotto di controllo.'));
+      var s = radice.querySelector('#rs-lotto'); if (s) s.onchange = function () { radice.dataset.lotto = this.value; rendi(); };
+      L.collega(radice, 'gl', conEsito('gl', {gl: QM.genera}), rendi); L.collega(radice, 'rs', conEsito('rs', {rs: QM.risultati}), rendi);
+    },
+    decisione: function () {
+      var q = QM.Q(); QM.aggiornaMovimenti();
+      var pronti = q.lotti.filter(function (l) { return l.stato === 'risultati'; });
+      var sel = radice.dataset.lotto && pronti.some(function (l) { return l.numero === radice.dataset.lotto; }) ? radice.dataset.lotto : (pronti[0] || {}).numero;
+      var l = sel ? QM.lotto(sel) : null, dett = '';
+      if (l) dett = L.tabella(['Caratteristica', 'Limiti', 'Risultato›', 'Esito'], l.risultati.valori.map(function (r) {
+        var c = l.piano.find(function (x) { return x.cod === r.cod; }); return [e(c.nome), e(limiti(c)), typeof r.valore === 'number' ? String(r.valore).replace('.', ',') + ' ' + (c.um || '') : r.valore, r.ok ? '✅ conforme' : '❌ fuori specifica']; })) +
+        '<p class="lab-nota">Esaminati ' + l.risultati.esaminati + ', difettosi ' + l.risultati.difettosi + '.</p>';
+      radice.innerHTML = U.avviso(S()) + '<div class="lab-griglia">' +
+        L.scheda('⚖️', 'Decisione d’impiego', 'QA11', l ? L.modulo('ud', [['lotto', 'Lotto', 'select', l.numero, U.lista(pronti, mostra)], ['data', 'Data', 'date', l.risultati.data],
+          ['codice', 'Decisione', 'select', '', [['', '— scegli —']].concat(Object.keys(QM.DECISIONI).map(function (k) { return [k, QM.DECISIONI[k]]; }))],
+          ['rifiutata', 'Quantità rifiutata (solo rifiuto parziale)', 'num', ''], ['motivo', 'Motivo (rifiuto o deroga)', 'text', ''], ['autorizzato', 'Autorizza la deroga (solo AD)', 'text', '']], [['ud', 'Registra la decisione']]) + dett
+          : '<p class="lab-vuoto">Nessun lotto con i risultati da decidere.</p>') +
+        L.scheda('📖', 'Come si decide', 'regole', '<ul class="lab-nota"><li><b>A</b>: tutto conforme. Se una misura è fuori, «A» è vietato.</li><li><b>AD</b> (deroga): si usa la merce anche se fuori, con motivo e firma del responsabile qualità. Abbassa l’indice del fornitore.</li><li><b>RP / R</b>: la parte rifiutata va <b>bloccata nel WMS</b> (344 verso Q-ZONE); poi 343 se si recupera, 555 se si rottama (costo sul 69), oppure reso al fornitore. Si apre da solo un avviso qualità.</li><li>Il controllo qualità non sposta merce e non registra in contabilità: lo fanno solo i movimenti di magazzino.</li></ul>') + '</div>' +
+        L.scheda('📋', 'Decisioni prese', 'QA32 · stato', L.tabella(['Lotto', 'Materiale', 'Decisione', 'Accettati›', 'Rifiutati›', 'Indice›', 'Avviso', 'Blocco nel WMS'], q.lotti.filter(function (x) { return x.decisione; }).reverse().map(function (x) {
+          return [x.numero, x.mat, QM.DECISIONI[x.decisione.codice], n0(x.decisione.accettata), n0(x.decisione.rifiutata), x.decisione.punti, x.decisione.avviso || '', x.decisione.rifiutata ? (x.stato === 'chiuso' ? '✅ trovato (' + fd(x.chiusoIl) + ')' : '🔴 da fare: WMS → Stock bloccato') : '—']; }), 'Nessuna decisione.'));
+      var s = radice.querySelector('#ud-lotto'); if (s) s.onchange = function () { radice.dataset.lotto = this.value; rendi(); };
+      L.collega(radice, 'ud', conEsito('ud', {ud: QM.decisione}), rendi);
+    },
+    avvisi: function () {
+      var q = QM.Q(), aperti = q.avvisi.filter(function (a) { return a.stato !== 'chiuso'; });
+      var sel = radice.dataset.avviso && aperti.some(function (a) { return a.numero === radice.dataset.avviso; }) ? radice.dataset.avviso : (aperti[0] || {}).numero;
+      var a = sel ? aperti.find(function (x) { return x.numero === sel; }) : null;
+      var partner = Object.keys(S().clienti).map(function (k) { return [k, 'cliente ' + k + ' — ' + S().clienti[k].nome]; }).concat(Object.keys(S().fornitori).map(function (k) { return [k, 'fornitore ' + k + ' — ' + S().fornitori[k].nome]; }));
+      radice.innerHTML = U.avviso(S()) + '<div class="lab-griglia">' +
+        L.scheda('📣', 'Nuovo avviso qualità', 'QM01', L.modulo('av', [['tipo', 'Tipo', 'select', 'Q1', Object.keys(QM.TIPI_AVVISO).map(function (k) { return [k, QM.TIPI_AVVISO[k]]; })],
+          ['partner', 'Cliente o fornitore (vuoto per Q3)', 'select', '', [['', '—']].concat(partner)], ['materiale', 'Materiale', 'select', 'TR-STD', Object.keys(S().materiali).map(function (m) { return [m, m]; })],
+          ['qta', 'Quantità non conforme', 'num', ''], ['descrizione', 'D2 · Descrizione del problema', 'text', ''], ['data', 'Data', 'date', oggi()]], [['av', 'Apri l’avviso']])) +
+        L.scheda('🛠️', 'Metodo 8D sull’avviso', 'QM02', a ? L.modulo('ad', [['avviso', 'Avviso', 'select', a.numero, U.lista(aperti, function (x) { return x.numero + ' · ' + x.tipo + ' · ' + x.mat + ' · ' + x.stato; })], ['data', 'Data', 'date', a.data]]
+          .concat(QM.FASI.map(function (f) { return [f[0], f[1], 'text', a[f[0]] || '']; })).concat([['efficacia', 'D8 · Verifica di efficacia (per chiudere)', 'text', '']]), [['ad', 'Salva le fasi'], ['ch', 'Chiudi l’avviso', 'sec']]) +
+          '<p class="lab-nota">D1 è il gruppo di lavoro, D6 l’attuazione: qui servono il contenimento (D3), la <b>causa radice</b> (D4: «errore umano» non basta) e le azioni. Senza D8 l’avviso non si chiude.</p>'
+          : '<p class="lab-vuoto">Nessun avviso aperto.</p>') + '</div>' +
+        L.scheda('📋', 'Avvisi qualità', 'QM10', L.tabella(['Avviso', 'Tipo', 'Materiale', 'Quantità›', 'Partner', 'Aperto', 'Stato', 'Causa radice'], q.avvisi.slice().reverse().map(function (x) {
+          return [x.numero, QM.TIPI_AVVISO[x.tipo], x.mat, n0(x.qta), e(nome(x.partner) || (S().clienti[x.partner] || {}).nome || ''), fd(x.data), x.stato + (x.chiuso ? ' (' + fd(x.chiuso) + ')' : ''), e(x.d4 || '')]; }), 'Nessun avviso.'));
+      var s = radice.querySelector('#ad-avviso'); if (s) s.onchange = function () { radice.dataset.avviso = this.value; rendi(); };
+      L.collega(radice, 'av', conEsito('av', {av: QM.avviso}), rendi); L.collega(radice, 'ad', conEsito('ad', {ad: QM.aggiornaAvviso, ch: QM.chiudiAvviso}), rendi);
+    },
+    report: function () {
+      var r = QM.report();
+      radice.innerHTML = U.avviso(S()) +
+        L.scheda('📊', 'Cruscotto qualità', 'QM · KPI', L.tabella(['Indicatore', 'Valore›'], [['Lotti di controllo', r.lotti], ['Lotti ancora aperti', r.aperti], ['Avvisi qualità aperti / totali', r.avvisiAperti + ' / ' + r.avvisi],
+          ['Resa al primo passaggio della produzione (lotti 04 decisi)', r.primaPassata == null ? '—' : String(r.primaPassata).replace('.', ',') + ' %']])) +
+        L.scheda('🏭', 'Valutazione dei fornitori (qualità)', 'ME61 · punteggio qualità', L.tabella(['Fornitore', 'Lotti›', 'Decisi›', 'Ricevuto›', 'Rifiutato›', 'PPM›', 'Indice›', 'Classe'], r.fornitori.map(function (f) {
+          return [e(nome(f.fornitore)), f.lotti, f.decisi, n0(f.ricevuto), n0(f.rifiutato), n0(f.ppm), f.indice == null ? '—' : f.indice, f.classe]; }), 'Nessun lotto da fornitore.') +
+          '<p class="lab-nota"><b>PPM</b> = quantità rifiutata ÷ quantità ricevuta × 1.000.000. L’<b>indice</b> è la media delle decisioni (A 100, AD 80, rifiuti in proporzione allo scarto). Classe A da 95, B da 80, sotto C: piano di miglioramento con il fornitore.</p>');
+    }
+  };
+  function rendi() { (PAGINE[C.pagina] || PAGINE.lotti)(); mostraUltimo(); }
+  rendi();
+})();

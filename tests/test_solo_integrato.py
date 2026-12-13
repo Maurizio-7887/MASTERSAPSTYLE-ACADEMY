@@ -78,7 +78,8 @@ for u in ['/vuoto/tutto', '/vuoto/alta-varieta/', '/vuoto/ripetitiva/',
           '/materiali/Guida-esercizio-integrato.pdf']:
     assert c.get(u).status_code == 200, u
     checks += 1
-assert len(MODULI_ARCHIVIO) > len(MODULI)
+# l'archivio conserva tutti i moduli storici (il launchpad può crescere con moduli nuovi come QM, PM e PS)
+assert {'casi', 'fi', 'co', 'sd', 'mm', 'pp', 'wms', 'hr', 'pian', 'rep', 'img', 'hmlv', 'rem', 'ric', 's4'} <= {m['codice'] for m in MODULI_ARCHIVIO}
 print(f'OK: {checks} pagine e configurazioni del percorso unico integrato')
 
 
