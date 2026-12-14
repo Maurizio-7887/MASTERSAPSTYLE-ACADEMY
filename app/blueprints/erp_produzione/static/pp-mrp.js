@@ -119,13 +119,19 @@ window.MRP4 = (function () {
   function pianifica(i) {
     var n = N(), oggi = n.data(i.data), liv = livelli(), mrp = M();
     var mats = pianificabili().sort(function (a, b) { return liv[a] - liv[b] || (a < b ? -1 : 1); });
-    var proposte = [], acquisti = [], numero = mrp.prossimo, righe = [];
+    // gli ordini pianificati fissati (spostati a mano nel livellamento della capacità) restano: sono coperture e fabbisogni dei componenti
+    var fissati = mrp.proposte.filter(function (x) { return x.fissato; });
+    var proposte = fissati.slice(), acquisti = [], numero = mrp.prossimo, righe = [];
     mats.forEach(function (mat) {
       var p = param(mat), saldo = libera(mat), creati = 0;
       var nuova = function (data, mancante, perche) {
         var q = lotto(mat, mancante), fine = data, inizio = piu(data, -p.gg), ecc = '';
         if (inizio < oggi) { inizio = oggi; fine = piu(oggi, p.gg); ecc = '06 inizio nel passato: data spostata a oggi, copertura il ' + L.fd(fine) + ' invece del ' + L.fd(data); }
-        if (p.proc === 'E') proposte.push({numero: 'PA' + String(++numero).padStart(6, '0'), materiale: mat, qta: q, inizio: inizio, fine: fine, fabbisogno: data, perche: perche, eccezione: ecc});
+        if (p.proc === 'E') {
+          var ver = '';
+          if (window.CAP4) { try { var v = window.CAP4.scegli(mat, q, inizio); ver = v ? v.versione : ''; } catch (x) { ecc = (ecc ? ecc + ' · ' : '') + 'nessuna versione di produzione valida (C223): l\'ordine pianificato non si potrà convertire'; } }
+          proposte.push({numero: 'PA' + String(++numero).padStart(6, '0'), materiale: mat, qta: q, inizio: inizio, fine: fine, fabbisogno: data, perche: perche, eccezione: ecc, versione: ver});
+        }
         else acquisti.push({materiale: mat, qta: q, consegna: fine, fabbisogno: data, perche: perche, eccezione: ecc});
         saldo = r2(saldo + q); creati++;
       };
@@ -138,17 +144,17 @@ window.MRP4 = (function () {
       righe.push({materiale: mat, livello: liv[mat], creati: creati});
     });
     // applica: cancella le proposte vecchie non fissate, poi crea le nuove
-    var vecchie = mrp.proposte.length, rdaVecchie = (S().rda || []).filter(function (r) { return r.mrp && r.stato === 'da approvare'; }).length;
+    var vecchie = mrp.proposte.length - fissati.length, rdaVecchie = (S().rda || []).filter(function (r) { return r.mrp && r.stato === 'da approvare'; }).length;
     mrp.proposte = proposte; mrp.prossimo = numero;
     if (S().rda) S().rda = S().rda.filter(function (r) { return !(r.mrp && r.stato === 'da approvare'); });
     var nuoveRda = acquisti.map(function (a) {
       window.MM4.richiesta({data: oggi, materiale: a.materiale, qta: a.qta, consegna: a.consegna, richiedente: 'MRP', motivo: 'Pianificazione del ' + L.fd(oggi) + ': ' + a.perche});
       var r = S().rda[S().rda.length - 1]; r.mrp = oggi; if (a.eccezione) r.eccezione = a.eccezione; return r;
     });
-    mrp.esecuzioni.push({data: oggi, pianificati: proposte.length, richieste: nuoveRda.length, cancellati: vecchie + rdaVecchie});
+    mrp.esecuzioni.push({data: oggi, pianificati: proposte.length - fissati.length, fissati: fissati.length, richieste: nuoveRda.length, cancellati: vecchie + rdaVecchie});
     n.salva();
     var tab = L.tabella(['Livello', 'Materiale', 'Procedura', 'Proposte nuove›'], righe.map(function (r) { return [r.livello, r.materiale, param(r.materiale).proc === 'E' ? 'E · produzione' : 'F · acquisto', L.n0(r.creati)]; }));
-    return '<p class="lab-nota">Pianificazione MRP (MD01N) del <b>' + L.fd(oggi) + '</b>: ' + proposte.length + ' ordini pianificati e ' + nuoveRda.length + ' richieste d\'acquisto da approvare' +
+    return '<p class="lab-nota">Pianificazione MRP (MD01N) del <b>' + L.fd(oggi) + '</b>: ' + (proposte.length - fissati.length) + ' ordini pianificati' + (fissati.length ? ' (più ' + fissati.length + ' fissati a mano, lasciati com\'erano)' : '') + ' e ' + nuoveRda.length + ' richieste d\'acquisto da approvare' +
       (vecchie + rdaVecchie ? ' (cancellate e ricalcolate ' + (vecchie + rdaVecchie) + ' proposte della pianificazione precedente)' : '') +
       '. I materiali si pianificano dall\'alto in basso: prima i finiti, poi i semilavorati, poi il ferro, perché il fabbisogno dei componenti nasce dagli ordini dei padri. Nessuna scrittura contabile.</p>' + tab;
   }
@@ -156,7 +162,7 @@ window.MRP4 = (function () {
   function converti(i) {
     var mrp = M(), k = mrp.proposte.findIndex(function (x) { return x.numero === String(i.pianificato); });
     if (k < 0) throw Error('Scegli un ordine pianificato: se l\'elenco è vuoto, lancia prima la pianificazione (MD01N).');
-    var pa = mrp.proposte[k], html = window.PP4.ordine({materiale: pa.materiale, qta: pa.qta, data: i.data || pa.inizio, fine: pa.fine});
+    var pa = mrp.proposte[k], html = window.PP4.ordine({materiale: pa.materiale, qta: pa.qta, data: i.data || pa.inizio, fine: pa.fine, versione: pa.versione || undefined});
     var op = S().produzione[S().produzione.length - 1]; if (op) op.pianificato = pa.numero;   // l'ordine ricorda da quale ordine pianificato è nato
     mrp.proposte.splice(k, 1); mrp.convertiti = (mrp.convertiti || 0) + 1; N().salva();
     return html + '<p class="lab-nota">CO40: l\'ordine pianificato <b>' + pa.numero + '</b> è diventato un ordine di produzione. Ora è un impegno fermo: la prossima pianificazione non lo cancella più, e il fabbisogno del componente resta finché non lo prelevi (261).</p>';
