@@ -15,7 +15,7 @@ from ...pagine import LAB_SLOTS, VERSIONI
 from ..docente.pulizia import marca
 
 SLOT_VALIDI = set(VERSIONI) | set(LAB_SLOTS) | {
-    "erp-ft-doc-pistoia", "erp-ft-doc-firenze", "erp-ft-doc-dic-pistoia", "erp-ft-doc-dic-firenze", "erp-ft-doc-pianificazione"
+    "erp-ft-doc-pistoia", "erp-ft-doc-firenze", "erp-ft-doc-dic-pistoia", "erp-ft-doc-dic-firenze", "erp-ft-doc-pianificazione", "erp-ft-doc-mrp"
 }  # le due prove del docente sono indipendenti dall'azienda principale
 
 bp = Blueprint("sincronia", __name__, template_folder="templates", static_folder="static", static_url_path="/static/sincronia")
@@ -136,7 +136,7 @@ def stato(versione):
     u = utente_corrente()
     # Le prove isolate sono riservate al docente; le normali classi
     # continuano a lavorare nei propri archivi esistenti.
-    if versione in {"erp-ft-doc-pistoia", "erp-ft-doc-firenze", "erp-ft-doc-dic-pistoia", "erp-ft-doc-dic-firenze", "erp-ft-doc-pianificazione"} and (u is None or not u.docente):
+    if versione in {"erp-ft-doc-pistoia", "erp-ft-doc-firenze", "erp-ft-doc-dic-pistoia", "erp-ft-doc-dic-firenze", "erp-ft-doc-pianificazione", "erp-ft-doc-mrp"} and (u is None or not u.docente):
         return jsonify(errore="archivio di prova riservato al docente"), 403
     s = stato_salvato(u, versione)
     if request.method == "GET":
