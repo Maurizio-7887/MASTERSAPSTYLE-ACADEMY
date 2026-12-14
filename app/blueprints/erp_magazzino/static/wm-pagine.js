@@ -416,10 +416,10 @@
   var CONFRONTO = [
     ['Numero di magazzino', '3 caratteri (es. 100)', '4 caratteri (es. W100, come il nostro)', 'struttura', 'Struttura e attivazione'],
     ['Struttura: tipo, sezione, ubicazione', 'LS01N · LS26', 'stessi termini; in più aree di attività e tipi di processo di magazzino', 'mappa', 'Mappa delle ubicazioni'],
-    ['Che cosa chiede di muovere merce', 'fabbisogno di trasferimento (LB01 · LB10)', 'richiesta di magazzino: consegna in entrata /SCWM/PRDI, in uscita /SCWM/PRDO', 'allocare', 'Merce da mettere a posto'],
+    ['Che cosa chiede di muovere merce', 'fabbisogno di trasferimento (LB01 · LB10)', 'richiesta di magazzino: consegna in entrata /SCWM/PRDI, in uscita /SCWM/PRDO', 'scwm', 'Monitor EWM: consegne in entrata e in uscita'],
     ['Il documento che fa muovere la merce', 'ordine di trasferimento (LT01 crea · LT12 conferma)', 'compito di magazzino (/SCWM/ADPROD o /SCWM/ADHU crea · /SCWM/TO_CONF conferma), raccolti in ordini di magazzino', 'compiti', 'Compiti di magazzino'],
     ['Lavorare con la pistola', 'LM00 (RF classico)', '/SCWM/RFUI (RF framework)', 'rf', 'Pistola RF'],
-    ['Vedere tutto il magazzino', 'LX02 · LS26 · LL01', '/SCWM/MON (monitor del magazzino)', 'monitor', 'Monitor del magazzino'],
+    ['Vedere tutto il magazzino', 'LX02 · LS26 · LL01', '/SCWM/MON (monitor del magazzino)', 'scwm', 'Monitor EWM e ordini di magazzino'],
     ['Confronto scorte gestionale ↔ magazzino', 'LX23', '/SCWM/STOCK_COMP', 'monitor', 'Monitor del magazzino'],
     ['Cambio di stato della merce (bloccata, libera)', 'LU04 · LQ02', '/SCWM/POST', 'bloccato', 'Merce bloccata e danneggiata'],
     ['Prelievo a ondate', 'VL35', '/SCWM/WAVE', 'innovazione/ondate', 'Prelievo a ondate'],
@@ -465,6 +465,42 @@
         radice.querySelector('#ewm-punti').textContent = 'Risposte giuste: ' + Object.keys(giuste).filter(function (k) { return giuste[k]; }).length + ' su 8.';
       });
     });
+  };
+  // EWM in S/4HANA: monitor ad albero, richieste di magazzino, ordini di magazzino, risorse, conferma dell'ordine intero
+  PAGINE.scwm = function () {
+    if (!WM.attivo()) { radice.innerHTML = nonAttivo(); return; }
+    var X = window.EWM4, nodo = ls('msa-scwm-nodo') || 'wo';
+    var tutti = X.ordini(), aperti = tutti.filter(function (o) { return !X.chiuso(o); });
+    var ultima = W().compiti.reduce(function (d, t) { return [t.creato, t.confermato || ''].reduce(function (a, b) { return b > a ? b : a; }, d); }, S().avviato || '');
+    var avv = X.avvisi(ultima), entr = X.inEntrata(), usc = X.inUscita();
+    var etichWO = function (o) { return o.numero + ' · ' + o.coda + ' · ' + o.area + ' · ' + o.compiti.length + ' compiti · ' + X.stato(o) + (o.risorsa ? ' · ' + o.risorsa : ''); };
+    var RIS = ['MAG01 Marco', 'MAG02 Sara', 'MAG03 Luca', 'MAG04 Giulia'];
+    var conta = {prdi: entr.length, prdo: usc.length, wo: aperti.length + ' aperti su ' + tutti.length, wt: WM.aperti().length, stock: WM.quanti().length, risorse: RIS.length, avvisi: avv.length};
+    var albero = '<div style="min-width:240px;border-right:1px solid #d9e2ec;padding-right:10px">' + X.NODI.map(function (x) {
+      return '<button type="button" class="lab-btn ' + (x[0] === nodo ? '' : 'sec') + '" data-nodo="' + x[0] + '" style="display:block;width:100%;text-align:left;margin:4px 0">' + (x[0] === nodo ? '▾ ' : '▸ ') + e(x[1]) + ' <small>(' + conta[x[0]] + ')</small><br><small><code>' + x[2] + '</code></small></button>'; }).join('') + '</div>';
+    var tab = {
+      prdi: function () { return L.tabella(['Documento (entrata merci)', 'Data', 'Materiali', 'Q.tà›', 'Compiti›', 'Aperti›', 'Stato'], entr.map(function (d) { return [d.documento, fd(d.data), d.materiali, n0(d.qta), d.compiti, d.aperti, d.aperti ? '<b>' + d.stato + '</b>' : d.stato]; }), 'Nessuna consegna in entrata: registra un\'entrata merci (MIGO 101) con il WMS attivo.') +
+        '<p class="lab-nota">In EWM l\'entrata non nasce in magazzino: l\'ordine d\'acquisto genera la <b>consegna in entrata</b>, il camion arriva, si registra l\'entrata e nascono i compiti di <b>messa a posto</b> dalla zona di ricevimento (902) agli scaffali.</p>'; },
+      prdo: function () { return L.tabella(['Consegna in uscita', 'Data', 'Cliente', 'Materiale', 'Q.tà›', 'Prelevato›', 'Compiti aperti›', 'Stato'], usc.map(function (d) { return [d.documento, fd(d.data), e(U.nome(S(), d.cliente)), d.materiale, n0(d.qta), n0(d.prelevato), d.aperti, '<b>' + d.stato + '</b>']; }), 'Nessuna consegna in uscita gestita a magazzino.') +
+        '<p class="lab-nota">La consegna di vendita (VL01N) diventa in EWM una <b>consegna in uscita</b>: da lì nascono i compiti di prelievo, eventualmente raccolti in un\'<b>ondata</b> (/SCWM/WAVE). Quando tutto è in zona spedizione si registra l\'<b>uscita merci</b> (/SCWM/ADGI): è il momento in cui cambia la contabilità.</p>'; },
+      wo: function () { return L.tabella(['Ordine di magazzino', 'Coda', 'Processo', 'Area di attività', 'Documento', 'Creato', 'Compiti', 'Risorsa', 'Stato'], tutti.slice().reverse().map(function (o) { return [o.numero, o.coda, o.processo, o.area, o.rif, fd(o.creato), o.compiti.join(', '), e(o.risorsa || '—'), /^C/.test(X.stato(o)) ? X.stato(o) : '<b>' + X.stato(o) + '</b>']; }), 'Nessun ordine di magazzino.') +
+        '<p class="lab-nota">Regola di creazione: stessi tipo di processo, documento, area di attività e giorno, al massimo ' + X.MAX + ' compiti per ordine. L\'ordine di magazzino è il «pacchetto di lavoro» che si dà a un magazziniere: un giro tra gli scaffali, non un pallet alla volta.</p>'; },
+      wt: function () { return tabCompiti(WM.aperti(), 'Nessun compito aperto.'); },
+      stock: function () { return L.tabella(['Ubicazione', 'Tipo', 'Materiale', 'Q.tà›', 'UdC', 'Entrato il', 'Riservato da compiti›'], WM.quanti().slice().sort(function (a, b) { return a.ubic < b.ubic ? -1 : 1; }).map(function (q) { return [q.ubic, (W().ubicazioni[q.ubic] || {}).tipo || '', q.mat, n0(q.qta) + ' ' + um(q.mat), q.udc, fd(q.data), n0(WM.riservato(q.id))]; }), 'Magazzino vuoto.'); },
+      risorse: function () { return L.tabella(['Risorsa', 'Ordini assegnati aperti›', 'Compiti confermati›'], RIS.map(function (r) { return [r, aperti.filter(function (o) { return o.risorsa === r; }).length, W().compiti.filter(function (t) { return t.risorsa === r; }).length]; })) +
+        L.tabella(['Coda', 'Ordini aperti›', 'Compiti aperti›'], ['INBOUND', 'OUTBOUND', 'PRODUZIONE', 'INTERNO'].map(function (c) { var o = aperti.filter(function (x) { return x.coda === c; }); return [c, o.length, o.reduce(function (t, x) { return t + X.compiti(x).filter(function (k) { return k.stato === 'aperto'; }).length; }, 0)]; })) +
+        '<p class="lab-nota">Le <b>code</b> dividono il lavoro: chi è al ricevimento vede la coda INBOUND, chi prepara le spedizioni la OUTBOUND. Assegnando un ordine a un magazziniere, la sua pistola RF glielo propone per primo.</p>'; },
+      avvisi: function () { return L.tabella(['Gravità', 'Avviso'], avv.map(function (a) { return [a.gravita === 'alta' ? '<b style="color:#b00">alta</b>' : a.gravita, e(a.testo)]; }), '✓ Nessun avviso: il magazzino è in ordine.') + '<p class="lab-nota">Gli avvisi si contano rispetto all\'ultimo movimento del magazzino (' + fd(ultima) + '): compiti fermi da più di 2 giorni, differenze da registrare, quadratura con la contabilità, consegne prelevate senza uscita merci.</p>'; }
+    };
+    radice.innerHTML = nonAttivo() + '<div class="kpi4"><div><b>' + aperti.length + '</b><span>ordini di magazzino aperti</span></div><div><b>' + WM.aperti().length + '</b><span>compiti aperti</span></div><div><b>' + entr.filter(function (d) { return d.aperti; }).length + '</b><span>entrate da mettere a posto</span></div><div><b>' + usc.filter(function (d) { return !/registrata/.test(d.stato); }).length + '</b><span>uscite non ancora spedite</span></div><div><b>' + avv.length + '</b><span>avvisi</span></div></div>' +
+      L.scheda('🌳', 'Monitor del magazzino W100', '/SCWM/MON', '<div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">' + albero + '<div style="flex:1;min-width:320px"><h4 style="margin:4px 0 8px">' + e(X.NODI.find(function (x) { return x[0] === nodo; })[1]) + '</h4>' + tab[nodo]() + '</div></div>') +
+      '<div class="lab-griglia">' +
+      L.scheda('👷', 'Assegna l\'ordine a una risorsa', '/SCWM/MON › Risorse', L.modulo('wr', [['ordine', 'Ordine di magazzino', 'select', '', U.lista(aperti, etichWO, '— nessun ordine di magazzino aperto —')], ['risorsa', 'Magazziniere', 'select', RIS[0], RIS.map(function (r) { return [r, r]; })]], [['wr', 'Assegna']])) +
+      L.scheda('✅', 'Conferma l\'ordine intero', '/SCWM/TO_CONF', L.modulo('wc', [['ordine', 'Ordine di magazzino', 'select', '', U.lista(aperti, etichWO, '— nessun ordine di magazzino aperto —')], ['data', 'Data di conferma', 'date']], [['wc', 'Conferma tutti i compiti']]) +
+        '<p class="lab-nota">Conferma da scrivania tutti i compiti dell\'ordine, come se il magazziniere avesse finito il giro: ogni compito passa dagli stessi controlli della pistola (ubicazioni bloccate, quantità, date). Per imparare a leggere ubicazioni e UdC usa la <b>Pistola RF</b>.</p>') + '</div>';
+    radice.querySelectorAll('[data-nodo]').forEach(function (b) { b.addEventListener('click', function () { ls('msa-scwm-nodo', b.dataset.nodo); rendi(); }); });
+    L.collega(radice, 'wr', {wr: X.assegnaRisorsa}, rendi);
+    L.collega(radice, 'wc', {wc: X.confermaOrdine}, rendi);
   };
   // La ragioneria del magazzino: il libro giornale spiegato (giornale-magazzino.js), sola lettura
   PAGINE.giornale = function () {

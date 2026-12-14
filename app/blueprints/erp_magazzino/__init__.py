@@ -77,3 +77,8 @@ def giornale():
 @bp.route("/wm-ewm")
 def ewm():
     return render_lab("erp_magazzino", "ewm")
+
+
+@bp.route("/scwm")
+def scwm():
+    return render_lab("erp_magazzino", "scwm")

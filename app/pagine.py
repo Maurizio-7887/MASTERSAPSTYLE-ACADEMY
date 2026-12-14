@@ -316,7 +316,7 @@ LABORATORI = {
 # ── SISTEMA INTEGRATO ERP: più blueprint (un modulo ERP per cartella), un solo stato «erp-ft» e un solo libro giornale ──
 _ERP_COMUNI = [("static", "js/erp/nucleo.js"), ("static", "js/erp/ui.js"), ("erp_vendite.static", "sd-logica.js"), ("erp_copa.static", "copa-logica.js"),
                ("erp_acquisti.static", "mm-logica.js"), ("erp_produzione.static", "pp-logica.js"), ("erp_produzione.static", "pp-mrp.js"), ("erp_produzione.static", "pp-capacita.js"), ("erp_costi.static", "copc-logica.js"), ("erp_bpc.static", "bpc-logica.js"), ("erp_controllo.static", "co-percorso.js"),
-               ("erp_magazzino.static", "wm-logica.js"), ("erp_magazzino.static", "lotti-logica.js"), ("erp_inventario.static", "inv-logica.js"), ("erp_spedizione.static", "sp-logica.js"), ("erp_innovazione.static", "in-logica.js"),
+               ("erp_magazzino.static", "wm-logica.js"), ("erp_magazzino.static", "ewm-logica.js"), ("erp_magazzino.static", "lotti-logica.js"), ("erp_inventario.static", "inv-logica.js"), ("erp_spedizione.static", "sp-logica.js"), ("erp_innovazione.static", "in-logica.js"),
                ("erp_tesoreria.static", "tes-logica.js"), ("erp_valute.static", "val-logica.js"), ("erp_paghe.static", "py-logica.js"), ("erp_fi.static", "storni-logica.js"), ("erp_fi.static", "fs-logica.js"), ("erp_fi.static", "partitari-logica.js"),
                ("erp_cespiti.static", "ce-logica.js"), ("erp_tesoreria.static", "rb-logica.js"), ("erp_finanza.static", "fin-logica.js"), ("erp_chiusura.static", "ch-logica.js"), ("static", "js/erp/ruoli.js"), ("static", "js/lab-copioni.js"),
                ("static", "js/erp/lettore.js"), ("static", "vendor/jsbarcode-3.11.6.min.js"), ("static", "vendor/qrcode-generator-1.4.4.js"), ("static", "js/erp/etichette.js"),
@@ -403,6 +403,7 @@ _ERP_PAGINE = {
                       {"endpoint": "scorte", "titolo": "Scorta minima e riordino", "icona": "📉", "tcode": "punto di riordino · MD04"},
                       {"endpoint": "arretrato", "titolo": "Arretrato e scadenze", "icona": "⏰", "tcode": "VL10 · ME2M · compiti aperti"},
                       {"endpoint": "depositi", "titolo": "Deposito esterno e merce in viaggio", "icona": "🚚", "tcode": "UB · 351 · 101 · stock in transito"},
+                      {"endpoint": "scwm", "titolo": "Monitor EWM e ordini di magazzino", "icona": "🌳", "tcode": "/SCWM/MON · /SCWM/PRDI · /SCWM/PRDO · /SCWM/TO_CONF"},
                       {"endpoint": "ewm", "titolo": "WM classico ed EWM: i due codici", "icona": "🔀", "tcode": "LT01 → /SCWM/TO_CONF · LX02 → /SCWM/MON"},
                       {"endpoint": "giornale", "titolo": "La ragioneria del magazzino: il libro giornale spiegato", "icona": "📒", "tcode": "FB03 · S_ALR_87012287 · sola lettura"}],
     "erp_inventario": [{"endpoint": "documenti", "titolo": "Documenti d'inventario", "icona": "📝", "tcode": "LI01N · LI11N · LI14 · LI20"},

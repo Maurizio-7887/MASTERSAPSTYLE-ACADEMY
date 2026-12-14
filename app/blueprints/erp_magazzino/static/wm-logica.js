@@ -597,6 +597,7 @@ window.WMGuida = (function () {
     return guida(r, pref) + box.innerHTML;
   };
   var percorso = {
+    scwm: 'Monitor EWM: a sinistra l\'albero (consegne in entrata e in uscita, ordini di magazzino, compiti, stock, risorse, avvisi), a destra la tabella del nodo scelto. Sotto: assegna un ordine di magazzino a un magazziniere e confermalo intero con /SCWM/TO_CONF. Poi controlla nel nodo Avvisi che IM e EWM quadrino.',
     ewm: 'Leggi la tabella riga per riga: a sinistra il codice del WM classico (ECC), al centro quello di EWM in S/4HANA, a destra la pagina del simulatore dove fai la stessa cosa → poi rispondi alle 8 domande in fondo: per ogni attività scegli il codice EWM giusto e premi «Verifica»; se sbagli, leggi il perché.',
     struttura: 'Controlla la situazione iniziale → scegli la data → attiva W100 → verifica UdC iniziali e Monitor. L’attivazione distribuisce stock esistente: non è MIGO 101. Non caricare scenari sostitutivi per ottenere una semplice guida.',
     mappa: 'Per sapere DOVE SI TROVA un articolo sceglilo nel menu «Dove si trova?»: le sue ubicazioni si colorano e la tabella dice quali sono libere da prelevare e quali sono bloccate, impegnate o in un’area di passaggio. Oppure tocca un’ubicazione → leggi materiale, quanto, quantità e UdC → controlla compiti da/a → per spostare vai a Compiti, non modificare un saldo. Bordo di arrivo = destinazione impegnata, non merce già presente.',
