@@ -20,3 +20,4 @@ tests/dicembre-wms-31-12.json
 tests/_completo/
 tests/magazzino-smoke-results.json
 tests/magazzino-rf-regression-results.json
+dist/
