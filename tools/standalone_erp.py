@@ -51,12 +51,25 @@ def blocco(testo, nome):
     return _html.unescape(re.sub(r"{{.*?}}|{%.*?%}", "", m.group(1)).strip()) if m else ""
 
 
+PORTALE = re.compile(r"\s*(Il lavoro si salva sul portale[^.]*\.|[^.]*si consegna dalla tua area[^.]*\.)")
+
+
+def nota_standalone(testo):
+    """Nella versione standalone il lavoro non va al portale: resta nel browser e si esporta."""
+    t = PORTALE.sub("", testo or "").strip()
+    return (t + " " if t else "") + "Il lavoro resta in questo browser: salvalo o consegnalo con «Esporta il lavoro» in alto."
+
+
 def url_pagina(bp, ep):
     """Il pezzo di indirizzo dopo /s4/ (serve a intercettare i collegamenti fra le pagine)."""
     sorgente = (ROOT / "app/blueprints" / bp / "__init__.py").read_text(encoding="utf-8")
     pref = re.search(r'url_prefix="/<versione>/s4/([^"]+)"', sorgente).group(1)
     m = re.search(r'@bp\.route\("([^"]*)"\)\s*\ndef ' + re.escape(ep) + r"\(", sorgente)
-    return pref + (m.group(1) if m else "/")
+    if m:
+        return pref + m.group(1)
+    if 'add_url_rule("/" + _nome' in sorgente:   # pagine registrate in serie (Finanza): /<nome>
+        return pref + "/" + ep
+    return pref + "/"
 
 
 def costruisci(profilo="completo"):
@@ -74,6 +87,7 @@ def costruisci(profilo="completo"):
             visti.add(k)
             comuni.append(f)
     menu, sezioni, script_pagine, rotte = [], {}, {}, {}
+    css = "\n".join((ROOT / c).read_text(encoding="utf-8") for c in CSS)
     for bp in erp:
         lab = LABORATORI[bp]
         script_pagine[bp] = percorso((f"{bp}.static", pagine_js[bp])).read_text(encoding="utf-8")
@@ -86,12 +100,23 @@ def costruisci(profilo="completo"):
             testo = t.read_text(encoding="utf-8") if t.exists() else ""
             id_ = f"{bp}.{p['endpoint']}"
             sezioni[id_] = {"bp": bp, "pagina": p["endpoint"], "titolo": p["titolo"], "icona": p.get("icona", ""), "tcode": p.get("tcode", ""),
-                            "intro": blocco(testo, "intro"), "nota": blocco(testo, "nota")}
+                            "intro": blocco(testo, "intro"), "nota": nota_standalone(blocco(testo, "nota"))}
             rotte[url_pagina(bp, p["endpoint"]).rstrip("/")] = id_
             voci.append(id_)
         menu.append({"area": _ERP_GRUPPI.get(bp, bp), "voci": voci})
-    css = "\n".join((ROOT / c).read_text(encoding="utf-8") for c in CSS)
     js_comuni = "\n;\n".join(percorso(f).read_text(encoding="utf-8") for f in [("static", "js/lab-motore.js")] + comuni)
+    # le pagine costruiscono alcuni collegamenti dall'indirizzo (location.pathname): nel file si usa l'indirizzo «online» della pagina aperta
+    finto = lambda js: re.sub(r"(?<![\w.])(?:window\.)?location\.pathname(?!\s*=[^=])", "(window.SA_PATH || location.pathname)", js)  # noqa: E731
+    js_comuni = finto(js_comuni)
+    script_pagine = {k: finto(v) for k, v in script_pagine.items()}
+    # pagine con script in più (chiusura mensile) e librerie 3D del piano di carico
+    extra = {}
+    if "erp_costi.mensile" in sezioni:
+        extra["erp_costi.mensile"] = [finto((ROOT / "app/static/js/erp/chiusura-mensile.js").read_text(encoding="utf-8")), finto((ROOT / "app/blueprints/erp_costi/static/mensile-pagine.js").read_text(encoding="utf-8"))]
+    css += "\n" + (ROOT / "app/static/css/chiusura-mensile.css").read_text(encoding="utf-8")
+    js_3d = ""
+    if "erp_spedizione" in erp:
+        js_3d = "\n;\n".join((ROOT / "app/blueprints/erp_spedizione/static" / x).read_text(encoding="utf-8") for x in ("vendor/three-0.128.0.min.js", "vendor/OrbitControls-0.128.0.js", "piano-3d.js"))
     domande = (ROOT / "app/blueprints/studio/static/studio-domande.js").read_text(encoding="utf-8")
     studio = (ROOT / "app/blueprints/studio/static/studio-app.js").read_text(encoding="utf-8")
     codici = (ROOT / "app/static/js/codici-sap.js").read_text(encoding="utf-8")
@@ -115,13 +140,15 @@ body.sa{{margin:0;display:flex;min-height:100vh;font-family:system-ui,Segoe UI,R
 <div id="sa-main">
 <div class="sa-barra"><button type="button" id="sa-esporta">⬇ Esporta il lavoro (JSON)</button><label>⬆ Importa il lavoro <input type="file" id="sa-importa" accept=".json" hidden></label><button type="button" id="sa-azzera">Ricomincia da zero</button></div>
 <section id="sa-sim"><div class="msa-lp-intro"><h1 id="sa-titolo"></h1><p id="sa-intro"></p></div><div id="lab" class="lab"></div><p class="msa-lp-nota" id="sa-nota"></p></section>
-<section id="sa-studio" hidden><h1>Studio a memoria</h1><div id="studio" data-csrf="" data-api="" data-sim="#/"></div></section>
+<section id="sa-studio" hidden><h1>Studio a memoria</h1><div id="studio" data-csrf="" data-api="" data-sim="/vuoto/s4/"></div></section>
 </div>
 <script>window.SA = {json.dumps(dati, ensure_ascii=False)};
 window.SA_PAGINE = {sicuro(json.dumps(script_pagine, ensure_ascii=False))};
+window.SA_EXTRA = {sicuro(json.dumps(extra, ensure_ascii=False))};
 window.LAB_PAGINA = {{chiave: SA.chiave, pagina: 'avvio', slot: 'erp-ft'}};</script>
 <script>{sicuro(js_comuni)}</script>
 <script>{sicuro(codici)}</script>
+{"<script>" + sicuro(js_3d) + "</script>" if js_3d else ""}
 {"<script>" + sicuro(domande) + "</script>" if prof["studio"] else ""}
 <script>
 (function () {{
@@ -144,9 +171,10 @@ window.LAB_PAGINA = {{chiave: SA.chiave, pagina: 'avvio', slot: 'erp-ft'}};</scr
     document.getElementById('sa-intro').textContent = p.intro; document.getElementById('sa-nota').textContent = p.nota;
     var lab = document.getElementById('lab'), nuovo = lab.cloneNode(false); lab.parentNode.replaceChild(nuovo, lab);   // via i vecchi ascoltatori
     window.LAB_PAGINA = {{chiave: SA.chiave, pagina: p.pagina, slot: 'erp-ft'}};
+    window.SA_PATH = '/vuoto/s4/' + (Object.keys(SA.rotte).find(function (r) {{ return SA.rotte[r] === id; }}) || '');
     // niente laboratorio di ragioneria nella versione standalone: le pagine non restano sospese in attesa della prova
     try {{ var Nn = SD4.avvia(SA.chiave); if (Nn.S && Nn.S.msaRagioneria && (Nn.S.msaRagioneria.coda || []).length) {{ Nn.S.msaRagioneria.coda = []; Nn.salva(); }} }} catch (e) {{ /* sistema non ancora avviato */ }}
-    try {{ (0, eval)(SA_PAGINE[p.bp]); }} catch (e) {{ nuovo.innerHTML = '<div class="lab-esito ko">⚠ Questa pagina non si apre nella versione standalone: ' + esc(e.message) + '</div>'; }}
+    try {{ (0, eval)(SA_PAGINE[p.bp]); (SA_EXTRA[id] || []).forEach(function (x) {{ (0, eval)(x); }}); }} catch (e) {{ nuovo.innerHTML = '<div class="lab-esito ko">⚠ Questa pagina non si apre nella versione standalone: ' + esc(e.message) + '</div>'; }}
     if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
     window.scrollTo(0, 0);
   }}
