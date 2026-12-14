@@ -16,7 +16,7 @@ const domande = lab.querySelectorAll('[data-ver]'); ok(domande.length === 8, '8 
 const sel = i => lab.querySelector('#ewm-q' + i), es = i => lab.querySelector('#ewm-e' + i);
 domande[0].click(); ok(/ko/.test(es(0).className) && /Scegli prima/.test(es(0).textContent), 'verifica senza risposta: chiede di scegliere');
 sel(0).value = 'LT12'; domande[0].click(); ok(/ko/.test(es(0).className) && /TO_CONF/.test(es(0).textContent) && /WM classico/.test(es(0).textContent), 'risposta sbagliata: dice quella giusta e perché');
-['/SCWM/TO_CONF', '/SCWM/MON', '/SCWM/PRDI', '/SCWM/WAVE', '/SCWM/POST', '/SCWM/STOCK_COMP', '/SCWM/SLOT', '/SCWM/PI_COUNT'].forEach((v, i) => { sel(i).value = v; domande[i].click(); ok(/ok/.test(es(i).className), 'domanda ' + (i + 1) + ' giusta'); });
+['/SCWM/TO_CONF', '/SCWM/MON', '/SCWM/PRDI', '/SCWM/WAVE', '/SCWM/POST', '/SCWM/ERP_STOCKCHECK', '/SCWM/SLOT', '/SCWM/PI_COUNT'].forEach((v, i) => { sel(i).value = v; domande[i].click(); ok(/ok/.test(es(i).className), 'domanda ' + (i + 1) + ' giusta'); });
 ok(/8 su 8/.test(lab.querySelector('#ewm-punti').textContent), 'punteggio 8 su 8');
 console.log((errori ? '❌ ' : '✅ ') + 'WM classico ed EWM: ' + controlli + ' controlli' + (errori ? ', ' + errori + ' errori' : ''));
 process.exit(errori ? 1 : 0);

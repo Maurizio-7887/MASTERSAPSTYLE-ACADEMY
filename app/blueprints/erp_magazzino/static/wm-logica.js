@@ -306,7 +306,7 @@ window.WM4 = (function () {
     return quanti(function (q) { return q.qta > 0 && u[q.ubic] && u[q.ubic].tipo === '980'; }).concat(
       aperti().filter(function (t) { return t.tipo === 'BLOCCO'; }).map(function (t) { var q = W().quant.find(function (x) { return x.id === t.quant; }); return Object.assign({}, q, {inViaggio: t.numero}); }));
   }
-  // ── quadratura IM–WMS (LX23 / /SCWM/STOCK_COMP) ──
+  // ── quadratura IM–WMS (LX23 / /SCWM/ERP_STOCKCHECK) ──
   function quadratura() {
     return Object.keys(S().materiali).map(function (m) {
       var im = r2(S().giacenze[m] || 0), wm = r2(quanti(function (q) { return q.mat === m; }).reduce(function (s, q) { return s + q.qta; }, 0));
