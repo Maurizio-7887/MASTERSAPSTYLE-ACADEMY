@@ -157,7 +157,8 @@ window.MRP4 = (function () {
     var mrp = M(), k = mrp.proposte.findIndex(function (x) { return x.numero === String(i.pianificato); });
     if (k < 0) throw Error('Scegli un ordine pianificato: se l\'elenco è vuoto, lancia prima la pianificazione (MD01N).');
     var pa = mrp.proposte[k], html = window.PP4.ordine({materiale: pa.materiale, qta: pa.qta, data: i.data || pa.inizio, fine: pa.fine});
-    mrp.proposte.splice(k, 1); N().salva();
+    var op = S().produzione[S().produzione.length - 1]; if (op) op.pianificato = pa.numero;   // l'ordine ricorda da quale ordine pianificato è nato
+    mrp.proposte.splice(k, 1); mrp.convertiti = (mrp.convertiti || 0) + 1; N().salva();
     return html + '<p class="lab-nota">CO40: l\'ordine pianificato <b>' + pa.numero + '</b> è diventato un ordine di produzione. Ora è un impegno fermo: la prossima pianificazione non lo cancella più, e il fabbisogno del componente resta finché non lo prelevi (261).</p>';
   }
   // ── MD04: lista fabbisogni/scorte con disponibilità progressiva ──
