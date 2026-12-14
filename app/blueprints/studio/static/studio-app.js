@@ -16,6 +16,7 @@
   var timer = null;
   function salva() {
     try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) { /* pieno */ }
+    if (!API) return;   // versione standalone: solo nel browser
     clearTimeout(timer);
     timer = setTimeout(function () {
       fetch(API, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF': CSRF}, body: JSON.stringify({dati: st}), credentials: 'same-origin'}).catch(function () { /* resta nel browser, riprova al prossimo salvataggio */ });
@@ -125,7 +126,7 @@
     radice.querySelector('#st-via').addEventListener('click', function () { leggiFiltri(); avvia(); });
   }
   // stato dal server (vale su ogni dispositivo); il browser fa solo da copia
-  fetch(API, {credentials: 'same-origin'}).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+  if (!API) { home(); } else fetch(API, {credentials: 'same-origin'}).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
     if (j && j.dati && j.dati.voci) st = Object.assign(st, j.dati);
     home();
   }).catch(function () { home('Sei offline: il ripasso si salva nel browser e si sincronizza al prossimo collegamento.'); });

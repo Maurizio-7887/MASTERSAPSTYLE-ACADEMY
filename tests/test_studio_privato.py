@@ -78,3 +78,17 @@ def test_collegamenti_al_simulatore(app):
     for p in percorsi:
         ep, _ = adapter.match("/vuoto/s4/" + p, method="GET")
         assert ep, p
+
+
+def test_standalone_generato(tmp_path):
+    """La versione standalone si genera dal codice online e contiene tutte le pagine del sistema integrato e lo studio."""
+    import subprocess
+    import sys
+    uscita = tmp_path / "standalone.html"
+    root = os.path.join(os.path.dirname(__file__), "..")
+    subprocess.run([sys.executable, os.path.join(root, "tools/standalone_erp.py"), str(uscita)], check=True, cwd=root, capture_output=True)
+    testo = uscita.read_text(encoding="utf-8")
+    assert len(testo) > 500_000
+    for pezzo in ("window.SA =", "STUDIO_DOMANDE", "erp_gruppo.consolidato", "erp_produzione.capacita", "erp_magazzino.scwm", "Esporta il lavoro"):
+        assert pezzo in testo, pezzo
+    assert "&amp;amp;" not in testo
