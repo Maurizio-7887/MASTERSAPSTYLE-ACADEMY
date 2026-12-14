@@ -40,7 +40,7 @@ MODULI_ERP = [
     ("Magazzino operativo (WMS)", 14,
      "Struttura e ubicazioni, compiti di magazzino con la pistola RF, EWM in S/4HANA (monitor /SCWM/MON, consegne in entrata e in uscita, ordini di magazzino, code e risorse, /SCWM/TO_CONF) e confronto con il WM classico, merce bloccata, prelievo, imballo con SSCC, trasporto e DDT. "
      "Nel percorso gennaio-dicembre: aprile con la spedizione e maggio con slotting, ondate e RFID.",
-     ["dove-merce", "processo-spedizione", "ddt-sscc"], [("erp_magazzino.mappa", "Mappa del magazzino"), ("erp_magazzino.rf", "Pistola RF"), ("erp_magazzino.scwm", "Monitor EWM e ordini di magazzino"), ("erp_magazzino.ewm", "WM classico ed EWM: i due codici"), ("erp_spedizione.monitor", "Monitor delle consegne"), ("erp_spedizione.ddt", "DDT"),
+     ["dove-merce", "processo-spedizione", "ddt-sscc"], [("erp_magazzino.mappa", "Mappa del magazzino"), ("erp_magazzino.rf", "Pistola RF"), ("erp_magazzino.scwm", "Monitor EWM e ordini di magazzino"), ("erp_magazzino.scwm", "Esercizio guidato: EWM dall'entrata alla spedizione", "ewm-flusso"), ("erp_magazzino.ewm", "WM classico ed EWM: i due codici"), ("erp_spedizione.monitor", "Monitor delle consegne"), ("erp_spedizione.ddt", "DDT"),
                                                          ("erp_dati.avvio", "Percorso gennaio-dicembre", "s4-integrato")]),
     ("Controllo di gestione (CO)", 20,
      "Centri di costo, calcolo del costo standard con i sovraccosti, chiusura degli ordini e varianze, redditività per cliente (CO-PA). "

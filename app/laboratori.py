@@ -28,6 +28,8 @@ def render_lab(blueprint, endpoint):
             slot = "erp-ft-doc-pianificazione"
         elif corso == "mrp-pianificazione":
             slot = "erp-ft-doc-mrp"
+        elif corso == "ewm-flusso":
+            slot = "erp-ft-doc-ewm"
     config = {"chiave": f"ferro-transenne-fi-2026-{slot}-civilistico", "pagina": endpoint, "slot": slot}
     return render_template(f"{blueprint}/{endpoint}.html", lab=lab, pagina=pagina, blueprint=blueprint, config=config,
                            versione=g.versione, versioni=VERSIONI, moduli=MODULI, modulo_attivo=modulo(codice),
