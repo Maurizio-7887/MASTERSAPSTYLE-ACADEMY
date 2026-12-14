@@ -32,10 +32,10 @@ MODULI_ERP = [
      ["merce-danneggiata", "valorizzazione"], [("erp_acquisti.richieste", "Richieste d'acquisto"), ("erp_acquisti.contratti", "Contratti quadro fornitori"), ("erp_acquisti.ordini", "Ordini d'acquisto"), ("erp_acquisti.conti", "Determinazione conti (OBYC)"), ("erp_acquisti.contolavoro", "Conto lavoro"), ("erp_acquisti.entrate", "Entrate merci"), ("erp_acquisti.fatture", "Fatture d'acquisto"),
                                               ("erp_dati.avvio", "Percorso gennaio-dicembre", "s4-integrato")]),
     ("Produzione (PP)", 20,
-     "Distinta base e ciclo, pianificazione dei fabbisogni (MRP: piano di vendita, ordini pianificati, richieste d'acquisto automatiche, lista fabbisogni/scorte), "
+     "Distinta base e ciclo, pianificazione dei fabbisogni (MRP: piano di vendita, ordini pianificati, richieste d'acquisto automatiche, lista fabbisogni/scorte), versioni di produzione (C223), capacità dei centri e carico per settimana con livellamento (CR02, CM01), "
      "ordini di produzione a operazioni, prelievi, dichiarazioni di fase, versamenti e semilavorati a scorta. "
      "Laboratori: alta varietà con semilavorati a scorta (36 passi) e produzione ripetitiva del modello trattore (17 passi).",
-     ["ordini-lunghi", "wip-fine-mese", "lead-time"], [("erp_produzione.mrp", "Pianificazione fabbisogni (MRP)"), ("erp_produzione.mrp", "Esercizio guidato: il pianificatore MRP", "mrp-pianificazione"), ("erp_produzione.ordini", "Ordini di produzione"), ("erp_produzione.avanzamento", "Avanzamento e dichiarazioni"),
+     ["ordini-lunghi", "wip-fine-mese", "lead-time"], [("erp_produzione.mrp", "Pianificazione fabbisogni (MRP)"), ("erp_produzione.mrp", "Esercizio guidato: il pianificatore MRP", "mrp-pianificazione"), ("erp_produzione.versioni", "Versioni di produzione (C223)"), ("erp_produzione.capacita", "Capacità e carico (CM01)"), ("erp_produzione.ordini", "Ordini di produzione"), ("erp_produzione.avanzamento", "Avanzamento e dichiarazioni"),
                                                        ("alta_varieta.anagrafica", "Laboratorio alta varietà"), ("ripetitiva.pianificazione", "Laboratorio produzione ripetitiva")]),
     ("Magazzino operativo (WMS)", 14,
      "Struttura e ubicazioni, compiti di magazzino con la pistola RF, merce bloccata, prelievo, imballo con SSCC, trasporto e DDT. "

@@ -21,3 +21,13 @@ def avanzamento():
 @bp.route("/mrp")
 def mrp():
     return render_lab("erp_produzione", "mrp")
+
+
+@bp.route("/versioni")
+def versioni():
+    return render_lab("erp_produzione", "versioni")
+
+
+@bp.route("/capacita")
+def capacita():
+    return render_lab("erp_produzione", "capacita")
