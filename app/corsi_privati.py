@@ -26,9 +26,10 @@ MODULI_ERP = [
      ["prezzi-sconti", "acconti", "resi-abbuoni"], [("erp_vendite.offerte", "Offerte e contratti"), ("erp_vendite.ordini", "Ordini cliente"), ("erp_vendite.consegne", "Consegne"), ("erp_vendite.fatture", "Fatture di vendita"), ("erp_vendite.resi", "Resi"),
                                                     ("erp_dati.avvio", "Percorso gennaio-dicembre", "s4-integrato"), ("erp_vendite.solleciti", "Solleciti ai clienti")]),
     ("Acquisti e magazzino (MM)", 18,
-     "Richiesta d'acquisto, offerte, ordine al fornitore, entrata merci (MIGO) e fattura (MIRO) con le differenze prezzo; merce danneggiata e rottamazioni. "
+     "Richiesta d'acquisto, offerte, contratti quadro con i fornitori e ordini di richiamo, ordine al fornitore, entrata merci (MIGO) e fattura (MIRO) con le differenze prezzo; "
+     "determinazione automatica dei conti (OBYC); merce danneggiata e rottamazioni. "
      "Nel percorso gennaio-dicembre: marzo con il magazzino e l'inventario.",
-     ["merce-danneggiata", "valorizzazione"], [("erp_acquisti.richieste", "Richieste d'acquisto"), ("erp_acquisti.ordini", "Ordini d'acquisto"), ("erp_acquisti.entrate", "Entrate merci"), ("erp_acquisti.fatture", "Fatture d'acquisto"),
+     ["merce-danneggiata", "valorizzazione"], [("erp_acquisti.richieste", "Richieste d'acquisto"), ("erp_acquisti.contratti", "Contratti quadro fornitori"), ("erp_acquisti.ordini", "Ordini d'acquisto"), ("erp_acquisti.conti", "Determinazione conti (OBYC)"), ("erp_acquisti.entrate", "Entrate merci"), ("erp_acquisti.fatture", "Fatture d'acquisto"),
                                               ("erp_dati.avvio", "Percorso gennaio-dicembre", "s4-integrato")]),
     ("Produzione (PP)", 20,
      "Distinta base e ciclo, pianificazione dei fabbisogni (MRP: piano di vendita, ordini pianificati, richieste d'acquisto automatiche, lista fabbisogni/scorte), "

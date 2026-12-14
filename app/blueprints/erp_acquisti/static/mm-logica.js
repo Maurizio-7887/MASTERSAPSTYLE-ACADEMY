@@ -26,14 +26,37 @@ window.MM4 = (function () {
     r.stato = 'approvata'; r.decisione = {data: data, nota: String(i.nota || '')}; n.salva();
     return '<p class="lab-nota">Richiesta ' + r.numero + ' <b>approvata</b> (codice di rilascio 01): il buyer può creare l\'ordine d\'acquisto con riferimento alla richiesta.</p>';
   }
+  // ME31K contratto quadro con il fornitore: di quantità (MK) o di valore (WK), prezzo e periodo; gli ordini di richiamo lo consumano
+  var KA = function () { var s = P(); if (!s.contrattiAcq) s.contrattiAcq = []; if (s.numeri.contrattoAcq == null) s.numeri.contrattoAcq = 4600000000; return s; };
+  var kDi = function (n) { var k = KA().contrattiAcq.find(function (x) { return x.numero === String(n); }); if (!k) throw Error('Contratto ' + n + ' inesistente.'); return k; };
+  function contratto(i) {
+    var n = N(), s = KA(), inizio = n.data(i.inizio), fine = L.dataOk(i.fine), f = i.fornitore || 'F100'; n.fornitore(f);
+    if (fine <= inizio) throw Error('La fine del contratto deve venire dopo l’inizio.');
+    var mat = i.materiale || 'FERRO', m = n.materiale(mat); if (m.tipo !== 'ROH' && m.tipo !== 'HAWA') throw Error('Il contratto d’acquisto riguarda materie prime o merci: ' + mat + ' si produce.');
+    var tipo = i.tipo === 'WK' ? 'WK' : 'MK', prezzo = L.num(i.prezzo, 'Prezzo concordato', 0.0001);
+    var k = {numero: String(n.numero('contrattoAcq')), tipo: tipo, fornitore: f, materiale: mat, prezzo: prezzo, inizio: inizio, fine: fine, richiamato: 0, valoreRichiamato: 0, ordini: []};
+    if (tipo === 'MK') k.qta = L.num(i.obiettivo, 'Quantità obiettivo', 1); else k.valore = L.num(i.obiettivo, 'Valore obiettivo €', 1);
+    s.contrattiAcq.push(k); n.salva();
+    return '<p class="lab-nota">Contratto quadro <b>' + k.numero + '</b> (' + (tipo === 'MK' ? 'MK · di quantità: ' + L.n0(k.qta) + ' ' + m.um : 'WK · di valore: ' + L.eur(k.valore) + ' €') + ') con ' + n.fornitore(f).nome +
+      ' per ' + mat + ' a ' + L.eur(prezzo) + ' €/' + m.um + ', dal ' + L.fd(inizio) + ' al ' + L.fd(fine) + '. Nessuna scrittura e nessuna merce: è l’accordo. La merce arriva con gli <b>ordini di richiamo</b> (ME21N con riferimento al contratto).</p>';
+  }
+  function residuo(k) { return k.tipo === 'MK' ? r2(k.qta - k.richiamato) : r2(k.valore - k.valoreRichiamato); }
   function ordine(i) {
-    var n = N(), data = n.data(i.data), r = i.rda ? rdaDi(i.rda) : null;
+    var n = N(), data = n.data(i.data), r = i.rda ? rdaDi(i.rda) : null, k = i.contratto ? kDi(i.contratto) : null;
+    if (k) {
+      if (data < k.inizio || data > k.fine) throw Error('L’ordine di richiamo del ' + L.fd(data) + ' è fuori dal periodo del contratto ' + k.numero + ' (' + L.fd(k.inizio) + ' – ' + L.fd(k.fine) + ').');
+      if (r && r.materiale !== k.materiale) throw Error('La richiesta ' + r.numero + ' è per ' + r.materiale + ', il contratto ' + k.numero + ' per ' + k.materiale + '.');
+      i = Object.assign({}, i, {fornitore: k.fornitore, materiale: k.materiale, prezzo: k.prezzo});
+      var qk = L.num(i.qta == null || i.qta === '' ? (r ? r.qta : i.qta) : i.qta, 'Quantità', 1), vk = r2(qk * k.prezzo), res = residuo(k);
+      if ((k.tipo === 'MK' ? qk : vk) > res + 1e-9) throw Error('Sul contratto ' + k.numero + ' restano ' + (k.tipo === 'MK' ? L.n0(res) + ' ' + n.materiale(k.materiale).um : L.eur(res) + ' €') + ': il richiamo di ' + (k.tipo === 'MK' ? L.n0(qk) : L.eur(vk) + ' €') + ' lo supera. Fai un nuovo contratto o un ordine normale.');
+    }
     if (r) { if (r.stato !== 'approvata') throw Error('La richiesta ' + r.numero + ' è «' + r.stato + '»: si ordina solo una richiesta approvata (ME54N).'); if (data < r.decisione.data) throw Error('L\'ordine non può precedere l\'approvazione.'); }
     var f = i.fornitore || 'F100'; n.fornitore(f);
     var mat = r ? r.materiale : (i.materiale || 'FERRO'), m = n.materiale(mat); if (m.tipo !== 'ROH' && m.tipo !== 'HAWA') throw Error('Si acquistano solo materie prime (ROH) o merci da rivendere (HAWA): ' + mat + ' si produce.');
     var q = L.num(i.qta == null || i.qta === '' ? (r ? r.qta : i.qta) : i.qta, 'Quantità', 1), p = L.num(i.prezzo, 'Prezzo netto', 0.0001);
     var o = {numero: n.numero('acquisto'), fornitore: f, materiale: mat, qta: q, prezzo: p, data: data, entrato: 0, fatturato: 0, valoreEntrato: 0};
     if (r) { o.rda = r.numero; r.stato = 'ordinata'; r.ordine = o.numero; }
+    if (k) { o.contratto = k.numero; k.richiamato = r2(k.richiamato + q); k.valoreRichiamato = r2(k.valoreRichiamato + r2(q * p)); k.ordini.push(o.numero); }
     if (i.consegna) { var cons = n.data(i.consegna); if (cons < data) throw Error('La data di consegna prevista non può precedere la data dell’ordine.'); o.consegna = cons; }   // serve all’arretrato e al controllo di disponibilità
     var soglia = P().acqParam.soglia, val = r2(q * p);
     if (soglia && val > soglia) o.rilascio = {stato: 'bloccato', soglia: soglia};
@@ -42,6 +65,55 @@ window.MM4 = (function () {
       (o.consegna ? '<p class="lab-nota">Consegna prevista il ' + L.fd(o.consegna) + ': se la merce non arriva entro quella data l’ordine diventa rosso in Magazzino → Arretrato e scadenze.</p>' : '') +
       (o.rilascio ? '<p class="lab-nota">🔒 Valore oltre la soglia di ' + L.eur(soglia) + ' €: l\'ordine è <b>bloccato</b> dalla strategia di rilascio. Non si invia al fornitore e non riceve merce finché il responsabile acquisti non lo rilascia (ME29N).</p>' : '');
   }
+  // ── OBYC: determinazione automatica dei conti. Chiave di transazione × classe di valorizzazione → conto, come la usano i movimenti del simulatore ──
+  var CLASSI = {ROH: {classe: '3000', nome: 'materie prime'}, HALB: {classe: '7900', nome: 'semilavorati'}, FERT: {classe: '7920', nome: 'prodotti finiti'}, HAWA: {classe: '3100', nome: 'merci'}};
+  var CHIAVI = [
+    ['BSX', '', 'Variazione del magazzino (inventory posting)', {ROH: '12', HALB: '07', FERT: '13', HAWA: '13'}, 'ogni movimento che carica o scarica il magazzino valorizzato'],
+    ['WRX', '', 'Entrate merci / fatture da ricevere (WE/RE)', {'*': '22'}, 'MIGO 101 da ordine: avere al prezzo d’ordine; MIRO lo chiude in dare'],
+    ['PRD', '', 'Differenze prezzo', {'*': '63'}, 'materiale a prezzo standard: differenza fra prezzo d’ordine (o di fattura) e standard'],
+    ['GBB', 'VBR', 'Contropartita: consumo per ordine di produzione', {ROH: '70', HALB: '71'}, '261 prelievo per l’ordine di produzione'],
+    ['GBB', 'AUF', 'Contropartita: entrata da ordine di produzione', {HALB: '73', FERT: '73'}, '101 versamento dell’ordine a magazzino'],
+    ['GBB', 'VAX', 'Contropartita: uscita merci per vendita (costo del venduto)', {FERT: '41', HAWA: '41'}, '601 uscita merci della consegna'],
+    ['GBB', 'INV', 'Contropartita: differenze inventariali', {'*': '65'}, '701/702 differenze da inventario fisico'],
+    ['GBB', 'VNG', 'Contropartita: rottamazione', {'*': '69'}, '551 rottamazione o merce danneggiata']];
+  var contoDi = function (ch, tipo) { return ch[3][tipo] || ch[3]['*'] || ''; };
+  function obyc() {
+    return CHIAVI.map(function (ch) { return {chiave: ch[0], modif: ch[1], descr: ch[2], uso: ch[4], conti: Object.keys(CLASSI).map(function (t) { return {tipo: t, classe: CLASSI[t].classe, conto: contoDi(ch, t)}; })}; });
+  }
+  // conto → chiave, per leggere con OBYC le registrazioni già fatte
+  function chiaveDelConto(conto) {
+    var c = String(conto);
+    if (['12', '07', '13'].indexOf(c) >= 0) return 'BSX';
+    var m = {'22': 'WRX', '63': 'PRD', '70': 'GBB-VBR', '71': 'GBB-VBR', '73': 'GBB-AUF', '41': 'GBB-VAX', '65': 'GBB-INV', '69': 'GBB-VNG', '20': 'fornitore (partita)', '14': 'VST · IVA (OB40, non OBYC)', '72': 'CO · attività', '75': 'CO · attività'};
+    return m[c] || '';
+  }
+  // simulazione della scrittura di un movimento, con i conti e i valori che userebbe il simulatore (nessuna registrazione)
+  function simula(i) {
+    var n = N(), mat = i.materiale, m = n.materiale(mat), t = m.tipo, q = L.num(i.qta, 'Quantità', 0.001), std = r2(q * m.std), bsx = contoDi(CHIAVI[0], t), mv = i.movimento, righe = [];
+    var riga = function (k, conto, da, imp, testo) { righe.push({chiave: k, conto: conto, nome: ((S().pianoDeiConti || []).find(function (c) { return c.codice === conto; }) || {}).nome || conto, dareAvere: da, importo: r2(imp), testo: testo}); };
+    if (mv === '101A') {
+      if (t !== 'ROH' && t !== 'HAWA') throw Error('Il 101 da ordine d’acquisto riguarda materiali acquistati: ' + mat + ' si produce (prova il 101 da produzione).');
+      var p = L.num(i.prezzo, 'Prezzo d’ordine', 0.0001), ord = r2(q * p);
+      riga('BSX', bsx, 'DARE', std, 'magazzino a standard ' + L.eur(m.std)); if (Math.abs(ord - std) > 0.004) riga('PRD', '63', ord > std ? 'DARE' : 'AVERE', Math.abs(ord - std), 'differenza prezzo'); riga('WRX', '22', 'AVERE', ord, 'WE/RE al prezzo d’ordine');
+    } else if (mv === 'MIRO') {
+      var po = L.num(i.prezzo, 'Prezzo d’ordine', 0.0001), pf = i.prezzoFattura === '' || i.prezzoFattura == null ? po : L.num(i.prezzoFattura, 'Prezzo in fattura', 0.0001), wer = r2(q * po), imp = r2(q * pf), iva = r2(imp * IVA / 100);
+      riga('WRX', '22', 'DARE', wer, 'chiude il WE/RE'); if (Math.abs(imp - wer) > 0.004) riga('PRD', '63', imp > wer ? 'DARE' : 'AVERE', Math.abs(imp - wer), 'differenza prezzo in fattura'); riga('VST', '14', 'DARE', iva, 'IVA a credito (da OB40, non da OBYC)'); riga('fornitore', '20', 'AVERE', r2(imp + iva), 'debito verso il fornitore');
+    } else if (mv === '261') {
+      var vbr = contoDi(CHIAVI[3], t); if (!vbr) throw Error('Il 261 preleva componenti (materie prime o semilavorati): ' + mat + ' è un ' + t + '.');
+      riga('GBB-VBR', vbr, 'DARE', std, 'consumo per l’ordine'); riga('BSX', bsx, 'AVERE', std, 'scarico del magazzino');
+    } else if (mv === '101P') {
+      if (t !== 'FERT' && t !== 'HALB') throw Error('Il 101 da produzione carica ciò che si produce: ' + mat + ' si acquista.');
+      riga('BSX', bsx, 'DARE', std, 'carico a standard'); riga('GBB-AUF', '73', 'AVERE', std, 'accredito dell’ordine di produzione');
+    } else if (mv === '601') {
+      if (t !== 'FERT' && t !== 'HAWA') throw Error('Il 601 scarica ciò che si vende: ' + mat + ' non si vende.');
+      riga('GBB-VAX', '41', 'DARE', std, 'costo del venduto a standard'); riga('BSX', bsx, 'AVERE', std, 'scarico del magazzino');
+    } else if (mv === '551') { riga('GBB-VNG', '69', 'DARE', std, 'rottamazione'); riga('BSX', bsx, 'AVERE', std, 'scarico del magazzino'); }
+    else if (mv === '701') { riga('BSX', bsx, 'DARE', std, 'eccedenza inventariale'); riga('GBB-INV', '65', 'AVERE', std, 'differenza inventariale'); }
+    else if (mv === '702') { riga('GBB-INV', '65', 'DARE', std, 'ammanco inventariale'); riga('BSX', bsx, 'AVERE', std, 'scarico del magazzino'); }
+    else throw Error('Scegli il movimento da simulare.');
+    return {materiale: mat, tipo: t, classe: (CLASSI[t] || {}).classe, righe: righe};
+  }
+
   // ME29N rilascio dell'ordine d'acquisto sopra soglia
   function rilascia(i) {
     var n = N(), o = oda(i.ordine); if (!o.rilascio || o.rilascio.stato !== 'bloccato') throw Error('L\'ordine ' + o.numero + ' non è in attesa di rilascio.');
@@ -169,7 +241,8 @@ window.MM4 = (function () {
     r.stato = 'assegnata'; r.vincitore = fid; r.ordine = o.numero; r.motivo = fid === c.consigliato ? 'offerta consigliata' : String(i.motivo || 'scelta diversa dalla consigliata'); n.salva();
     return '<p class="lab-nota">Richiesta di offerta ' + r.numero + ' <b>assegnata a ' + x.nome + '</b>' + (fid === c.consigliato ? ' (offerta consigliata)' : ' — attenzione: non è l\'offerta consigliata, il motivo resta nel documento') + '.</p>' + msg;
   }
-  return {richiesta: richiesta, approva: approva, ordine: ordine, rilascia: rilascia, parametri: parametri, entrata: entrata, fattura: fattura,
+  return {contratto: contratto, residuo: residuo, KA: KA, obyc: obyc, chiaveDelConto: chiaveDelConto, simula: simula, CLASSI: CLASSI,
+    richiesta: richiesta, approva: approva, ordine: ordine, rilascia: rilascia, parametri: parametri, entrata: entrata, fattura: fattura,
     confermaFornitore: confermaFornitore, revocaConferma: revocaConferma, confermato: confermato,
     rfq: rfq, offerta: offerta, confronto: confronto, assegna: assegna, R: R, IVA: IVA, P: P};
 })();
