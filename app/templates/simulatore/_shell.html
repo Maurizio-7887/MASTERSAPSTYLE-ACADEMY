@@ -40,7 +40,11 @@
     {% endfor %}
     {% endif %}
   </div>
+  <div class="msa-riga msa-app-filter" hidden><label for="msa-app-search">Trova modulo</label><input id="msa-app-search" type="search" placeholder="Nome o codice modulo" autocomplete="off"><span id="msa-app-count" role="status"></span></div>
 </nav>
+<script>
+(function(){var q=document.getElementById("msa-app-search");if(!q)return;var panel=q.parentElement, links=Array.from(panel.parentElement.querySelectorAll(".msa-riga:first-child > a"));if(!links.length)return;panel.hidden=false;function norm(s){return s.toLocaleLowerCase("it").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");}q.addEventListener("input",function(){var term=norm(q.value.trim()),n=0;links.forEach(function(a){var match=norm(a.textContent+" "+a.title).includes(term);a.hidden=!match;a.style.display=match?"":"none";if(match)n++;});document.getElementById("msa-app-count").textContent=term?n+" risultati":"";});})();
+</script>
 {% endif %}
 {# Corsi di magazzino: il corso appartiene alla SCHEDA. Se questa pagina è stata aperta con ?esercizio_guida=<corso di magazzino>,
    ogni link interno se lo porta dietro (anche Launchpad e mattonelle, che non hanno la guida): Firenze e Pistoia aperti in due
