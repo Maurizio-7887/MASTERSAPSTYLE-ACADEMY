@@ -31,3 +31,13 @@ def offerte():
 @bp.route("/richieste")
 def richieste():
     return render_lab("erp_acquisti", "richieste")
+
+
+@bp.route("/contratti")
+def contratti():
+    return render_lab("erp_acquisti", "contratti")
+
+
+@bp.route("/conti")
+def conti():
+    return render_lab("erp_acquisti", "conti")
