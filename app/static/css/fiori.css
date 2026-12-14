@@ -195,3 +195,16 @@ details.msa-altri>summary .msa-gruppo{margin:0}
 details.msa-altri>summary small{opacity:.7}
 .msa-sottogruppo{font-size:13px;margin:16px 0 0;text-transform:uppercase;letter-spacing:.04em;opacity:.8}
 details.msa-altri .msa-tile p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* MASTER Corporate — foundation v1: only presentation, existing DOM and tutor preserved. */
+body.msa-launchpad,body.msa-sim{--f-shell:#18354b;--f-blu:#24658f;--f-blu-scuro:#194b70;--f-sfondo:#eef2f6;--f-bordo:#cbd5df}
+body.msa-sim{--inchiostro:#18354b;--riga:#cbd5df}
+.msa-launchpad .msa-tile,.msa-launchpad .msa-modulo{border-radius:5px;box-shadow:0 1px 2px #18354b12}
+.msa-launchpad .msa-tile:hover,.msa-launchpad .msa-modulo:hover{transform:none;box-shadow:0 2px 6px #18354b26}
+.msa-sim .msa-sottobarra{background:#fff}
+.msa-sim .riquadro{border-radius:4px;box-shadow:none}
+.msa-sim table.registro th{font-weight:600;background:#edf2f7}
+.msa-sim table.registro td{font-variant-numeric:tabular-nums}
+.msa-sim table.registro tbody tr:hover{background:#edf5fa}
+.msa-sim button:focus-visible,.msa-sim a:focus-visible,.msa-launchpad a:focus-visible{outline:2px solid #24658f;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.msa-launchpad .msa-tile,.msa-launchpad .msa-modulo{transition:none}}
