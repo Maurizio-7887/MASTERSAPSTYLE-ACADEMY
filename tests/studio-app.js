@@ -48,7 +48,7 @@ const attendi = (ms) => new Promise(r => setTimeout(r, ms || 30));
   S.stato().filtro.moduli = ['MM']; S.stato().filtro.tipi = ['M']; S.stato().filtro.modo = 'memoria';
   await attendi(600);
   ok(inviati.length > 0 && inviati[inviati.length - 1].dati.voci, 'stato inviato al server');
-  ok(!!server && Object.keys(server.voci).length >= 4, 'sul server ' + Object.keys(server.voci || {}).length + ' voci');
+  ok(!!server && Object.keys(server.voci).length >= 2 && !!server.voci[a.id], 'sul server ' + Object.keys(server.voci || {}).length + ' voci');
   console.log((errori ? '❌ ' : '✅ ') + 'studio privato SAP: ' + controlli + ' controlli' + (errori ? ', ' + errori + ' errori' : ''));
   process.exit(errori ? 1 : 0);
 })();

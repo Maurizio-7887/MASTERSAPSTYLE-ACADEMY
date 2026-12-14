@@ -106,7 +106,7 @@ window.MRP4 = (function () {
     return out.sort(function (x, y) { return x.data < y.data ? -1 : x.data > y.data ? 1 : y.qta - x.qta; });
   }
   // giacenza libera dello stabilimento: senza la merce bloccata e senza quella presso i terzisti (conto lavoro)
-  var libera = function (mat) { return r2((S().giacenze[mat] || 0) - ((S().bloccato || {})[mat] || 0) - (N().pressoTerzi ? N().pressoTerzi(mat) : 0)); };
+  var libera = function (mat) { return r2((S().giacenze[mat] || 0) - ((S().bloccato || {})[mat] || 0) - (N().pressoTerzi ? N().pressoTerzi(mat) : 0) - (window.STB4 ? window.STB4.altrove(mat) : 0)); };   // MRP dello stabilimento 1000
   function lotto(mat, mancante) {
     var p = param(mat), q = mancante;
     if (p.lotto === 'FX') q = Math.ceil(r2(mancante / p.fisso) - EPS) * p.fisso;

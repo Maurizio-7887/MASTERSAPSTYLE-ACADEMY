@@ -46,3 +46,8 @@ def conti():
 @bp.route("/conto-lavoro")
 def contolavoro():
     return render_lab("erp_acquisti", "contolavoro")
+
+
+@bp.route("/stabilimenti")
+def stabilimenti():
+    return render_lab("erp_acquisti", "stabilimenti")
