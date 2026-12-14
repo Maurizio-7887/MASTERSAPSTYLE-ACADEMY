@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Genera la versione standalone (un solo file HTML) del sistema integrato e dello studio a memoria.
 
-Uso:  python tools/standalone_erp.py [percorso/uscita.html]
+Uso:  python tools/standalone_erp.py [percorso/uscita.html] [--profilo completo|magazzino]
+      --profilo magazzino: solo il lato magazzino (WMS, inventario, spedizione, innovazione, più le pagine di acquisto e
+      vendita che servono a far entrare e uscire la merce) per le classi di magazzino; senza lo studio privato.
 
 È lo stesso codice delle pagine online (logica, pagine, stili), messo in un file che si apre senza internet:
 - tutte le aree del sistema integrato (Vendite, Acquisti, Produzione, Magazzino, Contabilità, Gruppo…), con un menù a sinistra;
@@ -31,6 +33,12 @@ CHIAVE = "ferro-transenne-fi-2026-erp-ft-civilistico"
 ORDINE = ["erp_dati", "erp_vendite", "erp_acquisti", "erp_produzione", "erp_magazzino", "erp_inventario", "erp_spedizione", "erp_innovazione",
           "erp_fi", "erp_cespiti", "erp_chiusura", "erp_controllo", "erp_costi", "erp_copa", "erp_bpc", "erp_tesoreria", "erp_finanza", "erp_valute",
           "erp_paghe", "erp_talenti", "erp_qualita", "erp_manutenzione", "erp_progetti", "erp_gruppo"]
+PROFILI = {
+    "completo": {"titolo": "MASTERSAPSTYLE · sistema integrato e studio a memoria", "studio": True, "pagine": None},
+    "magazzino": {"titolo": "MASTERSAPSTYLE · Magazzino 5.0 (WMS)", "studio": False, "pagine": {
+        "erp_dati": ["avvio", "anagrafiche"], "erp_acquisti": ["ordini", "entrate", "fatture"], "erp_vendite": ["ordini", "crediti", "consegne", "fatture", "resi"],
+        "erp_produzione": ["ordini", "avanzamento"], "erp_magazzino": None, "erp_inventario": None, "erp_spedizione": None, "erp_innovazione": None}},
+}
 CSS = ["app/static/css/fiori.css", "app/static/css/laboratori.css", "app/static/css/vista-semplice.css"]
 
 
@@ -51,12 +59,14 @@ def url_pagina(bp, ep):
     return pref + (m.group(1) if m else "/")
 
 
-def costruisci():
-    erp = [k for k in ORDINE if k in LABORATORI and LABORATORI[k].get("slot") == "erp-ft"]
+def costruisci(profilo="completo"):
+    prof = PROFILI[profilo]
+    tutti = [k for k in ORDINE if k in LABORATORI and LABORATORI[k].get("slot") == "erp-ft"]
+    erp = tutti if prof["pagine"] is None else [k for k in tutti if k in prof["pagine"]]
     pagine_js = {bp: _ERP_JS[bp] for bp in erp}
     nomi_pagine = set(_ERP_JS.values())
     comuni, visti = [], set()
-    for bp in erp:
+    for bp in tutti:   # la logica di tutti i moduli serve sempre: il sistema integrato è uno solo
         for f in LABORATORI[bp]["js"]:
             k = f"{f[0]}/{f[1]}"
             if f[1] in nomi_pagine or k in visti:
@@ -69,6 +79,9 @@ def costruisci():
         script_pagine[bp] = percorso((f"{bp}.static", pagine_js[bp])).read_text(encoding="utf-8")
         voci = []
         for p in lab["pagine"]:
+            scelte = prof["pagine"] and prof["pagine"].get(bp)
+            if scelte and p["endpoint"] not in scelte:
+                continue
             t = (ROOT / "app/blueprints" / bp / "templates" / bp / f"{p['endpoint']}.html")
             testo = t.read_text(encoding="utf-8") if t.exists() else ""
             id_ = f"{bp}.{p['endpoint']}"
@@ -86,7 +99,7 @@ def costruisci():
     sicuro = lambda s: s.replace("</script", "<\\/script")  # noqa: E731
     return f"""<!doctype html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MASTERSAPSTYLE · sistema integrato e studio a memoria (standalone)</title>
+<title>{prof["titolo"]} (standalone)</title>
 <style>{css}
 body.sa{{margin:0;display:flex;min-height:100vh;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:#eef1f6}}
 #sa-menu{{width:270px;flex:none;background:#1b2f4b;color:#fff;overflow:auto;max-height:100vh;position:sticky;top:0;padding:10px 8px;font-size:.9rem}}
@@ -97,8 +110,8 @@ body.sa{{margin:0;display:flex;min-height:100vh;font-family:system-ui,Segoe UI,R
 .msa-tab{{border-collapse:collapse;width:100%}} .msa-tab td,.msa-tab th{{border-bottom:1px solid #e3e8ef;padding:5px 7px;text-align:left;vertical-align:top}} .msa-nota{{color:#456}}
 </style></head>
 <body class="sa msa-lab">
-<nav id="sa-menu"><h2>MASTERSAPSTYLE · standalone</h2><a href="#" data-vai="studio">🎓 Studio a memoria</a><div id="sa-voci"></div>
-<p style="margin:14px 8px;font-size:.78rem;color:#aac">Generato il {dati['generato']} dalla versione online. Uso personale: il lavoro resta in questo browser.</p></nav>
+<nav id="sa-menu"><h2>{prof["titolo"]}</h2>{'<a href="#" data-vai="studio">🎓 Studio a memoria</a>' if prof["studio"] else ""}<div id="sa-voci"></div>
+<p style="margin:14px 8px;font-size:.78rem;color:#aac">Generato il {dati['generato']} dalla versione online. Il lavoro resta in questo browser: esportalo per non perderlo.</p></nav>
 <div id="sa-main">
 <div class="sa-barra"><button type="button" id="sa-esporta">⬇ Esporta il lavoro (JSON)</button><label>⬆ Importa il lavoro <input type="file" id="sa-importa" accept=".json" hidden></label><button type="button" id="sa-azzera">Ricomincia da zero</button></div>
 <section id="sa-sim"><div class="msa-lp-intro"><h1 id="sa-titolo"></h1><p id="sa-intro"></p></div><div id="lab" class="lab"></div><p class="msa-lp-nota" id="sa-nota"></p></section>
@@ -109,7 +122,7 @@ window.SA_PAGINE = {sicuro(json.dumps(script_pagine, ensure_ascii=False))};
 window.LAB_PAGINA = {{chiave: SA.chiave, pagina: 'avvio', slot: 'erp-ft'}};</script>
 <script>{sicuro(js_comuni)}</script>
 <script>{sicuro(codici)}</script>
-<script>{sicuro(domande)}</script>
+{"<script>" + sicuro(domande) + "</script>" if prof["studio"] else ""}
 <script>
 (function () {{
   'use strict';
@@ -122,7 +135,7 @@ window.LAB_PAGINA = {{chiave: SA.chiave, pagina: 'avvio', slot: 'erp-ft'}};</scr
     var sim = document.getElementById('sa-sim'), st = document.getElementById('sa-studio');
     if (id === 'studio') {{
       sim.hidden = true; st.hidden = false;
-      if (!studioAvviato) {{ studioAvviato = true; var s = document.createElement('script'); s.text = {json.dumps(sicuro(studio))}; document.body.appendChild(s); }}
+      if (!studioAvviato) {{ studioAvviato = true; var s = document.createElement('script'); s.text = {json.dumps(sicuro(studio)) if prof['studio'] else json.dumps('')}; document.body.appendChild(s); }}
       return;
     }}
     var p = SA.sezioni[id] || SA.sezioni['erp_dati.avvio']; sim.hidden = false; st.hidden = true;
@@ -164,8 +177,11 @@ window.LAB_PAGINA = {{chiave: SA.chiave, pagina: 'avvio', slot: 'erp-ft'}};</scr
 
 
 if __name__ == "__main__":
-    uscita = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist" / "MASTERSAPSTYLE_standalone.html"
+    argomenti = [a for a in sys.argv[1:] if not a.startswith("--")]
+    profilo = sys.argv[sys.argv.index("--profilo") + 1] if "--profilo" in sys.argv else "completo"
+    argomenti = [a for a in argomenti if a != profilo]
+    uscita = Path(argomenti[0]) if argomenti else ROOT / "dist" / ("MASTERSAPSTYLE_standalone.html" if profilo == "completo" else f"MASTERSAPSTYLE_{profilo}_standalone.html")
     uscita.parent.mkdir(parents=True, exist_ok=True)
-    html = costruisci()
+    html = costruisci(profilo)
     uscita.write_text(html, encoding="utf-8")
     print(f"{uscita} · {len(html) // 1024} KB")
