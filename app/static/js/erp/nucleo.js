@@ -265,10 +265,14 @@
       },
       // movimento di magazzino, con la gestione dei lotti: in entrata nasce (o si ricarica) un lotto, in uscita si consumano i lotti FIFO
       // (o quelli indicati in opz.lotti, per esempio negli storni). Restituisce il movimento, con i lotti toccati.
+      pressoTerzi: function (mat, forn) { var st = ((S.contoLavoro || {}).stock) || {}; return r2(Object.keys(st).filter(function (f) { return !forn || f === forn; }).reduce(function (t, f) { return t + ((st[f] || {})[mat] || 0); }, 0)); },
       movimento: function (mat, qta, data, tipo, rif, opz) {
         if ((S.monthlyClosings || {})[String(data || '').slice(0,7)]) throw Error('Movimento MM bloccato: il mese è chiuso. Riaprilo nel cockpit mensile.');
         opz = opz || {};
         if ((S.giacenze[mat] || 0) + qta < -1e-9) throw Error('Giacenza insufficiente di ' + mat + ': disponibili ' + L.n0(S.giacenze[mat]) + ' pz.');
+        // conto lavoro: la merce presso il terzista è nostra e valorizzata (resta nella giacenza), ma si consuma solo con il 543
+        var terzi = N.pressoTerzi ? N.pressoTerzi(mat) : 0;
+        if (qta < 0 && tipo !== '543' && terzi > 1e-9 && (S.giacenze[mat] || 0) - terzi + qta < -1e-9) throw Error('Giacenza insufficiente di ' + mat + ' nello stabilimento: ' + L.n0(r2((S.giacenze[mat] || 0) - terzi)) + ' disponibili, ' + L.n0(terzi) + ' sono presso il terzista in conto lavoro e non si prelevano da qui.');
         S.giacenze[mat] = r2((S.giacenze[mat] || 0) + qta);
         var lm = (S.lotti = S.lotti || {})[mat] = S.lotti[mat] || {}, tocc = [];
         var carica = function (l, q) { if (!lm[l]) lm[l] = {qta: 0, data: data, tipo: tipo, rif: rif || '', fornitore: opz.fornitore || '', colata: opz.colata || ''}; lm[l].qta = r2(lm[l].qta + q); tocc.push({lotto: l, qta: r2(q)}); };

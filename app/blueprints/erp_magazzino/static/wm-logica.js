@@ -13,7 +13,7 @@ window.WM4 = (function () {
     '002': {nome: 'Catasta ferro (a blocchi)', interim: false}, '100': {nome: 'Approvvigionamento produzione (PSA linea 1)', interim: true},
     '916': {nome: 'Zona di spedizione (interim)', interim: true}, '999': {nome: 'Differenze (interim)', interim: true},
     '980': {nome: 'Merce bloccata (quarantena)', interim: true},
-    '930': {nome: 'Merce in viaggio tra depositi (sul camion)', interim: true}, '940': {nome: 'Deposito esterno D200 (filiale)', interim: true}};
+    '930': {nome: 'Merce in viaggio tra depositi (sul camion)', interim: true}, '940': {nome: 'Deposito esterno D200 (filiale)', interim: true}, '950': {nome: 'Presso il terzista (conto lavoro)', interim: true}};
   var UDC = {FERT: 50, ROH: 1000, HALB: 100, HAWA: 50};   // pezzi per pallet · kg per fascio · kit di semilavorati per cassone metallico
   var RISORSE = ['MAG01 Marco', 'MAG02 Sara', 'MAG03 Luca', 'MAG04 Giulia'];
   var TIPI_COMPITO = {PUTAWAY: 'Messa a posto', PICK: 'Prelievo per consegna', STAGING: 'Approvvigionamento produzione', TRASF: 'Trasferimento tra ubicazioni', BLOCCO: 'Porta in quarantena', DEPOSITO: 'Prelievo per il deposito esterno'};
@@ -135,6 +135,19 @@ window.WM4 = (function () {
     if (disp + 1e-9 < qta) throw Error('WMS attivo: ' + (mat === 'FERRO' ? 'il ferro' : 'il semilavorato ' + mat) + ' si preleva dall\'area di approvvigionamento PSA-L1, dove ce ne sono ' + L.n0(disp) + (mat === 'FERRO' ? ' kg' : ' pz') + '. Prima l\'approvvigionamento (Magazzino → Compiti) e la conferma con la pistola RF.');
     var resto = qta;
     inUbic('PSA-L1').filter(function (q) { return q.mat === mat; }).sort(function (a, b) { return a.data < b.data ? -1 : 1; }).forEach(function (q) { var d = Math.min(q.qta, resto); q.qta = r2(q.qta - d); resto = r2(resto - d); });
+  }
+  // ── conto lavoro: 541 la merce esce dalle ubicazioni (ricevimento, scaffale, catasta o PSA, FIFO) verso l'ubicazione del terzista (tipo 950); 543 la consuma lì ──
+  function inviaTerzista(mat, qta, forn, rif, data) {
+    var u = W().ubicazioni, dove = 'TERZI-' + forn; if (!u[dove]) u[dove] = {tipo: '950', cap: 0, blocco: ''};
+    var fonti = quanti(function (q) { return q.qta > 0 && q.mat === mat && u[q.ubic] && ['902', '001', '002', '100'].indexOf(u[q.ubic].tipo) >= 0 && !u[q.ubic].blocco && !riservato(q.id); })
+      .sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; });
+    var disp = r2(fonti.reduce(function (t, q) { return t + q.qta; }, 0));
+    if (disp + 1e-9 < qta) throw Error('WMS attivo: fra ricevimento, scaffale, catasta e bordo linea ci sono solo ' + L.n0(disp) + ' ' + mat + ' liberi (senza compiti aperti): non si possono mandare ' + L.n0(qta) + ' al terzista.');
+    var resto = qta; fonti.forEach(function (q) { if (resto <= 1e-9) return; var x = Math.min(q.qta, resto); q.qta = r2(q.qta - x); resto = r2(resto - x); nuovoQuant(dove, mat, x, q.udc, q.data, rif); });
+  }
+  function consumaTerzista(mat, qta, forn) {
+    var lista = inUbic('TERZI-' + forn).filter(function (q) { return q.mat === mat && q.qta > 0; }), resto = qta;
+    lista.sort(function (a, b) { return a.data < b.data ? -1 : 1; }).forEach(function (q) { var d = Math.min(q.qta, resto); q.qta = r2(q.qta - d); resto = r2(resto - d); });
   }
   // ── trasferimento tra ubicazioni (LT10 / /SCWM/ADHU) ──
   function trasferisci(i) {
@@ -319,7 +332,7 @@ window.WM4 = (function () {
     return d;
   }
   var COSA = {'902': 'IN RICEVIMENTO: arrivata, ma ancora da mettere a scaffale', '980': 'BLOCCATA in quarantena: non si può spedire', '916': 'IN SPEDIZIONE: già prelevata, pronta a partire',
-    '930': 'SUL CAMION tra due depositi: non è né qua né là, ma è nostra', '940': 'NEL DEPOSITO ESTERNO D200: non si preleva dal magazzino W100',
+    '930': 'SUL CAMION tra due depositi: non è né qua né là, ma è nostra', '940': 'NEL DEPOSITO ESTERNO D200: non si preleva dal magazzino W100', '950': 'PRESSO IL TERZISTA in conto lavoro: è nostra e valorizzata, ma è fuori dal magazzino',
     '100': 'A BORDO LINEA: portata alla produzione', '999': 'DIFFERENZA d’inventario da registrare'};
   // «Dove si trova?»: tutte le ubicazioni di un articolo, con che cosa significa ogni riga per chi deve prelevare
   function dove(mat) {
@@ -481,7 +494,7 @@ window.WM4 = (function () {
       (t.a === 'W100' ? ' La merce è in ricevimento GR-ZONE: ' + out.length + ' compiti di messa a posto da confermare con la pistola.' : ' Ora è nel deposito: non si preleva da W100.') +
       (diff ? ' <b>Mancano ' + L.n0(diff) + ' ' + t.mat + '</b>: vanno nella zona differenze 999 e si registrano con l’inventario (LI21).' : '') + ' Nessuna scrittura.</p>';
   }
-  var fuoriSede = function (mat) { var w = W(); if (!w || !w.trasferimenti) return 0; return r2(quanti(function (q) { return q.mat === mat && (q.ubic === 'IN-VIAGGIO' || q.ubic === 'D200'); }).reduce(function (s0, q) { return s0 + q.qta; }, 0)); };
+  var fuoriSede = function (mat) { var w = W(); if (!w || !w.quant) return 0; return r2(quanti(function (q) { return q.mat === mat && (q.ubic === 'IN-VIAGGIO' || q.ubic === 'D200' || /^TERZI-/.test(q.ubic)); }).reduce(function (s0, q) { return s0 + q.qta; }, 0)); };
   var inArrivoW100 = function (mat) { return trasferimenti().filter(function (t) { return t.a === 'W100' && t.mat === mat && t.partito && !t.arrivato; }).map(function (t) { return {data: t.consegna || t.partito, qta: t.spedito, fonte: 'trasferimento ' + t.numero + ' dal deposito D200'}; }); };
   function perLuogo() {
     return Object.keys(S().materiali).map(function (m) {
@@ -491,7 +504,7 @@ window.WM4 = (function () {
     });
   }
   return {TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
-    spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
+    inviaTerzista: inviaTerzista, consumaTerzista: consumaTerzista, spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
     uscitaSpedizione: uscitaSpedizione, approvvigiona: approvvigiona, consumaPSA: consumaPSA, trasferisci: trasferisci, conferma: conferma, annulla: annulla, quadratura: quadratura,
     entrataBloccata: entrataBloccata, blocca: blocca, annullaBlocco: annullaBlocco, sblocca: sblocca, rottama: rottama, bloccati: bloccati, bloccato: bloccato,
     oggi: oggi, dove: dove, daAllocare: daAllocare, arretrato: arretrato, semaforo: semaforo, scorte: scorte, sottoScorta: sottoScorta, impostaScorta: impostaScorta,
