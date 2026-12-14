@@ -89,6 +89,11 @@ window.MRP4 = (function () {
       if (pa.materiale === mat) out.push({data: pa.fine, qta: pa.qta, el: 'OrdPi', testo: 'Ordine pianificato ' + pa.numero + (pa.eccezione ? ' · ⚠ ' + pa.eccezione : '')});
     });
     (s.acquisti || []).forEach(function (a) {
+      // conto lavoro: i componenti ancora da mandare al terzista sono un fabbisogno (quelli già mandati sono presso di lui)
+      if (a.categoria === 'L' && a.componente && a.componente.mat === mat && !(a.rilascio && a.rilascio.stato === 'rifiutato')) {
+        var daMandare = r2(a.componente.q * (a.qta - (a.entrato || 0)) - ((a.inviato || 0) - (a.consumato || 0)));
+        if (daMandare > EPS) out.push({data: a.data, qta: -daMandare, el: 'FbDip', testo: 'Componenti da mandare al terzista per l\'ordine di conto lavoro ' + a.numero});
+      }
       if (a.materiale !== mat || (a.rilascio && a.rilascio.stato === 'rifiutato')) return;
       var resta = r2((a.qta || 0) - (a.entrato || 0)); if (resta > EPS) out.push({data: a.consegna || a.data, qta: resta, el: 'OrdAc', testo: 'Ordine d\'acquisto ' + a.numero + (a.rilascio && a.rilascio.stato === 'bloccato' ? ' (in attesa di rilascio)' : '')});
     });
@@ -100,7 +105,8 @@ window.MRP4 = (function () {
     // a parità di data prima le coperture, poi i fabbisogni (come la MD04)
     return out.sort(function (x, y) { return x.data < y.data ? -1 : x.data > y.data ? 1 : y.qta - x.qta; });
   }
-  var libera = function (mat) { return r2((S().giacenze[mat] || 0) - ((S().bloccato || {})[mat] || 0)); };
+  // giacenza libera dello stabilimento: senza la merce bloccata e senza quella presso i terzisti (conto lavoro)
+  var libera = function (mat) { return r2((S().giacenze[mat] || 0) - ((S().bloccato || {})[mat] || 0) - (N().pressoTerzi ? N().pressoTerzi(mat) : 0)); };
   function lotto(mat, mancante) {
     var p = param(mat), q = mancante;
     if (p.lotto === 'FX') q = Math.ceil(r2(mancante / p.fisso) - EPS) * p.fisso;

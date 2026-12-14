@@ -41,7 +41,71 @@ window.MM4 = (function () {
       ' per ' + mat + ' a ' + L.eur(prezzo) + ' €/' + m.um + ', dal ' + L.fd(inizio) + ' al ' + L.fd(fine) + '. Nessuna scrittura e nessuna merce: è l’accordo. La merce arriva con gli <b>ordini di richiamo</b> (ME21N con riferimento al contratto).</p>';
   }
   function residuo(k) { return k.tipo === 'MK' ? r2(k.qta - k.richiamato) : r2(k.valore - k.valoreRichiamato); }
+  // ── CONTO LAVORO (subappalto, tipo posizione L): il terzista lavora per noi con i nostri componenti ──
+  //   ME21N tipo L: materiale da produrre, prezzo = solo la lavorazione · 541 invio dei componenti (resta stock nostro, presso il fornitore)
+  //   MIGO 101: entrata del prodotto a standard (BSX) contro WE/RE della lavorazione (WRX) e il consumo 543 dei componenti (GBB-VBO), differenza su PRD
+  var CL = function () { var s = S(); if (!s.contoLavoro) s.contoLavoro = {stock: {}, invii: []}; return s.contoLavoro; };
+  var compDi = function (mat) { var M = window.MRP4; if (M && M.componente) return M.componente(mat); var m = S().materiali[mat] || {}; return m.comp || (m.ferro ? {mat: 'FERRO', q: m.ferro} : null); };
+  function ordineLavoro(i) {
+    var n = N(), data = n.data(i.data), f = i.fornitore || 'F700'; n.fornitore(f);
+    var mat = i.materiale, m = n.materiale(mat); if (m.tipo !== 'FERT' && m.tipo !== 'HALB') throw Error('In conto lavoro si fa fare al terzista ciò che di solito produciamo noi (finito o semilavorato): ' + mat + ' è un ' + m.tipo + ' e si compra con un ordine normale.');
+    var c = compDi(mat); if (!c) throw Error(mat + ' non ha un componente in distinta: non c’è niente da mandare al terzista.');
+    var q = L.num(i.qta, 'Quantità da produrre', 1), p = L.num(i.prezzo, 'Prezzo della lavorazione €/pz', 0.0001);
+    var o = {numero: n.numero('acquisto'), categoria: 'L', fornitore: f, materiale: mat, qta: q, prezzo: p, data: data, entrato: 0, fatturato: 0, valoreEntrato: 0, componente: {mat: c.mat, q: c.q}, inviato: 0, consumato: 0};
+    if (i.consegna) { var cons = n.data(i.consegna); if (cons < data) throw Error('La data di consegna prevista non può precedere la data dell’ordine.'); o.consegna = cons; }
+    var soglia = P().acqParam.soglia, val = r2(q * p); if (soglia && val > soglia) o.rilascio = {stato: 'bloccato', soglia: soglia};
+    S().acquisti.push(o); n.salva();
+    return '<p class="lab-nota">Ordine di conto lavoro <b>' + o.numero + '</b> (tipo posizione <b>L</b>) a ' + n.fornitore(f).nome + ': ' + L.n0(q) + ' pz ' + mat + ' a ' + L.eur(p) + ' €/pz di sola lavorazione. ' +
+      'Componenti da mandargli: ' + L.n0(r2(c.q * q)) + ' ' + n.materiale(c.mat).um + ' di ' + c.mat + ' (' + L.n0(c.q) + ' per pezzo, dalla distinta). Nessuna scrittura: si registra all’entrata del prodotto.</p>' +
+      (o.rilascio ? '<p class="lab-nota">🔒 Valore oltre la soglia di ' + L.eur(soglia) + ' €: l’ordine va rilasciato (ME29N) prima di mandare i componenti.</p>' : '');
+  }
+  function invioTerzista(i) {
+    var n = N(), o = oda(i.ordine), data = n.data(i.data); if (o.categoria !== 'L') throw Error('L’ordine ' + o.numero + ' non è di conto lavoro: con il 541 si mandano i componenti solo per un ordine di tipo L.');
+    if (o.rilascio && o.rilascio.stato !== 'rilasciato') throw Error('Ordine ' + o.numero + ' ancora bloccato dalla strategia di rilascio: prima ME29N.');
+    if (data < o.data) throw Error('L’invio non può precedere l’ordine.');
+    var c = o.componente, um = n.materiale(c.mat).um, serve = r2(c.q * (o.qta - o.entrato) - (o.inviato - o.consumato)), kg = i.qta == null || i.qta === '' ? Math.max(0, serve) : L.num(i.qta, 'Quantità da inviare', 0.001);
+    if (kg <= 1e-9) throw Error('Il terzista ha già tutti i componenti che servono per questo ordine.');
+    var libera = r2((S().giacenze[c.mat] || 0) - n.pressoTerzi(c.mat) - ((S().bloccato || {})[c.mat] || 0));
+    if (kg > libera + 1e-9) throw Error('Nello stabilimento ci sono solo ' + L.n0(libera) + ' ' + um + ' di ' + c.mat + ' liberi da mandare (' + L.n0(n.pressoTerzi(c.mat)) + ' sono già presso terzisti).');
+    if ((S().monthlyClosings || {})[String(data).slice(0, 7)]) throw Error('Movimento MM bloccato: il mese è chiuso. Riaprilo nel cockpit mensile.');
+    if (window.WM4 && window.WM4.attivo(data)) window.WM4.inviaTerzista(c.mat, kg, o.fornitore, o.numero, data);
+    var cl = CL(); (cl.stock[o.fornitore] = cl.stock[o.fornitore] || {})[c.mat] = r2(((cl.stock[o.fornitore] || {})[c.mat] || 0) + kg);
+    var doc = n.numero('materiale'); cl.invii.push({doc: doc, data: data, ordine: o.numero, fornitore: o.fornitore, mat: c.mat, qta: kg});
+    o.inviato = r2(o.inviato + kg);
+    S().movimenti.push({data: data, mat: c.mat, qta: 0, tipo: '541', rif: o.numero, lotti: [], terzista: o.fornitore, qtaTerzi: kg});
+    n.salva();
+    return '<p class="lab-nota">MIGO <b>541</b> doc. ' + doc + ': ' + L.n0(kg) + ' ' + um + ' di ' + c.mat + ' mandati a ' + n.fornitore(o.fornitore).nome + ' per l’ordine ' + o.numero + '. ' +
+      '<b>Nessuna scrittura</b>: il materiale resta nostro e valorizzato nel conto ' + n.contoMag(c.mat) + ', cambia solo il luogo (stock presso fornitore). Non si può più prelevare o vendere dallo stabilimento.' +
+      (window.WM4 && window.WM4.attivo(data) ? ' Nel WMS è uscito dalle ubicazioni ed è nell’ubicazione TERZI-' + o.fornitore + '.' : '') + '</p>';
+  }
+  function entrataLavoro(i, o) {
+    var n = N(), data = n.data(i.data), q = L.num(i.qta == null || i.qta === '' ? o.qta - o.entrato : i.qta, 'Quantità', 1), c = o.componente;
+    if (data < o.data) throw Error('Entrata anteriore all\'ordine.');
+    if (o.rilascio && o.rilascio.stato !== 'rilasciato') throw Error('Ordine ' + o.numero + ' bloccato dalla strategia di rilascio: prima ME29N.');
+    if (q > o.qta - o.entrato + 1e-9) throw Error('Restano da ricevere ' + L.n0(o.qta - o.entrato) + ' pz.');
+    var kg = r2(c.q * q), presso = n.pressoTerzi(c.mat, o.fornitore), um = n.materiale(c.mat).um;
+    if (kg > presso + 1e-9) throw Error('Per ' + L.n0(q) + ' pz il terzista consuma ' + L.n0(kg) + ' ' + um + ' di ' + c.mat + ', ma presso di lui ce ne sono ' + L.n0(presso) + ': prima mandagli i componenti con il 541.');
+    var m = n.materiale(o.materiale), std = r2(q * m.std), fee = r2(q * o.prezzo), vComp = r2(kg * n.materiale(c.mat).std), pd = r2(fee + vComp - std);
+    var doc = n.numero('materiale');
+    var mc = n.movimento(c.mat, -kg, data, '543', o.numero);
+    var cl = CL(); cl.stock[o.fornitore][c.mat] = r2(cl.stock[o.fornitore][c.mat] - kg); o.consumato = r2(o.consumato + kg);
+    if (window.WM4 && window.WM4.attivo(data)) window.WM4.consumaTerzista(c.mat, kg, o.fornitore);
+    var mv = n.movimento(o.materiale, q, data, '101', o.numero, {fornitore: o.fornitore});
+    if (window.WM4 && window.WM4.attivo(data)) window.WM4.entrata(o.materiale, q, data, doc, '101 conto lavoro');
+    o.entrato = r2(o.entrato + q); o.valoreEntrato = r2(o.valoreEntrato + fee);
+    (o.entrate = o.entrate || []).push({doc: doc, qta: q, data: data, valoreStd: std, valoreOrdine: fee, pd: pd, lotto: mv.lotti[0].lotto, componenti: kg, valoreComponenti: vComp});
+    var righe = [{conto: n.contoMag(o.materiale), dareAvere: 'DARE', importo: std, testo: 'BSX ' + o.materiale + ' a standard ' + L.eur(m.std)},
+      {conto: '22', dareAvere: 'AVERE', importo: fee, partner: o.fornitore, testo: 'WRX lavorazione del terzista'},
+      {conto: '70', dareAvere: 'AVERE', importo: vComp, testo: 'GBB-VBO valore dei componenti nel prodotto'},
+      {conto: '70', dareAvere: 'DARE', importo: vComp, testo: 'GBB-VBO consumo 543 dallo stock presso fornitore'},
+      {conto: n.contoMag(c.mat), dareAvere: 'AVERE', importo: vComp, testo: 'BSX 543 ' + L.n0(kg) + ' ' + um + ' ' + c.mat}];
+    if (Math.abs(pd) > 0.004) righe.push({conto: '63', dareAvere: pd > 0 ? 'DARE' : 'AVERE', importo: Math.abs(pd), testo: 'PRD lavorazione + componenti rispetto allo standard'});
+    var r = n.post({data: data, tipo: 'ENTRATA_ACQUISTO', rif: doc, descrizione: 'MIGO 101 doc. ' + doc + ' — conto lavoro: ' + L.n0(q) + ' pz ' + o.materiale + ' da ' + n.fornitore(o.fornitore).nome + ' (ordine ' + o.numero + '), consumo 543 di ' + L.n0(kg) + ' ' + um + ' ' + c.mat, righe: righe});
+    if (Math.abs(pd) > 0.004) S().mlPD.push({data: data, mat: o.materiale, pd: pd, tipo: 'acquisto', rif: doc, qta: q});
+    n.salva(); return r;
+  }
   function ordine(i) {
+    if (i.categoria === 'L') return ordineLavoro(i);
     var n = N(), data = n.data(i.data), r = i.rda ? rdaDi(i.rda) : null, k = i.contratto ? kDi(i.contratto) : null;
     if (k) {
       if (data < k.inizio || data > k.fine) throw Error('L’ordine di richiamo del ' + L.fd(data) + ' è fuori dal periodo del contratto ' + k.numero + ' (' + L.fd(k.inizio) + ' – ' + L.fd(k.fine) + ').');
@@ -72,6 +136,7 @@ window.MM4 = (function () {
     ['WRX', '', 'Entrate merci / fatture da ricevere (WE/RE)', {'*': '22'}, 'MIGO 101 da ordine: avere al prezzo d’ordine; MIRO lo chiude in dare'],
     ['PRD', '', 'Differenze prezzo', {'*': '63'}, 'materiale a prezzo standard: differenza fra prezzo d’ordine (o di fattura) e standard'],
     ['GBB', 'VBR', 'Contropartita: consumo per ordine di produzione', {ROH: '70', HALB: '71'}, '261 prelievo per l’ordine di produzione'],
+    ['GBB', 'VBO', 'Contropartita: consumo dallo stock presso fornitore (conto lavoro)', {ROH: '70', HALB: '71'}, '543 consumo dei componenti all’entrata del prodotto dal terzista'],
     ['GBB', 'AUF', 'Contropartita: entrata da ordine di produzione', {HALB: '73', FERT: '73'}, '101 versamento dell’ordine a magazzino'],
     ['GBB', 'VAX', 'Contropartita: uscita merci per vendita (costo del venduto)', {FERT: '41', HAWA: '41'}, '601 uscita merci della consegna'],
     ['GBB', 'INV', 'Contropartita: differenze inventariali', {'*': '65'}, '701/702 differenze da inventario fisico'],
@@ -104,6 +169,13 @@ window.MM4 = (function () {
     } else if (mv === '101P') {
       if (t !== 'FERT' && t !== 'HALB') throw Error('Il 101 da produzione carica ciò che si produce: ' + mat + ' si acquista.');
       riga('BSX', bsx, 'DARE', std, 'carico a standard'); riga('GBB-AUF', '73', 'AVERE', std, 'accredito dell’ordine di produzione');
+    } else if (mv === '101L') {
+      if (t !== 'FERT' && t !== 'HALB') throw Error('Il conto lavoro riguarda ciò che il terzista produce per noi: ' + mat + ' si acquista.');
+      var c = compDi(mat); if (!c) throw Error(mat + ' non ha componenti in distinta.');
+      var fee = r2(q * L.num(i.prezzo, 'Prezzo della lavorazione €/pz', 0.0001)), kgc = r2(c.q * q), vc = r2(kgc * n.materiale(c.mat).std), diff = r2(fee + vc - std), bc = n.contoMag(c.mat);
+      riga('BSX', bsx, 'DARE', std, 'prodotto a standard'); riga('WRX', '22', 'AVERE', fee, 'lavorazione del terzista'); riga('GBB-VBO', '70', 'AVERE', vc, 'valore dei componenti nel prodotto');
+      riga('GBB-VBO', '70', 'DARE', vc, '543 consumo dallo stock presso fornitore'); riga('BSX', bc, 'AVERE', vc, '543 ' + L.n0(kgc) + ' ' + c.mat);
+      if (Math.abs(diff) > 0.004) riga('PRD', '63', diff > 0 ? 'DARE' : 'AVERE', Math.abs(diff), 'lavorazione + componenti rispetto allo standard');
     } else if (mv === '601') {
       if (t !== 'FERT' && t !== 'HAWA') throw Error('Il 601 scarica ciò che si vende: ' + mat + ' non si vende.');
       riga('GBB-VAX', '41', 'DARE', std, 'costo del venduto a standard'); riga('BSX', bsx, 'AVERE', std, 'scarico del magazzino');
@@ -147,6 +219,7 @@ window.MM4 = (function () {
   var confermato = function (o) { return !!(o.conferma && o.conferma.stato !== 'revocata'); };
   function parametri(i) { var x = L.num(i.soglia, 'Soglia di rilascio', 0); P().acqParam.soglia = x; if (i.confermaObbligatoria === 'si' || i.confermaObbligatoria === 'no') P().acqParam.confermaObbligatoria = i.confermaObbligatoria === 'si'; N().salva(); return '<p class="lab-nota">Strategia di rilascio: gli ordini oltre ' + L.eur(x) + ' € vanno rilasciati dal responsabile acquisti.</p>'; }
   function entrata(i) {
+    if (oda(i.ordine).categoria === 'L') return entrataLavoro(i, oda(i.ordine));
     var n = N(), o = oda(i.ordine), data = n.data(i.data), q = L.num(i.qta == null || i.qta === '' ? o.qta - o.entrato : i.qta, 'Quantità', 0.001);
     if (data < o.data) throw Error('Entrata anteriore all\'ordine.');
     if (o.rilascio && o.rilascio.stato !== 'rilasciato') throw Error('Ordine ' + o.numero + ' bloccato dalla strategia di rilascio (' + o.rilascio.stato + '): prima il rilascio ME29N.');
@@ -241,7 +314,8 @@ window.MM4 = (function () {
     r.stato = 'assegnata'; r.vincitore = fid; r.ordine = o.numero; r.motivo = fid === c.consigliato ? 'offerta consigliata' : String(i.motivo || 'scelta diversa dalla consigliata'); n.salva();
     return '<p class="lab-nota">Richiesta di offerta ' + r.numero + ' <b>assegnata a ' + x.nome + '</b>' + (fid === c.consigliato ? ' (offerta consigliata)' : ' — attenzione: non è l\'offerta consigliata, il motivo resta nel documento') + '.</p>' + msg;
   }
-  return {contratto: contratto, residuo: residuo, KA: KA, obyc: obyc, chiaveDelConto: chiaveDelConto, simula: simula, CLASSI: CLASSI,
+  return {ordineLavoro: ordineLavoro, invioTerzista: invioTerzista, CL: CL, compDi: compDi,
+    contratto: contratto, residuo: residuo, KA: KA, obyc: obyc, chiaveDelConto: chiaveDelConto, simula: simula, CLASSI: CLASSI,
     richiesta: richiesta, approva: approva, ordine: ordine, rilascia: rilascia, parametri: parametri, entrata: entrata, fattura: fattura,
     confermaFornitore: confermaFornitore, revocaConferma: revocaConferma, confermato: confermato,
     rfq: rfq, offerta: offerta, confronto: confronto, assegna: assegna, R: R, IVA: IVA, P: P};
