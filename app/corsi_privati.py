@@ -21,10 +21,10 @@ MODULI_ERP = [
      ["fattura-sbagliata"], [("erp_fi.giornale", "Libro giornale"), ("erp_fi.fatture", "Fatture"), ("erp_fi.storni", "Storni"), ("erp_fi.mastro", "Mastri"),
                              ("erp_dati.avvio", "Esercitazione «Ragioneria con WMS»", "ragioneria-wms")]),
     ("Vendite (SD)", 18,
-     "Offerte e contratti quadro con ordini creati con riferimento; ordine cliente, consegna, fattura e incasso; listini e prezzi speciali, acconti, resi e abbuoni, controllo del fido. "
+     "Offerte e contratti quadro con ordini creati con riferimento; ordine cliente, consegna, fattura (anche collettiva da lista di fatturazione) e incasso; solleciti ai clienti a livelli; listini e prezzi speciali, acconti, resi e abbuoni, controllo del fido. "
      "Nel percorso gennaio-dicembre: il mese di gennaio con vendite, resi, acconti e redditività.",
      ["prezzi-sconti", "acconti", "resi-abbuoni"], [("erp_vendite.offerte", "Offerte e contratti"), ("erp_vendite.ordini", "Ordini cliente"), ("erp_vendite.consegne", "Consegne"), ("erp_vendite.fatture", "Fatture di vendita"), ("erp_vendite.resi", "Resi"),
-                                                    ("erp_dati.avvio", "Percorso gennaio-dicembre", "s4-integrato")]),
+                                                    ("erp_dati.avvio", "Percorso gennaio-dicembre", "s4-integrato"), ("erp_vendite.solleciti", "Solleciti ai clienti")]),
     ("Acquisti e magazzino (MM)", 18,
      "Richiesta d'acquisto, offerte, ordine al fornitore, entrata merci (MIGO) e fattura (MIRO) con le differenze prezzo; merce danneggiata e rottamazioni. "
      "Nel percorso gennaio-dicembre: marzo con il magazzino e l'inventario.",

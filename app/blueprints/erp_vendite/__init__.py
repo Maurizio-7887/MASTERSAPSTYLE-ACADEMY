@@ -51,3 +51,8 @@ def crediti():
 @bp.route("/offerte")
 def offerte():
     return render_lab("erp_vendite", "offerte")
+
+
+@bp.route("/solleciti")
+def solleciti():
+    return render_lab("erp_vendite", "solleciti")

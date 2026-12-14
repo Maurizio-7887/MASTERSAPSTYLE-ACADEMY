@@ -123,6 +123,51 @@
         L.scheda('📚', 'Fatture e note di credito', 'VF05', L.tabella(['Documento', 'Tipo', 'Data', 'Cliente', 'Materiale', 'Q.tà›', 'Netto›', 'Acconto dedotto›', 'Totale›', 'Contabile'], S().fatture.map(function (f) {
           return [f.numero, f.tipo, fd(f.data), nome(f.cliente), f.materiale, n0(f.qta), f.prezzi ? eur(f.prezzi.netto) : '', f.accontoDedotto ? eur(f.accontoDedotto) : '', (f.tipo === 'F2' ? '' : '−') + eur(f.totale), f.contabile]; }), 'Nessuna fattura.'));
       L.collega(radice, 'vf', {vf: SD.fattura}, rendi);
+      // VF04 lista di fatturazione con selezione ed elaborazione collettiva
+      var box = document.createElement('div'); radice.appendChild(box);
+      var lista = function () {
+        var alla = box.dataset.alla || '', d = SD.daFatturare(alla);
+        box.innerHTML = L.scheda('🗂️', 'Lista di fatturazione', 'VF04 · elaborazione collettiva',
+          '<div class="lab-filtro"><label>Consegne fino al <input type="date" id="vf4-alla" value="' + e(alla) + '"></label> <button type="button" class="lab-btn sec" id="vf4-filtra">Aggiorna la lista</button></div>' +
+          (d.length ? '<table class="lab-tab"><thead><tr><th><input type="checkbox" id="vf4-tutte" checked></th><th>Consegna</th><th>Data</th><th>Cliente</th><th>Materiale</th><th class="n">Q.tà</th></tr></thead><tbody>' +
+            d.map(function (c) { return '<tr><td><input type="checkbox" class="vf4-sel" value="' + e(c.numero) + '" checked></td><td>' + e(c.numero) + '</td><td>' + fd(c.data) + '</td><td>' + nome(c.cliente) + '</td><td>' + e(c.materiale) + '</td><td class="n">' + n0(c.qta) + '</td></tr>'; }).join('') + '</tbody></table>' +
+            '<div class="lab-filtro"><label>Data fattura <input type="date" id="vf4-data"></label> <button type="button" class="lab-btn" id="vf4-vai">Fattura le consegne selezionate</button></div>'
+            : '<p class="lab-nota">Nessuna consegna con uscita merci da fatturare' + (alla ? ' fino al ' + fd(alla) : '') + '.</p>') +
+          '<div class="lab-esito" id="vf4-esito"></div>' +
+          '<p class="lab-nota">A fine giornata l’amministrazione non fattura una consegna alla volta: apre la <b>lista di fatturazione</b> (VF04), seleziona tutto ciò che è uscito dal magazzino e lancia l’elaborazione collettiva. Il registro dice quali consegne sono diventate fatture e quali sono state scartate, e perché. In SAP le consegne dello stesso pagatore, con la stessa data e le stesse condizioni, finiscono nella <b>stessa</b> fattura; qui ogni consegna diventa una fattura a sé, perché resi e incassi del simulatore lavorano per singola consegna.</p>');
+        var t = box.querySelector('#vf4-tutte'); if (t) t.onchange = function () { box.querySelectorAll('.vf4-sel').forEach(function (x) { x.checked = t.checked; }); };
+        box.querySelector('#vf4-filtra').onclick = function () { box.dataset.alla = box.querySelector('#vf4-alla').value; lista(); };
+        var vai = box.querySelector('#vf4-vai');
+        if (vai) vai.onclick = function () {
+          var out = box.querySelector('#vf4-esito'), sel = [].slice.call(box.querySelectorAll('.vf4-sel')).filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
+          try { var html = SD.fatturaCollettiva({consegne: sel, data: box.querySelector('#vf4-data').value}); rendi(); var nuovo = radice.querySelector('#vf4-esito'); if (nuovo) L.esito(nuovo, true, html); }
+          catch (err) { L.esito(out, false, e(err.message)); }
+        };
+      };
+      lista();
+    },
+    solleciti: function () {
+      var oggi = radice.dataset.data || '', prop = oggi ? SD.propostaSolleciti(oggi) : [], sol = SD.SOL(), ult = sol.esecuzioni[sol.esecuzioni.length - 1];
+      var bloccabili = prop.filter(function (x) { return !sol.blocchi[x.id]; }), bloccate = Object.keys(sol.blocchi);
+      radice.innerHTML = U.avviso(S()) +
+        L.scheda('📆', '1 · Proposta di sollecito', 'F150 · parametri e proposta', '<div class="lab-filtro"><label>Data del sollecito <input type="date" id="so-data" value="' + e(oggi) + '"></label> <button type="button" class="lab-btn sec" id="so-prop">Calcola la proposta</button></div>' +
+          (oggi ? L.tabella(['Cliente', 'Documento', 'Scadenza', 'Giorni di ritardo›', 'Aperto›', 'Livello prima›', 'Livello nuovo›', 'Note'], prop.map(function (x) {
+            return [e(x.nome), e(x.doc), fd(x.scadenza), n0(x.ritardo), eur(x.aperto), x.prima || '—', x.escluso ? '—' : '<b>' + x.nuovo + '</b>', x.escluso ? e(x.escluso) : 'da sollecitare']; }), 'Nessuna partita scaduta al ' + fd(oggi) + '.') : '<p class="lab-nota">Scegli la data e calcola: la proposta legge le partite aperte dei clienti (le stesse di FBL5N) con la scadenza calcolata dalle condizioni di pagamento.</p>') +
+          L.tabella(['Livello', 'Dai giorni di ritardo›', 'Lettera', 'Spese›'], SD.LIVELLI.map(function (l) { return [l.n, n0(l.gg), l.testo, eur(l.spese)]; })) +
+          '<p class="lab-nota">Procedura FT01: il livello dipende dai giorni di ritardo, ma ogni esecuzione lo alza <b>al massimo di uno</b>, e fra due solleciti allo stesso cliente passano almeno ' + SD.INTERVALLO + ' giorni. Così un cliente non riceve la diffida senza aver avuto prima il promemoria.</p>') +
+        '<div class="lab-griglia">' +
+        L.scheda('✉️', '2 · Esegui e stampa', 'F150 · stampa lettere', L.modulo('se', [['data', 'Data del sollecito', 'date', oggi]], [['se', 'Esegui il sollecito']]) +
+          '<p class="lab-nota">Esempio concreto: la fattura a Beta Costruzioni era a 30 giorni ed è scaduta da 20. Al primo giro parte il promemoria cortese (livello 1); dopo almeno 14 giorni, se non ha ancora pagato, il primo sollecito (livello 2) con 10 € di spese. Il sollecito non registra niente: aggiorna il livello di ogni partita e la data dell’ultimo sollecito.</p>') +
+        L.scheda('⛔', '3 · Blocco del sollecito', 'FB02 · chiave di blocco', L.modulo('sb', [['partita', 'Partita', 'select', '', U.lista(bloccabili, function (x) { return x.doc + ' · ' + x.nome + ' · ' + L.eur(x.aperto) + ' €'; }, oggi ? '— nessuna partita scaduta —' : '— calcola prima la proposta —').map(function (o, k) { return k < bloccabili.length ? [bloccabili[k].id, o[1]] : o; })], ['motivo', 'Motivo (es. contestazione in corso)', 'text']], [['sb', 'Blocca', 'sec']]) +
+          L.modulo('ss', [['partita', 'Partita bloccata', 'select', bloccate[0] || '', bloccate.length ? bloccate.map(function (k) { return [k, k + ' · ' + sol.blocchi[k]]; }) : [['', '— nessuna partita bloccata —']]]], [['ss', 'Togli il blocco', 'sec']]) +
+          '<p class="lab-nota">Si blocca una partita quando il cliente l’ha contestata (merce danneggiata, prezzo sbagliato): sollecitarla lo irriterebbe e non la farebbe pagare prima.</p>') +
+        '</div>' +
+        L.scheda('🗃️', 'Solleciti eseguiti', 'F150 · registro', ult ? L.tabella(['Data', 'Cliente', 'Livello', 'Lettera', 'Partite', 'Scaduto›'], [].concat.apply([], sol.esecuzioni.slice().reverse().map(function (x) {
+          return x.lettere.map(function (l) { return [fd(x.data), e(l.nome), l.livello, l.testo, l.partite.join(', '), eur(l.totale)]; }); }))) : '<p class="lab-nota">Nessun sollecito eseguito.</p>');
+      radice.querySelector('#so-prop').onclick = function () { radice.dataset.data = radice.querySelector('#so-data').value; rendi(); };
+      L.collega(radice, 'se', {se: function (v) { radice.dataset.data = v.data; return SD.eseguiSolleciti(v); }}, rendi);
+      L.collega(radice, 'sb', {sb: SD.bloccaSollecito}, rendi);
+      L.collega(radice, 'ss', {ss: SD.sbloccaSollecito}, rendi);
     },
     resi: function () {
       var f2 = S().fatture.filter(function (f) { return f.tipo === 'F2'; });
