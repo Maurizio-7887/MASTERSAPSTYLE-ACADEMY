@@ -386,6 +386,62 @@ window.SD4 = (function () {
     S().fatture.push(f); rigaCopa(f.numero, data, 'F2', o.cliente, o.materiale, c.qta, p, 1);
     N.salva(); return r;
   }
+  // VF04 lista di fatturazione: consegne con uscita merci non ancora fatturate fino a una data; elaborazione collettiva con registro
+  // (ogni consegna diventa una fattura; un errore su una consegna non blocca le altre, come il registro di VF04)
+  function daFatturare(alla) {
+    return S().consegne.filter(function (c) { return c.tipo === 'LF' && !c.fatturata && c.pgi !== false && (!alla || c.data <= alla); })
+      .sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : a.numero < b.numero ? -1 : 1; });
+  }
+  function fatturaCollettiva(i) {
+    var lista = (Array.isArray(i.consegne) ? i.consegne : String(i.consegne || '').split(',')).map(String).filter(Boolean);
+    if (!lista.length) throw Error('Seleziona almeno una consegna nella lista di fatturazione.');
+    N.data(i.data);
+    var log = lista.map(function (num) {
+      try { var r = fattura({consegna: num, data: i.data}), f = S().fatture[S().fatture.length - 1]; return {consegna: num, ok: true, testo: 'fattura ' + f.numero + ' · ' + L.eur(f.totale) + ' € · contabile ' + r.numero}; }
+      catch (e) { return {consegna: num, ok: false, testo: e.message}; }
+    });
+    var buone = log.filter(function (x) { return x.ok; }).length;
+    if (!buone) throw Error('Nessuna fattura creata: ' + log.map(function (x) { return x.consegna + ' → ' + x.testo; }).join(' · '));
+    return '<p class="lab-nota">VF04 · elaborazione collettiva del ' + L.fd(i.data) + ': <b>' + buone + ' fatture</b> create' + (buone < log.length ? ', ' + (log.length - buone) + ' consegne scartate (vedi registro)' : '') + '.</p>' +
+      L.tabella(['Consegna', 'Esito', 'Dettaglio'], log.map(function (x) { return [x.consegna, x.ok ? '✓ fatturata' : '✗ scartata', L.esc(x.testo)]; }));
+  }
+  // F150 programma di sollecito, procedura FT01: 4 livelli per giorni di ritardo, al massimo un livello in più per esecuzione,
+  // intervallo minimo di 14 giorni fra due solleciti allo stesso cliente, partite bloccabili. Non registra in contabilità.
+  var LIVELLI = [{n: 1, gg: 1, testo: 'promemoria cortese', spese: 0}, {n: 2, gg: 15, testo: 'primo sollecito', spese: 10}, {n: 3, gg: 30, testo: 'secondo sollecito con interessi di mora', spese: 20},
+    {n: 4, gg: 45, testo: 'diffida prima dell’azione legale (proposto il blocco consegne)', spese: 40}];
+  var INTERVALLO = 14;
+  function SOL() { var s = S(); if (!s.solleciti) s.solleciti = {esecuzioni: [], livelli: {}, blocchi: {}, ultimo: {}}; return s.solleciti; }
+  var ggTra = function (a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 864e5); };
+  function propostaSolleciti(data) {
+    var sol = SOL(), out = [];
+    window.TS4.partite('cliente', null, data).forEach(function (p) {
+      if (p.doc === 'acconto' || !p.scadenza || p.aperto <= 0.004) return;
+      var rit = ggTra(p.scadenza, data); if (rit < LIVELLI[0].gg) return;
+      var prima = (sol.livelli[p.id] || {}).livello || 0, perGiorni = LIVELLI.filter(function (l) { return rit >= l.gg; }).length;
+      var nuovo = Math.min(perGiorni, prima + 1), ult = sol.ultimo[p.partner], blocco = sol.blocchi[p.id];
+      var motivo = blocco ? 'bloccata: ' + blocco : ult && ggTra(ult, data) < INTERVALLO ? 'ultimo sollecito il ' + L.fd(ult) + ': servono ' + INTERVALLO + ' giorni' : nuovo <= prima ? 'già al livello massimo per i giorni di ritardo' : '';
+      out.push({id: p.id, partner: p.partner, nome: p.nome, doc: p.doc, scadenza: p.scadenza, ritardo: rit, aperto: p.aperto, prima: prima, nuovo: motivo ? prima : nuovo, escluso: motivo});
+    });
+    return out;
+  }
+  function bloccaSollecito(i) {
+    var id = String(i.partita || ''), motivo = String(i.motivo || '').trim();
+    if (!id) throw Error('Scegli la partita da bloccare.'); if (!motivo) throw Error('Scrivi il motivo del blocco (es. contestazione in corso).');
+    SOL().blocchi[id] = motivo; N.salva();
+    return '<p class="lab-nota">Partita ' + L.esc(id) + ' <b>bloccata per il sollecito</b> (' + L.esc(motivo) + '): il programma la mostra ma non la sollecita finché non togli il blocco.</p>';
+  }
+  function sbloccaSollecito(i) { var id = String(i.partita || ''); if (!SOL().blocchi[id]) throw Error('La partita non è bloccata.'); delete SOL().blocchi[id]; N.salva(); return '<p class="lab-nota">Blocco tolto: la partita torna nel sollecito.</p>'; }
+  function eseguiSolleciti(i) {
+    var data = N.data(i.data), sol = SOL(), prop = propostaSolleciti(data).filter(function (x) { return !x.escluso; });
+    if (!prop.length) throw Error('Nessuna partita da sollecitare al ' + L.fd(data) + ': o non ci sono scaduti, o sono bloccati, o l’ultimo sollecito è troppo recente.');
+    var clienti = {};
+    prop.forEach(function (x) { sol.livelli[x.id] = {livello: x.nuovo, data: data}; (clienti[x.partner] = clienti[x.partner] || {nome: x.nome, partite: [], livello: 0}).partite.push(x); clienti[x.partner].livello = Math.max(clienti[x.partner].livello, x.nuovo); });
+    var lettere = Object.keys(clienti).map(function (k) { var c = clienti[k], l = LIVELLI[c.livello - 1]; sol.ultimo[k] = data;
+      return {cliente: k, nome: c.nome, livello: c.livello, testo: l.testo, spese: l.spese, totale: r2(c.partite.reduce(function (t, x) { return t + x.aperto; }, 0)), partite: c.partite.map(function (x) { return x.doc; })}; });
+    sol.esecuzioni.push({data: data, lettere: lettere}); N.salva();
+    return '<p class="lab-nota">F150 · sollecito del ' + L.fd(data) + ': <b>' + lettere.length + ' lettere</b>, ' + prop.length + ' partite. Il livello della lettera è il più alto fra le partite del cliente. Nessuna scrittura: il sollecito aggiorna solo il livello delle partite e la data dell’ultimo sollecito nell’anagrafica.</p>' +
+      L.tabella(['Cliente', 'Livello', 'Lettera', 'Partite', 'Scaduto›', 'Spese di sollecito›'], lettere.map(function (x) { return [L.esc(x.nome), x.livello, x.testo, x.partite.join(', '), L.eur(x.totale), L.eur(x.spese)]; }));
+  }
   var fat = function (n) { var f = S().fatture.find(function (x) { return x.numero === String(n); }); if (!f) throw Error('Fattura ' + n + ' inesistente.'); return f; };
 
   // Reso: ordine RE con riferimento alla fattura (prezzi copiati dalla fattura, in proporzione) → entrata 651 → nota di credito RE
@@ -481,7 +537,8 @@ window.SD4 = (function () {
       return {data: r.data, numero: r.numero, descrizione: r.descrizione, importo: r2(v)};
     });
   }
-  return {offerta: offerta, rifiutaOfferta: rifiutaOfferta, contratto: contratto, ordineDaRiferimento: ordineDaRiferimento, statoOfferta: statoOfferta, conversione: conversione, presales: presales,
+  return {daFatturare: daFatturare, fatturaCollettiva: fatturaCollettiva, propostaSolleciti: propostaSolleciti, eseguiSolleciti: eseguiSolleciti, bloccaSollecito: bloccaSollecito, sbloccaSollecito: sbloccaSollecito, LIVELLI: LIVELLI, SOL: SOL, INTERVALLO: INTERVALLO,
+    offerta: offerta, rifiutaOfferta: rifiutaOfferta, contratto: contratto, ordineDaRiferimento: ordineDaRiferimento, statoOfferta: statoOfferta, conversione: conversione, presales: presales,
     avvia: avvia, get N() { return N; }, get M() { return N; }, TIPI: TIPI, IVA: IVA, regime: regime, ivaCli: ivaCli, creaCondizione: creaCondizione, prezzi: prezzi, ordine: ordine, atp: atp, disponibilita: disponibilita, entrate: entrate, pianoATP: pianoATP, confermabilita: confermabilita, riconferma: riconferma, esposizione: esposizione, controlloCredito: controlloCredito, decisioneCredito: decisioneCredito, anagraficaCredito: anagraficaCredito, richiestaAcconto: richiestaAcconto,
     incassoAcconto: incassoAcconto, consegna: consegna, uscitaMerci: uscitaMerci, fattura: fattura, reso: reso, entrataReso: entrataReso, notaCreditoReso: notaCreditoReso,
     richiestaAbbuono: richiestaAbbuono, approvaAbbuono: approvaAbbuono, notaCreditoAbbuono: notaCreditoAbbuono, incasso: incasso, flusso: flusso, partite: partite,
