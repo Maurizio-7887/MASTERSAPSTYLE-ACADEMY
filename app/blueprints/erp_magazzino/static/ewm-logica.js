@@ -71,7 +71,7 @@ window.EWM4 = (function () {
     return (S().consegne || []).filter(function (c) { return c.wm; }).map(function (c) {
       var p = WM().statoPrelievo(c);
       return {documento: c.numero, data: c.data, cliente: c.cliente, materiale: c.materiale, qta: c.qta, prelievo: p.stato, aperti: p.aperti, prelevato: p.prelevato,
-        stato: c.pgi ? 'uscita merci registrata (/SCWM/ADGI)' : c.ondata === 'in attesa' && !p.compiti.length ? 'in attesa dell\'ondata (/SCWM/WAVE)' : p.stato === 'C' ? 'prelevata: pronta per l\'uscita merci' : p.stato === 'B' ? 'prelievo in corso' : 'da prelevare'};
+        stato: c.pgi ? 'uscita merci registrata' : c.ondata === 'in attesa' && !p.compiti.length ? 'in attesa dell\'ondata (/SCWM/WAVE)' : p.stato === 'C' ? 'prelevata: pronta per l\'uscita merci' : p.stato === 'B' ? 'prelievo in corso' : 'da prelevare'};
     }).sort(function (a, b) { return a.data < b.data ? 1 : -1; });
   }
   // ── avvisi del monitor ──
@@ -80,7 +80,7 @@ window.EWM4 = (function () {
     WM().aperti().forEach(function (t) { if (g(t.creato) > 2) out.push({gravita: 'alta', testo: 'Compito ' + t.numero + ' (' + WM().TIPI_COMPITO[t.tipo] + ') aperto da ' + g(t.creato) + ' giorni: ' + t.mat + ' ' + t.da + '→' + t.a}); });
     WM().inUbic('DIFF').forEach(function (q) { out.push({gravita: 'media', testo: 'Differenza nella 999: ' + L.n0(q.qta) + ' ' + q.mat + ' da registrare con l\'inventario (/SCWM/PI_PROCESS · LI21)'}); });
     WM().quadratura().filter(function (q) { return !q.ok; }).forEach(function (q) { out.push({gravita: 'alta', testo: 'IM e EWM non quadrano su ' + q.mat + ': ' + L.n0(q.im) + ' contro ' + L.n0(q.wm)}); });
-    inUscita().filter(function (d) { return /pronta/.test(d.stato); }).forEach(function (d) { out.push({gravita: 'bassa', testo: 'Consegna ' + d.documento + ' prelevata ma senza uscita merci: registrala (/SCWM/ADGI)'}); });
+    inUscita().filter(function (d) { return /pronta/.test(d.stato); }).forEach(function (d) { out.push({gravita: 'bassa', testo: 'Consegna ' + d.documento + ' prelevata ma senza uscita merci: registrala sulla consegna in uscita (/SCWM/PRDO · VL02N)'}); });
     return out;
   }
   // il monitor ad albero: ogni nodo è una tabella

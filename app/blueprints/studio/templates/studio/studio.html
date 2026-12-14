@@ -1,0 +1,9 @@
+{% extends "academy/base.html" %}
+{% block titolo %}Studio privato SAP{% endblock %}
+{% block contenuto %}
+<h1>Studio privato SAP · a memoria</h1>
+<p class="msa-nota">Ingresso riservato. Ripasso con ripetizione dilazionata: le domande sbagliate tornano subito, quelle giuste a intervalli crescenti (1, 3, 7, 14, 30 giorni); una domanda è <b>imparata</b> quando è giusta tre volte di fila. Per la pratica apri il <a href="{{ url_for('portale.ingresso', versione='vuoto') }}">sistema integrato</a> con il tuo utente: è lo stesso motore dei corsisti, con i tuoi dati.</p>
+<div id="studio" data-csrf="{{ csrf_token() }}" data-api="{{ url_for('studio.stato') }}" data-sim="/vuoto/s4/"></div>
+<script src="{{ url_for('studio.static', filename='studio-domande.js') }}"></script>
+<script src="{{ url_for('studio.static', filename='studio-app.js') }}"></script>
+{% endblock %}

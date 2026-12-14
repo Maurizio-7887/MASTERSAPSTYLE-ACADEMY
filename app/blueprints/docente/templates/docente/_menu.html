@@ -12,4 +12,5 @@
   <a href="{{ url_for('privati.docente') }}" class="{{ 'attivo' if request.endpoint == 'privati.docente' }}">Iscritti online</a>
   <a href="{{ url_for('docente.impostazioni') }}" class="{{ 'attivo' if request.endpoint == 'docente.impostazioni' }}">Costo orario</a>
   <a href="{{ url_for('portale.ingresso', versione='vuoto') }}">Simulatore</a>
+  {% if utente_corrente() and utente_corrente().username|lower == config.get('DOCENTE_TITOLARE', 'maurizio') %}<a href="{{ url_for('studio.pagina') }}" class="{{ 'attivo' if request.endpoint == 'studio.pagina' }}">🎓 Studio privato SAP</a>{% endif %}
 </div>

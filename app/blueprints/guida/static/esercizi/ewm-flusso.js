@@ -1,7 +1,7 @@
 /* Esercitazione «EWM in S/4HANA: dall'entrata del ferro alla spedizione» nel sistema integrato della Ferro & Transenne.
    L'allievo è il capo magazzino: attiva il magazzino W100, riceve il ferro (consegna in entrata), raggruppa il lavoro negli
    ordini di magazzino, lo assegna a un magazziniere e lo conferma (/SCWM/TO_CONF); poi spedisce una consegna di vendita:
-   prelievo con l'ordine di magazzino OUTBOUND e uscita merci (/SCWM/ADGI · VL02N). Il monitor /SCWM/MON accompagna ogni passo.
+   prelievo con l'ordine di magazzino OUTBOUND e uscita merci della consegna (in EWM dalla /SCWM/PRDO, qui VL02N). Il monitor /SCWM/MON accompagna ogni passo.
    Si fa nella stessa azienda del percorso: nessuna data fissa, l'allievo usa un giorno del suo periodo aperto. */
 (function () {
   'use strict';
@@ -28,7 +28,7 @@
   var passi = [
     {id: 'ewm-intro', g: '1 · Prima di cominciare', titolo: 'Che cosa cambia con EWM', dove: {ep: M + 'scwm'}, percorso: 'Magazzino → Monitor EWM e ordini di magazzino (/SCWM/MON)',
      campi: [['Richiesta di magazzino', 'che cosa chiede di muovere merce: la consegna in entrata (/SCWM/PRDI) o in uscita (/SCWM/PRDO)'], ['Compito di magazzino', 'un movimento fisico: un pallet o un fascio da un\'ubicazione a un\'altra'],
-             ['Ordine di magazzino', 'il pacchetto di compiti da dare a un magazziniere: un giro, non un pallet alla volta'], ['Uscita merci', '/SCWM/ADGI: il momento in cui cambia la contabilità']],
+             ['Ordine di magazzino', 'il pacchetto di compiti da dare a un magazziniere: un giro, non un pallet alla volta'], ['Uscita merci', 'si registra sulla consegna in uscita (/SCWM/PRDO → Registra uscita merci; qui VL02N): è il momento in cui cambia la contabilità']],
      nota: 'Si lavora nell\'azienda del percorso: se il sistema non è ancora avviato, prima vai in Dati di base → Avvio del sistema. Se il magazzino non è ancora attivo, la pagina te lo dice: lo attiviamo al passo successivo.'},
 
     {id: 'ewm-attiva', g: '2 · Il magazzino', titolo: 'Attiva il magazzino W100', dove: {ep: M + 'struttura'}, percorso: 'Magazzino → Struttura e attivazione',
@@ -86,7 +86,7 @@
      attesa: 'I pallet sono nella zona di spedizione. Nel nodo «Consegne in uscita» la consegna è «prelevata: pronta per l\'uscita merci», e negli Avvisi compare il promemoria di registrarla.',
      fatto: function (h) { return consegneWM(h).some(function (c) { return wo(h).some(function (o) { return o.coda === 'OUTBOUND' && o.rif === c.numero && o.risorsa && finito(h, o); }); }); }},
 
-    {id: 'ewm-adgi', g: '8 · L\'uscita merci', titolo: '/SCWM/ADGI · VL02N: registra l\'uscita merci', dove: {ep: V + 'consegne'}, percorso: 'Vendite → Consegne → Uscita merci di una consegna prelevata (VL02N · 601)',
+    {id: 'ewm-adgi', g: '8 · L\'uscita merci', titolo: 'Uscita merci della consegna (/SCWM/PRDO · VL02N)', dove: {ep: V + 'consegne'}, percorso: 'Vendite → Consegne → Uscita merci di una consegna prelevata (VL02N · 601)',
      punti: [{auto: true, t: 'campo', sel: '#pg-consegna', etichetta: 'Consegna', nome: 'Consegna', valore: 'la consegna di Beta', serve: 'Scegli la consegna con prelievo completato.', fatto: function (h, el) { return !!(el && el.value); }}, data('#pg-data'), premi(btn('pg'), 'Registra uscita merci')],
      campi: [['Consegna', 'quella di Beta, prelievo completato']],
      attesa: 'Ora cambia la contabilità: movimento 601, Dare costo del venduto, Avere magazzino prodotti finiti, a costo standard. La merce lascia la zona di spedizione.',
