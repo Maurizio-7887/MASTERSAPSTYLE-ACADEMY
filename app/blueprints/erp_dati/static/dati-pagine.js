@@ -180,7 +180,25 @@
       };
     },
     anagrafiche: function () {
-      radice.innerHTML = U.avviso(S()) +
+      var MD = window.MD4, opz = function (o) { return Object.keys(o).map(function (k) { return [k, o[k]]; }); };   // senza la logica dei dati di base la pagina resta in sola lettura
+      var fert = Object.keys(S().materiali).filter(function (k) { return S().materiali[k].tipo === 'FERT'; }).map(function (k) { return [k, k + ' — ' + S().materiali[k].nome]; });
+      radice.innerHTML = U.avviso(S()) + (!MD ? '' : '<div class="lab-griglia">' +
+        L.scheda('🤝', 'Nuovo cliente', 'BP · ruolo FLCU01 (era XD01)', L.modulo('bc', [['nome', 'Ragione sociale', 'text'], ['piva', 'Partita IVA (o numero VIES per l\'estero)', 'text'], ['regione', 'Regione o paese', 'text'],
+          ['regimeIva', 'Regime IVA', 'select', '', opz(MD.REGIMI)], ['pagamento', 'Condizione di pagamento', 'select', '30 gg', MD.PAGAMENTI.map(function (p) { return [p, p]; })],
+          ['canale', 'Canale di vendita', 'select', '10 Imprese edili', ['10 Imprese edili', '20 Enti pubblici', '30 Rivenditori'].map(function (x) { return [x, x]; })], ['gruppo', 'Gruppo clienti', 'select', 'Imprese', ['Imprese', 'Enti pubblici', 'Rivenditori'].map(function (x) { return [x, x]; })],
+          ['fido', 'Fido (€)', 'num', '20000'], ['rischio', 'Classe di rischio', 'select', 'B', opz(MD.RISCHI)]], [['bc', 'Crea il cliente']]) +
+          '<p class="lab-nota">In S/4HANA clienti e fornitori sono <b>business partner</b> (BP): un\'anagrafica unica a cui si danno i ruoli. Esempio concreto: l\'impresa che ci compra le transenne è un BP con il ruolo cliente; se un giorno ci vende anche i bulloni, si aggiunge il ruolo fornitore allo stesso BP. La partita IVA si controlla con la cifra di controllo.</p>') +
+        L.scheda('🏭', 'Nuovo fornitore', 'BP · ruolo FLVN01 (era XK01)', L.modulo('bf', [['nome', 'Ragione sociale', 'text'], ['piva', 'Partita IVA (o numero VIES per l\'estero)', 'text'], ['regione', 'Regione o paese', 'text'],
+          ['regimeIva', 'Regime IVA', 'select', '', opz(MD.REGIMI)], ['pagamento', 'Condizione di pagamento', 'select', '60 gg', MD.PAGAMENTI.map(function (p) { return [p, p]; })], ['iban', 'IBAN per i pagamenti', 'text'],
+          ['ferro', 'Fornisce tubolare di ferro (riceve le richieste di offerta)', 'check']], [['bf', 'Crea il fornitore']]) +
+          '<p class="lab-nota">L\'IBAN serve al programma di pagamento (F110): senza IBAN il fornitore si paga solo a mano.</p>') +
+        L.scheda('📦', 'Nuovo materiale', 'MM01 · viste base, MRP, contabilità', L.modulo('mm', [['codice', 'Codice materiale', 'text'], ['nome', 'Descrizione', 'text'], ['tipo', 'Tipo materiale', 'select', 'FERT', opz(MD.TIPI_MAT)],
+          ['riferimento', 'Copia da (solo prodotti finiti: distinta e ciclo)', 'select', 'TR-STD', fert], ['ferro', 'Ferro per pezzo in kg (vuoto = come il riferimento)', 'num'], ['um', 'Unità (materia prima)', 'select', 'kg', [['kg', 'kg'], ['pz', 'pz']]],
+          ['peso', 'Peso per pezzo (kg)', 'num'], ['std', 'Costo standard € (vuoto = come il riferimento)', 'num'], ['prezzo', 'Prezzo di listino € (prodotti e merci)', 'num']], [['mm', 'Crea il materiale']]) +
+          '<p class="lab-nota">Esempio concreto: la transenna «mini» per i marciapiedi stretti si crea copiando la TR-STD e cambiando i kg di ferro; poi in Costi del prodotto si calcola e si rilascia il suo costo standard (CK11N, CK24) prima di produrla.</p>') +
+        L.scheda('📒', 'Nuovo conto', 'FS00 · conto Co.Ge. e classe di costo', L.modulo('fs', [['codice', 'Codice (es. 54.70)', 'text'], ['nome', 'Descrizione', 'text'], ['tipo', 'Natura', 'select', 'COSTO', MD.TIPI_CONTO.map(function (t) { return [t, t]; })]], [['fs', 'Crea il conto']]) +
+          '<p class="lab-nota">I conti di costo e di ricavo in S/4HANA sono anche classi di costo: non esiste più KA01. I sottoconti (es. 54.70 sotto 54) devono avere la stessa natura del conto padre.</p>') +
+        '</div>') +
         L.scheda('👥', 'Clienti', 'XD03', L.tabella(['Cliente', 'Nome', 'Regione', 'Canale', 'Gruppo clienti', 'Pagamento', 'Partite aperte €›'], Object.keys(S().clienti).map(function (k) {
           var c = S().clienti[k]; return [k, e(c.nome), c.regione, c.canale, c.gruppo, c.pagamento, eur(N.saldo('11', k))]; }))) +
         L.scheda('🏭', 'Fornitori', 'XK03', L.tabella(['Fornitore', 'Nome', 'Regione', 'Pagamento', 'Debito aperto €›'], Object.keys(S().fornitori || {}).map(function (k) {
@@ -188,7 +206,13 @@
         L.scheda('📦', 'Materiali e giacenze', 'MM03 · MMBE', L.tabella(['Materiale', 'Tipo', 'Descrizione', 'Controllo prezzo', 'Costo standard›', 'Giacenza›', 'Valore a standard›'], Object.keys(S().materiali).map(function (k) {
           var m = S().materiali[k]; return [k, m.tipo || '', e(m.nome), 'S standard', eur(m.std), n0(S().giacenze[k]) + ' ' + (m.um || 'pz'), eur(S().giacenze[k] * m.std)]; })) +
           (S().negozio ? '<p class="lab-nota">Merci da rivendere (HAWA): si comprano e si vendono così come sono, senza produzione. Il valore a magazzino è il prezzo d’acquisto concordato con il fornitore; il prezzo di vendita è nel listino (Condizioni di prezzo, PR00).</p>'
-            : '<p class="lab-nota">Prodotti finiti (FERT) e materia prima (ROH). Il valore di bilancio dopo la chiusura del Material Ledger è al prezzo effettivo: vedi Costi del prodotto → Material Ledger.</p>'));
+            : '<p class="lab-nota">Prodotti finiti (FERT) e materia prima (ROH). Il valore di bilancio dopo la chiusura del Material Ledger è al prezzo effettivo: vedi Costi del prodotto → Material Ledger.</p>')) +
+        L.scheda('📒', 'Piano dei conti', 'FS00 · OB13', '<details><summary>Mostra tutti i ' + S().pianoDeiConti.length + ' conti</summary>' + L.tabella(['Conto', 'Descrizione', 'Natura', 'Creato da te'], S().pianoDeiConti.slice().sort(function (a, b) { return a.codice < b.codice ? -1 : 1; }).map(function (c) { return [c.codice, e(c.nome), c.tipo, c.creato ? L.fd(c.creato) : '']; })) + '</details>');
+      if (!MD) return;
+      L.collega(radice, 'bc', {bc: function (v) { v.ruolo = 'cliente'; return MD.bp(v); }}, rendi);
+      L.collega(radice, 'bf', {bf: function (v) { v.ruolo = 'fornitore'; return MD.bp(v); }}, rendi);
+      L.collega(radice, 'mm', {mm: MD.materiale}, rendi);
+      L.collega(radice, 'fs', {fs: MD.conto}, rendi);
     },
     condizioni: function () {
       var tipi = Object.keys(SD.TIPI).filter(function (t) { return ['PR00', 'K007', 'KF00'].indexOf(t) >= 0; });

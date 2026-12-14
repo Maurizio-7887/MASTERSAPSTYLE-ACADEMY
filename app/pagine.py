@@ -314,7 +314,7 @@ LABORATORI = {
     ]},
 }
 # ── SISTEMA INTEGRATO ERP: più blueprint (un modulo ERP per cartella), un solo stato «erp-ft» e un solo libro giornale ──
-_ERP_COMUNI = [("static", "js/erp/nucleo.js"), ("static", "js/erp/ui.js"), ("erp_vendite.static", "sd-logica.js"), ("erp_copa.static", "copa-logica.js"),
+_ERP_COMUNI = [("static", "js/erp/nucleo.js"), ("static", "js/erp/ui.js"), ("erp_vendite.static", "sd-logica.js"), ("erp_dati.static", "md-logica.js"), ("erp_copa.static", "copa-logica.js"),
                ("erp_acquisti.static", "mm-logica.js"), ("erp_acquisti.static", "st-logica.js"), ("erp_produzione.static", "pp-logica.js"), ("erp_produzione.static", "pp-mrp.js"), ("erp_produzione.static", "pp-capacita.js"), ("erp_costi.static", "copc-logica.js"), ("erp_bpc.static", "bpc-logica.js"), ("erp_controllo.static", "co-percorso.js"),
                ("erp_magazzino.static", "wm-logica.js"), ("erp_magazzino.static", "ewm-logica.js"), ("erp_magazzino.static", "lotti-logica.js"), ("erp_inventario.static", "inv-logica.js"), ("erp_spedizione.static", "sp-logica.js"), ("erp_innovazione.static", "in-logica.js"),
                ("erp_tesoreria.static", "tes-logica.js"), ("erp_valute.static", "val-logica.js"), ("erp_paghe.static", "py-logica.js"), ("erp_fi.static", "storni-logica.js"), ("erp_fi.static", "fs-logica.js"), ("erp_fi.static", "partitari-logica.js"),
@@ -351,7 +351,7 @@ _ERP_PAGINE = {
                      {"endpoint": "costi", "titolo": "Fatture e ore sulle WBS", "icona": "🧾", "tcode": "CJI3 · CAT2"},
                      {"endpoint": "avanzamento", "titolo": "Avanzamento, liquidazione e chiusura", "icona": "🏁", "tcode": "CJ88 · CJ74"}],
     "erp_dati": [{"endpoint": "avvio", "titolo": "Nuova azienda / Avvio", "icona": "🚀", "tcode": "costituzione · saldi pronti"},
-                 {"endpoint": "anagrafiche", "titolo": "Clienti e materiali", "icona": "👥", "tcode": "XD03 · MM03 · MMBE"},
+                 {"endpoint": "anagrafiche", "titolo": "Clienti e materiali", "icona": "👥", "tcode": "BP · MM01 · FS00 · XD03 · MM03"},
                  {"endpoint": "condizioni", "titolo": "Condizioni di prezzo", "icona": "🏷️", "tcode": "VK11 · VK13 · V/08"},
                  {"endpoint": "ruoli", "titolo": "Ruoli e autorizzazioni", "icona": "🔐", "tcode": "PFCG · SU01 · SU53"}],
     "erp_vendite": [{"endpoint": "offerte", "titolo": "Offerte e contratti", "icona": "📨", "tcode": "VA21 · VA41 · VA01 con riferimento"},
