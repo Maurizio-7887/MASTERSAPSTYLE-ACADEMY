@@ -17,7 +17,7 @@ MODULI_ERP = [
      ["ciclo-completo", "chi-fa-cosa"], [("erp_dati.avvio", "Avvio dell'azienda"), ("erp_dati.anagrafiche", "Anagrafiche"), ("erp_dati.ruoli", "Ruoli")]),
     ("Contabilità generale (FI)", 24,
      "Registrazioni in partita doppia, fatture attive e passive, IVA e SDI, storni, libro giornale, mastri e bilancio di verifica. "
-     "Gruppo di due società: vendita intercompany a prezzo di trasferimento, riconciliazione delle partite infragruppo e consolidato con eliminazioni. "
+     "Gruppo di tre società (una filiale negli Stati Uniti in dollari): vendita intercompany a prezzo di trasferimento, differenze cambio, riconciliazione delle partite infragruppo, conversione del bilancio estero e consolidato con eliminazioni. "
      "Esercitazione «Ragioneria con WMS» (67 passi): acquisto, produzione, vendita e banca registrati e riletti nel libro giornale.",
      ["fattura-sbagliata"], [("erp_fi.giornale", "Libro giornale"), ("erp_fi.fatture", "Fatture"), ("erp_fi.storni", "Storni"), ("erp_fi.mastro", "Mastri"),
                              ("erp_gruppo.societa", "Gruppo: la società 2000"), ("erp_gruppo.intercompany", "Vendita intercompany"), ("erp_gruppo.consolidato", "Consolidato del gruppo"),
