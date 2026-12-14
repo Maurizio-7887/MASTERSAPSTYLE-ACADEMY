@@ -320,7 +320,7 @@ _ERP_COMUNI = [("static", "js/erp/nucleo.js"), ("static", "js/erp/ui.js"), ("erp
                ("erp_tesoreria.static", "tes-logica.js"), ("erp_valute.static", "val-logica.js"), ("erp_paghe.static", "py-logica.js"), ("erp_fi.static", "storni-logica.js"), ("erp_fi.static", "fs-logica.js"), ("erp_fi.static", "partitari-logica.js"),
                ("erp_cespiti.static", "ce-logica.js"), ("erp_tesoreria.static", "rb-logica.js"), ("erp_finanza.static", "fin-logica.js"), ("erp_chiusura.static", "ch-logica.js"), ("static", "js/erp/ruoli.js"), ("static", "js/lab-copioni.js"),
                ("static", "js/erp/lettore.js"), ("static", "vendor/jsbarcode-3.11.6.min.js"), ("static", "vendor/qrcode-generator-1.4.4.js"), ("static", "js/erp/etichette.js"),
-               ("erp_qualita.static", "qm-logica.js"), ("erp_manutenzione.static", "pm-logica.js"), ("erp_progetti.static", "ps-logica.js"), ("erp_talenti.static", "ta-logica.js")]
+               ("erp_qualita.static", "qm-logica.js"), ("erp_manutenzione.static", "pm-logica.js"), ("erp_progetti.static", "ps-logica.js"), ("erp_talenti.static", "ta-logica.js"), ("erp_gruppo.static", "gr-logica.js")]
 # gruppi delle mattonelle del modulo ERP (ogni gruppo è una cartella-blueprint)
 _ERP_GRUPPI = {"erp_dati": "Dati di base", "erp_vendite": "Vendite (SD)", "erp_acquisti": "Acquisti (MM)", "erp_produzione": "Produzione (PP)",
                "erp_controllo": "Contabilità dei centri di costo (CO-OM) · ciclo di pianificazione",
@@ -331,8 +331,11 @@ _ERP_GRUPPI = {"erp_dati": "Dati di base", "erp_vendite": "Vendite (SD)", "erp_a
                "erp_tesoreria": "Tesoreria (cassa, pagamenti, estratti conto)", "erp_finanza": "Finanza e adempimenti (cambiali, assegni, mutui, leasing, ritenute, bolli)", "erp_valute": "Valute estere", "erp_paghe": "Paghe e costo del personale",
                "erp_copa": "Redditività (CO-PA)", "erp_fi": "Contabilità (FI)", "erp_cespiti": "Cespiti (FI-AA)",
                "erp_chiusura": "IVA, imposte, chiusura e riapertura",
-               "erp_qualita": "Qualità (QM)", "erp_manutenzione": "Manutenzione degli impianti (PM)", "erp_progetti": "Progetti e investimenti (PS)", "erp_talenti": "Gestione dei talenti"}
+               "erp_qualita": "Qualità (QM)", "erp_manutenzione": "Manutenzione degli impianti (PM)", "erp_progetti": "Progetti e investimenti (PS)", "erp_talenti": "Gestione dei talenti", "erp_gruppo": "Gruppo e consolidato"}
 _ERP_PAGINE = {
+    "erp_gruppo": [{"endpoint": "societa", "titolo": "Società del gruppo", "icona": "🏢", "tcode": "OX02 · società 1000 e 2000 · prezzo di trasferimento"},
+                   {"endpoint": "intercompany", "titolo": "Vendita intercompany", "icona": "🔁", "tcode": "VA01 org. 2000 · VF01 IC · MIRO · F-28"},
+                   {"endpoint": "consolidato", "titolo": "Consolidato del gruppo", "icona": "🧮", "tcode": "riconciliazione IC · eliminazioni · bilancio di gruppo"}],
     "erp_talenti": [{"endpoint": "competenze", "titolo": "Competenze e formazione", "icona": "🧩", "tcode": "profili · gap · piano corsi"},
                     {"endpoint": "obiettivi", "titolo": "Obiettivi, valutazione e premio", "icona": "🎯", "tcode": "MBO · colloquio · premio"}],
     "erp_qualita": [{"endpoint": "piani", "titolo": "Piani di controllo", "icona": "📐", "tcode": "QP01 · campionamento ISO 2859-1"},
@@ -472,7 +475,7 @@ _ERP_JS = {"erp_controllo": "co-pagine.js", "erp_bpc": "bpc-pagine.js", "erp_dat
            "erp_magazzino": "wm-pagine.js", "erp_inventario": "inv-pagine.js", "erp_spedizione": "sp-pagine.js", "erp_innovazione": "in-pagine.js",
            "erp_tesoreria": "tes-pagine.js", "erp_finanza": "fin-pagine.js", "erp_valute": "val-pagine.js", "erp_paghe": "py-pagine.js",
            "erp_cespiti": "ce-pagine.js", "erp_chiusura": "ch-pagine.js",
-           "erp_qualita": "qm-pagine.js", "erp_manutenzione": "pm-pagine.js", "erp_progetti": "ps-pagine.js", "erp_talenti": "ta-pagine.js"}
+           "erp_qualita": "qm-pagine.js", "erp_manutenzione": "pm-pagine.js", "erp_progetti": "ps-pagine.js", "erp_talenti": "ta-pagine.js", "erp_gruppo": "gr-pagine.js"}
 _WMS = {"erp_magazzino", "erp_inventario", "erp_spedizione", "erp_innovazione"}   # pagine che stanno «di casa» nel modulo WMS
 for _bp, _pp in _ERP_PAGINE.items():
     for _p in _pp:
@@ -571,6 +574,7 @@ MODULI = [
     _integrato("qm", "QM", "Qualità", "✅", "produzione", ["erp_qualita"]),
     _integrato("pm", "PM", "Manutenzione", "🔧", "produzione", ["erp_manutenzione"]),
     _integrato("ps", "PS", "Progetti e investimenti", "🌳", "controllo", ["erp_progetti"]),
+    _integrato("grp", "GRP", "Gruppo e consolidato", "🏢", "contabilita", ["erp_gruppo"]),
     {**_casi, "app": [a for a in _casi["app"] if a[0].split(".")[-1] not in _casi_esclusi]},
 ]
 for _bp, _lab in LABORATORI.items():
@@ -579,4 +583,4 @@ for _bp, _lab in LABORATORI.items():
                            "erp_produzione": "pp", "erp_costi": "co", "erp_controllo": "co", "erp_bpc": "bpc", "erp_copa": "co",
                            "erp_fi": "fi", "erp_tesoreria": "tes", "erp_finanza": "tes", "erp_valute": "val",
                            "erp_paghe": "hr", "erp_cespiti": "fi", "erp_chiusura": "fi",
-                           "erp_qualita": "qm", "erp_manutenzione": "pm", "erp_progetti": "ps", "erp_talenti": "hr"}).get(_bp, "wms")
+                           "erp_qualita": "qm", "erp_manutenzione": "pm", "erp_progetti": "ps", "erp_talenti": "hr", "erp_gruppo": "grp"}).get(_bp, "wms")

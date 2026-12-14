@@ -480,6 +480,16 @@
       "tipo": "COSTO"
     },
     {
+      "codice": "01.90",
+      "nome": "Immobilizzazioni in corso e acconti",
+      "tipo": "ATTIVO"
+    },
+    {
+      "codice": "43",
+      "nome": "Incrementi di immobilizzazioni per lavori interni",
+      "tipo": "RICAVO"
+    },
+    {
       "codice": "54.10",
       "nome": "Spese telefoniche",
       "tipo": "COSTO"
@@ -4266,7 +4276,8 @@
     "cambiale": 0,
     "assegno": 0,
     "mutuo": 0,
-    "leasing": 0
+    "leasing": 0,
+    "contrattoAcq": 4600000000
   },
   "materiali": {
     "PC-UFF": {
@@ -8153,10 +8164,10 @@
               "dare": 3000000,
               "avere": 3000000
             },
-            "inviatoIl": "2026-11-30T09:04:34.711Z"
+            "inviatoIl": "2026-12-14T11:24:36.653Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:34.753Z"
+        "completatoIl": "2026-12-14T11:24:36.695Z"
       },
       {
         "chiave": "[2,\"100000002\",\"2026-09-01\",\"VERSAMENTO_SOCI\",\"Versamento dei soci sul conto corrente della società: 30.000,00 € del capitale sottoscritto\",[[\"10\",\"DARE\",30000,\"\"],[\"08\",\"AVERE\",30000,\"\"]]]",
@@ -8202,10 +8213,10 @@
               "dare": 3000000,
               "avere": 3000000
             },
-            "inviatoIl": "2026-11-30T09:04:34.963Z"
+            "inviatoIl": "2026-12-14T11:24:36.863Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:35.001Z"
+        "completatoIl": "2026-12-14T11:24:36.886Z"
       },
       {
         "chiave": "[3,\"100000003\",\"2026-09-01\",\"FATTURA_CESPITE\",\"F-90 acquisto cespite CE-0001 «Banco, scaffali e vetrine del negozio» da Arredo Negozi Srl — fattura AN-2026-088\",[[\"01\",\"DARE\",6000,\"\"],[\"14\",\"DARE\",1320,\"\"],[\"20\",\"AVERE\",7320,\"F700\"]]]",
@@ -8262,10 +8273,10 @@
               "dare": 732000,
               "avere": 732000
             },
-            "inviatoIl": "2026-11-30T09:04:35.300Z"
+            "inviatoIl": "2026-12-14T11:24:37.138Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:35.369Z"
+        "completatoIl": "2026-12-14T11:24:37.163Z"
       },
       {
         "chiave": "[4,\"100000004\",\"2026-09-01\",\"FATTURA_CESPITE\",\"F-90 acquisto cespite CE-0002 «PC e registratore di cassa telematico per il banco» da Distribuzione PC Italia Spa — fattura DPC-2026-1490\",[[\"03\",\"DARE\",1500,\"\"],[\"14\",\"DARE\",330,\"\"],[\"20\",\"AVERE\",1830,\"F100\"]]]",
@@ -8322,10 +8333,10 @@
               "dare": 183000,
               "avere": 183000
             },
-            "inviatoIl": "2026-11-30T09:04:35.548Z"
+            "inviatoIl": "2026-12-14T11:24:37.310Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:35.602Z"
+        "completatoIl": "2026-12-14T11:24:37.341Z"
       },
       {
         "chiave": "[5,\"100000005\",\"2026-09-04\",\"ENTRATA_ACQUISTO\",\"MIGO 101 doc. 5000000001 — entrata 10 pz PC-UFF lotto L4500000001 da ordine 4500000001\",[[\"13\",\"DARE\",4500,\"\"],[\"22\",\"AVERE\",4500,\"F100\"]]]",
@@ -8371,10 +8382,10 @@
               "dare": 450000,
               "avere": 450000
             },
-            "inviatoIl": "2026-11-30T09:04:36.095Z"
+            "inviatoIl": "2026-12-14T11:24:37.820Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:36.120Z"
+        "completatoIl": "2026-12-14T11:24:37.853Z"
       },
       {
         "chiave": "[6,\"100000006\",\"2026-09-04\",\"ENTRATA_ACQUISTO\",\"MIGO 101 doc. 5000000002 — entrata 6 pz STAMP-LAS lotto L4500000002 da ordine 4500000002\",[[\"13\",\"DARE\",720,\"\"],[\"22\",\"AVERE\",720,\"F200\"]]]",
@@ -8420,10 +8431,10 @@
               "dare": 72000,
               "avere": 72000
             },
-            "inviatoIl": "2026-11-30T09:04:36.233Z"
+            "inviatoIl": "2026-12-14T11:24:37.999Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:36.258Z"
+        "completatoIl": "2026-12-14T11:24:38.029Z"
       },
       {
         "chiave": "[7,\"100000007\",\"2026-09-04\",\"ENTRATA_ACQUISTO\",\"MIGO 101 doc. 5000000003 — entrata 10 pz MON-24 lotto L4500000003 da ordine 4500000003\",[[\"13\",\"DARE\",950,\"\"],[\"22\",\"AVERE\",950,\"F300\"]]]",
@@ -8469,10 +8480,10 @@
               "dare": 95000,
               "avere": 95000
             },
-            "inviatoIl": "2026-11-30T09:04:36.384Z"
+            "inviatoIl": "2026-12-14T11:24:38.171Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:36.403Z"
+        "completatoIl": "2026-12-14T11:24:38.196Z"
       },
       {
         "chiave": "[8,\"100000008\",\"2026-09-04\",\"ENTRATA_ACQUISTO\",\"MIGO 101 doc. 5000000004 — entrata 30 pz MOUSE lotto L4500000004 da ordine 4500000004\",[[\"13\",\"DARE\",180,\"\"],[\"22\",\"AVERE\",180,\"F400\"]]]",
@@ -8518,10 +8529,10 @@
               "dare": 18000,
               "avere": 18000
             },
-            "inviatoIl": "2026-11-30T09:04:36.523Z"
+            "inviatoIl": "2026-12-14T11:24:38.356Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:36.549Z"
+        "completatoIl": "2026-12-14T11:24:38.390Z"
       },
       {
         "chiave": "[9,\"100000009\",\"2026-09-04\",\"ENTRATA_ACQUISTO\",\"MIGO 101 doc. 5000000005 — entrata 40 pz CAVO-HDMI lotto L4500000005 da ordine 4500000005\",[[\"13\",\"DARE\",120,\"\"],[\"22\",\"AVERE\",120,\"F400\"]]]",
@@ -8567,10 +8578,10 @@
               "dare": 12000,
               "avere": 12000
             },
-            "inviatoIl": "2026-11-30T09:04:36.666Z"
+            "inviatoIl": "2026-12-14T11:24:38.536Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:36.691Z"
+        "completatoIl": "2026-12-14T11:24:38.560Z"
       },
       {
         "chiave": "[10,\"100000010\",\"2026-09-07\",\"FATTURA_FORNITORE\",\"MIRO 5105600001 — fattura DPC-2026-1520 di Distribuzione PC Italia Spa su ordine 4500000001\",[[\"22\",\"DARE\",4500,\"F100\"],[\"14\",\"DARE\",990,\"\"],[\"20\",\"AVERE\",5490,\"F100\"]]]",
@@ -8627,10 +8638,10 @@
               "dare": 549000,
               "avere": 549000
             },
-            "inviatoIl": "2026-11-30T09:04:36.903Z"
+            "inviatoIl": "2026-12-14T11:24:38.779Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:36.946Z"
+        "completatoIl": "2026-12-14T11:24:38.810Z"
       },
       {
         "chiave": "[11,\"100000011\",\"2026-09-07\",\"FATTURA_FORNITORE\",\"MIRO 5105600002 — fattura SF-0931 di Stampa Facile Srl su ordine 4500000002\",[[\"22\",\"DARE\",720,\"F200\"],[\"14\",\"DARE\",158.4,\"\"],[\"20\",\"AVERE\",878.4,\"F200\"]]]",
@@ -8687,10 +8698,10 @@
               "dare": 87840,
               "avere": 87840
             },
-            "inviatoIl": "2026-11-30T09:04:37.098Z"
+            "inviatoIl": "2026-12-14T11:24:38.925Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:37.140Z"
+        "completatoIl": "2026-12-14T11:24:38.955Z"
       },
       {
         "chiave": "[12,\"100000012\",\"2026-09-07\",\"FATTURA_FORNITORE\",\"MIRO 5105600003 — fattura VS-4410 di Video Schermi Srl su ordine 4500000003\",[[\"22\",\"DARE\",950,\"F300\"],[\"14\",\"DARE\",209,\"\"],[\"20\",\"AVERE\",1159,\"F300\"]]]",
@@ -8747,10 +8758,10 @@
               "dare": 115900,
               "avere": 115900
             },
-            "inviatoIl": "2026-11-30T09:04:37.284Z"
+            "inviatoIl": "2026-12-14T11:24:39.067Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:37.323Z"
+        "completatoIl": "2026-12-14T11:24:39.095Z"
       },
       {
         "chiave": "[13,\"100000013\",\"2026-09-07\",\"FATTURA_FORNITORE\",\"MIRO 5105600004 — fattura AD-301 di Accessori Digitali Srl su ordine 4500000004\",[[\"22\",\"DARE\",180,\"F400\"],[\"14\",\"DARE\",39.6,\"\"],[\"20\",\"AVERE\",219.6,\"F400\"]]]",
@@ -8807,10 +8818,10 @@
               "dare": 21960,
               "avere": 21960
             },
-            "inviatoIl": "2026-11-30T09:04:37.474Z"
+            "inviatoIl": "2026-12-14T11:24:39.193Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:37.509Z"
+        "completatoIl": "2026-12-14T11:24:39.230Z"
       },
       {
         "chiave": "[14,\"100000014\",\"2026-09-07\",\"FATTURA_FORNITORE\",\"MIRO 5105600005 — fattura AD-302 di Accessori Digitali Srl su ordine 4500000005\",[[\"22\",\"DARE\",120,\"F400\"],[\"14\",\"DARE\",26.4,\"\"],[\"20\",\"AVERE\",146.4,\"F400\"]]]",
@@ -8867,10 +8878,10 @@
               "dare": 14640,
               "avere": 14640
             },
-            "inviatoIl": "2026-11-30T09:04:37.630Z"
+            "inviatoIl": "2026-12-14T11:24:39.394Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:37.665Z"
+        "completatoIl": "2026-12-14T11:24:39.443Z"
       },
       {
         "chiave": "[15,\"100000015\",\"2026-09-14\",\"USCITA_MERCI\",\"Consegna 80000001 — uscita merci 601 4 pz PC-UFF dalla zona di spedizione (ordine 10000001)\",[[\"41\",\"DARE\",1800,\"\"],[\"13\",\"AVERE\",1800,\"\"]]]",
@@ -8916,10 +8927,10 @@
               "dare": 180000,
               "avere": 180000
             },
-            "inviatoIl": "2026-11-30T09:04:38.391Z"
+            "inviatoIl": "2026-12-14T11:24:40.119Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:38.418Z"
+        "completatoIl": "2026-12-14T11:24:40.142Z"
       },
       {
         "chiave": "[16,\"100000016\",\"2026-09-14\",\"USCITA_MERCI\",\"Consegna 80000002 — uscita merci 601 4 pz MON-24 dalla zona di spedizione (ordine 10000002)\",[[\"41\",\"DARE\",380,\"\"],[\"13\",\"AVERE\",380,\"\"]]]",
@@ -8965,10 +8976,10 @@
               "dare": 38000,
               "avere": 38000
             },
-            "inviatoIl": "2026-11-30T09:04:38.540Z"
+            "inviatoIl": "2026-12-14T11:24:40.238Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:38.565Z"
+        "completatoIl": "2026-12-14T11:24:40.253Z"
       },
       {
         "chiave": "[17,\"100000017\",\"2026-09-14\",\"USCITA_MERCI\",\"Consegna 80000003 — uscita merci 601 4 pz MOUSE dalla zona di spedizione (ordine 10000003)\",[[\"41\",\"DARE\",24,\"\"],[\"13\",\"AVERE\",24,\"\"]]]",
@@ -9014,10 +9025,10 @@
               "dare": 2400,
               "avere": 2400
             },
-            "inviatoIl": "2026-11-30T09:04:38.684Z"
+            "inviatoIl": "2026-12-14T11:24:40.350Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:38.710Z"
+        "completatoIl": "2026-12-14T11:24:40.371Z"
       },
       {
         "chiave": "[18,\"100000018\",\"2026-09-14\",\"USCITA_MERCI\",\"Consegna 80000004 — uscita merci 601 3 pz STAMP-LAS dalla zona di spedizione (ordine 10000004)\",[[\"41\",\"DARE\",360,\"\"],[\"13\",\"AVERE\",360,\"\"]]]",
@@ -9063,10 +9074,10 @@
               "dare": 36000,
               "avere": 36000
             },
-            "inviatoIl": "2026-11-30T09:04:38.838Z"
+            "inviatoIl": "2026-12-14T11:24:40.459Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:38.863Z"
+        "completatoIl": "2026-12-14T11:24:40.480Z"
       },
       {
         "chiave": "[19,\"100000019\",\"2026-09-14\",\"USCITA_MERCI\",\"Consegna 80000005 — uscita merci 601 15 pz CAVO-HDMI dalla zona di spedizione (ordine 10000005)\",[[\"41\",\"DARE\",45,\"\"],[\"13\",\"AVERE\",45,\"\"]]]",
@@ -9112,10 +9123,10 @@
               "dare": 4500,
               "avere": 4500
             },
-            "inviatoIl": "2026-11-30T09:04:39.006Z"
+            "inviatoIl": "2026-12-14T11:24:40.570Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:39.040Z"
+        "completatoIl": "2026-12-14T11:24:40.586Z"
       },
       {
         "chiave": "[20,\"100000020\",\"2026-09-15\",\"FATTURA\",\"Fattura 90000001 (F2) — Studio Commerciale Aurora — 4 pz PC-UFF\",[[\"11\",\"DARE\",3660,\"C100\"],[\"40\",\"AVERE\",3000,\"\"],[\"21\",\"AVERE\",660,\"\"]]]",
@@ -9172,10 +9183,10 @@
               "dare": 366000,
               "avere": 366000
             },
-            "inviatoIl": "2026-11-30T09:04:39.195Z"
+            "inviatoIl": "2026-12-14T11:24:40.686Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:39.233Z"
+        "completatoIl": "2026-12-14T11:24:40.712Z"
       },
       {
         "chiave": "[21,\"100000021\",\"2026-09-15\",\"FATTURA\",\"Fattura 90000002 (F2) — Studio Commerciale Aurora — 4 pz MON-24\",[[\"11\",\"DARE\",727.12,\"C100\"],[\"40\",\"AVERE\",596,\"\"],[\"21\",\"AVERE\",131.12,\"\"]]]",
@@ -9232,10 +9243,10 @@
               "dare": 72712,
               "avere": 72712
             },
-            "inviatoIl": "2026-11-30T09:04:39.361Z"
+            "inviatoIl": "2026-12-14T11:24:40.808Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:39.397Z"
+        "completatoIl": "2026-12-14T11:24:40.834Z"
       },
       {
         "chiave": "[22,\"100000022\",\"2026-09-15\",\"FATTURA\",\"Fattura 90000003 (F2) — Studio Commerciale Aurora — 4 pz MOUSE\",[[\"11\",\"DARE\",68.32,\"C100\"],[\"40\",\"AVERE\",56,\"\"],[\"21\",\"AVERE\",12.32,\"\"]]]",
@@ -9292,10 +9303,10 @@
               "dare": 6832,
               "avere": 6832
             },
-            "inviatoIl": "2026-11-30T09:04:39.518Z"
+            "inviatoIl": "2026-12-14T11:24:40.934Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:39.555Z"
+        "completatoIl": "2026-12-14T11:24:40.964Z"
       },
       {
         "chiave": "[23,\"100000023\",\"2026-09-15\",\"FATTURA\",\"Fattura 90000004 (F2) — Agenzia Viaggi Girasole Srl — 3 pz STAMP-LAS\",[[\"11\",\"DARE\",691.74,\"C200\"],[\"40\",\"AVERE\",567,\"\"],[\"21\",\"AVERE\",124.74,\"\"]]]",
@@ -9352,10 +9363,10 @@
               "dare": 69174,
               "avere": 69174
             },
-            "inviatoIl": "2026-11-30T09:04:39.655Z"
+            "inviatoIl": "2026-12-14T11:24:41.061Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:39.682Z"
+        "completatoIl": "2026-12-14T11:24:41.086Z"
       },
       {
         "chiave": "[24,\"100000024\",\"2026-09-15\",\"FATTURA\",\"Fattura 90000005 (F2) — Agenzia Viaggi Girasole Srl — 15 pz CAVO-HDMI\",[[\"11\",\"DARE\",164.7,\"C200\"],[\"40\",\"AVERE\",135,\"\"],[\"21\",\"AVERE\",29.7,\"\"]]]",
@@ -9412,10 +9423,10 @@
               "dare": 16470,
               "avere": 16470
             },
-            "inviatoIl": "2026-11-30T09:04:39.834Z"
+            "inviatoIl": "2026-12-14T11:24:41.183Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:39.882Z"
+        "completatoIl": "2026-12-14T11:24:41.208Z"
       },
       {
         "chiave": "[25,\"100000025\",\"2026-09-30\",\"PAGHE\",\"PC00_M99_CIPE: paga di 2026-09 — 1 dipendenti\",[[\"80\",\"DARE\",1800,\"\"],[\"81\",\"DARE\",559.44,\"\"],[\"82\",\"DARE\",133.33,\"\"],[\"27\",\"AVERE\",1552.62,\"\"],[\"28\",\"AVERE\",706.86,\"\"],[\"24\",\"AVERE\",27,\"\"],[\"29\",\"AVERE\",81.96,\"\"],[\"31\",\"AVERE\",124.33,\"\"]]]",
@@ -9527,10 +9538,10 @@
               "dare": 249277,
               "avere": 249277
             },
-            "inviatoIl": "2026-11-30T09:04:40.379Z"
+            "inviatoIl": "2026-12-14T11:24:41.624Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:40.456Z"
+        "completatoIl": "2026-12-14T11:24:41.697Z"
       },
       {
         "chiave": "[26,\"100000026\",\"2026-09-30\",\"PAGAMENTO_STIPENDI\",\"Bonifici degli stipendi di 2026-09 (1 dipendenti)\",[[\"27\",\"DARE\",1552.62,\"\"],[\"10\",\"AVERE\",1552.62,\"\"]]]",
@@ -9576,10 +9587,10 @@
               "dare": 155262,
               "avere": 155262
             },
-            "inviatoIl": "2026-11-30T09:04:40.598Z"
+            "inviatoIl": "2026-12-14T11:24:41.806Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:40.635Z"
+        "completatoIl": "2026-12-14T11:24:41.830Z"
       },
       {
         "chiave": "[27,\"100000027\",\"2026-09-30\",\"PAGAMENTO_FORNITORE\",\"F-53 bonifico a Distribuzione PC Italia Spa: 7320,00 €\",[[\"20\",\"DARE\",7320,\"F100\"],[\"10\",\"AVERE\",7320,\"\"]]]",
@@ -9625,10 +9636,10 @@
               "dare": 732000,
               "avere": 732000
             },
-            "inviatoIl": "2026-11-30T09:04:40.782Z"
+            "inviatoIl": "2026-12-14T11:24:41.935Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:40.826Z"
+        "completatoIl": "2026-12-14T11:24:41.966Z"
       },
       {
         "chiave": "[28,\"100000028\",\"2026-09-30\",\"PAGAMENTO_FORNITORE\",\"F-53 bonifico a Stampa Facile Srl: 878,40 €\",[[\"20\",\"DARE\",878.4,\"F200\"],[\"10\",\"AVERE\",878.4,\"\"]]]",
@@ -9674,10 +9685,10 @@
               "dare": 87840,
               "avere": 87840
             },
-            "inviatoIl": "2026-11-30T09:04:40.971Z"
+            "inviatoIl": "2026-12-14T11:24:42.071Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:41.019Z"
+        "completatoIl": "2026-12-14T11:24:42.100Z"
       },
       {
         "chiave": "[29,\"100000029\",\"2026-09-30\",\"PAGAMENTO_FORNITORE\",\"F-53 bonifico a Video Schermi Srl: 1159,00 €\",[[\"20\",\"DARE\",1159,\"F300\"],[\"10\",\"AVERE\",1159,\"\"]]]",
@@ -9723,10 +9734,10 @@
               "dare": 115900,
               "avere": 115900
             },
-            "inviatoIl": "2026-11-30T09:04:41.138Z"
+            "inviatoIl": "2026-12-14T11:24:42.201Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:41.173Z"
+        "completatoIl": "2026-12-14T11:24:42.230Z"
       },
       {
         "chiave": "[30,\"100000030\",\"2026-09-30\",\"PAGAMENTO_FORNITORE\",\"F-53 bonifico a Accessori Digitali Srl: 366,00 €\",[[\"20\",\"DARE\",366,\"F400\"],[\"10\",\"AVERE\",366,\"\"]]]",
@@ -9772,10 +9783,10 @@
               "dare": 36600,
               "avere": 36600
             },
-            "inviatoIl": "2026-11-30T09:04:41.285Z"
+            "inviatoIl": "2026-12-14T11:24:42.331Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:41.324Z"
+        "completatoIl": "2026-12-14T11:24:42.370Z"
       },
       {
         "chiave": "[31,\"100000031\",\"2026-09-30\",\"PAGAMENTO_FORNITORE\",\"F-53 bonifico a Arredo Negozi Srl: 7320,00 €\",[[\"20\",\"DARE\",7320,\"F700\"],[\"10\",\"AVERE\",7320,\"\"]]]",
@@ -9821,10 +9832,10 @@
               "dare": 732000,
               "avere": 732000
             },
-            "inviatoIl": "2026-11-30T09:04:41.424Z"
+            "inviatoIl": "2026-12-14T11:24:42.501Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:41.459Z"
+        "completatoIl": "2026-12-14T11:24:42.531Z"
       },
       {
         "chiave": "[32,\"100000032\",\"2026-09-30\",\"INCASSO\",\"Incasso (F-28) Studio Commerciale Aurora — SALDO C100 2026-09-30\",[[\"10\",\"DARE\",4455.44,\"\"],[\"11\",\"AVERE\",4455.44,\"C100\"]]]",
@@ -9870,10 +9881,10 @@
               "dare": 445544,
               "avere": 445544
             },
-            "inviatoIl": "2026-11-30T09:04:41.567Z"
+            "inviatoIl": "2026-12-14T11:24:42.656Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:41.595Z"
+        "completatoIl": "2026-12-14T11:24:42.690Z"
       },
       {
         "chiave": "[33,\"100000033\",\"2026-09-30\",\"INCASSO\",\"Incasso (F-28) Agenzia Viaggi Girasole Srl — SALDO C200 2026-09-30\",[[\"10\",\"DARE\",856.44,\"\"],[\"11\",\"AVERE\",856.44,\"C200\"]]]",
@@ -9919,10 +9930,10 @@
               "dare": 85644,
               "avere": 85644
             },
-            "inviatoIl": "2026-11-30T09:04:41.699Z"
+            "inviatoIl": "2026-12-14T11:24:42.788Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:41.735Z"
+        "completatoIl": "2026-12-14T11:24:42.812Z"
       },
       {
         "chiave": "[34,\"100000034\",\"2026-09-30\",\"LIQUIDAZIONE_IVA\",\"Liquidazione IVA 2026-09: a debito 957,88, a credito 3073,40 → credito da riportare 2115,52\",[[\"21\",\"DARE\",957.88,\"\"],[\"14\",\"AVERE\",3073.4,\"\"],[\"25\",\"DARE\",2115.52,\"\"]]]",
@@ -9979,10 +9990,10 @@
               "dare": 307340,
               "avere": 307340
             },
-            "inviatoIl": "2026-11-30T09:04:41.889Z"
+            "inviatoIl": "2026-12-14T11:24:42.938Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:41.932Z"
+        "completatoIl": "2026-12-14T11:24:42.969Z"
       },
       {
         "chiave": "[35,\"100000035\",\"2026-10-01\",\"FATTURA_PASSIVA\",\"FB60 fattura POL-DF-5521 di Assicurazioni Delfino Spa: premio annuo polizza incendio e furto del negozio (competenza 01/10/2026 – 30/09/2027) — esente IVA\",[[\"83\",\"DARE\",960,\"\"],[\"20\",\"AVERE\",960,\"F600\"]]]",
@@ -10028,10 +10039,10 @@
               "dare": 96000,
               "avere": 96000
             },
-            "inviatoIl": "2026-11-30T09:04:42.054Z"
+            "inviatoIl": "2026-12-14T11:24:43.082Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:42.097Z"
+        "completatoIl": "2026-12-14T11:24:43.127Z"
       },
       {
         "chiave": "[36,\"100000036\",\"2026-10-01\",\"PAGAMENTO_FORNITORE\",\"F-53 bonifico a Assicurazioni Delfino Spa per la fattura POL-DF-5521: 960,00 €\",[[\"20\",\"DARE\",960,\"F600\"],[\"10\",\"AVERE\",960,\"\"]]]",
@@ -10077,10 +10088,10 @@
               "dare": 96000,
               "avere": 96000
             },
-            "inviatoIl": "2026-11-30T09:04:42.224Z"
+            "inviatoIl": "2026-12-14T11:24:43.279Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:42.258Z"
+        "completatoIl": "2026-12-14T11:24:43.311Z"
       },
       {
         "chiave": "[37,\"100000037\",\"2026-10-06\",\"ENTRATA_ACQUISTO\",\"MIGO 101 doc. 5000000006 — entrata 20 pz PC-UFF lotto L4500000006 da ordine 4500000006\",[[\"13\",\"DARE\",9000,\"\"],[\"22\",\"AVERE\",9000,\"F100\"]]]",
@@ -10126,10 +10137,10 @@
               "dare": 900000,
               "avere": 900000
             },
-            "inviatoIl": "2026-11-30T09:04:42.568Z"
+            "inviatoIl": "2026-12-14T11:24:43.624Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:42.598Z"
+        "completatoIl": "2026-12-14T11:24:43.659Z"
       },
       {
         "chiave": "[38,\"100000038\",\"2026-10-06\",\"ENTRATA_ACQUISTO\",\"MIGO 101 doc. 5000000007 — entrata 10 pz MON-24 lotto L4500000007 da ordine 4500000007\",[[\"13\",\"DARE\",950,\"\"],[\"22\",\"AVERE\",950,\"F300\"]]]",
@@ -10175,10 +10186,10 @@
               "dare": 95000,
               "avere": 95000
             },
-            "inviatoIl": "2026-11-30T09:04:42.734Z"
+            "inviatoIl": "2026-12-14T11:24:43.804Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:42.761Z"
+        "completatoIl": "2026-12-14T11:24:43.836Z"
       },
       {
         "chiave": "[39,\"100000039\",\"2026-10-06\",\"ENTRATA_ACQUISTO\",\"MIGO 101 doc. 5000000008 — entrata 6 pz STAMP-LAS lotto L4500000008 da ordine 4500000008\",[[\"13\",\"DARE\",720,\"\"],[\"22\",\"AVERE\",720,\"F200\"]]]",
@@ -10224,10 +10235,10 @@
               "dare": 72000,
               "avere": 72000
             },
-            "inviatoIl": "2026-11-30T09:04:42.888Z"
+            "inviatoIl": "2026-12-14T11:24:43.991Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:42.917Z"
+        "completatoIl": "2026-12-14T11:24:44.019Z"
       },
       {
         "chiave": "[40,\"100000040\",\"2026-10-08\",\"FATTURA_FORNITORE\",\"MIRO 5105600006 — fattura DPC-2026-1688 di Distribuzione PC Italia Spa su ordine 4500000006\",[[\"22\",\"DARE\",9000,\"F100\"],[\"14\",\"DARE\",1980,\"\"],[\"20\",\"AVERE\",10980,\"F100\"]]]",
@@ -10284,10 +10295,10 @@
               "dare": 1098000,
               "avere": 1098000
             },
-            "inviatoIl": "2026-11-30T09:04:43.146Z"
+            "inviatoIl": "2026-12-14T11:24:44.196Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:43.186Z"
+        "completatoIl": "2026-12-14T11:24:44.225Z"
       },
       {
         "chiave": "[41,\"100000041\",\"2026-10-08\",\"FATTURA_FORNITORE\",\"MIRO 5105600007 — fattura VS-4502 di Video Schermi Srl su ordine 4500000007\",[[\"22\",\"DARE\",950,\"F300\"],[\"14\",\"DARE\",209,\"\"],[\"20\",\"AVERE\",1159,\"F300\"]]]",
@@ -10344,10 +10355,10 @@
               "dare": 115900,
               "avere": 115900
             },
-            "inviatoIl": "2026-11-30T09:04:43.310Z"
+            "inviatoIl": "2026-12-14T11:24:44.353Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:43.344Z"
+        "completatoIl": "2026-12-14T11:24:44.384Z"
       },
       {
         "chiave": "[42,\"100000042\",\"2026-10-08\",\"FATTURA_FORNITORE\",\"MIRO 5105600008 — fattura SF-1017 di Stampa Facile Srl su ordine 4500000008\",[[\"22\",\"DARE\",720,\"F200\"],[\"14\",\"DARE\",158.4,\"\"],[\"20\",\"AVERE\",878.4,\"F200\"]]]",
@@ -10404,10 +10415,10 @@
               "dare": 87840,
               "avere": 87840
             },
-            "inviatoIl": "2026-11-30T09:04:43.480Z"
+            "inviatoIl": "2026-12-14T11:24:44.703Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:43.518Z"
+        "completatoIl": "2026-12-14T11:24:44.792Z"
       },
       {
         "chiave": "[43,\"100000043\",\"2026-10-16\",\"F24\",\"F24 del 16/10/2026 per le paghe di 2026-09: Erario 81,96 (1001 IRPEF 81,96) · INPS (DM10) 706,86\",[[\"29\",\"DARE\",81.96,\"\"],[\"28\",\"DARE\",706.86,\"\"],[\"10\",\"AVERE\",788.82,\"\"]]]",
@@ -10464,10 +10475,10 @@
               "dare": 78882,
               "avere": 78882
             },
-            "inviatoIl": "2026-11-30T09:04:43.647Z"
+            "inviatoIl": "2026-12-14T11:24:44.956Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:43.683Z"
+        "completatoIl": "2026-12-14T11:24:44.988Z"
       },
       {
         "chiave": "[44,\"100000044\",\"2026-10-15\",\"USCITA_MERCI\",\"Consegna 80000006 — uscita merci 601 10 pz PC-UFF dalla zona di spedizione (ordine 10000006)\",[[\"41\",\"DARE\",4500,\"\"],[\"13\",\"AVERE\",4500,\"\"]]]",
@@ -10513,10 +10524,10 @@
               "dare": 450000,
               "avere": 450000
             },
-            "inviatoIl": "2026-11-30T09:04:44.806Z"
+            "inviatoIl": "2026-12-14T11:24:45.566Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:44.838Z"
+        "completatoIl": "2026-12-14T11:24:45.589Z"
       },
       {
         "chiave": "[45,\"100000045\",\"2026-10-15\",\"USCITA_MERCI\",\"Consegna 80000007 — uscita merci 601 8 pz MON-24 dalla zona di spedizione (ordine 10000007)\",[[\"41\",\"DARE\",760,\"\"],[\"13\",\"AVERE\",760,\"\"]]]",
@@ -10562,10 +10573,10 @@
               "dare": 76000,
               "avere": 76000
             },
-            "inviatoIl": "2026-11-30T09:04:45.006Z"
+            "inviatoIl": "2026-12-14T11:24:45.686Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:45.041Z"
+        "completatoIl": "2026-12-14T11:24:45.710Z"
       },
       {
         "chiave": "[46,\"100000046\",\"2026-10-15\",\"USCITA_MERCI\",\"Consegna 80000008 — uscita merci 601 8 pz PC-UFF dalla zona di spedizione (ordine 10000008)\",[[\"41\",\"DARE\",3600,\"\"],[\"13\",\"AVERE\",3600,\"\"]]]",
@@ -10611,10 +10622,10 @@
               "dare": 360000,
               "avere": 360000
             },
-            "inviatoIl": "2026-11-30T09:04:45.164Z"
+            "inviatoIl": "2026-12-14T11:24:45.826Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:45.197Z"
+        "completatoIl": "2026-12-14T11:24:45.852Z"
       },
       {
         "chiave": "[47,\"100000047\",\"2026-10-15\",\"USCITA_MERCI\",\"Consegna 80000009 — uscita merci 601 6 pz STAMP-LAS dalla zona di spedizione (ordine 10000009)\",[[\"41\",\"DARE\",720,\"\"],[\"13\",\"AVERE\",720,\"\"]]]",
@@ -10660,10 +10671,10 @@
               "dare": 72000,
               "avere": 72000
             },
-            "inviatoIl": "2026-11-30T09:04:45.334Z"
+            "inviatoIl": "2026-12-14T11:24:45.955Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:45.368Z"
+        "completatoIl": "2026-12-14T11:24:45.979Z"
       },
       {
         "chiave": "[48,\"100000048\",\"2026-10-16\",\"FATTURA\",\"Fattura 90000006 (F2) — Studio Commerciale Aurora — 10 pz PC-UFF\",[[\"11\",\"DARE\",9150,\"C100\"],[\"40\",\"AVERE\",7500,\"\"],[\"21\",\"AVERE\",1650,\"\"]]]",
@@ -10720,10 +10731,10 @@
               "dare": 915000,
               "avere": 915000
             },
-            "inviatoIl": "2026-11-30T09:04:45.519Z"
+            "inviatoIl": "2026-12-14T11:24:46.108Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:45.563Z"
+        "completatoIl": "2026-12-14T11:24:46.137Z"
       },
       {
         "chiave": "[49,\"100000049\",\"2026-10-16\",\"FATTURA\",\"Fattura 90000007 (F2) — Studio Commerciale Aurora — 8 pz MON-24\",[[\"11\",\"DARE\",1454.24,\"C100\"],[\"40\",\"AVERE\",1192,\"\"],[\"21\",\"AVERE\",262.24,\"\"]]]",
@@ -10780,10 +10791,10 @@
               "dare": 145424,
               "avere": 145424
             },
-            "inviatoIl": "2026-11-30T09:04:45.696Z"
+            "inviatoIl": "2026-12-14T11:24:46.261Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:45.731Z"
+        "completatoIl": "2026-12-14T11:24:46.290Z"
       },
       {
         "chiave": "[50,\"100000050\",\"2026-10-16\",\"FATTURA\",\"Fattura 90000008 (F2) — Agenzia Viaggi Girasole Srl — 8 pz PC-UFF\",[[\"11\",\"DARE\",7320,\"C200\"],[\"40\",\"AVERE\",6000,\"\"],[\"21\",\"AVERE\",1320,\"\"]]]",
@@ -10840,10 +10851,10 @@
               "dare": 732000,
               "avere": 732000
             },
-            "inviatoIl": "2026-11-30T09:04:45.899Z"
+            "inviatoIl": "2026-12-14T11:24:46.417Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:45.938Z"
+        "completatoIl": "2026-12-14T11:24:46.450Z"
       },
       {
         "chiave": "[51,\"100000051\",\"2026-10-16\",\"FATTURA\",\"Fattura 90000009 (F2) — Agenzia Viaggi Girasole Srl — 6 pz STAMP-LAS\",[[\"11\",\"DARE\",1383.48,\"C200\"],[\"40\",\"AVERE\",1134,\"\"],[\"21\",\"AVERE\",249.48,\"\"]]]",
@@ -10900,10 +10911,10 @@
               "dare": 138348,
               "avere": 138348
             },
-            "inviatoIl": "2026-11-30T09:04:46.102Z"
+            "inviatoIl": "2026-12-14T11:24:46.580Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:46.154Z"
+        "completatoIl": "2026-12-14T11:24:46.610Z"
       },
       {
         "chiave": "[52,\"100000052\",\"2026-10-30\",\"PAGHE\",\"PC00_M99_CIPE: paga di 2026-10 — 1 dipendenti\",[[\"80\",\"DARE\",1800,\"\"],[\"81\",\"DARE\",559.44,\"\"],[\"82\",\"DARE\",133.33,\"\"],[\"27\",\"AVERE\",1552.62,\"\"],[\"28\",\"AVERE\",706.86,\"\"],[\"24\",\"AVERE\",27,\"\"],[\"29\",\"AVERE\",81.96,\"\"],[\"31\",\"AVERE\",124.33,\"\"]]]",
@@ -11015,10 +11026,10 @@
               "dare": 249277,
               "avere": 249277
             },
-            "inviatoIl": "2026-11-30T09:04:46.679Z"
+            "inviatoIl": "2026-12-14T11:24:47.038Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:46.760Z"
+        "completatoIl": "2026-12-14T11:24:47.109Z"
       },
       {
         "chiave": "[53,\"100000053\",\"2026-10-30\",\"PAGAMENTO_STIPENDI\",\"Bonifici degli stipendi di 2026-10 (1 dipendenti)\",[[\"27\",\"DARE\",1552.62,\"\"],[\"10\",\"AVERE\",1552.62,\"\"]]]",
@@ -11064,10 +11075,10 @@
               "dare": 155262,
               "avere": 155262
             },
-            "inviatoIl": "2026-11-30T09:04:46.891Z"
+            "inviatoIl": "2026-12-14T11:24:47.220Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:46.923Z"
+        "completatoIl": "2026-12-14T11:24:47.243Z"
       },
       {
         "chiave": "[54,\"100000054\",\"2026-10-30\",\"PAGAMENTO_FORNITORE\",\"F-53 bonifico a Distribuzione PC Italia Spa: 10.980,00 €\",[[\"20\",\"DARE\",10980,\"F100\"],[\"10\",\"AVERE\",10980,\"\"]]]",
@@ -11113,10 +11124,10 @@
               "dare": 1098000,
               "avere": 1098000
             },
-            "inviatoIl": "2026-11-30T09:04:47.041Z"
+            "inviatoIl": "2026-12-14T11:24:47.348Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:47.085Z"
+        "completatoIl": "2026-12-14T11:24:47.388Z"
       },
       {
         "chiave": "[55,\"100000055\",\"2026-10-30\",\"PAGAMENTO_FORNITORE\",\"F-53 bonifico a Stampa Facile Srl: 878,40 €\",[[\"20\",\"DARE\",878.4,\"F200\"],[\"10\",\"AVERE\",878.4,\"\"]]]",
@@ -11162,10 +11173,10 @@
               "dare": 87840,
               "avere": 87840
             },
-            "inviatoIl": "2026-11-30T09:04:47.221Z"
+            "inviatoIl": "2026-12-14T11:24:47.529Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:47.264Z"
+        "completatoIl": "2026-12-14T11:24:47.571Z"
       },
       {
         "chiave": "[56,\"100000056\",\"2026-10-30\",\"PAGAMENTO_FORNITORE\",\"F-53 bonifico a Video Schermi Srl: 1159,00 €\",[[\"20\",\"DARE\",1159,\"F300\"],[\"10\",\"AVERE\",1159,\"\"]]]",
@@ -11211,10 +11222,10 @@
               "dare": 115900,
               "avere": 115900
             },
-            "inviatoIl": "2026-11-30T09:04:47.391Z"
+            "inviatoIl": "2026-12-14T11:24:47.704Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:47.431Z"
+        "completatoIl": "2026-12-14T11:24:47.746Z"
       },
       {
         "chiave": "[57,\"100000057\",\"2026-10-30\",\"INCASSO\",\"Incasso (F-28) Studio Commerciale Aurora — SALDO C100 2026-10-30\",[[\"10\",\"DARE\",10604.24,\"\"],[\"11\",\"AVERE\",10604.24,\"C100\"]]]",
@@ -11260,10 +11271,10 @@
               "dare": 1060424,
               "avere": 1060424
             },
-            "inviatoIl": "2026-11-30T09:04:47.538Z"
+            "inviatoIl": "2026-12-14T11:24:47.878Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:47.566Z"
+        "completatoIl": "2026-12-14T11:24:47.911Z"
       },
       {
         "chiave": "[58,\"100000058\",\"2026-10-30\",\"INCASSO\",\"Incasso (F-28) Agenzia Viaggi Girasole Srl — SALDO C200 2026-10-30\",[[\"10\",\"DARE\",8703.48,\"\"],[\"11\",\"AVERE\",8703.48,\"C200\"]]]",
@@ -11309,10 +11320,10 @@
               "dare": 870348,
               "avere": 870348
             },
-            "inviatoIl": "2026-11-30T09:04:47.677Z"
+            "inviatoIl": "2026-12-14T11:24:48.051Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:47.719Z"
+        "completatoIl": "2026-12-14T11:24:48.077Z"
       },
       {
         "chiave": "[59,\"100000059\",\"2026-10-31\",\"LIQUIDAZIONE_IVA\",\"Liquidazione IVA 2026-10: a debito 3481,72, a credito 2347,40, credito riportato 2115,52 → credito da riportare 981,20\",[[\"21\",\"DARE\",3481.72,\"\"],[\"14\",\"AVERE\",2347.4,\"\"],[\"25\",\"AVERE\",1134.32,\"\"]]]",
@@ -11369,10 +11380,10 @@
               "dare": 348172,
               "avere": 348172
             },
-            "inviatoIl": "2026-11-30T09:04:47.896Z"
+            "inviatoIl": "2026-12-14T11:24:48.241Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:47.942Z"
+        "completatoIl": "2026-12-14T11:24:48.282Z"
       },
       {
         "chiave": "[60,\"100000060\",\"2026-11-05\",\"ENTRATA_ACQUISTO\",\"MIGO 101 doc. 5000000009 — entrata 25 pz PC-UFF lotto L4500000009 da ordine 4500000009\",[[\"13\",\"DARE\",11250,\"\"],[\"22\",\"AVERE\",11250,\"F100\"]]]",
@@ -11418,10 +11429,10 @@
               "dare": 1125000,
               "avere": 1125000
             },
-            "inviatoIl": "2026-11-30T09:04:48.425Z"
+            "inviatoIl": "2026-12-14T11:24:48.688Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:48.453Z"
+        "completatoIl": "2026-12-14T11:24:48.713Z"
       },
       {
         "chiave": "[61,\"100000061\",\"2026-11-05\",\"ENTRATA_ACQUISTO\",\"MIGO 101 doc. 5000000010 — entrata 10 pz MON-24 lotto L4500000010 da ordine 4500000010\",[[\"13\",\"DARE\",950,\"\"],[\"22\",\"AVERE\",950,\"F300\"]]]",
@@ -11467,10 +11478,10 @@
               "dare": 95000,
               "avere": 95000
             },
-            "inviatoIl": "2026-11-30T09:04:48.625Z"
+            "inviatoIl": "2026-12-14T11:24:48.842Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:48.664Z"
+        "completatoIl": "2026-12-14T11:24:48.873Z"
       },
       {
         "chiave": "[62,\"100000062\",\"2026-11-05\",\"ENTRATA_ACQUISTO\",\"MIGO 101 doc. 5000000011 — entrata 30 pz MOUSE lotto L4500000011 da ordine 4500000011\",[[\"13\",\"DARE\",180,\"\"],[\"22\",\"AVERE\",180,\"F400\"]]]",
@@ -11516,10 +11527,10 @@
               "dare": 18000,
               "avere": 18000
             },
-            "inviatoIl": "2026-11-30T09:04:48.826Z"
+            "inviatoIl": "2026-12-14T11:24:49.023Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:48.864Z"
+        "completatoIl": "2026-12-14T11:24:49.057Z"
       },
       {
         "chiave": "[63,\"100000063\",\"2026-11-06\",\"FATTURA_FORNITORE\",\"MIRO 5105600009 — fattura DPC-2026-1802 di Distribuzione PC Italia Spa su ordine 4500000009\",[[\"22\",\"DARE\",11250,\"F100\"],[\"14\",\"DARE\",2475,\"\"],[\"20\",\"AVERE\",13725,\"F100\"]]]",
@@ -11576,10 +11587,10 @@
               "dare": 1372500,
               "avere": 1372500
             },
-            "inviatoIl": "2026-11-30T09:04:49.072Z"
+            "inviatoIl": "2026-12-14T11:24:49.287Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:49.103Z"
+        "completatoIl": "2026-12-14T11:24:49.326Z"
       },
       {
         "chiave": "[64,\"100000064\",\"2026-11-06\",\"FATTURA_FORNITORE\",\"MIRO 5105600010 — fattura VS-4633 di Video Schermi Srl su ordine 4500000010\",[[\"22\",\"DARE\",950,\"F300\"],[\"14\",\"DARE\",209,\"\"],[\"20\",\"AVERE\",1159,\"F300\"]]]",
@@ -11636,10 +11647,10 @@
               "dare": 115900,
               "avere": 115900
             },
-            "inviatoIl": "2026-11-30T09:04:49.220Z"
+            "inviatoIl": "2026-12-14T11:24:49.472Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:49.251Z"
+        "completatoIl": "2026-12-14T11:24:49.511Z"
       },
       {
         "chiave": "[65,\"100000065\",\"2026-11-06\",\"FATTURA_FORNITORE\",\"MIRO 5105600011 — fattura AD-388 di Accessori Digitali Srl su ordine 4500000011\",[[\"22\",\"DARE\",180,\"F400\"],[\"14\",\"DARE\",39.6,\"\"],[\"20\",\"AVERE\",219.6,\"F400\"]]]",
@@ -11696,10 +11707,10 @@
               "dare": 21960,
               "avere": 21960
             },
-            "inviatoIl": "2026-11-30T09:04:49.388Z"
+            "inviatoIl": "2026-12-14T11:24:49.661Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:49.433Z"
+        "completatoIl": "2026-12-14T11:24:49.700Z"
       },
       {
         "chiave": "[66,\"100000066\",\"2026-11-16\",\"F24\",\"F24 del 16/11/2026 per le paghe di 2026-10: Erario 81,96 (1001 IRPEF 81,96) · INPS (DM10) 706,86\",[[\"29\",\"DARE\",81.96,\"\"],[\"28\",\"DARE\",706.86,\"\"],[\"10\",\"AVERE\",788.82,\"\"]]]",
@@ -11756,10 +11767,10 @@
               "dare": 78882,
               "avere": 78882
             },
-            "inviatoIl": "2026-11-30T09:04:49.588Z"
+            "inviatoIl": "2026-12-14T11:24:49.822Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:49.632Z"
+        "completatoIl": "2026-12-14T11:24:49.853Z"
       },
       {
         "chiave": "[67,\"100000067\",\"2026-11-13\",\"USCITA_MERCI\",\"Consegna 80000010 — uscita merci 601 12 pz PC-UFF dalla zona di spedizione (ordine 10000010)\",[[\"41\",\"DARE\",5400,\"\"],[\"13\",\"AVERE\",5400,\"\"]]]",
@@ -11805,10 +11816,10 @@
               "dare": 540000,
               "avere": 540000
             },
-            "inviatoIl": "2026-11-30T09:04:50.318Z"
+            "inviatoIl": "2026-12-14T11:24:50.496Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:50.344Z"
+        "completatoIl": "2026-12-14T11:24:50.531Z"
       },
       {
         "chiave": "[68,\"100000068\",\"2026-11-13\",\"USCITA_MERCI\",\"Consegna 80000011 — uscita merci 601 25 pz MOUSE dalla zona di spedizione (ordine 10000011)\",[[\"41\",\"DARE\",150,\"\"],[\"13\",\"AVERE\",150,\"\"]]]",
@@ -11854,10 +11865,10 @@
               "dare": 15000,
               "avere": 15000
             },
-            "inviatoIl": "2026-11-30T09:04:50.531Z"
+            "inviatoIl": "2026-12-14T11:24:50.655Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:50.566Z"
+        "completatoIl": "2026-12-14T11:24:50.680Z"
       },
       {
         "chiave": "[69,\"100000069\",\"2026-11-13\",\"USCITA_MERCI\",\"Consegna 80000012 — uscita merci 601 12 pz PC-UFF dalla zona di spedizione (ordine 10000012)\",[[\"41\",\"DARE\",5400,\"\"],[\"13\",\"AVERE\",5400,\"\"]]]",
@@ -11903,10 +11914,10 @@
               "dare": 540000,
               "avere": 540000
             },
-            "inviatoIl": "2026-11-30T09:04:50.699Z"
+            "inviatoIl": "2026-12-14T11:24:50.794Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:50.732Z"
+        "completatoIl": "2026-12-14T11:24:50.821Z"
       },
       {
         "chiave": "[70,\"100000070\",\"2026-11-13\",\"USCITA_MERCI\",\"Consegna 80000013 — uscita merci 601 12 pz MON-24 dalla zona di spedizione (ordine 10000013)\",[[\"41\",\"DARE\",1140,\"\"],[\"13\",\"AVERE\",1140,\"\"]]]",
@@ -11952,10 +11963,10 @@
               "dare": 114000,
               "avere": 114000
             },
-            "inviatoIl": "2026-11-30T09:04:50.870Z"
+            "inviatoIl": "2026-12-14T11:24:50.958Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:50.898Z"
+        "completatoIl": "2026-12-14T11:24:50.991Z"
       },
       {
         "chiave": "[71,\"100000071\",\"2026-11-16\",\"FATTURA\",\"Fattura 90000010 (F2) — Studio Commerciale Aurora — 12 pz PC-UFF\",[[\"11\",\"DARE\",10980,\"C100\"],[\"40\",\"AVERE\",9000,\"\"],[\"21\",\"AVERE\",1980,\"\"]]]",
@@ -12012,10 +12023,10 @@
               "dare": 1098000,
               "avere": 1098000
             },
-            "inviatoIl": "2026-11-30T09:04:51.067Z"
+            "inviatoIl": "2026-12-14T11:24:51.155Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:51.110Z"
+        "completatoIl": "2026-12-14T11:24:51.196Z"
       },
       {
         "chiave": "[72,\"100000072\",\"2026-11-16\",\"FATTURA\",\"Fattura 90000011 (F2) — Studio Commerciale Aurora — 25 pz MOUSE\",[[\"11\",\"DARE\",427,\"C100\"],[\"40\",\"AVERE\",350,\"\"],[\"21\",\"AVERE\",77,\"\"]]]",
@@ -12072,10 +12083,10 @@
               "dare": 42700,
               "avere": 42700
             },
-            "inviatoIl": "2026-11-30T09:04:51.280Z"
+            "inviatoIl": "2026-12-14T11:24:51.353Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:51.326Z"
+        "completatoIl": "2026-12-14T11:24:51.390Z"
       },
       {
         "chiave": "[73,\"100000073\",\"2026-11-16\",\"FATTURA\",\"Fattura 90000012 (F2) — Agenzia Viaggi Girasole Srl — 12 pz PC-UFF\",[[\"11\",\"DARE\",10980,\"C200\"],[\"40\",\"AVERE\",9000,\"\"],[\"21\",\"AVERE\",1980,\"\"]]]",
@@ -12132,10 +12143,10 @@
               "dare": 1098000,
               "avere": 1098000
             },
-            "inviatoIl": "2026-11-30T09:04:51.486Z"
+            "inviatoIl": "2026-12-14T11:24:51.536Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:51.523Z"
+        "completatoIl": "2026-12-14T11:24:51.572Z"
       },
       {
         "chiave": "[74,\"100000074\",\"2026-11-16\",\"FATTURA\",\"Fattura 90000013 (F2) — Agenzia Viaggi Girasole Srl — 12 pz MON-24\",[[\"11\",\"DARE\",2181.36,\"C200\"],[\"40\",\"AVERE\",1788,\"\"],[\"21\",\"AVERE\",393.36,\"\"]]]",
@@ -12192,10 +12203,10 @@
               "dare": 218136,
               "avere": 218136
             },
-            "inviatoIl": "2026-11-30T09:04:51.700Z"
+            "inviatoIl": "2026-12-14T11:24:51.718Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:51.747Z"
+        "completatoIl": "2026-12-14T11:24:51.764Z"
       },
       {
         "chiave": "[75,\"100000075\",\"2026-11-30\",\"FATTURA_PASSIVA\",\"FB60 fattura FITTO-2026-T1 di Immobiliare Corso Srl: affitto del negozio settembre-novembre (trimestre posticipato) (competenza 01/09/2026 – 30/11/2026) — esente IVA\",[[\"86\",\"DARE\",2700,\"\"],[\"20\",\"AVERE\",2700,\"F500\"]]]",
@@ -12241,10 +12252,10 @@
               "dare": 270000,
               "avere": 270000
             },
-            "inviatoIl": "2026-11-30T09:04:52.091Z"
+            "inviatoIl": "2026-12-14T11:24:52.094Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:52.143Z"
+        "completatoIl": "2026-12-14T11:24:52.126Z"
       },
       {
         "chiave": "[76,\"100000076\",\"2026-11-30\",\"PAGHE\",\"PC00_M99_CIPE: paga di 2026-11 — 1 dipendenti\",[[\"80\",\"DARE\",1800,\"\"],[\"81\",\"DARE\",559.44,\"\"],[\"82\",\"DARE\",133.33,\"\"],[\"27\",\"AVERE\",1552.62,\"\"],[\"28\",\"AVERE\",706.86,\"\"],[\"24\",\"AVERE\",27,\"\"],[\"29\",\"AVERE\",81.96,\"\"],[\"31\",\"AVERE\",124.33,\"\"]]]",
@@ -12356,10 +12367,10 @@
               "dare": 249277,
               "avere": 249277
             },
-            "inviatoIl": "2026-11-30T09:04:52.581Z"
+            "inviatoIl": "2026-12-14T11:24:52.383Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:52.685Z"
+        "completatoIl": "2026-12-14T11:24:52.456Z"
       },
       {
         "chiave": "[77,\"100000077\",\"2026-11-30\",\"PAGAMENTO_STIPENDI\",\"Bonifici degli stipendi di 2026-11 (1 dipendenti)\",[[\"27\",\"DARE\",1552.62,\"\"],[\"10\",\"AVERE\",1552.62,\"\"]]]",
@@ -12405,10 +12416,10 @@
               "dare": 155262,
               "avere": 155262
             },
-            "inviatoIl": "2026-11-30T09:04:52.812Z"
+            "inviatoIl": "2026-12-14T11:24:52.571Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:52.843Z"
+        "completatoIl": "2026-12-14T11:24:52.601Z"
       },
       {
         "chiave": "[78,\"100000078\",\"2026-11-30\",\"PAGAMENTO_FORNITORE\",\"F-53 bonifico a Distribuzione PC Italia Spa: 13.725,00 €\",[[\"20\",\"DARE\",13725,\"F100\"],[\"10\",\"AVERE\",13725,\"\"]]]",
@@ -12454,10 +12465,10 @@
               "dare": 1372500,
               "avere": 1372500
             },
-            "inviatoIl": "2026-11-30T09:04:52.984Z"
+            "inviatoIl": "2026-12-14T11:24:52.724Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:53.039Z"
+        "completatoIl": "2026-12-14T11:24:52.759Z"
       },
       {
         "chiave": "[79,\"100000079\",\"2026-11-30\",\"PAGAMENTO_FORNITORE\",\"F-53 bonifico a Video Schermi Srl: 1159,00 €\",[[\"20\",\"DARE\",1159,\"F300\"],[\"10\",\"AVERE\",1159,\"\"]]]",
@@ -12503,10 +12514,10 @@
               "dare": 115900,
               "avere": 115900
             },
-            "inviatoIl": "2026-11-30T09:04:53.192Z"
+            "inviatoIl": "2026-12-14T11:24:52.874Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:53.230Z"
+        "completatoIl": "2026-12-14T11:24:52.909Z"
       },
       {
         "chiave": "[80,\"100000080\",\"2026-11-30\",\"PAGAMENTO_FORNITORE\",\"F-53 bonifico a Accessori Digitali Srl: 219,60 €\",[[\"20\",\"DARE\",219.6,\"F400\"],[\"10\",\"AVERE\",219.6,\"\"]]]",
@@ -12552,10 +12563,10 @@
               "dare": 21960,
               "avere": 21960
             },
-            "inviatoIl": "2026-11-30T09:04:53.352Z"
+            "inviatoIl": "2026-12-14T11:24:53.031Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:53.395Z"
+        "completatoIl": "2026-12-14T11:24:53.067Z"
       },
       {
         "chiave": "[81,\"100000081\",\"2026-11-30\",\"PAGAMENTO_FORNITORE\",\"F-53 bonifico a Immobiliare Corso Srl: 2700,00 €\",[[\"20\",\"DARE\",2700,\"F500\"],[\"10\",\"AVERE\",2700,\"\"]]]",
@@ -12601,10 +12612,10 @@
               "dare": 270000,
               "avere": 270000
             },
-            "inviatoIl": "2026-11-30T09:04:53.515Z"
+            "inviatoIl": "2026-12-14T11:24:53.184Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:53.558Z"
+        "completatoIl": "2026-12-14T11:24:53.220Z"
       },
       {
         "chiave": "[82,\"100000082\",\"2026-11-30\",\"INCASSO\",\"Incasso (F-28) Studio Commerciale Aurora — SALDO C100 2026-11-30\",[[\"10\",\"DARE\",11407,\"\"],[\"11\",\"AVERE\",11407,\"C100\"]]]",
@@ -12650,10 +12661,10 @@
               "dare": 1140700,
               "avere": 1140700
             },
-            "inviatoIl": "2026-11-30T09:04:53.722Z"
+            "inviatoIl": "2026-12-14T11:24:53.345Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:53.756Z"
+        "completatoIl": "2026-12-14T11:24:53.366Z"
       },
       {
         "chiave": "[83,\"100000083\",\"2026-11-30\",\"INCASSO\",\"Incasso (F-28) Agenzia Viaggi Girasole Srl — SALDO C200 2026-11-30\",[[\"10\",\"DARE\",13161.36,\"\"],[\"11\",\"AVERE\",13161.36,\"C200\"]]]",
@@ -12699,10 +12710,10 @@
               "dare": 1316136,
               "avere": 1316136
             },
-            "inviatoIl": "2026-11-30T09:04:53.872Z"
+            "inviatoIl": "2026-12-14T11:24:53.495Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:53.917Z"
+        "completatoIl": "2026-12-14T11:24:53.527Z"
       },
       {
         "chiave": "[84,\"100000084\",\"2026-11-30\",\"LIQUIDAZIONE_IVA\",\"Liquidazione IVA 2026-11: a debito 4430,36, a credito 2723,60, credito riportato 981,20 → da versare 725,56 entro il 16/12/2026\",[[\"21\",\"DARE\",4430.36,\"\"],[\"14\",\"AVERE\",2723.6,\"\"],[\"25\",\"AVERE\",1706.76,\"\"]]]",
@@ -12759,10 +12770,10 @@
               "dare": 443036,
               "avere": 443036
             },
-            "inviatoIl": "2026-11-30T09:04:54.057Z"
+            "inviatoIl": "2026-12-14T11:24:53.647Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:54.098Z"
+        "completatoIl": "2026-12-14T11:24:53.678Z"
       },
       {
         "chiave": "[85,\"100000085\",\"2026-12-03\",\"ENTRATA_ACQUISTO\",\"MIGO 101 doc. 5000000012 — entrata 30 pz PC-UFF lotto L4500000012 da ordine 4500000012\",[[\"13\",\"DARE\",13500,\"\"],[\"22\",\"AVERE\",13500,\"F100\"]]]",
@@ -12808,10 +12819,10 @@
               "dare": 1350000,
               "avere": 1350000
             },
-            "inviatoIl": "2026-11-30T09:04:54.576Z"
+            "inviatoIl": "2026-12-14T11:24:54.063Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:54.606Z"
+        "completatoIl": "2026-12-14T11:24:54.092Z"
       },
       {
         "chiave": "[86,\"100000086\",\"2026-12-03\",\"ENTRATA_ACQUISTO\",\"MIGO 101 doc. 5000000013 — entrata 8 pz STAMP-LAS lotto L4500000013 da ordine 4500000013\",[[\"13\",\"DARE\",960,\"\"],[\"22\",\"AVERE\",960,\"F200\"]]]",
@@ -12857,10 +12868,10 @@
               "dare": 96000,
               "avere": 96000
             },
-            "inviatoIl": "2026-11-30T09:04:54.740Z"
+            "inviatoIl": "2026-12-14T11:24:54.228Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:54.775Z"
+        "completatoIl": "2026-12-14T11:24:54.263Z"
       },
       {
         "chiave": "[87,\"100000087\",\"2026-12-03\",\"ENTRATA_ACQUISTO\",\"MIGO 101 doc. 5000000014 — entrata 40 pz CAVO-HDMI lotto L4500000014 da ordine 4500000014\",[[\"13\",\"DARE\",120,\"\"],[\"22\",\"AVERE\",120,\"F400\"]]]",
@@ -12906,10 +12917,10 @@
               "dare": 12000,
               "avere": 12000
             },
-            "inviatoIl": "2026-11-30T09:04:54.930Z"
+            "inviatoIl": "2026-12-14T11:24:54.428Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:54.973Z"
+        "completatoIl": "2026-12-14T11:24:54.459Z"
       },
       {
         "chiave": "[88,\"100000088\",\"2026-12-04\",\"FATTURA_FORNITORE\",\"MIRO 5105600012 — fattura DPC-2026-1955 di Distribuzione PC Italia Spa su ordine 4500000012\",[[\"22\",\"DARE\",13500,\"F100\"],[\"14\",\"DARE\",2970,\"\"],[\"20\",\"AVERE\",16470,\"F100\"]]]",
@@ -12966,10 +12977,10 @@
               "dare": 1647000,
               "avere": 1647000
             },
-            "inviatoIl": "2026-11-30T09:04:55.230Z"
+            "inviatoIl": "2026-12-14T11:24:54.674Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:55.282Z"
+        "completatoIl": "2026-12-14T11:24:54.712Z"
       },
       {
         "chiave": "[89,\"100000089\",\"2026-12-04\",\"FATTURA_FORNITORE\",\"MIRO 5105600013 — fattura SF-1123 di Stampa Facile Srl su ordine 4500000013\",[[\"22\",\"DARE\",960,\"F200\"],[\"14\",\"DARE\",211.2,\"\"],[\"20\",\"AVERE\",1171.2,\"F200\"]]]",
@@ -13026,10 +13037,10 @@
               "dare": 117120,
               "avere": 117120
             },
-            "inviatoIl": "2026-11-30T09:04:55.434Z"
+            "inviatoIl": "2026-12-14T11:24:54.855Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:55.473Z"
+        "completatoIl": "2026-12-14T11:24:54.892Z"
       },
       {
         "chiave": "[90,\"100000090\",\"2026-12-04\",\"FATTURA_FORNITORE\",\"MIRO 5105600014 — fattura AD-452 di Accessori Digitali Srl su ordine 4500000014\",[[\"22\",\"DARE\",120,\"F400\"],[\"14\",\"DARE\",26.4,\"\"],[\"20\",\"AVERE\",146.4,\"F400\"]]]",
@@ -13086,10 +13097,10 @@
               "dare": 14640,
               "avere": 14640
             },
-            "inviatoIl": "2026-11-30T09:04:55.632Z"
+            "inviatoIl": "2026-12-14T11:24:55.032Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:55.673Z"
+        "completatoIl": "2026-12-14T11:24:55.067Z"
       },
       {
         "chiave": "[91,\"100000091\",\"2026-12-10\",\"USCITA_MERCI\",\"Consegna 80000014 — uscita merci 601 15 pz PC-UFF dalla zona di spedizione (ordine 10000014)\",[[\"41\",\"DARE\",6750,\"\"],[\"13\",\"AVERE\",6750,\"\"]]]",
@@ -13135,10 +13146,10 @@
               "dare": 675000,
               "avere": 675000
             },
-            "inviatoIl": "2026-11-30T09:04:56.541Z"
+            "inviatoIl": "2026-12-14T11:24:55.840Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:56.583Z"
+        "completatoIl": "2026-12-14T11:24:55.872Z"
       },
       {
         "chiave": "[92,\"100000092\",\"2026-12-10\",\"USCITA_MERCI\",\"Consegna 80000015 — uscita merci 601 6 pz STAMP-LAS dalla zona di spedizione (ordine 10000015)\",[[\"41\",\"DARE\",720,\"\"],[\"13\",\"AVERE\",720,\"\"]]]",
@@ -13184,10 +13195,10 @@
               "dare": 72000,
               "avere": 72000
             },
-            "inviatoIl": "2026-11-30T09:04:56.727Z"
+            "inviatoIl": "2026-12-14T11:24:56.002Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:56.758Z"
+        "completatoIl": "2026-12-14T11:24:56.021Z"
       },
       {
         "chiave": "[93,\"100000093\",\"2026-12-10\",\"USCITA_MERCI\",\"Consegna 80000016 — uscita merci 601 15 pz PC-UFF dalla zona di spedizione (ordine 10000016)\",[[\"41\",\"DARE\",6750,\"\"],[\"13\",\"AVERE\",6750,\"\"]]]",
@@ -13233,10 +13244,10 @@
               "dare": 675000,
               "avere": 675000
             },
-            "inviatoIl": "2026-11-30T09:04:56.887Z"
+            "inviatoIl": "2026-12-14T11:24:56.147Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:56.919Z"
+        "completatoIl": "2026-12-14T11:24:56.176Z"
       },
       {
         "chiave": "[94,\"100000094\",\"2026-12-10\",\"USCITA_MERCI\",\"Consegna 80000017 — uscita merci 601 40 pz CAVO-HDMI dalla zona di spedizione (ordine 10000017)\",[[\"41\",\"DARE\",120,\"\"],[\"13\",\"AVERE\",120,\"\"]]]",
@@ -13282,10 +13293,10 @@
               "dare": 12000,
               "avere": 12000
             },
-            "inviatoIl": "2026-11-30T09:04:57.072Z"
+            "inviatoIl": "2026-12-14T11:24:56.311Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:57.104Z"
+        "completatoIl": "2026-12-14T11:24:56.340Z"
       },
       {
         "chiave": "[95,\"100000095\",\"2026-12-11\",\"FATTURA\",\"Fattura 90000014 (F2) — Studio Commerciale Aurora — 15 pz PC-UFF\",[[\"11\",\"DARE\",13725,\"C100\"],[\"40\",\"AVERE\",11250,\"\"],[\"21\",\"AVERE\",2475,\"\"]]]",
@@ -13342,10 +13353,10 @@
               "dare": 1372500,
               "avere": 1372500
             },
-            "inviatoIl": "2026-11-30T09:04:57.270Z"
+            "inviatoIl": "2026-12-14T11:24:56.496Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:57.317Z"
+        "completatoIl": "2026-12-14T11:24:56.536Z"
       },
       {
         "chiave": "[96,\"100000096\",\"2026-12-11\",\"FATTURA\",\"Fattura 90000015 (F2) — Studio Commerciale Aurora — 6 pz STAMP-LAS\",[[\"11\",\"DARE\",1383.48,\"C100\"],[\"40\",\"AVERE\",1134,\"\"],[\"21\",\"AVERE\",249.48,\"\"]]]",
@@ -13402,10 +13413,10 @@
               "dare": 138348,
               "avere": 138348
             },
-            "inviatoIl": "2026-11-30T09:04:57.496Z"
+            "inviatoIl": "2026-12-14T11:24:56.677Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:57.543Z"
+        "completatoIl": "2026-12-14T11:24:56.713Z"
       },
       {
         "chiave": "[97,\"100000097\",\"2026-12-11\",\"FATTURA\",\"Fattura 90000016 (F2) — Agenzia Viaggi Girasole Srl — 15 pz PC-UFF\",[[\"11\",\"DARE\",13725,\"C200\"],[\"40\",\"AVERE\",11250,\"\"],[\"21\",\"AVERE\",2475,\"\"]]]",
@@ -13462,10 +13473,10 @@
               "dare": 1372500,
               "avere": 1372500
             },
-            "inviatoIl": "2026-11-30T09:04:57.725Z"
+            "inviatoIl": "2026-12-14T11:24:56.898Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:57.776Z"
+        "completatoIl": "2026-12-14T11:24:56.935Z"
       },
       {
         "chiave": "[98,\"100000098\",\"2026-12-11\",\"FATTURA\",\"Fattura 90000017 (F2) — Agenzia Viaggi Girasole Srl — 40 pz CAVO-HDMI\",[[\"11\",\"DARE\",439.2,\"C200\"],[\"40\",\"AVERE\",360,\"\"],[\"21\",\"AVERE\",79.2,\"\"]]]",
@@ -13522,10 +13533,10 @@
               "dare": 43920,
               "avere": 43920
             },
-            "inviatoIl": "2026-11-30T09:04:57.932Z"
+            "inviatoIl": "2026-12-14T11:24:57.094Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:57.976Z"
+        "completatoIl": "2026-12-14T11:24:57.127Z"
       },
       {
         "chiave": "[99,\"100000099\",\"2026-12-16\",\"F24\",\"F24 del 16/12/2026 per le paghe di 2026-11: Erario 81,96 (1001 IRPEF 81,96) · INPS (DM10) 706,86\",[[\"29\",\"DARE\",81.96,\"\"],[\"28\",\"DARE\",706.86,\"\"],[\"10\",\"AVERE\",788.82,\"\"]]]",
@@ -13582,10 +13593,10 @@
               "dare": 78882,
               "avere": 78882
             },
-            "inviatoIl": "2026-11-30T09:04:58.344Z"
+            "inviatoIl": "2026-12-14T11:24:57.436Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:58.380Z"
+        "completatoIl": "2026-12-14T11:24:57.468Z"
       },
       {
         "chiave": "[100,\"100000100\",\"2026-12-16\",\"F24_IVA\",\"Versamento F24 IVA 2026-11 (scadenza 16/12/2026)\",[[\"25\",\"DARE\",725.56,\"\"],[\"10\",\"AVERE\",725.56,\"\"]]]",
@@ -13631,10 +13642,10 @@
               "dare": 72556,
               "avere": 72556
             },
-            "inviatoIl": "2026-11-30T09:04:58.519Z"
+            "inviatoIl": "2026-12-14T11:24:57.588Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:58.550Z"
+        "completatoIl": "2026-12-14T11:24:57.614Z"
       },
       {
         "chiave": "[101,\"100000101\",\"2026-12-31\",\"PAGHE\",\"PC00_M99_CIPE: paga di 2026-12 — 1 dipendenti\",[[\"80\",\"DARE\",2400,\"\"],[\"81\",\"DARE\",745.92,\"\"],[\"82\",\"DARE\",177.78,\"\"],[\"27\",\"AVERE\",1563.53,\"\"],[\"28\",\"AVERE\",942.48,\"\"],[\"24\",\"AVERE\",36,\"\"],[\"29\",\"AVERE\",615.91,\"\"],[\"31\",\"AVERE\",165.78,\"\"]]]",
@@ -13746,10 +13757,10 @@
               "dare": 332370,
               "avere": 332370
             },
-            "inviatoIl": "2026-11-30T09:04:58.908Z"
+            "inviatoIl": "2026-12-14T11:24:57.856Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:59.013Z"
+        "completatoIl": "2026-12-14T11:24:57.921Z"
       },
       {
         "chiave": "[102,\"100000102\",\"2026-12-31\",\"PAGAMENTO_STIPENDI\",\"Bonifici degli stipendi di 2026-12 (1 dipendenti)\",[[\"27\",\"DARE\",1563.53,\"\"],[\"10\",\"AVERE\",1563.53,\"\"]]]",
@@ -13795,10 +13806,10 @@
               "dare": 156353,
               "avere": 156353
             },
-            "inviatoIl": "2026-11-30T09:04:59.155Z"
+            "inviatoIl": "2026-12-14T11:24:58.040Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:59.174Z"
+        "completatoIl": "2026-12-14T11:24:58.068Z"
       },
       {
         "chiave": "[103,\"100000103\",\"2026-12-31\",\"PAGAMENTO_FORNITORE\",\"F-53 bonifico a Distribuzione PC Italia Spa: 16.470,00 €\",[[\"20\",\"DARE\",16470,\"F100\"],[\"10\",\"AVERE\",16470,\"\"]]]",
@@ -13844,10 +13855,10 @@
               "dare": 1647000,
               "avere": 1647000
             },
-            "inviatoIl": "2026-11-30T09:04:59.293Z"
+            "inviatoIl": "2026-12-14T11:24:58.846Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:59.331Z"
+        "completatoIl": "2026-12-14T11:24:58.950Z"
       },
       {
         "chiave": "[104,\"100000104\",\"2026-12-31\",\"PAGAMENTO_FORNITORE\",\"F-53 bonifico a Stampa Facile Srl: 1171,20 €\",[[\"20\",\"DARE\",1171.2,\"F200\"],[\"10\",\"AVERE\",1171.2,\"\"]]]",
@@ -13893,10 +13904,10 @@
               "dare": 117120,
               "avere": 117120
             },
-            "inviatoIl": "2026-11-30T09:04:59.452Z"
+            "inviatoIl": "2026-12-14T11:24:59.121Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:59.490Z"
+        "completatoIl": "2026-12-14T11:24:59.161Z"
       },
       {
         "chiave": "[105,\"100000105\",\"2026-12-31\",\"PAGAMENTO_FORNITORE\",\"F-53 bonifico a Accessori Digitali Srl: 146,40 €\",[[\"20\",\"DARE\",146.4,\"F400\"],[\"10\",\"AVERE\",146.4,\"\"]]]",
@@ -13942,10 +13953,10 @@
               "dare": 14640,
               "avere": 14640
             },
-            "inviatoIl": "2026-11-30T09:04:59.624Z"
+            "inviatoIl": "2026-12-14T11:24:59.325Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:59.662Z"
+        "completatoIl": "2026-12-14T11:24:59.374Z"
       },
       {
         "chiave": "[106,\"100000106\",\"2026-12-31\",\"INCASSO\",\"Incasso (F-28) Studio Commerciale Aurora — SALDO C100 2026-12-31\",[[\"10\",\"DARE\",15108.48,\"\"],[\"11\",\"AVERE\",15108.48,\"C100\"]]]",
@@ -13991,10 +14002,10 @@
               "dare": 1510848,
               "avere": 1510848
             },
-            "inviatoIl": "2026-11-30T09:04:59.792Z"
+            "inviatoIl": "2026-12-14T11:24:59.517Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:04:59.830Z"
+        "completatoIl": "2026-12-14T11:24:59.558Z"
       },
       {
         "chiave": "[107,\"100000107\",\"2026-12-31\",\"INCASSO\",\"Incasso (F-28) Agenzia Viaggi Girasole Srl — SALDO C200 2026-12-31\",[[\"10\",\"DARE\",14164.2,\"\"],[\"11\",\"AVERE\",14164.2,\"C200\"]]]",
@@ -14040,10 +14051,10 @@
               "dare": 1416420,
               "avere": 1416420
             },
-            "inviatoIl": "2026-11-30T09:04:59.985Z"
+            "inviatoIl": "2026-12-14T11:24:59.734Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:05:00.021Z"
+        "completatoIl": "2026-12-14T11:24:59.763Z"
       },
       {
         "chiave": "[108,\"100000108\",\"2026-12-31\",\"LIQUIDAZIONE_IVA\",\"Liquidazione IVA 2026-12: a debito 5278,68, a credito 3207,60 → da versare 2071,08 entro il 18/01/2027\",[[\"21\",\"DARE\",5278.68,\"\"],[\"14\",\"AVERE\",3207.6,\"\"],[\"25\",\"AVERE\",2071.08,\"\"]]]",
@@ -14100,10 +14111,10 @@
               "dare": 527868,
               "avere": 527868
             },
-            "inviatoIl": "2026-11-30T09:05:00.196Z"
+            "inviatoIl": "2026-12-14T11:24:59.953Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:05:00.239Z"
+        "completatoIl": "2026-12-14T11:25:00.000Z"
       },
       {
         "chiave": "[109,\"100000109\",\"2026-12-31\",\"ASSESTAMENTO\",\"Risconto attivo al 31/12/2026 — polizza POL-DF-5521 (ott 2026 - set 2027): 960,00 × 273 / 365 giorni = 718,03 (periodo 01/10/2026 – 30/09/2027)\",[[\"06\",\"DARE\",718.03,\"\"],[\"83\",\"AVERE\",718.03,\"\"]]]",
@@ -14149,10 +14160,10 @@
               "dare": 71803,
               "avere": 71803
             },
-            "inviatoIl": "2026-11-30T09:05:00.392Z"
+            "inviatoIl": "2026-12-14T11:25:00.125Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:05:00.416Z"
+        "completatoIl": "2026-12-14T11:25:00.154Z"
       },
       {
         "chiave": "[110,\"100000110\",\"2026-12-31\",\"ASSESTAMENTO\",\"Rateo passivo al 31/12/2026 — affitto dicembre (trimestre dic-feb pagato a fine febbraio): 2700,00 × 31 / 90 giorni = 930,00 (periodo 01/12/2026 – 28/02/2027)\",[[\"86\",\"DARE\",930,\"\"],[\"39\",\"AVERE\",930,\"\"]]]",
@@ -14198,10 +14209,10 @@
               "dare": 93000,
               "avere": 93000
             },
-            "inviatoIl": "2026-11-30T09:05:00.564Z"
+            "inviatoIl": "2026-12-14T11:25:00.282Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:05:00.597Z"
+        "completatoIl": "2026-12-14T11:25:00.310Z"
       },
       {
         "chiave": "[111,\"100000111\",\"2026-12-31\",\"AMMORTAMENTO\",\"AFAB ammortamento cespiti fino al 31/12/2026: CE-0001 300,00 · CE-0002 100,00\",[[\"50\",\"DARE\",300,\"\"],[\"02\",\"AVERE\",300,\"\"],[\"50\",\"DARE\",100,\"\"],[\"04\",\"AVERE\",100,\"\"]]]",
@@ -14269,10 +14280,10 @@
               "dare": 40000,
               "avere": 40000
             },
-            "inviatoIl": "2026-11-30T09:05:00.775Z"
+            "inviatoIl": "2026-12-14T11:25:00.461Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:05:00.840Z"
+        "completatoIl": "2026-12-14T11:25:00.508Z"
       },
       {
         "chiave": "[112,\"100000112\",\"2026-12-31\",\"IMPOSTE\",\"Imposte 2026: IRES 24% su 10.619,02 = 2548,56 · IRAP 3.9% su 10.619,02 = 414,14\",[[\"56\",\"DARE\",2548.56,\"\"],[\"23\",\"AVERE\",2548.56,\"\"],[\"52\",\"DARE\",414.14,\"\"],[\"35\",\"AVERE\",414.14,\"\"]]]",
@@ -14340,10 +14351,10 @@
               "dare": 296270,
               "avere": 296270
             },
-            "inviatoIl": "2026-11-30T09:05:01.071Z"
+            "inviatoIl": "2026-12-14T11:25:00.694Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:05:01.132Z"
+        "completatoIl": "2026-12-14T11:25:00.734Z"
       },
       {
         "chiave": "[113,\"100000113\",\"2026-12-31\",\"EPILOGO\",\"Epilogo 2026: costi e ricavi chiusi nel Conto economico (90)\",[[\"40\",\"DARE\",64312,\"\"],[\"41\",\"AVERE\",38619,\"\"],[\"50\",\"AVERE\",400,\"\"],[\"52\",\"AVERE\",414.14,\"\"],[\"56\",\"AVERE\",2548.56,\"\"],[\"80\",\"AVERE\",7800,\"\"],[\"81\",\"AVERE\",2424.24,\"\"],[\"82\",\"AVERE\",577.77,\"\"],[\"83\",\"AVERE\",241.97,\"\"],[\"86\",\"AVERE\",3630,\"\"],[\"90\",\"AVERE\",7656.32,\"\"]]]",
@@ -14488,10 +14499,10 @@
               "dare": 6431200,
               "avere": 6431200
             },
-            "inviatoIl": "2026-11-30T09:05:02.633Z"
+            "inviatoIl": "2026-12-14T11:25:01.033Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:05:02.746Z"
+        "completatoIl": "2026-12-14T11:25:01.135Z"
       },
       {
         "chiave": "[114,\"100000114\",\"2026-12-31\",\"RISULTATO\",\"Utile d'esercizio 2026: 7656,32\",[[\"90\",\"DARE\",7656.32,\"\"],[\"32\",\"AVERE\",7656.32,\"\"]]]",
@@ -14537,10 +14548,10 @@
               "dare": 765632,
               "avere": 765632
             },
-            "inviatoIl": "2026-11-30T09:05:02.785Z"
+            "inviatoIl": "2026-12-14T11:25:01.186Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:05:02.819Z"
+        "completatoIl": "2026-12-14T11:25:01.214Z"
       },
       {
         "chiave": "[115,\"100000115\",\"2026-12-31\",\"CHIUSURA_SP\",\"Chiusura 2026: attività e passività nello Stato patrimoniale finale (91)\",[[\"01\",\"AVERE\",6000,\"\"],[\"02\",\"DARE\",300,\"\"],[\"03\",\"AVERE\",1500,\"\"],[\"04\",\"DARE\",100,\"\"],[\"06\",\"AVERE\",718.03,\"\"],[\"10\",\"AVERE\",32535.23,\"\"],[\"13\",\"AVERE\",5481,\"\"],[\"23\",\"DARE\",2548.56,\"\"],[\"24\",\"DARE\",117,\"\"],[\"25\",\"DARE\",2071.08,\"\"],[\"28\",\"DARE\",942.48,\"\"],[\"29\",\"DARE\",615.91,\"\"],[\"30\",\"DARE\",30000,\"\"],[\"31\",\"DARE\",538.77,\"\"],[\"32\",\"DARE\",7656.32,\"\"],[\"35\",\"DARE\",414.14,\"\"],[\"39\",\"DARE\",930,\"\"],[\"91\",\"DARE\",46234.26,\"\"],[\"91\",\"AVERE\",46234.26,\"\"]]]",
@@ -14773,10 +14784,10 @@
               "dare": 9246852,
               "avere": 9246852
             },
-            "inviatoIl": "2026-11-30T09:05:03.010Z"
+            "inviatoIl": "2026-12-14T11:25:01.405Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:05:03.254Z"
+        "completatoIl": "2026-12-14T11:25:01.573Z"
       },
       {
         "chiave": "[116,\"100000116\",\"2027-01-01\",\"RIAPERTURA\",\"Riapertura 2027: attività e passività dallo Stato patrimoniale iniziale (92), come i saldi di chiusura 2026\",[[\"01\",\"DARE\",6000,\"\"],[\"02\",\"AVERE\",300,\"\"],[\"03\",\"DARE\",1500,\"\"],[\"04\",\"AVERE\",100,\"\"],[\"06\",\"DARE\",718.03,\"\"],[\"10\",\"DARE\",32535.23,\"\"],[\"13\",\"DARE\",5481,\"\"],[\"23\",\"AVERE\",2548.56,\"\"],[\"24\",\"AVERE\",117,\"\"],[\"25\",\"AVERE\",2071.08,\"\"],[\"28\",\"AVERE\",942.48,\"\"],[\"29\",\"AVERE\",615.91,\"\"],[\"30\",\"AVERE\",30000,\"\"],[\"31\",\"AVERE\",538.77,\"\"],[\"32\",\"AVERE\",7656.32,\"\"],[\"35\",\"AVERE\",414.14,\"\"],[\"39\",\"AVERE\",930,\"\"],[\"92\",\"AVERE\",46234.26,\"\"],[\"92\",\"DARE\",46234.26,\"\"]]]",
@@ -15009,10 +15020,10 @@
               "dare": 9246852,
               "avere": 9246852
             },
-            "inviatoIl": "2026-11-30T09:05:03.692Z"
+            "inviatoIl": "2026-12-14T11:25:01.953Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:05:03.893Z"
+        "completatoIl": "2026-12-14T11:25:02.103Z"
       },
       {
         "chiave": "[117,\"100000117\",\"2027-01-01\",\"STORNO_ASSESTAMENTI\",\"Storno al 01/01/2027 dei ratei e risconti del 2026: risconto attivo 83 718,03 · rateo passivo 86 930,00\",[[\"06\",\"AVERE\",718.03,\"\"],[\"83\",\"DARE\",718.03,\"\"],[\"86\",\"AVERE\",930,\"\"],[\"39\",\"DARE\",930,\"\"]]]",
@@ -15080,10 +15091,10 @@
               "dare": 164803,
               "avere": 164803
             },
-            "inviatoIl": "2026-11-30T09:05:04.061Z"
+            "inviatoIl": "2026-12-14T11:25:02.255Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:05:04.113Z"
+        "completatoIl": "2026-12-14T11:25:02.292Z"
       },
       {
         "chiave": "[118,\"100000118\",\"2027-01-18\",\"F24\",\"F24 del 18/01/2027 per le paghe di 2026-12: Erario 615,91 (1001 IRPEF 615,91) · INPS (DM10) 942,48\",[[\"29\",\"DARE\",615.91,\"\"],[\"28\",\"DARE\",942.48,\"\"],[\"10\",\"AVERE\",1558.39,\"\"]]]",
@@ -15140,10 +15151,10 @@
               "dare": 155839,
               "avere": 155839
             },
-            "inviatoIl": "2026-11-30T09:05:04.263Z"
+            "inviatoIl": "2026-12-14T11:25:02.422Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:05:04.306Z"
+        "completatoIl": "2026-12-14T11:25:02.465Z"
       },
       {
         "chiave": "[119,\"100000119\",\"2027-01-18\",\"F24_IVA\",\"Versamento F24 IVA 2026-12 (scadenza 18/01/2027)\",[[\"25\",\"DARE\",2071.08,\"\"],[\"10\",\"AVERE\",2071.08,\"\"]]]",
@@ -15189,10 +15200,10 @@
               "dare": 207108,
               "avere": 207108
             },
-            "inviatoIl": "2026-11-30T09:05:04.447Z"
+            "inviatoIl": "2026-12-14T11:25:02.585Z"
           }
         ],
-        "completatoIl": "2026-11-30T09:05:04.484Z"
+        "completatoIl": "2026-12-14T11:25:02.605Z"
       }
     ]
   },
@@ -15280,6 +15291,7 @@
         "straordinari": 0,
         "assenze": 0,
         "tredicesima": 0,
+        "premio": 0,
         "lordo": 1800,
         "inpsDip": 165.42,
         "imponibile": 1634.58,
@@ -15346,6 +15358,7 @@
         "straordinari": 0,
         "assenze": 0,
         "tredicesima": 0,
+        "premio": 0,
         "lordo": 1800,
         "inpsDip": 165.42,
         "imponibile": 1634.58,
@@ -15412,6 +15425,7 @@
         "straordinari": 0,
         "assenze": 0,
         "tredicesima": 0,
+        "premio": 0,
         "lordo": 1800,
         "inpsDip": 165.42,
         "imponibile": 1634.58,
@@ -15478,6 +15492,7 @@
         "straordinari": 0,
         "assenze": 0,
         "tredicesima": 600,
+        "premio": 0,
         "lordo": 2400,
         "inpsDip": 220.56,
         "imponibile": 2179.44,
@@ -17080,6 +17095,7 @@
   "acqParam": {
     "soglia": 10000
   },
+  "contrattiAcq": [],
   "fatturePassive": [
     {
       "rif": "POL-DF-5521",
