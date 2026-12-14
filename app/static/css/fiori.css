@@ -208,3 +208,12 @@ body.msa-sim{--inchiostro:#18354b;--riga:#cbd5df}
 .msa-sim table.registro tbody tr:hover{background:#edf5fa}
 .msa-sim button:focus-visible,.msa-sim a:focus-visible,.msa-launchpad a:focus-visible{outline:2px solid #24658f;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.msa-launchpad .msa-tile,.msa-launchpad .msa-modulo{transition:none}}
+
+/* Phase 3: compact transaction workspace, no changes to posting logic. */
+#msa-workspace table.registro{font-size:13px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#msa-workspace table.registro th,#msa-workspace table.registro td{padding:7px 9px;border-bottom:1px solid var(--f-bordo,#cbd5df)}
+#msa-workspace table.registro th{text-align:start}
+#msa-workspace :is(input,select,textarea):focus-visible{outline:2px solid #24658f;outline-offset:1px}
+#msa-workspace .riquadro{border:1px solid var(--f-bordo,#cbd5df)}
+.msa-app-filter:not([hidden]){display:flex;align-items:center;gap:8px;padding:6px 12px;flex-wrap:wrap}
+.msa-app-filter input{font:inherit;padding:5px 9px;border:1px solid #cbd5df;border-radius:3px;max-width:100%}
