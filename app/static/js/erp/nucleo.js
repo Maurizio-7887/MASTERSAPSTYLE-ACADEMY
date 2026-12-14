@@ -273,6 +273,9 @@
         // conto lavoro: la merce presso il terzista è nostra e valorizzata (resta nella giacenza), ma si consuma solo con il 543
         var terzi = N.pressoTerzi ? N.pressoTerzi(mat) : 0;
         if (qta < 0 && tipo !== '543' && terzi > 1e-9 && (S.giacenze[mat] || 0) - terzi + qta < -1e-9) throw Error('Giacenza insufficiente di ' + mat + ' nello stabilimento: ' + L.n0(r2((S.giacenze[mat] || 0) - terzi)) + ' disponibili, ' + L.n0(terzi) + ' sono presso il terzista in conto lavoro e non si prelevano da qui.');
+        // secondo stabilimento: la merce a Firenze (1100) o in transito non si preleva dallo stabilimento 1000 (con il W100 attivo lo garantiscono le ubicazioni)
+        var altrove = window.STB4 && !(window.WM4 && window.WM4.attivo(data)) ? window.STB4.altrove(mat) : 0;
+        if (qta < 0 && !opz.stabilimento && altrove > 1e-9 && (S.giacenze[mat] || 0) - terzi - altrove + qta < -1e-9) throw Error('Giacenza insufficiente di ' + mat + ' nello stabilimento 1000: ' + L.n0(r2((S.giacenze[mat] || 0) - terzi - altrove)) + ' disponibili, ' + L.n0(altrove) + ' sono nello stabilimento 1100 di Firenze o in transito.');
         S.giacenze[mat] = r2((S.giacenze[mat] || 0) + qta);
         var lm = (S.lotti = S.lotti || {})[mat] = S.lotti[mat] || {}, tocc = [];
         var carica = function (l, q) { if (!lm[l]) lm[l] = {qta: 0, data: data, tipo: tipo, rif: rif || '', fornitore: opz.fornitore || '', colata: opz.colata || ''}; lm[l].qta = r2(lm[l].qta + q); tocc.push({lotto: l, qta: r2(q)}); };

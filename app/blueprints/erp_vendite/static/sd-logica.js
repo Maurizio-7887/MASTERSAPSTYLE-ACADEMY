@@ -151,7 +151,8 @@ window.SD4 = (function () {
   var apertoOrd = function (o) { return Math.max(0, o.qta - o.consegnato - inPrelievo(o)); };
   var vivo = function (o) { return o.tipo === 'OR' && !o.rifiutato; };
   // merce nostra ma non spedibile dal magazzino W100: in viaggio verso un deposito o già nel deposito esterno
-  var fuoriSede = function (mat) { return window.WM4 && window.WM4.fuoriSede ? window.WM4.fuoriSede(mat) : 0; };
+  var fuoriSede = function (mat) { var wm = window.WM4 && window.WM4.fuoriSede ? window.WM4.fuoriSede(mat) : 0;   // con il W100 attivo lo stabilimento 1100 e il transito sono già ubicazioni
+    return wm + (window.STB4 && !(window.WM4 && window.WM4.attivo()) ? window.STB4.altrove(mat) : 0); };
   // ATP = giacenza − merce già in consegna (non ancora uscita) − quantità confermate agli altri ordini aperti (precedenti)
   function atp(mat, escludi) {
     var g = (S().giacenze[mat] || 0) - ((S().bloccato || {})[mat] || 0) - fuoriSede(mat), ris = 0, cons = 0;   // la merce bloccata, sul camion o nel deposito esterno non è disponibile

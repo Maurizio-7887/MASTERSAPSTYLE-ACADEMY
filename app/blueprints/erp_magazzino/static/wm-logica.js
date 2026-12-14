@@ -13,7 +13,7 @@ window.WM4 = (function () {
     '002': {nome: 'Catasta ferro (a blocchi)', interim: false}, '100': {nome: 'Approvvigionamento produzione (PSA linea 1)', interim: true},
     '916': {nome: 'Zona di spedizione (interim)', interim: true}, '999': {nome: 'Differenze (interim)', interim: true},
     '980': {nome: 'Merce bloccata (quarantena)', interim: true},
-    '930': {nome: 'Merce in viaggio tra depositi (sul camion)', interim: true}, '940': {nome: 'Deposito esterno D200 (filiale)', interim: true}, '950': {nome: 'Presso il terzista (conto lavoro)', interim: true}};
+    '930': {nome: 'Merce in viaggio tra depositi (sul camion)', interim: true}, '940': {nome: 'Deposito esterno D200 (filiale)', interim: true}, '960': {nome: 'Stabilimento 1100 Deposito di Firenze', interim: true}, '950': {nome: 'Presso il terzista (conto lavoro)', interim: true}};
   var UDC = {FERT: 50, ROH: 1000, HALB: 100, HAWA: 50};   // pezzi per pallet · kg per fascio · kit di semilavorati per cassone metallico
   var RISORSE = ['MAG01 Marco', 'MAG02 Sara', 'MAG03 Luca', 'MAG04 Giulia'];
   var TIPI_COMPITO = {PUTAWAY: 'Messa a posto', PICK: 'Prelievo per consegna', STAGING: 'Approvvigionamento produzione', TRASF: 'Trasferimento tra ubicazioni', BLOCCO: 'Porta in quarantena', DEPOSITO: 'Prelievo per il deposito esterno'};
@@ -71,8 +71,13 @@ window.WM4 = (function () {
     if (s.movimenti.some(function (m) { return m.data > data; })) throw Error('Ci sono movimenti di magazzino dopo il ' + L.fd(data) + ': attiva il WMS a una data successiva.');
     s.wm = {attivo: data, magazzino: 'W100', ubicazioni: layout(), quant: [], compiti: [], inventari: [], prossimoQuant: 0, carico: [], tolleranza: 20, risorse: RISORSE.slice(), registrazioni: []};
     Object.keys(s.materiali).forEach(function (m) {
-      var g = s.giacenze[m] || 0, size = UDC[tipoMat(m)] || 50;
+      // la merce dello stabilimento 1100 e quella in transito non entra negli scaffali del W100: va nelle sue ubicazioni
+      var ST = window.STB4, p1100 = ST ? ST.stock1100(m) : 0, viaggio = ST ? ST.transito(m) : 0;
+      var g = r2((s.giacenze[m] || 0) - p1100 - viaggio), size = UDC[tipoMat(m)] || 50;
       while (g > 1e-9) { var q = Math.min(size, g), b = libera(m); var x = nuovoQuant(b, m, q, numUdc(), data, 'carico iniziale'); W().carico.push({ubic: b, mat: m, qta: x.qta, udc: x.udc}); g = r2(g - q); }
+      if (p1100 > 1e-9) { W().ubicazioni.P1100 = W().ubicazioni.P1100 || {tipo: '960', cap: 0, blocco: ''}; nuovoQuant('P1100', m, p1100, '', data, 'carico iniziale 1100'); }
+      if (viaggio > 1e-9) { W().ubicazioni['IN-VIAGGIO'] = W().ubicazioni['IN-VIAGGIO'] || {tipo: '930', cap: 0, blocco: ''};
+        ST.T().ordini.filter(function (o) { return o.materiale === m && o.spedito && !o.arrivato; }).forEach(function (o) { nuovoQuant('IN-VIAGGIO', m, o.spedito, '', data, o.numero); }); }
     });
     n.salva();
     return '<p class="lab-nota">Magazzino <b>W100</b> attivo dal ' + L.fd(data) + ': ' + Object.keys(W().ubicazioni).length + ' ubicazioni create. Carico iniziale di ' + W().carico.length + ' unità di carico dalle giacenze contabili (stessa quantità: IM e WMS quadrano). Nessuna scrittura contabile.</p>';
@@ -331,7 +336,7 @@ window.WM4 = (function () {
     ((s.wm || {}).compiti || []).forEach(function (t) { su(t.creato); su(t.confermato || ''); });
     return d;
   }
-  var COSA = {'902': 'IN RICEVIMENTO: arrivata, ma ancora da mettere a scaffale', '980': 'BLOCCATA in quarantena: non si può spedire', '916': 'IN SPEDIZIONE: già prelevata, pronta a partire',
+  var COSA = {'960': 'NELLO STABILIMENTO 1100 di Firenze: si vende da lì, non dal W100', '902': 'IN RICEVIMENTO: arrivata, ma ancora da mettere a scaffale', '980': 'BLOCCATA in quarantena: non si può spedire', '916': 'IN SPEDIZIONE: già prelevata, pronta a partire',
     '930': 'SUL CAMION tra due depositi: non è né qua né là, ma è nostra', '940': 'NEL DEPOSITO ESTERNO D200: non si preleva dal magazzino W100', '950': 'PRESSO IL TERZISTA in conto lavoro: è nostra e valorizzata, ma è fuori dal magazzino',
     '100': 'A BORDO LINEA: portata alla produzione', '999': 'DIFFERENZA d’inventario da registrare'};
   // «Dove si trova?»: tutte le ubicazioni di un articolo, con che cosa significa ogni riga per chi deve prelevare
@@ -494,7 +499,7 @@ window.WM4 = (function () {
       (t.a === 'W100' ? ' La merce è in ricevimento GR-ZONE: ' + out.length + ' compiti di messa a posto da confermare con la pistola.' : ' Ora è nel deposito: non si preleva da W100.') +
       (diff ? ' <b>Mancano ' + L.n0(diff) + ' ' + t.mat + '</b>: vanno nella zona differenze 999 e si registrano con l’inventario (LI21).' : '') + ' Nessuna scrittura.</p>';
   }
-  var fuoriSede = function (mat) { var w = W(); if (!w || !w.quant) return 0; return r2(quanti(function (q) { return q.mat === mat && (q.ubic === 'IN-VIAGGIO' || q.ubic === 'D200' || /^TERZI-/.test(q.ubic)); }).reduce(function (s0, q) { return s0 + q.qta; }, 0)); };
+  var fuoriSede = function (mat) { var w = W(); if (!w || !w.quant) return 0; return r2(quanti(function (q) { return q.mat === mat && (q.ubic === 'IN-VIAGGIO' || q.ubic === 'D200' || q.ubic === 'P1100' || /^TERZI-/.test(q.ubic)); }).reduce(function (s0, q) { return s0 + q.qta; }, 0)); };
   var inArrivoW100 = function (mat) { return trasferimenti().filter(function (t) { return t.a === 'W100' && t.mat === mat && t.partito && !t.arrivato; }).map(function (t) { return {data: t.consegna || t.partito, qta: t.spedito, fonte: 'trasferimento ' + t.numero + ' dal deposito D200'}; }); };
   function perLuogo() {
     return Object.keys(S().materiali).map(function (m) {

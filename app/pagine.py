@@ -315,7 +315,7 @@ LABORATORI = {
 }
 # ── SISTEMA INTEGRATO ERP: più blueprint (un modulo ERP per cartella), un solo stato «erp-ft» e un solo libro giornale ──
 _ERP_COMUNI = [("static", "js/erp/nucleo.js"), ("static", "js/erp/ui.js"), ("erp_vendite.static", "sd-logica.js"), ("erp_copa.static", "copa-logica.js"),
-               ("erp_acquisti.static", "mm-logica.js"), ("erp_produzione.static", "pp-logica.js"), ("erp_produzione.static", "pp-mrp.js"), ("erp_produzione.static", "pp-capacita.js"), ("erp_costi.static", "copc-logica.js"), ("erp_bpc.static", "bpc-logica.js"), ("erp_controllo.static", "co-percorso.js"),
+               ("erp_acquisti.static", "mm-logica.js"), ("erp_acquisti.static", "st-logica.js"), ("erp_produzione.static", "pp-logica.js"), ("erp_produzione.static", "pp-mrp.js"), ("erp_produzione.static", "pp-capacita.js"), ("erp_costi.static", "copc-logica.js"), ("erp_bpc.static", "bpc-logica.js"), ("erp_controllo.static", "co-percorso.js"),
                ("erp_magazzino.static", "wm-logica.js"), ("erp_magazzino.static", "ewm-logica.js"), ("erp_magazzino.static", "lotti-logica.js"), ("erp_inventario.static", "inv-logica.js"), ("erp_spedizione.static", "sp-logica.js"), ("erp_innovazione.static", "in-logica.js"),
                ("erp_tesoreria.static", "tes-logica.js"), ("erp_valute.static", "val-logica.js"), ("erp_paghe.static", "py-logica.js"), ("erp_fi.static", "storni-logica.js"), ("erp_fi.static", "fs-logica.js"), ("erp_fi.static", "partitari-logica.js"),
                ("erp_cespiti.static", "ce-logica.js"), ("erp_tesoreria.static", "rb-logica.js"), ("erp_finanza.static", "fin-logica.js"), ("erp_chiusura.static", "ch-logica.js"), ("static", "js/erp/ruoli.js"), ("static", "js/lab-copioni.js"),
@@ -371,7 +371,8 @@ _ERP_PAGINE = {
                      {"endpoint": "fatture", "titolo": "Fatture fornitore", "icona": "🧾", "tcode": "MIRO"},
                      {"endpoint": "contratti", "titolo": "Contratti quadro fornitori", "icona": "📜", "tcode": "ME31K · ME33K · ME21N con riferimento"},
                      {"endpoint": "conti", "titolo": "Determinazione automatica dei conti", "icona": "🔑", "tcode": "OBYC · BSX · WRX · PRD · GBB"},
-                     {"endpoint": "contolavoro", "titolo": "Conto lavoro (terzisti)", "icona": "🛠️", "tcode": "ME21N tipo L · 541 · 543 · 101"}],
+                     {"endpoint": "contolavoro", "titolo": "Conto lavoro (terzisti)", "icona": "🛠️", "tcode": "ME21N tipo L · 541 · 543 · 101"},
+                     {"endpoint": "stabilimenti", "titolo": "Trasferimenti fra stabilimenti", "icona": "🏭", "tcode": "ME21N tipo UB · VL10B · 641 · 101 · 301 · MB5T"}],
     "erp_produzione": [{"endpoint": "ordini", "titolo": "Ordini di produzione", "icona": "🏭", "tcode": "CO01 · COOIS"},
                        {"endpoint": "avanzamento", "titolo": "Prelievi, conferme, entrate", "icona": "⏱️", "tcode": "261 · CO11N · 101 · TECO"},
                        {"endpoint": "mrp", "titolo": "Pianificazione fabbisogni (MRP)", "icona": "🧮", "tcode": "MD61 · MD01N · MD04 · CO40"},

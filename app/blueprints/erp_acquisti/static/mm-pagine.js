@@ -14,6 +14,33 @@
   var bd = function (cls, t) { return '<span class="lab-bd ' + cls + '">' + t + '</span>'; };
   var statoRfq = function (r) { return r.stato === 'assegnata' ? bd('blu', 'assegnata') : r.fornitori.every(function (x) { return x.prezzo > 0; }) ? bd('verde', 'offerte complete') : bd('giallo', 'in attesa di offerte'); };
   var PAGINE = {
+    stabilimenti: function () {
+      var ST = window.STB4, t = ST.T(), mats = Object.keys(S().materiali).filter(function (k) { return ['FERT', 'HAWA', 'ROH'].indexOf(S().materiali[k].tipo) >= 0; }).map(function (k) { return [k, k + ' — ' + S().materiali[k].nome]; });
+      var daSped = t.ordini.filter(function (o) { return !o.spedito; }), inViaggio = t.ordini.filter(function (o) { return o.spedito && !o.arrivato; });
+      var etUB = function (o) { return o.numero + ' · ' + n0(o.qta) + ' ' + o.materiale + ' · 1000 → 1100 · ' + fd(o.consegna); };
+      var ordCli = (S().ordini || []).filter(function (o) { return o.tipo === 'OR' && !o.rifiutato && o.qta - o.consegnato > 1e-9 && !(S().consegne || []).some(function (c) { return c.ordine === o.numero && c.pgi === false; }); });
+      radice.innerHTML = U.avviso(S()) +
+        L.scheda('🏭', 'Giacenze per stabilimento', 'MMBE · MB5T', L.tabella(['Materiale', 'Totale della società›', 'Stabilimento 1000 (fabbrica)›', 'In transito›', 'Stabilimento 1100 (Firenze)›', 'Presso terzisti›'], ST.panoramica().map(function (x) {
+          return [x.mat, n0(x.totale) + ' ' + x.um, '<b>' + n0(x.s1000) + '</b>', x.transito ? '<b style="color:#b26a00">' + n0(x.transito) + '</b>' : '0', '<b>' + n0(x.s1100) + '</b>', n0(x.terzi)]; }), 'Nessuna giacenza.') +
+          '<p class="lab-nota">La giacenza contabile è della <b>società</b>: stessa società e stesso prezzo standard, quindi spostare merce fra la fabbrica e Firenze non fa scritture. Ma la merce si vende, si preleva e si pianifica <b>dallo stabilimento dove si trova</b>: la disponibilità degli ordini cliente e l\'MRP guardano solo lo stabilimento 1000; quella in transito non è disponibile da nessuna parte (MB5T).</p>') +
+        '<div class="lab-griglia">' +
+        L.scheda('🧾', '1 · Ordine di trasferimento', 'ME21N tipo UB', L.modulo('ub', [['materiale', 'Materiale', 'select', 'TR-STD', mats], ['qta', 'Quantità', 'num'], ['data', 'Data ordine', 'date'], ['consegna', 'Consegna a Firenze', 'date']], [['ub', 'Salva l\'ordine UB']]) +
+          '<p class="lab-nota">Esempio concreto: il deposito di Firenze serve i cantieri della Toscana e chiede 100 transenne standard alla fabbrica. È un ordine d\'acquisto senza fornitore esterno: lo stabilimento fornitore è il 1000.</p>') +
+        L.scheda('🚚', '2 · Consegna e uscita merci', 'VL10B · consegna NL · 641', L.modulo('nl', [['ordine', 'Ordine di trasferimento', 'select', '', U.lista(daSped, etUB, '— nessun ordine UB da spedire —')], ['data', 'Data di uscita', 'date']], [['nl', 'Crea la consegna e registra la 641']]) +
+          '<p class="lab-nota">La 641 toglie la merce dal 1000 e la mette <b>in transito</b>: è sul camion.</p>') +
+        L.scheda('📥', '3 · Entrata a Firenze', 'MIGO 101 · stabilimento 1100', L.modulo('rb', [['ordine', 'Ordine in transito', 'select', '', U.lista(inViaggio, etUB, '— niente in transito —')], ['qta', 'Quantità arrivata (vuota = tutta)', 'num'], ['data', 'Data di arrivo', 'date']], [['rb', 'Registra l\'entrata 101']]) +
+          '<p class="lab-nota">Se arriva meno di quanto è partito, la differenza è un ammanco: D 65 Differenze inventariali / A magazzino.</p>') +
+        L.scheda('⚡', 'Trasferimento in un passo', 'MIGO 301', L.modulo('up', [['da', 'Da stabilimento', 'select', '1000', [['1000', '1000 → 1100 (verso Firenze)'], ['1100', '1100 → 1000 (rientro in fabbrica)']]], ['materiale', 'Materiale', 'select', 'TR-STD', mats], ['qta', 'Quantità', 'num'], ['data', 'Data', 'date']], [['up', 'Registra la 301']]) +
+          '<p class="lab-nota">Partenza e arrivo nello stesso istante: si usa quando gli stabilimenti sono vicini. Niente consegna, niente transito.</p>') +
+        L.scheda('🛒', 'Vendita dal deposito di Firenze', 'VL01N · stabilimento di consegna 1100 · 601', L.modulo('cf', [['ordine', 'Ordine cliente', 'select', '', U.lista(ordCli, function (o) { return o.numero + ' · ' + e(U.nome(S(), o.cliente)) + ' · ' + n0(o.qta - o.consegnato) + ' ' + o.materiale; }, '— nessun ordine da consegnare —')], ['data', 'Data uscita merci', 'date']], [['cf', 'Consegna da Firenze (601)']]) +
+          '<p class="lab-nota">La consegna parte dal 1100: scarica il deposito di Firenze, non la fabbrica. Il costo del venduto è lo stesso (D 41 / A magazzino). La fattura si fa come sempre in Vendite → Fatturazione.</p>') +
+        '</div>' +
+        L.scheda('📋', 'Ordini di trasferimento e movimenti', 'ME2N · MB51', L.tabella(['Ordine UB', 'Data', 'Materiale', 'Q.tà›', 'Consegna NL', 'Partito', 'Arrivato', 'Ricevuti›', 'Ammanco›'], t.ordini.slice().reverse().map(function (o) {
+          return [o.numero, fd(o.data), o.materiale, n0(o.qta), o.consegnaNL || '—', o.partito ? fd(o.partito) : '—', o.arrivato ? fd(o.arrivato) : (o.partito ? '<b>in transito</b>' : '—'), n0(o.ricevuto), o.diff ? '<b>' + n0(o.diff) + '</b>' : '']; }), 'Nessun ordine di trasferimento.') +
+          L.tabella(['Data', 'Movimento', 'Da → a', 'Materiale', 'Q.tà›', 'Riferimento'], t.log.slice().reverse().map(function (x) { return [fd(x.data), x.tipo, x.stab, x.mat, n0(x.qta), x.rif]; }), 'Nessun movimento.'));
+      L.collega(radice, 'ub', {ub: ST.ordine}, rendi); L.collega(radice, 'nl', {nl: ST.spedisci}, rendi); L.collega(radice, 'rb', {rb: ST.ricevi}, rendi);
+      L.collega(radice, 'up', {up: ST.unPasso}, rendi); L.collega(radice, 'cf', {cf: ST.consegnaDa1100}, rendi);
+    },
     contolavoro: function () {
       var CL = MM.CL(), Lp = S().acquisti.filter(function (o) { return o.categoria === 'L'; });
       var prodotti = Object.keys(S().materiali).filter(function (k) { var t = S().materiali[k].tipo; return (t === 'FERT' || t === 'HALB') && MM.compDi(k); }).map(function (k) { var c = MM.compDi(k); return [k, k + ' — ' + S().materiali[k].nome + ' (usa ' + n0(c.q) + ' ' + (S().materiali[c.mat].um || '') + ' ' + c.mat + ' per pezzo)']; });
