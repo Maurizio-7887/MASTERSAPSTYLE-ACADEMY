@@ -337,6 +337,7 @@ window.SD4 = (function () {
       return '<p class="lab-nota">Consegna <b>' + c.numero + '</b> creata per ' + q + ' pz ' + o.materiale + ': il magazzino è gestito a ubicazioni (WMS), quindi nessuna uscita merci per ora. Creati ' + t.length + ' compiti di prelievo (' + (t.some(function (x) { return x.crossDock; }) ? 'anche in cross-docking dalla zona di ricevimento' : 'FIFO') + ') verso la zona di spedizione: confermali dalla pistola RF, poi registra l\'uscita merci.</p>';
     }
     var std = N.materiale(o.materiale).std, val = r2(q * std);
+    N.validaPost({data: data, tipo: 'USCITA_MERCI', righe: [{conto: '41', dareAvere: 'DARE', importo: val}, {conto: '13', dareAvere: 'AVERE', importo: val}]});
     var mv = N.movimento(o.materiale, -q, data, '601', o.numero);
     var c2 = {numero: N.numero('consegna'), tipo: 'LF', ordine: o.numero, cliente: o.cliente, materiale: o.materiale, qta: q, data: data, fatturata: false, valore: val, lotti: mv.lotti, seriali: mv.seriali || null};
     S().consegne.push(c2); o.consegnato += q;
@@ -354,6 +355,7 @@ window.SD4 = (function () {
     var o = ord(c.ordine), q = prel.prelevato;
     if (q <= 0) throw Error('Niente di prelevato.');
     var std = N.materiale(c.materiale).std, val = r2(q * std);
+    N.validaPost({data: data, tipo: 'USCITA_MERCI', righe: [{conto: '41', dareAvere: 'DARE', importo: val}, {conto: '13', dareAvere: 'AVERE', importo: val}]});
     if (c.wm) WM.uscitaSpedizione(c, q);
     var mv = N.movimento(c.materiale, -q, data, '601', o.numero);
     c.qta = q; c.valore = val; c.pgi = data; o.consegnato += q; c.lotti = mv.lotti; c.seriali = mv.seriali || null;
