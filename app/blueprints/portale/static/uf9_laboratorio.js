@@ -42,7 +42,7 @@
     // prima di poter iniziare la riconciliazione contabile.
     const lettureErrate=rows.filter(item=>counts.get(item.id)!==item.fisico).map(x=>x.id);
     if(lettureErrate.length){
-      $('u9-count-status').textContent='Lettura fisica da verificare: '+lettureErrate.join(', ')+'. Confronta le misure sul foglio consegnato dal docente, correggi e conferma nuovamente.';
+      $('u9-count-status').textContent='Lettura fisica da verificare: '+lettureErrate.join(', ')+'. Consulta il foglio di rilevazione fisica simulato qui sopra, correggi e conferma nuovamente.';
       $('u9-count-status').className='u9-status u9-bad';
       state.counted=false;state.reconciled=false;state.closed=false;
       $('u9-reconciliation').hidden=true;
