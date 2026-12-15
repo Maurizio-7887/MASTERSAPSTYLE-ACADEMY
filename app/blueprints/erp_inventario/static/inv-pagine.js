@@ -19,12 +19,13 @@
       if (d) {
         var sec = d.stato === 'riconta';
         var campi = d.stato === 'attivo' || sec ? d.righe.map(function (r, k) {
-          if (sec && !r.riconta) return null;
+          if (sec && (!r.riconta || r.conta2 != null)) return null;
           return ['r' + k, r.ubic + ' · ' + (r.mat ? r.mat + (r.udc ? ' · UdC ' + r.udc : '') : 'vuota') + (sec ? ' · RICONTA' : ''), 'num'];
         }).filter(Boolean) : [];
         if (d.stato === 'attivo' || sec) campi = campi.concat(d.righe.map(function (r, k) { return !r.mat && !sec ? ['m' + k, r.ubic + ' · materiale trovato (se non vuota)', 'text'] : null; }).filter(Boolean), [['contatore', 'Contato da', 'text']]);
+        var istruzioniRiconta = sec ? '<p class="lab-nota"><b>LI14 — Compila tutte le quantità di riconta ancora mancanti:</b> ' + d.righe.filter(function (r) { return r.riconta && r.conta2 == null; }).map(function (r) { return e(r.ubic) + ' · ' + e(r.mat || 'vuota'); }).join('; ') + '. Inserisci solo numeri, anche 0 se la posizione è vuota. Scrivi il nome del secondo contatore e premi Registra la riconta (LI14).</p>' : '';
         azioni = d.stato === 'creato' ? L.modulo('ia', [['data', 'Data di riferimento', 'date', d.data]], [['ia', 'Attiva (blocca le ubicazioni)']])
-          : d.stato === 'attivo' || sec ? L.modulo('ic', campi, [['ic', sec ? 'Registra la riconta (LI14)' : 'Registra la conta (LI11N)']]) + '<p class="lab-nota">Conta cieca: la lista e la pistola RF non mostrano la quantità a sistema. Si può contare anche dalla pistola (scheda Inventario).</p>'
+          : d.stato === 'attivo' || sec ? istruzioniRiconta + L.modulo('ic', campi, [['ic', sec ? 'Registra la riconta (LI14)' : 'Registra la conta (LI11N)']]) + '<p class="lab-nota">Conta cieca: la lista e la pistola RF non mostrano la quantità a sistema. Si può contare anche dalla pistola (scheda Inventario).</p>'
           : d.stato === 'contato' ? L.modulo('ix', [['data', 'Data', 'date']], [['ix', 'Chiudi nel WMS: differenze nella 999 (LI20)']]) : '<p class="lab-nota">✓ Chiuso il ' + fd(d.chiuso) + '. Le differenze si registrano da «Differenze inventariali».</p>';
       }
       radice.innerHTML = '<div class="lab-griglia">' +
@@ -44,7 +45,7 @@
       legaDoc();
       L.collega(radice, 'in', {in: function (v) { var r = IV.crea(v); radice.dataset.doc = W().inventari.slice(-1)[0].numero; return r; }}, rendi);
       if (d) { L.collega(radice, 'ia', {ia: function (v) { return IV.attiva({numero: d.numero, data: v.data}); }}, rendi);
-        L.collega(radice, 'ic', {ic: function (v) { v.numero = d.numero; return IV.conta(v); }}, rendi);
+        L.collega(radice, 'ic', {ic: function (v) { v.numero = d.numero; if (d.stato === 'riconta') { if (!String(v.contatore || '').trim()) throw Error('Scrivi il nome del secondo contatore nella casella Contato da.'); v.parziale = true; } return IV.conta(v); }}, rendi);
         L.collega(radice, 'ix', {ix: function (v) { return IV.chiudi({numero: d.numero, data: v.data}); }}, rendi); }
     },
     lista: function () {
