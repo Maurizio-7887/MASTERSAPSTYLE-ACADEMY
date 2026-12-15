@@ -158,16 +158,26 @@ window.PC4 = (function () {
   }
   // KGI2: sovraccosti sugli ordini aperti, sui costi effettivi
   function sovraccosti(i) {
-    var n = N(), data = n.data(i.data), regs = [];
+    var n = N(), data = n.data(i.data), regs = [], piani = [];
     S().produzione.filter(function (o) { return !o.liquidazione && o.data <= data; }).forEach(function (o) {
+      if (o.eventi.some(function (ev) { return ev.data > data; })) throw Error('Ordine ' + o.numero + ': sono presenti eventi successivi alla data KGI2.');
       var e = window.PP4.effettivi(o), dm = r2(e.sovrDovuti.mat - e.sovrMat), dp = r2(e.sovrDovuti.prod - e.sovrProd);
       if (Math.abs(dm) < 0.005 && Math.abs(dp) < 0.005) return;
-      o.eventi.push({tipo: 'KGI2', data: data, mat: dm, prod: dp});
-      regs.push(n.post({data: data, tipo: 'SOVRACCOSTI', rif: o.numero, descrizione: 'KGI2 sovraccosti ordine ' + o.numero + ' (' + o.materiale + '): materiale ' + L.eur(dm) + ' + produzione ' + L.eur(dp),
-        righe: [{conto: '78', dareAvere: 'DARE', importo: r2(dm + dp), partner: o.numero}, {conto: '76', dareAvere: 'AVERE', importo: r2(dm + dp), testo: 'centri sovraccosti (magazzino, servizi di produzione)'}]}));
+      var reg = {data: data, tipo: 'SOVRACCOSTI', rif: o.numero, descrizione: 'KGI2 sovraccosti ordine ' + o.numero + ' (' + o.materiale + '): materiale ' + L.eur(dm) + ' + produzione ' + L.eur(dp),
+        righe: [{conto: '78', dareAvere: 'DARE', importo: r2(dm + dp), partner: o.numero}, {conto: '76', dareAvere: 'AVERE', importo: r2(dm + dp), testo: 'centri sovraccosti (magazzino, servizi di produzione)'}]};
+      if (Math.abs(dm + dp) >= 0.005 && !n.validaPost(reg)) throw Error('Sovraccosti non contabilizzabili.');
+      piani.push({ordine: o, dm: dm, dp: dp, reg: reg});
     });
-    if (!regs.length) throw Error('Nessun sovraccosto da addebitare: gli ordini aperti sono già aggiornati.');
-    n.salva(); return regs;
+    if (!piani.length) throw Error('Nessun sovraccosto da addebitare: gli ordini aperti sono già aggiornati.');
+    piani.forEach(function (p) {
+      if (Math.abs(p.dm + p.dp) >= 0.005) {
+        var r = n.post(p.reg);
+        if (!r) throw Error('Registrazione KGI2 non riuscita.');
+        regs.push(r);
+      }
+      p.ordine.eventi.push({tipo: 'KGI2', data: data, mat: p.dm, prod: p.dp});
+    });
+    n.salva(); return regs.length ? regs : '<p class="lab-nota">Riclassificazione dei sovraccosti a saldo zero: nessuna scrittura FI necessaria.</p>';
   }
   // KKS2: varianze per categoria
   function varianze(o) {
