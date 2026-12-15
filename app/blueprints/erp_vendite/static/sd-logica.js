@@ -385,7 +385,7 @@ window.SD4 = (function () {
     if (typeof c.pgi === 'string' && data < c.pgi) throw Error('Fattura anteriore all’uscita merci effettiva.');
     var o = ord(c.ordine), p = c.qta === o.qta ? o.prezzi : prezzi(o.cliente, o.materiale, c.qta);
     if (c.valore != null && Math.abs(c.valore - p.costo) > 0.004) { p = JSON.parse(JSON.stringify(p)); p.costo = c.valore; p.margine = r2(p.netto - c.valore); }   // VPRS ripreso dall'uscita merci
-    var acc = S().acconti.filter(function (a) { return a.ordine === o.numero && a.pagato && a.imponibile - a.dedotto > 0.004; });
+    var acc = S().acconti.filter(function (a) { return a.ordine === o.numero && a.pagato && a.pagato <= data && a.imponibile - a.dedotto > 0.004; });
     var dedotto = 0, deduzioni = []; acc.forEach(function (a) { var d = Math.max(0, Math.min(a.imponibile - a.dedotto, p.netto - dedotto)); deduzioni.push({acconto:a, importo:d}); dedotto = r2(dedotto + d); });
     var ivaDovuta = r2((p.netto - dedotto) * ivaCli(o.cliente) / 100), daIncassare = r2(p.netto - dedotto + ivaDovuta);
     var f = {numero: String(S().numeri.fattura + 1), tipo: 'F2', consegna: c.numero, ordine: o.numero, cliente: o.cliente, materiale: o.materiale, qta: c.qta, data: data, prezzi: p,
