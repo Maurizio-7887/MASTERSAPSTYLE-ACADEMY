@@ -138,6 +138,19 @@ class AvanzamentoGuida(db.Model):
     __table_args__ = (db.UniqueConstraint("utente_id", "esercizio", "versione", name="uq_avanzamento_guida_allievo"),)
 
 
+class EventoGuida(db.Model):
+    """Osservazione del tutor ricevuta dal server, non certificazione ERP."""
+    __tablename__ = "evento_guida"
+    id = db.Column(db.Integer, primary_key=True)
+    utente_id = db.Column(db.Integer, db.ForeignKey("utente.id", ondelete="CASCADE"), nullable=False, index=True)
+    esercizio = db.Column(db.String(80), nullable=False)
+    versione = db.Column(db.String(25), nullable=False)
+    ricevuto = db.Column(db.DateTime, nullable=False, default=adesso)
+    posizione_prima = db.Column(db.Integer, nullable=True)
+    posizione_dopo = db.Column(db.Integer, nullable=False)
+    variazioni = db.Column(db.JSON, nullable=False, default=list)
+
+
 class ArchivioLavoro(db.Model):
     """Copia di sicurezza del lavoro di un utente, salvata prima che il docente lo sostituisca."""
     id = db.Column(db.Integer, primary_key=True)
