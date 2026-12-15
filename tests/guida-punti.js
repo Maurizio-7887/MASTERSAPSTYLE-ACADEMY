@@ -17,11 +17,11 @@ const f = id => { const x = w.document.getElementById(id); assert.ok(x, 'campo '
 f('cpm-start-conferma').value = 'ATTIVA'; w.document.querySelector('[data-prefisso="cpm-start"] [data-azione="start"]').click();
 ok(cp.attivo(), 'piano CO aperto');
 w.LAB_PAGINA = {chiave: key, pagina: 'kp06'}; w.eval(read('app/blueprints/erp_controllo/static/co-pagine.js'));
-// pannello con il solo passo del budget
+// Pannello con il budget e un passo successivo: Avanti deve essere disponibile solo dopo il budget.
 w.eval(read('app/blueprints/guida/static/esercizi/cpm-formas.js'));
 const passo = w.MSA_CPM_FORMAS.passiPreparazione.find(p => p.id === 'cpm-budget'); ok(passo && passo.punti && passo.punti.length > 10, 'il passo budget ha i punti guidati');
 
-w.MSA_ESERCIZIO = {codice: 't', titolo: 'prova', passi: [passo], pannelloAutomatico: true};
+w.MSA_ESERCIZIO = {codice: 't', titolo: 'prova', passi: [passo, {id: 'successivo-test', titolo: 'Passo successivo', fatto: function () { return false; }}], pannelloAutomatico: true};
 w.MSA_GUIDA = {esercizio: 't', versione: 'vuoto', chiave: key, url: {'erp_controllo.kp06': '/vuoto/s4/controllo/kp06/'}};
 w.eval(read('app/blueprints/guida/static/pannello.js'));
 let orologio = Date.now() + 5000; w.Date.now = () => orologio;
