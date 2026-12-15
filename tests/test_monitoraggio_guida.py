@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _client import app, csrf, docente, entra  # noqa: E402
-from app.db import AvanzamentoGuida, StatoLavoro, Utente, db  # noqa: E402
+from app.db import AvanzamentoGuida, EventoGuida, StatoLavoro, Utente, db  # noqa: E402
 
 username = "prova.guida." + uuid.uuid4().hex[:9]
 with app.app_context():
@@ -41,6 +41,26 @@ with app.app_context():
     assert StatoLavoro.query.filter_by(utente_id=uid, versione="erp-ft").one().rev == 10
     gid = row.id
 
+# Verify persisted observations and identical retry without a duplicate event.
+payload = {"csrf": token, "versione": "erp-ft", "posizione": 33,
+           "totale": len(steps), "passi": steps}
+assert client.post("/api/guida/progresso/dicembre-wms", json=payload).status_code == 200
+with app.app_context():
+    eventi = EventoGuida.query.filter_by(utente_id=uid, esercizio="dicembre-wms").all()
+    assert len(eventi) == 1
+    assert eventi[0].posizione_prima is None and eventi[0].posizione_dopo == 33
+    assert len(eventi[0].variazioni) == 5
+    assert StatoLavoro.query.filter_by(utente_id=uid, versione="erp-ft").one().rev == 10
+payload["posizione"] = 34
+assert client.post("/api/guida/progresso/dicembre-wms", json=payload).status_code == 200
+payload["posizione"] = 33
+assert client.post("/api/guida/progresso/dicembre-wms", json=payload).status_code == 200
+with app.app_context():
+    eventi = EventoGuida.query.filter_by(utente_id=uid, esercizio="dicembre-wms").order_by(EventoGuida.id).all()
+    assert len(eventi) == 3
+    assert (eventi[-1].posizione_prima, eventi[-1].posizione_dopo) == (34, 33)
+    assert StatoLavoro.query.filter_by(utente_id=uid, versione="erp-ft").one().rev == 10
+assert client.get(f"/docente/allievo/{uid}/check").status_code in (302, 403)
 # The next page request must inject the server checkpoint.
 conf = client.get("/simulatore/vuoto")  # route may redirect; API persistence is checked above.
 d = docente()
