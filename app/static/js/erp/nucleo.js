@@ -224,7 +224,7 @@
       cliente: function (c) { var x = S.clienti[c]; if (!x) throw Error('Cliente ' + c + ' inesistente.'); return x; },
       materiale: function (m) { var x = S.materiali[m]; if (!x) throw Error('Materiale ' + m + ' inesistente.'); return x; },
       // registrazione contabile (FB03): righe Dare/Avere, quadratura obbligatoria
-      post: function (reg) {
+      validaPost: function (reg) {
         if ((S.monthlyClosings || {})[String(reg.data || '').slice(0,7)]) throw Error('Registrazione bloccata: il mese è chiuso. Riaprilo nel cockpit mensile.');
         var d = 0, a = 0;
         var righe = reg.righe.filter(function (x) { return Math.abs(x.importo) >= 0.005; }).map(function (x) {
@@ -258,6 +258,11 @@
         }
         // esercizio chiuso: niente più scritture con data in quell'anno
         if (S.chiusure && S.chiusure[anno] && !reg.chiusura) throw Error('L\'esercizio ' + anno + ' è chiuso (chiusura del ' + L.fd(S.chiusure[anno].data) + '): non si registra più con data ' + L.fd(reg.data) + '.');
+        return righe;
+      },
+      post: function (reg) {
+        var righe = N.validaPost(reg);
+        if (!righe) return null;
         var r = {id: S.prossimoIdRegistrazione++, numero: N.numero('contabile'), data: reg.data, tipo: reg.tipo, descrizione: reg.descrizione, righe: righe, rif: reg.rif || ''};
         if (reg.quiz === false) r.quiz = false; if (reg.chiusura) r.chiusura = reg.chiusura;
         S.registrazioni.push(r);
