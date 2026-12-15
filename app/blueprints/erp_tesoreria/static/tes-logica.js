@@ -42,6 +42,20 @@ window.TS4 = (function () {
     });
     return out;
   }
+  // Quadratura diagnostica: non modifica né compensa le partite.
+  function quadraturaPartite(lato, alla) {
+    var conto = lato === 'cliente' ? '11' : '20', segno = lato === 'cliente' ? 1 : -1;
+    var aperte = partite(lato, null, alla), ids = Object.keys(lato === 'cliente' ? S().clienti : S().fornitori);
+    var righe = ids.map(function (p) {
+      var saldo = r2(segno * N().saldo(conto, p, alla));
+      var residuo = r2(aperte.filter(function (x) { return x.partner === p; }).reduce(function (t, x) { return t + x.aperto; }, 0));
+      return {partner: p, saldo: saldo, residuo: residuo, differenza: r2(saldo - residuo)};
+    });
+    var saldo = r2(segno * N().saldo(conto, null, alla));
+    var residuo = r2(aperte.reduce(function (t, x) { return t + x.aperto; }, 0));
+    return {conto: conto, data: alla || null, righe: righe, saldo: saldo, residuo: residuo, differenza: r2(saldo - residuo),
+      ok: Math.abs(saldo - residuo) < 0.005 && righe.every(function (x) { return Math.abs(x.differenza) < 0.005; })};
+  }
   function anzianita(lato, alla) {
     var fasce = [['non scaduto', -1e9, 0], ['1–30 gg', 1, 30], ['31–60 gg', 31, 60], ['61–90 gg', 61, 90], ['oltre 90 gg', 91, 1e9]];
     var p = partite(lato, null, alla), tot = {};
@@ -206,6 +220,6 @@ window.TS4 = (function () {
     var registrate = e.righe.filter(function (x) { return x.contabile; });
     return {saldoBanca: e.saldoFinale, saldoConto: banca, daRegistrare: e.righe.filter(function (x) { return !x.contabile; }), ok: Math.abs(e.saldoFinale - banca) < 0.005 && registrate.length === e.righe.length};
   }
-  return {partite: partite, anzianita: anzianita, previsione: previsione, propostaPagamenti: propostaPagamenti, eseguiPagamenti: eseguiPagamenti, sepa: sepa,
+  return {partite: partite, quadraturaPartite: quadraturaPartite, anzianita: anzianita, previsione: previsione, propostaPagamenti: propostaPagamenti, eseguiPagamenti: eseguiPagamenti, sepa: sepa,
     caricaEstratto: caricaEstratto, regola: regola, abbina: abbina, manuale: manuale, riconciliazione: riconciliazione, T: T, piuGiorni: piuGiorni, gg: gg, posizione: posizione, saldoBanca: saldoBanca, giroconto: giroconto};
 })();
