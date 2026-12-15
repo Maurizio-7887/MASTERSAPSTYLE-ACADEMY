@@ -507,10 +507,10 @@
         var compitiUrl = new URL(rfUrl);
         compitiUrl.pathname = compitiUrl.pathname.replace(/\/rf\/?$/, '/compiti');
         compitiUrl.searchParams.set('passo', p.titolo);
-        h += '<div class="msa-g-esito"><b>Passo 42 · accesso diretto</b><p>Non cercare WMS nel Launchpad.</p>' +
-          '<button type="button" class="lab-btn" data-rf42="rf">Apri direttamente la pistola RF</button> ' +
-          '<a class="lab-btn sec" href="' + esc(compitiUrl.href) + '">Visualizza tutti i compiti di magazzino</a> ' +
-          '<button type="button" class="lab-btn sec" data-rf42="check">Verifica perché manca il compito</button><div class="msa-rf42-esito" role="status"></div></div>';
+        h += '<style>@keyframes msaRfPulse{0%,100%{box-shadow:0 0 0 0 #ff9800}50%{box-shadow:0 0 0 5px #ffcf80;background:#ffbd55}}@media(prefers-reduced-motion:reduce){[style*="msaRfPulse"]{animation:none!important}}</style><div class="msa-g-esito"><b>Passo 42 · accesso diretto</b><p>Non cercare WMS nel Launchpad.</p>' +
+          '<button type="button" class="lab-btn" style="display:block;width:100%;box-sizing:border-box;background:#ff9800!important;color:#171717!important;border:2px solid #a34a00!important;border-radius:8px;padding:12px;margin:8px 0;font-weight:800;font-size:16px;text-align:center;animation:msaRfPulse 1.4s ease-in-out 4" data-rf42="rf">Apri direttamente la pistola RF</button> ' +
+          '<a class="lab-btn sec" style="display:block;width:100%;box-sizing:border-box;background:#ff9800!important;color:#171717!important;border:2px solid #a34a00!important;border-radius:8px;padding:12px;margin:8px 0;font-weight:800;font-size:16px;text-align:center;animation:msaRfPulse 1.4s ease-in-out 4" href="' + esc(compitiUrl.href) + '">Visualizza tutti i compiti di magazzino</a> ' +
+          '<button type="button" class="lab-btn sec" style="display:block;width:100%;box-sizing:border-box;background:#ff9800!important;color:#171717!important;border:2px solid #a34a00!important;border-radius:8px;padding:12px;margin:8px 0;font-weight:800;font-size:16px;text-align:center;animation:msaRfPulse 1.4s ease-in-out 4" data-rf42="check">Verifica perché manca il compito</button><div class="msa-rf42-esito" role="status"></div></div>';
       }
     }
     // annuncio dell'esercizio (es. «under construction» quando si aggiungono argomenti nuovi)
