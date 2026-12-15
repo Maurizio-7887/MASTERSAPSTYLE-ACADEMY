@@ -1042,7 +1042,7 @@
     }
     var serve = String(d.serve || '').replace(/^📍.*$/, '').trim();
     if (!serve || serve === et || /^Scrivi nel campo|^Scegli nel campo/.test(serve)) serve = '';
-    return '<div class="msa-gb-dove">📌 Passo ' + (pos + 1) + ' di ' + N + ' · ' + esc(cortoB(p.titolo || '', 60)) + '</div>' +
+    return '<div class="msa-gb-dove">📌 COSA STIAMO FACENDO · Passo ' + (pos + 1) + ' di ' + N + ' · ' + esc(cortoB(p.titolo || '', 60)) + '</div>' +
       (p.scenaBreve ? '<div class="msa-gb-scena" style="font-size:12px;color:#0d4a7a;margin:2px 0 4px">🏭 ' + esc(cortoB(p.scenaBreve, 150)) + '</div>' : '') +
       '<div class="msa-gb-fai">🎯 ORA TOCCA A TE · ' + az + '</div>' +
       (serve ? '<div class="msa-gb-serve">🔘 ' + esc(cortoB(serve, 120)) + '</div>' : '');
@@ -1417,7 +1417,9 @@
       // (per esempio sale a cambiare la data), la guida NON la riporta giù: prima lo faceva ogni mezzo secondo e
       // le caselle in alto diventavano irraggiungibili. Con la casella fuori schermo la nuvoletta si nasconde e basta.
       var rr = ora.el.getBoundingClientRect();
-      if (rr.bottom < 70 || rr.top > window.innerHeight - 50) bolla.hidden = true;
+      // Un rettangolo senza dimensioni non fornisce informazioni di posizione (es. DOM senza layout).
+      if ((rr.width > 0 || rr.height > 0) && (rr.bottom < 70 || rr.top > window.innerHeight - 50)) bolla.hidden = true;
+      else bolla.hidden = false;
       if (chiave !== ultimoPunto || forza) {
         ultimoPunto = chiave;
         try { ora.el.scrollIntoView({block: 'center', behavior: 'smooth'}); } catch (e) { /* vecchio browser */ }
