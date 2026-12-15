@@ -109,13 +109,21 @@ window.IV4 = (function () {
     WM().inUbic('DIFF').forEach(function (q) { per[q.mat] = r2((per[q.mat] || 0) + q.qta); });
     var mats = Object.keys(per).filter(function (m) { return Math.abs(per[m]) > 1e-9; });
     if (!mats.length) throw Error('Nessuna differenza da registrare nella zona 999.');
-    mats.forEach(function (m) {
+    // Verifica l'intero lotto prima di modificare giacenze o zona 999.
+    var piani = mats.map(function (m) {
       var q = per[m], val = r2(Math.abs(q) * std(m)), perdita = q > 0;
+      var righe = perdita ? [{conto: '65', dareAvere: 'DARE', importo: val, testo: m}, {conto: conto(m), dareAvere: 'AVERE', importo: val}]
+                         : [{conto: conto(m), dareAvere: 'DARE', importo: val}, {conto: '65', dareAvere: 'AVERE', importo: val, testo: m}];
+      if (!n.validaPost({data: data, tipo: 'DIFFERENZA_INVENTARIO', righe: righe})) throw Error('Differenza inventariale senza valore contabile per ' + m + '. Verifica il costo standard.');
+      if ((S().giacenze[m] || 0) - q < -1e-9) throw Error('Giacenza insufficiente per la rettifica di ' + m + '.');
+      return {m: m, q: q, val: val, perdita: perdita, righe: righe};
+    });
+    piani.forEach(function (p) {
+      var m = p.m, q = p.q, val = p.val, perdita = p.perdita;
       n.movimento(m, -q, data, perdita ? '711' : '712', 'differenze inventariali');
       WM().inUbic('DIFF').filter(function (x) { return x.mat === m; }).forEach(function (x) { x.qta = 0; });
       var r = n.post({data: data, tipo: 'DIFFERENZA_INVENTARIO', rif: 'LI21', descrizione: 'Differenza inventariale ' + m + ': ' + (perdita ? 'mancano ' : 'in più ') + L.n0(Math.abs(q)) + ' ' + (n.materiale(m).um || '') + ' × ' + L.eur(std(m)) + ' (movimento ' + (perdita ? '711' : '712') + ')',
-        righe: perdita ? [{conto: '65', dareAvere: 'DARE', importo: val, testo: m}, {conto: conto(m), dareAvere: 'AVERE', importo: val}]
-                       : [{conto: conto(m), dareAvere: 'DARE', importo: val}, {conto: '65', dareAvere: 'AVERE', importo: val, testo: m}]});
+        righe: p.righe});
       W().registrazioni.push({data: data, mat: m, qta: -q, valore: perdita ? -val : val, contabile: r.numero});
       regs.push(r);
     });
