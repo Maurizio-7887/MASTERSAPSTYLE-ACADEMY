@@ -9,6 +9,12 @@ const scripts = ['app/static/js/lab-motore.js', 'app/static/js/erp/nucleo.js', '
   'app/blueprints/erp_paghe/static/py-logica.js'];
 let checks = 0; const ok = (v, t) => { checks++; assert.ok(v, t); };
 const w = new JSDOM('<!doctype html><body><div id="lab"></div></body>', {url: 'https://sim.local/vuoto/s4/controllo/kp06/', runScripts: 'outside-only', pretendToBeVisual: true}).window;
+// JSDOM has no layout: provide deterministic visible rectangles for tutor anchors.
+w.HTMLElement.prototype.getBoundingClientRect = function () {
+  if (this.hidden || this.closest('[hidden]') || this.style.display === 'none') return {x:0,y:0,left:0,top:0,right:0,bottom:0,width:0,height:0};
+  return {x:100,y:150,left:100,top:150,right:260,bottom:180,width:160,height:30};
+};
+w.HTMLElement.prototype.scrollIntoView = function () {};
 w.confirm = () => true; const tick = []; w.setInterval = f => { tick.push(f); return tick.length; }; w.setTimeout = f => { f(); return 1; };
 scripts.forEach(f => w.eval(read(f))); w.SD4.avvia(key); const n = w.SD4.N, cp = w.PC4.cpm;
 n.avvia({modo: 'costituzione', data: '2026-12-01'}); cp.avvia ? 0 : 0;
