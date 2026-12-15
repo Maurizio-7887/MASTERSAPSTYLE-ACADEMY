@@ -327,10 +327,12 @@ window.MM4 = (function () {
       (mancano ? 'Mancano ancora ' + mancano + ' offerte.' : 'Tutte le offerte sono arrivate: guarda il <b>confronto</b> (ME49) e assegna.') + '</p>';
   }
   // ME49: totale, data di consegna e scelta consigliata (prezzo più basso tra chi consegna in tempo; a parità, chi consegna prima e chi paga più tardi)
-  function confronto(n0) {
+  function confronto(n0, dataAssegnazione) {
     var r = typeof n0 === 'object' ? n0 : rfqDi(n0), std = N().materiale(r.materiale).std;
     var righe = r.fornitori.filter(function (x) { return x.prezzo > 0; }).map(function (x) {
-      var arrivo = piuGiorni(x.data || r.data, x.gg || 0);
+      var base = x.data || r.data;
+      if (dataAssegnazione && dataAssegnazione > base) base = dataAssegnazione;
+      var arrivo = piuGiorni(base, x.gg || 0);
       return {fid: x.fid, nome: S().fornitori[x.fid].nome, prezzo: x.prezzo, gg: x.gg, pag: x.pag, arrivo: arrivo, inTempo: arrivo <= r.consegna,
         totale: r2(r.qta * x.prezzo), vsStd: std ? r2((x.prezzo - std) / std * 100) : 0, diffStd: r2(r.qta * (x.prezzo - std))};
     });
@@ -342,10 +344,12 @@ window.MM4 = (function () {
   function assegna(i) {
     var parti = String(i.voce || '').split('|'), n = N(), r = rfqDi(i.rfq || parti[0]), c = confronto(r); if (r.stato !== 'aperta') throw Error('La richiesta di offerta ' + r.numero + ' è già ' + r.stato + '.');
     if (c.righe.length < 2) throw Error('Servono almeno 2 offerte registrate per confrontare e assegnare.');
-    var fid = i.fornitore || parti[1] || c.consigliato, x = c.righe.find(function (y) { return y.fid === fid; }); if (!x) throw Error('Il fornitore scelto non ha presentato un\'offerta.');
+    var fid = i.fornitore || parti[1] || confronto(r, n.data(i.data || r.data)).consigliato, x = c.righe.find(function (y) { return y.fid === fid; }); if (!x) throw Error('Il fornitore scelto non ha presentato un\'offerta.');
     var data = n.data(i.data || r.data);
     if (data < r.data || r.fornitori.some(function (f) { return f.prezzo > 0 && (f.data || r.data) > data; }))
       throw Error('L’assegnazione non può precedere la richiesta o le offerte registrate. Verifica la data di assegnazione.');
+    // Ricalcola la convenienza alla data effettiva dell’ordine.
+    c = confronto(r, data);
     var consegna = piuGiorni(data, x.gg || 0);
     var msg = ordine({rda: r.rda, fornitore: fid, materiale: r.materiale, qta: r.qta, prezzo: x.prezzo, data: data, consegna: consegna});
     var o = S().acquisti[S().acquisti.length - 1]; o.rfq = r.numero;
