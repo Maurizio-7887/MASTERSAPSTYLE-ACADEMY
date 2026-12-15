@@ -113,6 +113,7 @@
       '<button type="button" class="msa-g-chiudi" title="Riduci">—</button></header>' +
       '<div class="msa-g-barra"><span></span></div>' +
       '<label class="msa-g-elenco"><span class="vis">Scegli il PASSO dell’esercizio (non il corso)</span><select aria-label="Scegli il passo della tua esercitazione, non il corso"></select></label>' +
+      (E.codice === 'dicembre-magazzino' ? '<div style="padding:8px"><a href="/riprendi/" style="display:block;text-align:center;background:#b91c1c;color:white;font-weight:bold;padding:10px;border-radius:6px">↻ RESETTA — ricomincia da capo</a><small>La schermata successiva richiede conferma. Il lavoro corrente verrà archiviato.</small></div>' : '') +
       '<div class="msa-g-corpo" aria-live="polite"></div>' +
       '<footer><button type="button" class="msa-g-ind">◀</button><span class="msa-g-num"></span><button type="button" class="msa-g-av">Avanti ▶</button></footer>' +
       '<div class="msa-g-salva-bar" style="padding:8px 12px;border-top:1px solid #ddd;display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
@@ -491,6 +492,15 @@
       '<div class="msa-g-dove"><span>📍 ' + esc(p.percorso || '') + '</span>' +
         (urlPasso(p) ? '<button type="button" data-passo="' + pos + '" class="msa-g-vai' + (qui && !p.dove.sd && !p.dove.pp ? ' qui' : '') + '">' + (qui && !p.dove.sd && !p.dove.pp ? 'Sei qui ✓' : (faseGamma(p) === 'sd' ? 'Apri consegna SD ➜' : 'Apri ➜')) + '</button>' : '') + '</div></div>';
     h += avvisoCompleto;
+    if (E.codice === 'dicembre-magazzino' && /^CO11N: dichiara .* (Taglio|Piegatura|Saldatura)$/.test(p.titolo)) {
+      var faseAttesa = p.titolo.match(/(Taglio|Piegatura|Saldatura)$/)[1];
+      var ordineFasi = (stato().produzione || []).find(function(o){return String(o.numero)==='1000001';});
+      var fasi = ['Taglio','Piegatura','Saldatura'];
+      var completate = fasi.map(function(f){return (ordineFasi && ordineFasi.eventi || []).filter(function(ev){return ev.tipo==='CO11N' && ev.fase===f && !ev.stornato;}).reduce(function(t,ev){return t+Number(ev.qta||0);},0);});
+      var idx = fasi.indexOf(faseAttesa), ore = [75,60,120], date = ['07/12/2026','09/12/2026','11/12/2026'];
+      h += '<div class="msa-g-esito"><b>CO11N — ordine 1000001</b><p>'+fasi.map(function(f,k){return f+': '+completate[k]+'/300 pezzi';}).join(' · ')+'</p>' +
+        (completate[idx]>=300 ? '<p>Fase già registrata: non ripeterla. Verifica la spunta del tutor.</p>' : !ordineFasi ? '<p>Ordine non trovato: non crearne un duplicato.</p>' : idx>0 && completate[idx-1]<300 ? '<p>La fase precedente non risulta completa. Controlla le conferme e gli storni prima di procedere.</p>' : completate[idx]>0 ? '<p>Fase parzialmente registrata: restano '+(300-completate[idx])+' pezzi. Verifica le ore già registrate prima di confermare il residuo.</p>' : '<p>Nel riquadro Conferma delle ore (CO11N): Ordine 1000001; Fase '+faseAttesa+'; Pezzi della fase 300; Ore di attrezzaggio 0; Ore di lavorazione '+ore[idx]+'; Data '+date[idx]+'. Premi Conferma una sola volta.</p>')+'</div>';
+    }
     if (E.codice === 'dicembre-magazzino' && p.titolo === 'RF: porta il pallet in quarantena') {
       var rfUrl = urlPasso(p);
       if (rfUrl) {
