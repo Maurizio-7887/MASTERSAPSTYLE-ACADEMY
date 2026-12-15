@@ -40,6 +40,17 @@ p = apri('erp_acquisti', 'contratti');
 ok(/ME31K/.test(p.testo()), 'pagina contratti');
 ok(!p.lab.querySelector('#ck-materiale option[value="TR-STD"]'), 'nel contratto si scelgono solo materiali acquistabili');
 let e0 = ''; try { p.w.MM4.contratto({tipo: 'MK', fornitore: 'F500', materiale: 'TR-STD', obiettivo: '100', prezzo: '50', inizio: '2027-01-02', fine: '2027-12-31'}); } catch (x) { e0 = x.message; } ok(/si produce/.test(e0), 'contratto su un prodotto finito rifiutato con spiegazione');
+// I dati non validi non devono consumare progressivi documentali.
+const primaContratto = JSON.stringify(p.S());
+let errContratto = '';
+try { p.w.MM4.contratto({tipo:'MK',fornitore:'F500',materiale:'FERRO',obiettivo:'0',prezzo:'0.95',inizio:'2027-01-02',fine:'2027-06-30'}); } catch(e) { errContratto=e.message; }
+ok(/obiettivo/i.test(errContratto), 'ME31K rifiuta obiettivo nullo');
+ok(JSON.stringify(p.S())===primaContratto, 'ME31K rifiutato non modifica lo stato');
+const primaRda = JSON.stringify(p.S());
+let errRda = '';
+try { p.w.MM4.richiesta({materiale:'FERRO',qta:'100',data:'2027-01-10',consegna:'2027-01-09'}); } catch(e) { errRda=e.message; }
+ok(/consegna prevista/i.test(errRda), 'ME51N rifiuta consegna precedente alla richiesta');
+ok(JSON.stringify(p.S())===primaRda, 'ME51N rifiutata non modifica lo stato');
 bene(p.fai('ck', {tipo: 'MK', fornitore: 'F500', materiale: 'FERRO', obiettivo: '20000', prezzo: '0.95', inizio: '2027-01-02', fine: '2027-06-30'}), 'ME31K MK 20.000 kg a 0,95');
 bene(p.fai('ck', {tipo: 'WK', fornitore: 'F700', materiale: 'FERRO', obiettivo: '5000', prezzo: '0.98', inizio: '2027-01-02', fine: '2027-12-31'}), 'ME31K WK 5.000 € a 0,98');
 const [mk, wk] = p.S().contrattiAcq;
