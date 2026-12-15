@@ -52,12 +52,15 @@ window.PP4 = (function () {
     var data = n.data(i.data), kg = L.num(i.kg == null || i.kg === '' ? i.qta : i.kg, ferro ? 'Quantità ferro (kg)' : 'Quantità di ' + cm + ' (pz)', 0.001); if (data < o.data) throw Error('Prelievo anteriore all\'ordine.');
     if (S().chiusure && S().chiusure[data.slice(0, 4)]) throw Error('Prelievo bloccato: l\'esercizio ' + data.slice(0, 4) + ' è chiuso. Nessuna quantità di magazzino è stata modificata.');
     if (o.fasi) cronologia(o, data);
-    var val = r2(kg * mm.std), doc = n.numero('materiale');
+    var val = r2(kg * mm.std);
+    var righe = [{conto: ferro ? '70' : '71', dareAvere: 'DARE', importo: val, partner: o.numero}, {conto: n.contoMag(cm), dareAvere: 'AVERE', importo: val}];
+    n.validaPost({data: data, tipo: 'PRELIEVO_261', righe: righe});
+    var doc = n.numero('materiale');
     if (window.WM4 && window.WM4.attivo(data)) window.WM4.consumaPSA(cm, kg, o.numero);
     var mv = n.movimento(cm, -kg, data, '261', o.numero);
     o.eventi.push({tipo: '261', data: data, kg: kg, mat: cm, valore: val, doc: doc, lotti: mv.lotti});
     var r = n.post({data: data, tipo: 'PRELIEVO_261', rif: o.numero, descrizione: 'MIGO 261 doc. ' + doc + ' — ' + (ferro ? L.n0(kg) + ' kg di ferro' : L.n0(kg) + ' pz di ' + cm + ' (semilavorato)') + ' all\'ordine ' + o.numero + ' (' + o.materiale + ')',
-      righe: [{conto: ferro ? '70' : '71', dareAvere: 'DARE', importo: val, partner: o.numero}, {conto: n.contoMag(cm), dareAvere: 'AVERE', importo: val}]});
+      righe: righe});
     n.salva(); return r;
   }
   function conferma(i) {
@@ -82,27 +85,33 @@ window.PP4 = (function () {
     var evento = {tipo: 'CO11N', data: data, attrezzaggio: set, ore: ore, valoreSet: r2(set * t), valoreOre: r2(ore * t), valore: val};
     if (snap) { evento.centro = fase || Object.keys(snap.ore)[0]; evento.tariffa = t; evento.revisioneStandard = snap.revisione || snap.versione; }
     if (o.fasi) { evento.fase = fase; evento.qta = q; }
+    var righe = [{conto: '72', dareAvere: 'DARE', importo: val, partner: o.numero}, {conto: '75', dareAvere: 'AVERE', importo: val, testo: 'centri ' + (fase || Object.keys(n.materiale(o.materiale).ore || {}).join(' · '))}];
+    n.validaPost({data: data, tipo: 'CONFERMA', righe: righe});
     o.eventi.push(evento);
     var r = n.post({data: data, tipo: 'CONFERMA', rif: o.numero, descrizione: 'CO11N ordine ' + o.numero + ' (' + o.materiale + ')' + (fase ? ' · fase ' + fase + ' · ' + q + ' pz' : '') + ': attrezzaggio ' + L.n0(set) + ' h + lavorazione ' + L.n0(ore) + ' h × ' + L.eur(t) + ' €/h',
-      righe: [{conto: '72', dareAvere: 'DARE', importo: val, partner: o.numero}, {conto: '75', dareAvere: 'AVERE', importo: val, testo: 'centri ' + (fase || Object.keys(n.materiale(o.materiale).ore || {}).join(' · '))}]});
+      righe: righe});
     evento.contabile = r.numero;
     n.salva(); return r;
   }
   function entrata(i) {
     var n = N(), o = ord(i.ordine); aperto(o);
     var data = n.data(i.data), q = L.num(i.qta == null || i.qta === '' ? o.qta - somma(o, '101', 'qta') : i.qta, 'Quantità', 1);
+    if (data < o.data) throw Error('Entrata di produzione anteriore all’ordine.');
     if (q > o.qta - somma(o, '101', 'qta') + 1e-9) throw Error('Restano da versare ' + (o.qta - somma(o, '101', 'qta')) + ' pz.');
     if (o.fasi) {
       cronologia(o, data);
       if (q + somma(o, '101', 'qta') > faseQta(o, o.fasi[o.fasi.length - 1])) throw Error('Completa le fasi del ciclo prima del versamento: non si caricano a magazzino le lavorazioni intermedie.');
     }
-    var m = n.materiale(o.materiale), val = r2(q * m.std), doc = n.numero('materiale');
+    var m = n.materiale(o.materiale), val = r2(q * m.std);
+    var righe = [{conto: n.contoMag(o.materiale), dareAvere: 'DARE', importo: val}, {conto: '73', dareAvere: 'AVERE', importo: val, partner: o.numero}];
+    n.validaPost({data: data, tipo: 'ENTRATA_PRODUZIONE', righe: righe});
+    var doc = n.numero('materiale');
     var mv = n.movimento(o.materiale, q, data, '101', o.numero);
     if (window.WM4 && window.WM4.attivo(data)) window.WM4.entrata(o.materiale, q, data, doc, '101 produzione');
     o.eventi.push({tipo: '101', data: data, qta: q, valore: val, doc: doc, std: m.std, lotto: mv.lotti[0].lotto});
     if (window.SD4 && window.SD4.riconferma) window.SD4.riconferma(o.materiale);   // i pezzi nuovi confermano gli ordini cliente in attesa
     var r = n.post({data: data, tipo: 'ENTRATA_PRODUZIONE', rif: o.numero, descrizione: 'MIGO 101 doc. ' + doc + ' — entrata ' + q + ' pz ' + o.materiale + (m.tipo === 'HALB' ? ' (semilavorato)' : '') + ' dall\'ordine ' + o.numero + ' a standard ' + L.eur(m.std),
-      righe: [{conto: n.contoMag(o.materiale), dareAvere: 'DARE', importo: val}, {conto: '73', dareAvere: 'AVERE', importo: val, partner: o.numero}]});
+      righe: righe});
     n.salva(); return r;
   }
   function teco(i) { var o = ord(i.ordine); aperto(o); o.teco = N().data(i.data); N().salva(); return '<p class="lab-nota">Ordine ' + o.numero + ' chiuso tecnicamente (TECO): non riceve altri costi; ora si può liquidare.</p>'; }
