@@ -541,7 +541,7 @@ window.SD4 = (function () {
   // F-28 incasso: chiude le partite del cliente
   function incasso(i) {
     var data = N.data(i.data), cliente = i.cliente; N.cliente(cliente);
-    var imp = L.num(i.importo, 'Importo', 0.01), aperto = N.saldo('11', cliente);
+    var imp = L.num(i.importo, 'Importo', 0.01), aperto = Math.min(N.saldo('11', cliente), N.saldo('11', cliente, data));
     if (imp > aperto + 0.005) throw Error('Il cliente ha partite aperte per ' + L.eur(aperto) + ' €: non si incassa di più.');
     var r = N.post({data: data, tipo: 'INCASSO', rif: String(i.rif || ''), descrizione: 'Incasso (F-28) ' + N.cliente(cliente).nome + (i.rif ? ' — ' + i.rif : ''),
       righe: [{conto: '10', dareAvere: 'DARE', importo: imp}, {conto: '11', dareAvere: 'AVERE', importo: imp, partner: cliente}]});
