@@ -59,6 +59,12 @@ Object.entries(offerte).forEach(([f, [p, gg]]) => {
   field('of-voce', r.numero + '|' + f); field('of-prezzo', p); field('of-gg', gg); field('of-data', '2026-12-03');
   const x = click('of', 'of'); ok(x.classList.contains('ok'), 'offerta ' + f + ': ' + x.textContent);
 });
+const primaAssegnazione = JSON.stringify(n.S);
+assert.throws(() => MM.assegna({rfq:r.numero,fornitore:'F600',data:'2026-12-02'}), /assegnazione non può precedere/i); checks++;
+ok(JSON.stringify(n.S) === primaAssegnazione, 'assegnazione anticipata non modifica documenti o progressivi');
+const tardivo = MM.confronto(r, '2026-12-15');
+ok(tardivo.consigliato === 'F700' && tardivo.inTempo, 'alla data effettiva resta puntuale solo F700');
+ok(JSON.stringify(n.S) === primaAssegnazione, 'ricalcolo offerte non modifica lo stato');
 const c = MM.confronto(r);
 ok(c.completo && c.righe.length === 4, 'quattro offerte registrate');
 ok(c.consigliato === 'F600', 'consigliata la più conveniente tra chi consegna in tempo (F500 costa meno ma arriva tardi)');
