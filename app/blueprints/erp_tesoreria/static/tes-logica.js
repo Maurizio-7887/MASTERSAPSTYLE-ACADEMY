@@ -134,14 +134,19 @@ window.TS4 = (function () {
       var gia = pagamentiRegistrati(e, x), rif = gia.filter(function (r) { return testo.split(/[^A-Z0-9]+/).indexOf(r.numero) >= 0; });
       if (rif.length !== 1) rif = gia.filter(function (r) { return r.data === x.data; });
       if (rif.length === 1) return {tipo: 'giaRegistrato', documento: rif[0].numero, spiega: 'pagamento F-53 già contabilizzato: nessuna nuova scrittura'};
-      var run = T().pagamenti.find(function (r) { return N().contoBancario(e.contoBanca) === '10' && !r.addebitato && Math.abs(r.totale + x.importo) < 0.005; });
+      var candidati = T().pagamenti.filter(function (r) { return N().contoBancario(e.contoBanca) === '10' && r.eseguito && !r.addebitato && r.data <= x.data && Math.abs(r.totale + x.importo) < 0.005; });
+      if (candidati.length > 1) return null;
+      var run = candidati[0];
       if (run) return {tipo: 'pagamento', run: run.numero, spiega: 'addebito del programma di pagamento ' + run.numero};
       if (/COMMISSION|SPESE|CANONE/.test(testo)) return {tipo: 'conto', conto: '58', spiega: 'parola chiave «commissioni/spese» → conto 58'};
       return null;
     }
     if (/INTERESS/.test(testo)) return {tipo: 'conto', conto: '59', spiega: 'parola chiave «interessi» → conto 59'};
     var aperte = partite('cliente', null, x.data).filter(function (p) { return p.aperto > 0.004; });
-    var rif = aperte.find(function (p) { return testo.indexOf(String(p.doc)) >= 0; });
+    var riferimenti = aperte.filter(function (p) { return testo.split(/[^A-Z0-9]+/).indexOf(String(p.doc).toUpperCase()) >= 0; });
+    if (riferimenti.length > 1) return null;
+    var rif = riferimenti[0];
+    if (rif && x.importo > rif.aperto + 0.004) return null;
     if (rif) return {tipo: 'cliente', partner: rif.partner, doc: rif.doc, spiega: 'riferimento fattura ' + rif.doc + ' (' + rif.nome + ')'};
     var stesso = aperte.filter(function (p) { return Math.abs(p.aperto - x.importo) < 0.005; });
     if (stesso.length === 1) return {tipo: 'cliente', partner: stesso[0].partner, doc: stesso[0].doc, spiega: 'importo uguale a una sola partita aperta: ' + stesso[0].doc + ' (' + stesso[0].nome + ')'};
