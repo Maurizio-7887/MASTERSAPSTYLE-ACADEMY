@@ -249,9 +249,11 @@ window.SD4 = (function () {
   function ordine(i) {
     var data = N.data(i.data), cliente = i.cliente, mat = i.materiale, qta = L.num(i.qta, 'Quantità', 1);
     var p = prezzi(cliente, mat, qta, i._fissi);
+    var rq = i.consegna ? L.dataOk(i.consegna) : null;
+    if (rq && rq < data) throw Error('La data di consegna richiesta non può precedere la data dell’ordine.');
     var o = {numero: N.numero('ordine'), tipo: 'OR', data: data, cliente: cliente, materiale: mat, qta: qta, rif: String(i.rif || '').trim(), prezzi: p, consegnato: 0, fatturato: 0};
     if (i._riferimento) o.riferimento = i._riferimento;
-    if (i.consegna) { var rq = L.dataOk(i.consegna); if (rq < data) throw Error('La data di consegna richiesta non può precedere la data dell’ordine.'); o.consegnaRichiesta = rq; }
+    if (rq) o.consegnaRichiesta = rq;
     var a = atp(mat, o); o.confermata = Math.min(qta, a.disponibile); o.atp = a;
     S().ordini.push(o);
     o.credito = controlloCredito(o);
@@ -374,15 +376,18 @@ window.SD4 = (function () {
     var o = ord(c.ordine), p = c.qta === o.qta ? o.prezzi : prezzi(o.cliente, o.materiale, c.qta);
     if (c.valore != null && Math.abs(c.valore - p.costo) > 0.004) { p = JSON.parse(JSON.stringify(p)); p.costo = c.valore; p.margine = r2(p.netto - c.valore); }   // VPRS ripreso dall'uscita merci
     var acc = S().acconti.filter(function (a) { return a.ordine === o.numero && a.pagato && a.imponibile - a.dedotto > 0.004; });
-    var dedotto = 0; acc.forEach(function (a) { var d = Math.min(a.imponibile - a.dedotto, p.netto - dedotto); a.dedotto = r2(a.dedotto + d); dedotto = r2(dedotto + d); });
+    var dedotto = 0, deduzioni = []; acc.forEach(function (a) { var d = Math.max(0, Math.min(a.imponibile - a.dedotto, p.netto - dedotto)); deduzioni.push({acconto:a, importo:d}); dedotto = r2(dedotto + d); });
     var ivaDovuta = r2((p.netto - dedotto) * ivaCli(o.cliente) / 100), daIncassare = r2(p.netto - dedotto + ivaDovuta);
-    var f = {numero: N.numero('fattura'), tipo: 'F2', consegna: c.numero, ordine: o.numero, cliente: o.cliente, materiale: o.materiale, qta: c.qta, data: data, prezzi: p,
+    var f = {numero: String(S().numeri.fattura + 1), tipo: 'F2', consegna: c.numero, ordine: o.numero, cliente: o.cliente, materiale: o.materiale, qta: c.qta, data: data, prezzi: p,
              accontoDedotto: dedotto, iva: ivaDovuta, natura: regime(o.cliente) ? regime(o.cliente).natura : '', totale: daIncassare, aperto: daIncassare, resi: 0};
     var righe = [{conto: '11', dareAvere: 'DARE', importo: daIncassare, partner: o.cliente}, {conto: '40', dareAvere: 'AVERE', importo: p.lordo},
       {conto: '47', dareAvere: 'DARE', importo: p.scontoQ + p.scontoC}, {conto: '48', dareAvere: 'AVERE', importo: p.trasporto}, {conto: '21', dareAvere: 'AVERE', importo: ivaDovuta}];
     if (dedotto) righe.push({conto: '19', dareAvere: 'DARE', importo: dedotto, partner: o.cliente, testo: 'AZWB acconto dedotto'});
     if (p.provvigione) righe.push({conto: '57', dareAvere: 'DARE', importo: p.provvigione}, {conto: '26', dareAvere: 'AVERE', importo: p.provvigione});
     var r = N.post({data: data, tipo: 'FATTURA', rif: f.numero, descrizione: 'Fattura ' + f.numero + ' (F2) — ' + N.cliente(o.cliente).nome + ' — ' + c.qta + ' pz ' + o.materiale + (dedotto ? ' — acconto dedotto ' + L.eur(dedotto) : '') + (regime(o.cliente) ? ' — ' + regime(o.cliente).nota : ''), righe: righe});
+    if (!r) throw Error('La fattura non genera movimenti contabili.');
+    N.numero('fattura');
+    deduzioni.forEach(function (x) { x.acconto.dedotto = r2(x.acconto.dedotto + x.importo); });
     f.contabile = r.numero; c.fatturata = true; o.fatturato += c.qta;
     S().fatture.push(f); rigaCopa(f.numero, data, 'F2', o.cliente, o.materiale, c.qta, p, 1);
     N.salva(); return r;
