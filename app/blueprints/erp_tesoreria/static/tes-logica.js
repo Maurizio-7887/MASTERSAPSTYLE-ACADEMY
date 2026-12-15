@@ -32,7 +32,7 @@ window.TS4 = (function () {
       var assegna = function (c, lista) { var resto = c.importo, restoV = c.importoValuta; lista.forEach(function (v) { if (resto <= 0.004 || v.aperto <= 0.004) return; var d = Math.min(v.aperto, resto); v.aperto = r2(v.aperto - d); resto = r2(resto - d);
           if (v.apertoValuta != null && restoV != null) { var dv = Math.min(v.apertoValuta, restoV); v.apertoValuta = r2(v.apertoValuta - dv); restoV = r2(restoV - dv); } }); return resto; };
       var avanzi = 0;
-      crediti.filter(function (c) { return c.pareggio; }).forEach(function (c) { var resto = assegna(c, voci.filter(function (v) { return v.doc === c.pareggio; })); if (resto > 0.004) avanzi = r2(avanzi + assegna({importo: resto, importoValuta: null}, voci)); });
+      crediti.filter(function (c) { return c.pareggio; }).forEach(function (c) { var resto = assegna(c, voci.filter(function (v) { return v.doc === c.pareggio; })); if (resto > 0.004) avanzi = r2(avanzi + resto); });
       crediti.filter(function (c) { return !c.pareggio; }).sort(function (x, y) { return x.data < y.data ? -1 : 1; }).forEach(function (c) { avanzi = r2(avanzi + assegna(c, voci)); });
       voci.forEach(function (v) { if (v.aperto > 0.004) out.push(Object.assign(v, {lato: lato, partner: p, nome: a.nome || p})); });
       if (avanzi > 0.004) out.push({lato: lato, partner: p, nome: a.nome || p, doc: 'acconto', data: '', descrizione: 'Pagamento non abbinato (partita a credito)', importo: -avanzi, aperto: -avanzi, scadenza: '', valuta: 'EUR'});
@@ -167,6 +167,11 @@ window.TS4 = (function () {
     else if (a.tipo === 'cliente') righe = [{conto: banca, dareAvere: 'DARE', importo: imp}, {conto: '11', dareAvere: 'AVERE', importo: imp, partner: a.partner, pareggio: a.doc || '', testo: a.doc ? 'incasso ' + a.doc : 'incasso in conto'}];
     else if (a.tipo === 'fornitore') righe = [{conto: '20', dareAvere: 'DARE', importo: imp, partner: a.partner, pareggio: a.doc || ''}, {conto: banca, dareAvere: 'AVERE', importo: imp}];
     else throw Error('Abbinamento sconosciuto.');
+    if ((a.tipo === 'cliente' || a.tipo === 'fornitore') && a.doc) {
+      var candidate = partite(a.tipo, a.partner, data || x.data).filter(function (p) { return p.doc === a.doc && p.aperto > 0.004 && p.valuta === 'EUR'; });
+      if (candidate.length !== 1) throw Error('Partita non univoca, inesistente o già chiusa: verifica il documento.');
+      if (imp > candidate[0].aperto + 0.004) throw Error('Importo superiore al residuo della partita: separa l’eventuale eccedenza.');
+    }
     var r = n.post({data: data || x.data, tipo: 'ESTRATTO_CONTO', rif: 'EC ' + e.numero + '/' + x.id, descrizione: 'Estratto conto ' + e.numero + ' riga ' + x.id + ': ' + x.descrizione + ' — ' + (a.spiega || 'abbinamento manuale'), righe: righe});
     if (!r) throw Error('Il movimento bancario non genera scritture contabili.');
     if (run) run.addebitato = x.data;
