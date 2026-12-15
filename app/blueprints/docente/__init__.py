@@ -9,7 +9,7 @@ from urllib.parse import quote
 from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
 
 from ...accesso import solo_docente, utente_corrente
-from ...db import GRUPPI, ROMA, Iscrizione, AvanzamentoGuida, ArchivioLavoro, DiarioAzione, Consegna, GruppoAllievo, Impostazione, Sessione, StatoLavoro, Utente, adesso, costo_orario_generale, db, ora_italiana
+from ...db import GRUPPI, ROMA, Iscrizione, AvanzamentoGuida, EventoGuida, ArchivioLavoro, DiarioAzione, Consegna, GruppoAllievo, Impostazione, Sessione, StatoLavoro, Utente, adesso, costo_orario_generale, db, ora_italiana
 from ...pagine import LAB_SLOTS, VERSIONI
 
 LAVORI = {'erp-ft': 'Sistema integrato', **{v: 'Archivio storico · ' + v for v in VERSIONI}, **{k: 'Archivio laboratorio · ' + v for k, v in LAB_SLOTS.items() if k != 'erp-ft'}}
@@ -292,9 +292,14 @@ def check(uid):
           "totale": g.totale if g else 0, "passiServer": (g.passi or {}) if g else {},
           "diario": [{"quando": ora_italiana(v.quando, "%d/%m %H:%M:%S"), "tipo": v.tipo, "testo": v.testo, "passo": v.passo, "pagina": v.pagina}
                      for v in diario]}
+    eventi_guida = (EventoGuida.query.filter_by(utente_id=uid, esercizio=g.esercizio, versione=g.versione)
+                    .order_by(EventoGuida.ricevuto.desc(), EventoGuida.id.desc()).limit(200).all()) if g else []
+    return_guida = [{"quando": ora_italiana(e.ricevuto, "%d/%m/%Y %H:%M:%S"),
+                     "prima": e.posizione_prima, "dopo": e.posizione_dopo, "variazioni": e.variazioni}
+                    for e in eventi_guida]
     executive, executive_error = monitoraggio_executive(u.email)
     return render_template("docente/check.html", u=u, g=g, guide=guide, lavoro=lavoro, ck=ck, es=ck["esercizio"],
-                           executive=executive, executive_error=executive_error)
+                           executive=executive, executive_error=executive_error, eventi_guida=return_guida)
 
 
 def monitoraggio_executive(email):
