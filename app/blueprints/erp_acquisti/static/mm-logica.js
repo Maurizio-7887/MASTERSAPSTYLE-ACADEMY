@@ -230,12 +230,12 @@ window.MM4 = (function () {
     if (P().acqParam.confermaObbligatoria && !confermato(o)) throw Error('Ordine ' + o.numero + ': il fornitore non ci ha ancora rispedito la conferma d\'ordine. Con il controllo conferme attivo non si riceve merce non confermata: registra prima la conferma del fornitore (ME2N → Conferma d\'ordine del fornitore).');
     if (q > o.qta - o.entrato + 1e-9) throw Error('Restano da ricevere ' + L.n0(o.qta - o.entrato) + ' ' + n.materiale(o.materiale).um + '.');
     var m = n.materiale(o.materiale), std = r2(q * m.std), ord = r2(q * o.prezzo), pd = r2(ord - std);
-    var doc = n.numero('materiale');
-    var mv = n.movimento(o.materiale, q, data, '101', o.numero, {lotto: i.lotto ? String(i.lotto).trim().toUpperCase() : '', fornitore: o.fornitore, colata: String(i.lotto || '').trim()});
     var dann = i.danneggiati == null || i.danneggiati === '' ? 0 : L.num(i.danneggiati, 'Quantità danneggiata', 0);
     if (dann > q + 1e-9) throw Error('La quantità danneggiata non può superare quella ricevuta.');
     var ddt = String(i.ddt || '').trim();
     if (dann > 0 && !(window.WM4 && window.WM4.attivo(data))) throw Error('L\'entrata in stock bloccato si usa con il magazzino W100 attivo.');
+    var doc = n.numero('materiale');
+    var mv = n.movimento(o.materiale, q, data, '101', o.numero, {lotto: i.lotto ? String(i.lotto).trim().toUpperCase() : '', fornitore: o.fornitore, colata: String(i.lotto || '').trim()});
     if (window.WM4 && window.WM4.attivo(data)) { if (q - dann > 1e-9) window.WM4.entrata(o.materiale, r2(q - dann), data, doc, '101 acquisto'); if (dann > 0) window.WM4.entrataBloccata(o.materiale, dann, data, doc, String(i.danno || 'merce danneggiata al ricevimento'), mv.lotti[0].lotto); }
     o.entrato = r2(o.entrato + q); o.valoreEntrato = r2(o.valoreEntrato + ord);
     (o.entrate = o.entrate || []).push({doc: doc, qta: q, data: data, valoreStd: std, valoreOrdine: ord, pd: pd, lotto: mv.lotti[0].lotto, ddt: ddt, danneggiati: dann});
