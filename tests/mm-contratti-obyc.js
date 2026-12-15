@@ -46,6 +46,11 @@ const [mk, wk] = p.S().contrattiAcq;
 ok(mk.numero === '4600000001' && wk.numero === '4600000002', 'numerazione dei contratti 46…');
 p = apri('erp_acquisti', 'ordini');
 ok(p.lab.querySelector('#me-contratto option[value="' + mk.numero + '"]'), 'il contratto si sceglie nell\'ordine d\'acquisto');
+const primaDataErrata = JSON.stringify({contratti:p.S().contrattiAcq, acquisti:p.S().acquisti, numeri:p.S().numeri, registrazioni:p.S().registrazioni, giacenze:p.S().giacenze});
+let dataErrata = '';
+try { p.w.MM4.ordine({contratto:mk.numero, qta:'100', data:'2027-01-10', consegna:'2027-01-09'}); } catch (e) { dataErrata = e.message; }
+ok(/consegna prevista/.test(dataErrata), 'ME21N rifiuta consegna precedente all ordine');
+ok(JSON.stringify({contratti:p.S().contrattiAcq, acquisti:p.S().acquisti, numeri:p.S().numeri, registrazioni:p.S().registrazioni, giacenze:p.S().giacenze}) === primaDataErrata, 'ME21N rifiutato non consuma contratto o numerazione e non modifica FI/MM');
 bene(p.fai('me', {contratto: mk.numero, fornitore: 'F100', materiale: 'FERRO', qta: '8000', prezzo: '2', data: '2027-01-10'}), 'ordine di richiamo 8.000 kg');
 let o = p.S().acquisti[p.S().acquisti.length - 1];
 ok(o.fornitore === 'F500' && o.prezzo === 0.95 && o.contratto === mk.numero, 'fornitore e prezzo dal contratto, non dai campi (' + o.fornitore + ' ' + o.prezzo + ')');
