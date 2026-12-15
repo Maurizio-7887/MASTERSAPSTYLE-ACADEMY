@@ -19,12 +19,12 @@
       if (d) {
         var sec = d.stato === 'riconta';
         var campi = d.stato === 'attivo' || sec ? d.righe.map(function (r, k) {
-          if (sec && (!r.riconta || r.conta2 != null)) return null;
+          if (sec && !r.riconta) return null;
           // LI11N: keep saved counts editable until the document is finalized.
-          return ['r' + k, r.ubic + ' · ' + (r.mat ? r.mat + (r.udc ? ' · UdC ' + r.udc : '') : 'vuota') + (sec ? ' · RICONTA' : ''), 'num', sec ? '' : (r.conta1 == null ? '' : r.conta1)];
+          return ['r' + k, r.ubic + ' · ' + (r.mat ? r.mat + (r.udc ? ' · UdC ' + r.udc : '') : 'vuota') + (sec ? ' · RICONTA' : ''), 'num', sec ? (r.conta2 == null ? '' : r.conta2) : (r.conta1 == null ? '' : r.conta1)];
         }).filter(Boolean) : [];
         if (d.stato === 'attivo' || sec) campi = campi.concat(d.righe.map(function (r, k) { return !r.mat && !sec && r.conta1 == null ? ['m' + k, r.ubic + ' · materiale trovato (se non vuota)', 'text'] : null; }).filter(Boolean), [['contatore', 'Contato da', 'text']]);
-        var istruzioniRiconta = sec ? '<p class="lab-nota"><b>LI14 — Compila tutte le quantità di riconta ancora mancanti:</b> ' + d.righe.filter(function (r) { return r.riconta && r.conta2 == null; }).map(function (r) { return e(r.ubic) + ' · ' + e(r.mat || 'vuota'); }).join('; ') + '. Inserisci solo numeri, anche 0 se la posizione è vuota. Scrivi il nome del secondo contatore e premi Registra la riconta (LI14).</p>' : '';
+        var istruzioniRiconta = sec ? '<p class="lab-nota"><b>LI14 — Compila o correggi le quantità di riconta. Posizioni ancora mancanti:</b> ' + d.righe.filter(function (r) { return r.riconta && r.conta2 == null; }).map(function (r) { return e(r.ubic) + ' · ' + e(r.mat || 'vuota'); }).join('; ') + '. Inserisci solo numeri, anche 0 se la posizione è vuota. Scrivi il nome del secondo contatore nella casella Contato da e premi Registra la riconta (LI14), anche se tutte le quantità sono già presenti.</p>' : '';
         azioni = d.stato === 'creato' ? L.modulo('ia', [['data', 'Data di riferimento', 'date', d.data]], [['ia', 'Attiva (blocca le ubicazioni)']])
           : d.stato === 'attivo' || sec ? istruzioniRiconta + (!sec ? '<p class="lab-nota"><b>LI11N:</b> compila le posizioni ancora da contare, anche 0 per quelle vuote. Le conte salvate sono visibili e correggibili. Mancano: ' + d.righe.filter(function(r){return r.conta1 == null;}).map(function(r){return e(r.ubic) + ' · ' + e(r.mat || 'vuota') + (r.udc ? ' · UdC ' + e(String(r.udc)) : '');}).join('; ') + '. Se non manca nulla, premi comunque Registra la conta per completare LI11N.</p>' : '') + '<div class="lab-form">' + campi.filter(function(c){return !/^m\d+$/.test(c[0]);}).map(function(c){
           var k=/^r(\d+)$/.exec(c[0]), row=k?d.righe[Number(k[1])]:null;
@@ -57,7 +57,7 @@
           var esito = radice.querySelector('#msa-inv-result'), v = {numero:d.numero, parziale:true};
           radice.querySelectorAll('[data-inv-field]').forEach(function(el){v[el.dataset.invField]=el.value;});
           try {
-            if (!String(v.contatore || '').trim()) throw Error('Scrivi il nome nella casella Contato da.');
+            if (!String(v.contatore || '').trim()) { var campoNome=radice.querySelector('[data-inv-field="contatore"]'); if(campoNome)campoNome.focus(); throw Error('Scrivi il nome nella casella Contato da (per LI14 indica il secondo contatore), poi premi nuovamente il pulsante.'); }
             d.righe.forEach(function(row,k){if(!row.mat && Number(v['r'+k])>0 && (!v['m'+k] || v['m'+k]==='0')) throw Error('Ubicazione '+row.ubic+': hai inserito una quantità positiva in una posizione vuota. Se è vuota premi Confermo ubicazione vuota (0); altrimenti indica il codice del materiale realmente trovato.');});
             contaBtn.disabled=true;
             var risultato=IV.conta(v);
@@ -65,7 +65,7 @@
             rendi();
             var out=radice.querySelector('#msa-inv-result') || radice.querySelector('#msa-inv-feedback');
             if(out){out.innerHTML=risultato;if (typeof out.scrollIntoView === 'function') out.scrollIntoView({block:'nearest'});}
-          } catch(err){esito.textContent=err.message || String(err);contaBtn.disabled=false;}
+          } catch(err){esito.textContent=err.message || String(err);esito.className='lab-esito ko';contaBtn.disabled=false; if(typeof esito.scrollIntoView==='function')esito.scrollIntoView({block:'nearest'});}
         };
         L.collega(radice, 'ix', {ix: function (v) { return IV.chiudi({numero: d.numero, data: v.data}); }}, rendi); }
     },
