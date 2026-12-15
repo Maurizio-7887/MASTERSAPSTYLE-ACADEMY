@@ -618,6 +618,11 @@
     if (E.codice==='dicembre-magazzino' && pos===23 && !st) {
       h = '<section style="background:#fff1d6;color:#241500;border:3px solid #ff9800;padding:12px;border-radius:8px"><b>PASSO 24 — SALDATURA (CO11N)</b><p>Se la conferma è stata annullata integralmente, nel riquadro Conferma delle ore inserisci:</p><ol><li>Ordine 1000001</li><li>Fase Saldatura</li><li>Pezzi della fase 300</li><li>Ore di attrezzaggio 0</li><li>Ore di lavorazione 120</li><li>Data 11/12/2026</li><li>Premi Conferma</li></ol><p>Se risultano pezzi già confermati, verifica il residuo prima di registrare. Non ripetere Taglio o Piegatura già validi.</p><button type="button" class="lab-btn" style="background:#ff9800;color:#171717;font-weight:bold" data-reset-co11n>Riattiva suggerimenti del passo 24</button></section>'+h;
     }
+    if (E.codice==='dicembre-magazzino' && pos===44 && !st) {
+      var storico45=((stato().wm||{}).compiti||[]).filter(function(t){return t.tipo==='PUTAWAY' && t.mat==='TR-STD' && t.da==='Q-ZONE' && Number(t.qta)===50 && t.stato==='confermato';});
+      var t45=storico45.length===1?storico45[0]:null;
+      h='<section style="background:#fff1d6;color:#241500;border:3px solid #ff9800;padding:12px;border-radius:8px"><b>PASSO 45 — TRASFERIMENTO TRA UBICAZIONI</b>'+ (t45?'<p>Nel menu Unità di carico scegli <b>'+esc(String(t45.udc))+'</b> · 50 TR-STD · rientrata da Q-ZONE in '+esc(String(t45.a))+'</p>':'<p>Non riesco a identificare univocamente il pallet rientrato dalla quarantena. Controlla i compiti PUTAWAY confermati da Q-ZONE; non scegliere un pallet a caso.</p>')+'<p>Destinazione: <b>03-04-1</b><br>Motivo: lavori al pavimento davanti alla corsia 01<br>Data: 13/12/2026</p><p>Premi <b>Crea compito</b>.</p></section>'+h;
+    }
     corpo.innerHTML = h + strumenti(false);
     var resetCo11n=corpo.querySelector('[data-reset-co11n]');
     if(resetCo11n) resetCo11n.onclick=function(){['ok','clic','letto','salta'].forEach(function(nome){var m=memP(nome),pref=E.codice+'|'+(p.id||p.titolo)+'|';Object.keys(m).forEach(function(k){if(k.indexOf(pref)===0)delete m[k];});ss('msa-g-'+nome,JSON.stringify(m));});disegna();tickPunti(true);};
