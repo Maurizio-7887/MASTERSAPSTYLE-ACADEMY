@@ -832,6 +832,22 @@
   });
   bottone.addEventListener('click', function () { apri(true); });
   radice.querySelector('.msa-g-chiudi').addEventListener('click', function () { apri(false); });
+  // Solo nei percorsi non obbligatori: riduce l'assistenza, non modifica verifiche o progressi.
+  if (!guidata) {
+    var autonomia = document.createElement('button');
+    autonomia.type = 'button';
+    autonomia.className = 'msa-g-autonomia';
+    autonomia.textContent = 'Lavora senza pannello';
+    autonomia.title = 'Riduci il tutor; puoi riaprirlo in qualsiasi momento';
+    autonomia.style.cssText = 'padding:8px 12px;border:1px solid #aebfcd;border-radius:4px;background:white;color:#194b70;cursor:pointer';
+    radice.querySelector('.msa-g-salva-bar').appendChild(autonomia);
+    autonomia.addEventListener('click', function () {
+      if (inQuiz()) return;
+      apri(false);
+      if (bolla) spegniPunti();
+      bottone.focus();
+    });
+  }
   radice.querySelector('.msa-g-ind').addEventListener('click', function () { vaiA(pos - 1, true); });
   radice.querySelector('.msa-g-av').addEventListener('click', function () {
     if (this.getAttribute('data-mano') === '1' && !inQuiz()) { segnaAMano(PASSI[pos], true); stati = esiti(); }
