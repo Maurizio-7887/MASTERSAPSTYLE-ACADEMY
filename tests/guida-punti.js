@@ -76,10 +76,9 @@ f('kp06-k54').value = '3100'; f('kp06-k54').dispatchEvent(new w.Event('input', {
 b = brilla(); ok(b.length === 1 && b[0].getAttribute('data-azione') === 'kp06', 'compilate le tre classi brilla «Salva»');
 b[0].click(); giro();
 ok(cp.modello().piano['0']['4200']['86'] === 12000 && cp.modello().piano['0']['4200']['54'] === 3100, 'piano del 4200 salvato nello stato');
-ok(/TUTTI|Tabella del piano/.test(w.document.querySelector('.msa-g-ora').textContent), 'ultimo punto: leggere la tabella di controllo');
-w.document.querySelector('.msa-g-letto').click(); giro();
-ok(/TUTTI I PUNTI FATTI/.test(w.document.querySelector('.msa-g-ora').textContent) && brilla().length === 0, 'tutti i punti fatti: nessun bordo che brilla');
-ok(passo.fatto({S:n.S}) && !w.document.querySelector('.msa-g-av').disabled, 'CPM: salvataggi verificati, avanzamento consentito');
+ok(passo.fatto({S:n.S}), 'CPM: salvataggi verificati nel modello');
+ok(w.document.querySelector('.msa-g-corpo').textContent.includes('Passo successivo'), 'CPM: dopo il salvataggio valido il tutor guidato avanza automaticamente');
+ok(brilla().length === 0, 'nessun bordo residuo del budget dopo avanzamento');
 // ogni passo del budget ha i punti e i selettori dei campi esistono nelle pagine
 ['cpm-attivazione', 'cpm-budget', 'cpm-paghe', 'cpm-kp26', 'cpm-ciclo', 'cpm-standard-tr', 'cpm-standard-halb', 'bpc-modello', 'bpc-input', 'bpc-processo', 'cpm-kspi', 'cpm-tariffe', 'cpm-calcolo', 'cpm-rilascio'].forEach(id => {
   const q = w.MSA_CPM_FORMAS.passiPreparazione.find(p => p.id === id); ok(q && q.punti && q.punti.length, 'punti guidati nel passo ' + id);
