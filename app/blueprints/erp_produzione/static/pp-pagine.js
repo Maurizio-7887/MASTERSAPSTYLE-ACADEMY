@@ -116,7 +116,7 @@
             out.style.display = 'block';
             out.style.border = '2px solid currentColor';
             out.style.padding = '12px';
-            out.scrollIntoView({block:'nearest'});
+            if (typeof out.scrollIntoView === 'function') out.scrollIntoView({block:'nearest'});
           }
         });
       }
