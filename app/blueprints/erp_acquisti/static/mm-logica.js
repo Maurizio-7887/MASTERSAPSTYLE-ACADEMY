@@ -259,7 +259,15 @@ window.MM4 = (function () {
     if (Math.abs(diff) > 0.004 && !(i.accetta === true || i.accetta === 'true' || i.accetta === 'on' || i.accetta === 'si'))
       throw Error('Il prezzo in fattura (' + L.eur(p) + ' €/pz) è diverso da quello d\'ordine (' + L.eur(o.prezzo) + ' €/pz): la differenza di ' + L.eur(diff) + ' € andrebbe al conto 63. ' +
         'Se stai seguendo l\'esercizio lascia VUOTO il campo «Prezzo fatturato»: la fattura è al prezzo dell\'ordine. Se il fornitore ha davvero fatturato un prezzo diverso, spunta «Accetto la differenza di prezzo» e registra di nuovo.');
-    var numero = n.numero('fatturaFornitore'), rif = String(i.rif || '').trim();
+    var rif = String(i.rif || '').trim();
+    // Il riferimento esterno identifica la fattura del fornitore nell'anno solare.
+    // I documenti senza riferimento restano ammessi per compatibilità didattica.
+    if (rif && S().fattureFornitore.some(function (f) {
+      return f.fornitore === o.fornitore &&
+        String(f.data || '').slice(0, 4) === String(data).slice(0, 4) &&
+        String(f.rif || '').trim().toUpperCase() === rif.toUpperCase();
+    })) throw Error('Fattura fornitore già registrata con questo riferimento nell’anno. Controlla il documento esistente prima di procedere.');
+    var numero = n.numero('fatturaFornitore');
     var r = n.post({data: data, tipo: 'FATTURA_FORNITORE', rif: numero, descrizione: 'MIRO ' + numero + ' — fattura ' + (rif || 's.n.') + ' di ' + n.fornitore(o.fornitore).nome + ' su ordine ' + o.numero,
       righe: [{conto: '22', dareAvere: 'DARE', importo: wer, partner: o.fornitore}, {conto: '63', dareAvere: 'DARE', importo: diff, testo: 'differenza prezzo fattura'},
               {conto: '14', dareAvere: 'DARE', importo: iva}, {conto: '20', dareAvere: 'AVERE', importo: r2(imponibile + iva), partner: o.fornitore}]});
