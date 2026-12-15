@@ -59,8 +59,9 @@ window.PC4 = (function () {
   }
   function scheda(i) {
     var sc = C().scheda;
-    sc.sovrMat = L.num(i.sovrMat, 'Sovraccosto materiale %', 0); sc.sovrProd = L.num(i.sovrProd, 'Sovraccosto di produzione %', 0);
-    sc.tariffa = L.num(i.tariffa, 'Tariffa €/h', 0.01); sc.lotto = L.num(i.lotto, 'Lotto di calcolo', 1); sc.confermata = true;
+    var valori = {sovrMat: L.num(i.sovrMat, 'Sovraccosto materiale %', 0), sovrProd: L.num(i.sovrProd, 'Sovraccosto di produzione %', 0),
+      tariffa: L.num(i.tariffa, 'Tariffa €/h', 0.01), lotto: L.num(i.lotto, 'Lotto di calcolo', 1), confermata: true};
+    Object.assign(sc, valori);
     N().salva();
     return '<p class="lab-nota">Scheda di calcolo ZFT01 salvata: sovraccosto materiale ' + L.n0(sc.sovrMat) + '% · sovraccosto di produzione ' + L.n0(sc.sovrProd) + '% · tariffa ' + L.eur(sc.tariffa) + ' €/h · lotto di calcolo ' + L.n0(sc.lotto) + ' pz. Vale per i prossimi calcoli (CK11N) e per i sovraccosti a fine mese (KGI2).</p>';
   }
@@ -129,17 +130,20 @@ window.PC4 = (function () {
       if (cpm.attivo() && (!C().stime[m].elementi.par.snapshot || C().stime[m].elementi.par.snapshot.revisione !== cpm.modello().revisione)) throw Error('Stima non aggiornata alla revisione CPM: ricalcola prima del rilascio.');
       if (S().movimenti.some(function (x) { return x.mat === m && mese(x.data) === per && x.data < data; })) throw Error(m + ' ha già movimenti di magazzino nel periodo ' + per + ': il nuovo standard si rilascia all\'inizio del periodo.');
     });
-    bootstrap.forEach(function (r) { r.sostituitoCPM = {data: data, revisione: cpm.modello().revisione}; });
+
     var righe = [], dett = [];
     mats.forEach(function (m) {
       var st = C().stime[m], mm = n.materiale(m), g = S().giacenze[m] || 0, delta = r2(g * (st.unitario - mm.std));
       dett.push({materiale: m, data: data, vecchio: mm.std, nuovo: st.unitario, giacenza: g, rivalutazione: delta, cpm: cpm.attivo() ? cpm.modello().revisione : null});
       if (Math.abs(delta) > 0.004) righe.push({conto: n.contoMag(m), dareAvere: 'DARE', importo: delta, testo: m + ' ' + g + ' pz × (' + L.eur(st.unitario) + ' − ' + L.eur(mm.std) + ')'});
-      mm.std = st.unitario; st.stato = 'FR'; st.rilascio = data;
+
     });
     var tot = r2(dett.reduce(function (t, x) { return t + x.rivalutazione; }, 0));
     var r = null;
     if (righe.length) { righe.push({conto: '64', dareAvere: 'AVERE', importo: tot}); r = n.post({data: data, tipo: 'CAMBIO_PREZZO', rif: 'CK24', descrizione: 'CK24 rilascio del costo standard ' + per + ' — rivalutazione del magazzino', righe: righe}); }
+    if (righe.length && !r) throw Error('Rivalutazione non contabilizzata.');
+    bootstrap.forEach(function (r) { r.sostituitoCPM = {data: data, revisione: cpm.modello().revisione}; });
+    mats.forEach(function (m) { var st = C().stime[m]; n.materiale(m).std = st.unitario; st.stato = 'FR'; st.rilascio = data; });
     dett.forEach(function (x) { x.contabile = r ? r.numero : ''; C().rilasci.push(x); });
     n.salva(); return r || '<p class="lab-nota">Costi standard rilasciati: nessuna giacenza da rivalutare.</p>';
   }
