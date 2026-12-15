@@ -325,8 +325,8 @@
         });
         return presi;
       },
-      saldo: function (conto, partner) {
-        return r2(S.registrazioni.reduce(function (t, r) { return t + r.righe.filter(function (x) { return x.conto === conto && (!partner || x.partner === partner); })
+      saldo: function (conto, partner, allaData) {
+        return r2(S.registrazioni.reduce(function (t, r) { if (allaData && r.data > allaData) return t; return t + r.righe.filter(function (x) { return x.conto === conto && (!partner || x.partner === partner); })
           .reduce(function (u, x) { return u + (x.dareAvere === 'DARE' ? x.importo : -x.importo); }, 0); }, 0));
       },
       // conto di magazzino del materiale: materie prime 12, semilavorati 07, prodotti finiti 13 (nel negozio: merci HAWA, sempre 13 «Magazzino merci»)
