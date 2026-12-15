@@ -63,6 +63,11 @@ male(p.fai('me', {contratto: wk.numero, qta: '200', prezzo: '1', data: '2027-01-
 // l'ordine di richiamo segue la strada normale: rilascio sopra soglia? (8.000 × 0,95 = 7.600 < 10.000) → entrata merci
 o = p.S().acquisti.find(x => x.contratto === mk.numero);
 p = apri('erp_acquisti', 'entrate');
+const primaMigo = JSON.stringify(p.S());
+let erroreMigo = '';
+try { p.w.MM4.entrata({ordine:o.numero,qta:'100',danneggiati:'101',data:'2027-01-15'}); } catch (e) { erroreMigo = e.message; }
+ok(/danneggiat/i.test(erroreMigo), 'MIGO rifiuta quantità danneggiata superiore al ricevimento');
+ok(JSON.stringify(p.S()) === primaMigo, 'MIGO rifiutata non modifica lo stato');
 bene(p.fai('mi', {ordine: o.numero, qta: '8000', data: '2027-01-15'}), 'MIGO 101 sull\'ordine di richiamo');
 const r = p.S().registrazioni[p.S().registrazioni.length - 1], m = p.S().materiali.FERRO;
 const dare = c => r.righe.filter(x => x.conto === c && x.dareAvere === 'DARE').reduce((t, x) => t + x.importo, 0), avere = c => r.righe.filter(x => x.conto === c && x.dareAvere === 'AVERE').reduce((t, x) => t + x.importo, 0);
