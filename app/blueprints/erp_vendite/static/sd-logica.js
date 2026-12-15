@@ -270,6 +270,7 @@ window.SD4 = (function () {
   // VKM1: decisione del responsabile crediti sull'ordine bloccato
   function decisioneCredito(i) {
     var o = ord(i.ordine), c = N.cliente(o.cliente), data = N.data(i.data || o.data), d = i.decisione;
+    if (data < o.data) throw Error('La decisione sul credito non può precedere l’ordine.');
     if (!o.credito || o.credito.stato !== 'B') throw Error('L\'ordine ' + o.numero + ' non è bloccato per crediti.');
     var log = function (testo) { (S().creditiLog = S().creditiLog || []).push({data: data, ordine: o.numero, cliente: o.cliente, decisione: testo, nota: String(i.nota || '')}); };
     if (d === 'rilascia') { o.credito.stato = 'D'; o.credito.rilascio = data; log('Sforamento autorizzato (solo questo ordine)'); }
@@ -286,10 +287,11 @@ window.SD4 = (function () {
   // FD32: fido, classe di rischio, blocco del cliente
   function anagraficaCredito(i) {
     var c = N.cliente(i.cliente), prima = {fido: c.fido, bloccato: c.bloccato};
+    var data = N.data(i.data || S().avviato);
     if (i.fido !== undefined && i.fido !== '') c.fido = L.num(i.fido, 'Fido', 0);
     if (i.rischio) c.rischio = i.rischio;
     if (i.bloccato !== undefined) { c.bloccato = i.bloccato === true || i.bloccato === 'si'; c.bloccoMotivo = c.bloccato ? String(i.motivo || '') : ''; }
-    (S().creditiLog = S().creditiLog || []).push({data: N.data(i.data || S().avviato), ordine: '', cliente: i.cliente, decisione: 'FD32: fido ' + L.eur(c.fido) + ' · rischio ' + (c.rischio || '') + (c.bloccato ? ' · CLIENTE BLOCCATO' : prima.bloccato ? ' · cliente sbloccato' : ''), nota: String(i.motivo || '')});
+    (S().creditiLog = S().creditiLog || []).push({data: data, ordine: '', cliente: i.cliente, decisione: 'FD32: fido ' + L.eur(c.fido) + ' · rischio ' + (c.rischio || '') + (c.bloccato ? ' · CLIENTE BLOCCATO' : prima.bloccato ? ' · cliente sbloccato' : ''), nota: String(i.motivo || '')});
     N.salva();
     return '<p class="lab-nota">FD32 — ' + c.nome + ': fido ' + L.eur(c.fido) + ' €, classe di rischio ' + (c.rischio || '—') + (c.bloccato ? ', <b>cliente bloccato</b>: nessun nuovo ordine si consegna' : '') + '.</p>';
   }
@@ -373,6 +375,7 @@ window.SD4 = (function () {
     if (c.fatturata) throw Error('Consegna già fatturata.');
     if (c.pgi === false) throw Error('Consegna senza uscita merci: prima il prelievo e l\'uscita merci (VL02N).');
     var data = N.data(i.data); if (data < c.data) throw Error('Fattura anteriore alla consegna.');
+    if (typeof c.pgi === 'string' && data < c.pgi) throw Error('Fattura anteriore all’uscita merci effettiva.');
     var o = ord(c.ordine), p = c.qta === o.qta ? o.prezzi : prezzi(o.cliente, o.materiale, c.qta);
     if (c.valore != null && Math.abs(c.valore - p.costo) > 0.004) { p = JSON.parse(JSON.stringify(p)); p.costo = c.valore; p.margine = r2(p.netto - c.valore); }   // VPRS ripreso dall'uscita merci
     var acc = S().acconti.filter(function (a) { return a.ordine === o.numero && a.pagato && a.imponibile - a.dedotto > 0.004; });
@@ -395,7 +398,7 @@ window.SD4 = (function () {
   // VF04 lista di fatturazione: consegne con uscita merci non ancora fatturate fino a una data; elaborazione collettiva con registro
   // (ogni consegna diventa una fattura; un errore su una consegna non blocca le altre, come il registro di VF04)
   function daFatturare(alla) {
-    return S().consegne.filter(function (c) { return c.tipo === 'LF' && !c.fatturata && c.pgi !== false && (!alla || c.data <= alla); })
+    return S().consegne.filter(function (c) { return c.tipo === 'LF' && !c.fatturata && c.pgi !== false && (!alla || (typeof c.pgi === 'string' ? c.pgi : c.data) <= alla); })
       .sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : a.numero < b.numero ? -1 : 1; });
   }
   function fatturaCollettiva(i) {
