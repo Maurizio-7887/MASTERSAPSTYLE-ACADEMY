@@ -456,6 +456,13 @@ window.SD4 = (function () {
   var fat = function (n) { var f = S().fatture.find(function (x) { return x.numero === String(n); }); if (!f) throw Error('Fattura ' + n + ' inesistente.'); return f; };
 
   // Reso: ordine RE con riferimento alla fattura (prezzi copiati dalla fattura, in proporzione) → entrata 651 → nota di credito RE
+  // Riserva anche gli accrediti richiesti ma non ancora emessi.
+  function residuoAccredito(f, escluso) {
+    var impegnato = S().ordini.filter(function (o) {
+      return o.fattura === f.numero && o.numero !== escluso && (o.tipo === 'RE' || o.tipo === 'G2');
+    }).reduce(function (t, o) { return t + (o.tipo === 'RE' ? o.prezzi.netto : o.importo); }, 0);
+    return r2(f.prezzi.netto - impegnato);
+  }
   function reso(i) {
     var f = fat(i.fattura), data = N.data(i.data), q = L.num(i.qta, 'Quantità resa', 1), motivo = String(i.motivo || '').trim();
     if (data < f.data) throw Error('Il reso non può precedere la fattura.');
@@ -464,6 +471,7 @@ window.SD4 = (function () {
     var k = q / f.qta, p = f.prezzi, pr = {};
     ['lordo', 'scontoQ', 'scontoC', 'trasporto', 'netto', 'iva', 'costo', 'provvigione'].forEach(function (x) { pr[x] = r2(p[x] * k); });
     pr.netto = r2(pr.lordo - pr.scontoQ - pr.scontoC + pr.trasporto); pr.iva = r2(pr.netto * ivaCli(f.cliente) / 100); pr.totale = r2(pr.netto + pr.iva);
+    if (pr.netto > residuoAccredito(f) + 1e-9) throw Error('Il reso supera il residuo accreditabile della fattura: verifica gli abbuoni già richiesti.');
     var o = {numero: N.numero('reso'), tipo: 'RE', data: data, fattura: f.numero, cliente: f.cliente, materiale: f.materiale, qta: q, motivo: motivo, prezzi: pr, rientrato: false, accreditato: false};
     S().ordini.push(o); f.resi += q; N.salva();
     return '<p class="lab-nota">Ordine di reso <b>' + o.numero + '</b> (tipo RE) con riferimento alla fattura ' + f.numero + ': ' + q + ' pz, prezzi copiati dalla fattura. Accredito previsto ' + L.eur(pr.totale) + ' €. Ora serve la consegna di reso (entrata merci 651), poi la nota di credito.</p>';
@@ -504,7 +512,7 @@ window.SD4 = (function () {
     var f = fat(i.fattura), data = N.data(i.data), imp = L.num(i.importo, 'Importo abbuono (imponibile)', 0.01), motivo = String(i.motivo || '').trim();
     if (data < f.data) throw Error('La richiesta di abbuono non può precedere la fattura.');
     if (!motivo) throw Error('Il motivo dell\'abbuono è obbligatorio.');
-    if (imp > f.prezzi.netto + 1e-9) throw Error('Abbuono superiore al netto della fattura.');
+    if (r2(imp) > residuoAccredito(f) + 1e-9) throw Error('Abbuono superiore al residuo accreditabile della fattura.');
     var o = {numero: N.numero('reso'), tipo: 'G2', data: data, fattura: f.numero, cliente: f.cliente, materiale: f.materiale, qta: 0, motivo: motivo, importo: r2(imp), blocco: true, accreditato: false};
     S().ordini.push(o); N.salva();
     return '<p class="lab-nota">Richiesta di nota di credito <b>' + o.numero + '</b> (G2) per ' + L.eur(imp) + ' € + IVA. Nasce con il <b>blocco fatturazione 08</b>: va approvata prima di emettere la nota di credito.</p>';
