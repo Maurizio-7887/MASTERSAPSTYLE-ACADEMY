@@ -72,6 +72,15 @@
     $('u9-count-status').className='u9-status';
     const area=$('u9-recount-area');area.replaceChildren();
     const h=document.createElement('h3');h.textContent='Riconta indipendente sulle ubicazioni con differenze';area.appendChild(h);
+    const foglio=document.createElement('article');
+    foglio.className='u9-foglio u9-hideprint';
+    const titolo=document.createElement('h3');titolo.textContent='FERRO & TRANSENNE — Verbale di seconda conta';foglio.appendChild(titolo);
+    const nota=document.createElement('p');nota.textContent='Documento simulato RC-UF9-02 · Secondo operatore · Trascrivi le misure rilevate nelle caselle di riconta.';foglio.appendChild(nota);
+    const tab=document.createElement('table');
+    const head=tab.createTHead().insertRow();['Ubicazione','Materiale','Lotto','Quantità rilevata'].forEach(v=>{const th=document.createElement('th');th.textContent=v;head.appendChild(th);});
+    const body=tab.createTBody();
+    rows.filter(item=>counts.get(item.id)!==item.teorico).forEach(item=>{const tr=body.insertRow();[item.id,item.art,item.lotto,item.fisico+' '+item.um].forEach(v=>{tr.insertCell().textContent=v;});});
+    const wrap=document.createElement('div');wrap.className='u9-tablewrap';wrap.appendChild(tab);foglio.appendChild(wrap);area.appendChild(foglio);
     recountInputs=new Map();
     rows.forEach(item=>{
       if(counts.get(item.id)===item.teorico)return;
@@ -94,7 +103,7 @@
     for(const [id,input] of recountInputs){
       const c=num(input),row=rowIndex.get(id);
       if(!valid(c)){missing.push(id+' (riconta incompleta)');continue;}
-      if(c!==Number(document.querySelector('.u9-count[data-id="'+id+'"]').value))missing.push(id+' (riconta difforme dalla prima conta: verifica con docente)');
+      if(c!==Number(document.querySelector('.u9-count[data-id="'+id+'"]').value))missing.push(id+' (riconta difforme dalla prima conta: consulta il verbale simulato RC-UF9-02)');
       const cause=document.querySelector('.u9-cause[data-id="'+id+'"]');
       if(!cause||cause.value.trim().length<5)missing.push(id+' (motivazione insufficiente)');
       deltaValue+=(c-row.teorico)*row.costo;n++;
