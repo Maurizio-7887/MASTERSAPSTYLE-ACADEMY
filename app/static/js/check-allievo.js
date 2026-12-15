@@ -29,7 +29,7 @@
     var p = P[i], d = dati(p), m = mano(p);
     righe.push({i: i, p: p, dati: d, mano: m, ok: d === true || (d === null && m)});
   }
-  var diario = CK.diario || [];
+  var diario = (CK.diario || []).map(function(v){if(v.tipo==='errore' && /^\s*(?:✓\s*Registrato|🚚 LA MERCE SUL CAMION)/i.test(v.testo||'')) return Object.assign({},v,{tipo:/Registrato/i.test(v.testo)?'esito':'info'});return v;});
   var diag = function (p) { if (typeof p.diagnosi !== 'function') return []; try { return p.diagnosi(h) || []; } catch (e) { return []; } };
   var fai = function (p) {
     var f = p.fai || [];
@@ -125,6 +125,16 @@
       var evid = r.i === pos ? 'background:#FFF6D6;font-weight:600' : (r.dati === false && r.i < pos ? 'background:#FDECEA' : '');
       return '<tr style="' + evid + '"><td>' + (r.i + 1) + (r.i === pos ? ' ◀' : '') + '</td><td style="font-size:12px">' + esc(r.p.g) + '</td><td>' + esc(r.p.titolo) + '</td><td>' + sDati + '</td><td>' + sGuida + '</td></tr>';
     }).join('') + '</table></div>';
+  var operativi=righe.filter(function(r){return r.dati!==null;}), mancanti=operativi.filter(function(r){return !r.dati;}), completati=operativi.length-mancanti.length;
+  out += '<h3>Registro operativo per passo</h3><p>Risultati attesi dalla guida; risultati effettivi verificati sullo stato salvato. Il diario storico non dimostra da solo il nesso causale fra clic e registrazione.</p><div class="msa-scroll"><table class="msa-tab"><tr><th>Passo / cosa doveva fare</th><th>Effetto atteso</th><th>Azioni e valori rilevati</th><th>Effetto verificato</th></tr>';
+  righe.forEach(function(r){
+    var az=azioniSu(r.i), seen={}, evid=az.filter(function(v){return ['clic','scritto','esito','errore','info'].indexOf(v.tipo)>=0;}).filter(function(v){var k=v.tipo+'|'+v.testo;if(seen[k])return false;seen[k]=true;return true;});
+    out+='<tr><td>'+ (r.i+1)+'. '+esc(r.p.titolo)+fai(r.p)+'</td><td>'+esc(r.p.attesa||'Non specificato nella guida')+'</td><td>'+ (evid.length?evid.map(function(v){return '<p>'+esc(v.quando)+' · '+esc(v.tipo)+' · '+esc(v.testo)+'</p>';}).join(''):'Non disponibile nel diario')+'</td><td>'+ (r.dati===true?'Controllo ERP superato sullo stato salvato':r.dati===false?'Controllo ERP non superato':'Lettura: nessun controllo automatico')+diag(r.p).map(function(x){return '<p>'+esc(x[1])+'</p>';}).join('')+'</td></tr>';
+  });out+='</table></div>';
+  var mail='Ciao '+(CK.nome||'')+',\\n\\nho verificato il tuo esercizio '+(CK.esercizio||'ERP')+'.\\nControlli operativi superati: '+completati+'/'+operativi.length+' (sui passi esaminati).\\n';
+  mail+=mancanti.length?'Operazioni da verificare o completare:\\n'+mancanti.map(function(r){return '- Passo '+(r.i+1)+': '+r.p.titolo+' — atteso: '+(r.p.attesa||'vedi guida');}).join('\\n'):'Non risultano controlli operativi mancanti nei passi esaminati.';
+  mail+='\\n\\n'+(fino<P.length-1?'Esercizio ancora in corso.':'La quadratura finale e la consegna devono essere confermate dal docente.')+'\\nGli errori storici successivamente corretti non sono considerati errori residui.\\n\\nMaurizio Gustinicchi';
+  out+='<h3>Risposta email per allievo</h3><textarea id="ck-mail" rows="12" style="width:100%">'+esc(mail)+'</textarea><button type="button" class="msa-btn" id="ck-copy-mail">Copia risposta email</button><span id="ck-copy-status" role="status"></span>';
   var ult = regs.slice(-8).reverse();
   out += '<h3>Ultime registrazioni nei suoi dati</h3>' + (ult.length ? '<table class="msa-tab"><tr><th>Data</th><th>Tipo</th><th>Descrizione</th><th>Dare / Avere</th></tr>' + ult.map(function (r) {
     return '<tr><td>' + esc(r.data) + '</td><td>' + esc(r.tipo) + '</td><td>' + esc(r.descrizione || '') + '</td><td style="font-size:12px">' + (r.righe || []).map(function (x) {
@@ -133,6 +143,6 @@
     var grave = v.tipo === 'errore' || (v.tipo === 'salvataggio' && /RIFIUTATO|NON salvato/.test(v.testo || ''));
     return '<tr style="' + (grave ? 'background:#FDECEA' : '') + '"><td style="white-space:nowrap">' + esc(v.quando) + '</td><td style="font-size:12px">' + esc(v.passo) + '</td><td>' +
       esc({clic: '🖱️ premuto', scritto: '⌨️ scritto', esito: '✅ risposta', errore: '⛔ errore', salvataggio: '💾 salvataggio', pagina: '📄 pagina'}[v.tipo] || v.tipo) + '</td><td>' + esc(v.testo) + '</td></tr>'; }).join('') + '</table>' : '<p>Nessuna azione registrata nel diario.</p>');
-  if (box) box.innerHTML = out;
+  if (box) { box.innerHTML = out; var b=document.getElementById('ck-copy-mail'); if(b)b.onclick=function(){var t=document.getElementById('ck-mail');t.focus();t.select();if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(function(){document.getElementById('ck-copy-status').textContent=' Copiato';},function(){document.getElementById('ck-copy-status').textContent=' Premi Ctrl+C';});else document.getElementById('ck-copy-status').textContent=' Premi Ctrl+C';}; }
   window.CK_ESITO = {motivi: motivi.map(function (m) { return m.titolo; }), pos: pos, righe: righe.map(function (r) { return {n: r.i + 1, dati: r.dati, mano: r.mano}; })};
 })();
