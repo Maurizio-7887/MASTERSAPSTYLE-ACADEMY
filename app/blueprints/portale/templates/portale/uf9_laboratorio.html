@@ -24,6 +24,7 @@
 .u9-evidence{background:#f1f7f0;border:1px solid #cbdcc9;padding:12px;border-radius:8px}
 @media(max-width:720px){.u9-grid{grid-template-columns:1fr}.u9{padding:12px 10px}.u9-toolbar{top:0}.u9-toolbar>*{flex:1}.u9-head h1{font-size:1.4rem}}
 @media print{.u9-toolbar,.u9-hideprint,.msa-shell{display:none!important}.u9-section{break-inside:avoid}.u9{font-size:11pt;padding:0}.u9-head{color:#111;background:transparent}.u9-head h1{color:#111}.u9-section textarea{min-height:40px}}
+.u9-foglio{background:#fffdf5;border:1px solid #c5b99d;box-shadow:3px 4px 10px #0002;padding:18px;margin:12px 0 20px;color:#28313b;font-family:Georgia,serif}.u9-foglio h3{margin:0;color:#28313b}.u9-foglio table{min-width:520px;font-family:system-ui,sans-serif}.u9-foglio th{background:#eee9da}.u9-foglio td:last-child{font-family:monospace;font-size:1.12rem;font-weight:bold;color:#174b85}.u9-foglio p{margin:6px 0}
 </style></head><body>
 {% include "simulatore/_shell.html" %}
 <main class="u9">
@@ -45,16 +46,18 @@
 <label>Allievo <input id="u9-nome" type="text" placeholder="Nome e cognome" style="width:100%"></label>
 <label>Data della prova <input id="u9-data" type="date" style="width:100%"></label>
 </div>
-<p class="u9-info">Questa è una <strong>conta cieca</strong>: nella prima fase vedi ubicazione, articolo, lotto e unità di misura, ma non la giacenza teorica. Il docente consegna i valori effettivamente rilevati sul foglio di conta della prova; inseriscili come se li avessi appena letti con il terminale RF. Se stai studiando da solo usa la <strong>scheda misure simulate</strong> soltanto dopo aver compreso la procedura. Non sono dati del database reale.</p>
-<details class="u9-hideprint"><summary>Apri la scheda delle quantità fisiche simulate (da utilizzare come foglio consegnato dal docente)</summary>
-<table><thead><tr><th>Ubicazione</th><th>Lotto</th><th>Quantità contata</th></tr></thead><tbody>{% for x in posizioni %}
-<tr><td>{{ x.id }}</td><td>{{ x.lotto }}</td><td>{{ x.fisico }} {{ x.um }}</td></tr>
-{% endfor %}</tbody></table>
-</details>
+<p class="u9-info">Questa è una <strong>conta cieca</strong>: nella prima fase vedi ubicazione, articolo, lotto e unità di misura, ma non la giacenza teorica. Il foglio cartaceo simulato è già disponibile nella sezione 2: leggi le quantità effettivamente rilevate e trascrivile come con un terminale RF. Non serve alcun documento esterno. Non sono dati del database reale.</p>
+
 </section>
 <section class="u9-section">
 <h2>2. Conta cieca: dieci ubicazioni, materiali diversi</h2>
 <p>Simula LI01N e l'acquisizione con pistola RF: per ogni riga inserisci la quantità osservata. <strong>Non confrontare ancora con le giacenze teoriche.</strong></p>
+<article id="u9-foglio-conta" class="u9-foglio u9-hideprint" aria-label="Foglio di conta fisica simulato">
+<h3>FERRO &amp; TRANSENNE — Foglio di rilevazione fisica</h3>
+<p>Documento simulato FC-UF9-01 · Magazzino W100 · Prima conta · Addetto inventariale</p>
+<p><strong>Trascrivi le quantità rilevate nella tabella gestionale sottostante. Non sono le giacenze teoriche.</strong></p>
+<div class="u9-tablewrap"><table><thead><tr><th>Ubicazione</th><th>Materiale</th><th>Lotto</th><th>U.M.</th><th>Quantità rilevata sul posto</th></tr></thead><tbody>{% for x in posizioni %}<tr><td>{{ x.id }}</td><td>{{ x.art }}</td><td>{{ x.lotto }}</td><td>{{ x.um }}</td><td>{{ x.fisico }}</td></tr>{% endfor %}</tbody></table></div>
+<p>Firma addetto: <i>Operatore inventariale (simulazione)</i></p></article>
 <div class="u9-tablewrap"><table>
 <thead><tr><th>Ubicazione</th><th>Materiale</th><th>Lotto</th><th>U.M.</th><th>Quantità rilevata</th><th>Esito</th></tr></thead>
 <tbody>{% for x in posizioni %}<tr><td>{{ x.id }}</td><td><strong>{{ x.art }}</strong><br><small>{{ x.nome }}</small></td><td>{{ x.lotto }}</td><td>{{ x.um }}</td><td><input class="u9-count" type="number" min="0" step="1" data-id="{{ x.id }}" aria-label="Quantità fisica in {{ x.id }}" placeholder="Conta"></td><td class="u9-checkresult" data-id="{{ x.id }}">Da contare</td></tr>{% endfor %}</tbody></table></div>
