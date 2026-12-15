@@ -20,13 +20,13 @@
         var sec = d.stato === 'riconta';
         var campi = d.stato === 'attivo' || sec ? d.righe.map(function (r, k) {
           if (sec && (!r.riconta || r.conta2 != null)) return null;
-          if (!sec && r.conta1 != null) return null;
-          return ['r' + k, r.ubic + ' · ' + (r.mat ? r.mat + (r.udc ? ' · UdC ' + r.udc : '') : 'vuota') + (sec ? ' · RICONTA' : ''), 'num'];
+          // LI11N: keep saved counts editable until the document is finalized.
+          return ['r' + k, r.ubic + ' · ' + (r.mat ? r.mat + (r.udc ? ' · UdC ' + r.udc : '') : 'vuota') + (sec ? ' · RICONTA' : ''), 'num', sec ? '' : (r.conta1 == null ? '' : r.conta1)];
         }).filter(Boolean) : [];
         if (d.stato === 'attivo' || sec) campi = campi.concat(d.righe.map(function (r, k) { return !r.mat && !sec && r.conta1 == null ? ['m' + k, r.ubic + ' · materiale trovato (se non vuota)', 'text'] : null; }).filter(Boolean), [['contatore', 'Contato da', 'text']]);
         var istruzioniRiconta = sec ? '<p class="lab-nota"><b>LI14 — Compila tutte le quantità di riconta ancora mancanti:</b> ' + d.righe.filter(function (r) { return r.riconta && r.conta2 == null; }).map(function (r) { return e(r.ubic) + ' · ' + e(r.mat || 'vuota'); }).join('; ') + '. Inserisci solo numeri, anche 0 se la posizione è vuota. Scrivi il nome del secondo contatore e premi Registra la riconta (LI14).</p>' : '';
         azioni = d.stato === 'creato' ? L.modulo('ia', [['data', 'Data di riferimento', 'date', d.data]], [['ia', 'Attiva (blocca le ubicazioni)']])
-          : d.stato === 'attivo' || sec ? istruzioniRiconta + (!sec ? '<p class="lab-nota"><b>LI11N:</b> compila le posizioni ancora da contare, anche 0 per quelle vuote. Le conte già salvate restano valide. Puoi registrare anche una parte e completare le altre dopo.</p>' : '') + L.modulo('ic', campi, [['ic', sec ? 'Registra la riconta (LI14)' : 'Registra la conta (LI11N)']]) + '<p class="lab-nota">Conta cieca: la lista e la pistola RF non mostrano la quantità a sistema. Si può contare anche dalla pistola (scheda Inventario).</p>'
+          : d.stato === 'attivo' || sec ? istruzioniRiconta + (!sec ? '<p class="lab-nota"><b>LI11N:</b> compila le posizioni ancora da contare, anche 0 per quelle vuote. Le conte salvate sono visibili e correggibili. Mancano: ' + d.righe.filter(function(r){return r.conta1 == null;}).map(function(r){return e(r.ubic) + ' · ' + e(r.mat || 'vuota') + (r.udc ? ' · UdC ' + e(String(r.udc)) : '');}).join('; ') + '. Se non manca nulla, premi comunque Registra la conta per completare LI11N.</p>' : '') + L.modulo('ic', campi, [['ic', sec ? 'Registra la riconta (LI14)' : 'Registra la conta (LI11N)']]) + '<p class="lab-nota">Conta cieca: la lista e la pistola RF non mostrano la quantità a sistema. Si può contare anche dalla pistola (scheda Inventario).</p>'
           : d.stato === 'contato' ? L.modulo('ix', [['data', 'Data', 'date']], [['ix', 'Chiudi nel WMS: differenze nella 999 (LI20)']]) : '<p class="lab-nota">✓ Chiuso il ' + fd(d.chiuso) + '. Le differenze si registrano da «Differenze inventariali».</p>';
       }
       radice.innerHTML = '<div class="lab-griglia">' +
