@@ -112,7 +112,17 @@
       if (!radice.dataset.daUrl) { radice.dataset.daUrl = '1'; try { var cu = new URLSearchParams(location.search).get('compito'); if (cu) radice.dataset.compito = cu; } catch (x) { /* nessun parametro */ } }
       if (scheda === 'compiti') {
         var ap = WM.aperti(), quarantena = ap.filter(function(t) { return t.tipo === 'BLOCCO' && t.mat === 'TR-STD' && Number(t.qta) === 50 && t.a === 'Q-ZONE' && t.creato === '2026-12-13'; }), sel = radice.dataset.compito && ap.find(function (t) { return String(t.numero) === String(radice.dataset.compito); }) || (quarantena.length === 1 ? quarantena[0] : null) || ap.find(function (t) { return t.risorsa === ris; }) || ap[0];
-        if (!sel) corpo = '<p class="lab-nota" style="font-size:17px"><b>Nessun compito aperto.</b> Se il tutor richiede un movimento RF, non cercare caselle di conferma: non sono disponibili senza un compito aperto. Controlla WMS → Compiti (anche confermati e annullati). Per la quarantena cerca il pallet con destinazione Q-ZONE. Non ripetere il movimento 344 e non azzerare il lavoro.</p>';
+        if (!sel) {
+          var storico = (w.compiti || []).filter(function(t){return t.tipo==='BLOCCO' && t.mat==='TR-STD' && Number(t.qta)===50 && t.a==='Q-ZONE';});
+          var pallet = (w.quant || []).filter(function(q){return q.mat==='TR-STD' && Number(q.qta)>0;});
+          var mov344 = (S().movimenti || []).filter(function(m){return String(m.tipo)==='344' && m.mat==='TR-STD' && m.data==='2026-12-13';});
+          var link = new URL(location.href); link.pathname = link.pathname.replace(/\/rf\/?$/, '/compiti');
+          corpo = '<div class="lab-esito"><b>Nessun compito aperto — verifica del pallet</b><p>Non compilare i campi del tutor: non sono disponibili. Non ripetere il 344 e non azzerare.</p>' +
+            '<p>Movimenti 344 TR-STD del 13/12: '+mov344.length+'</p>' +
+            '<b>Storico compiti di quarantena</b>' + L.tabella(['Compito','UdC','Origine','Destinazione','Stato'], storico.map(function(t){return [e(t.numero),e(t.udc),e(t.da),e(t.a),e(t.stato)];}), 'Nessun compito BLOCCO da 50 transenne trovato.') +
+            '<b>Ubicazioni attuali delle transenne</b>' + L.tabella(['UdC','Ubicazione','Quantità'],pallet.map(function(q){return [e(q.udc),e(q.ubic),n0(q.qta)];}), 'Nessuna transenna presente.') +
+            '<p>Stock bloccato TR-STD: '+n0(Number((S().bloccato||{})['TR-STD']||0))+' pz.</p><a class="lab-btn" href="'+e(link.href)+'">Visualizza tutti i compiti di magazzino</a><p>Salva il lavoro e invia al docente una foto di questo riquadro.</p></div>';
+        }
         else {
           var parz = sel.tipo === 'PICK' || sel.tipo === 'STAGING';
           corpo = '<div class="lab-esito" style="border:2px solid #e5a000;padding:12px"><b>🎯 Compito visualizzato: verifica che sia quello richiesto dal tutor.</b><p>Se la destinazione richiesta è Q-ZONE ma il compito visualizzato è diverso, cerca nella coda il compito verso Q-ZONE e premi Prendi sulla sua riga. Prendi non registra movimenti. Per registrare il movimento, compila le caselle qui sotto e premi Conferma il compito. Dopo la conferma passa al prossimo compito.</p><p><b>1. Origine:</b> scrivi <code>' + e(sel.da) + '</code><br><b>2. Unità di carico:</b> scrivi <code>' + e(sel.udc || sel.mat) + '</code><br><b>3. Quantità:</b> ' + n0(sel.qta) + ' ' + um(sel.mat) + (parz ? ' (modifica solo se il prelievo effettivo è diverso)' : ' (già impostata, non modificarla)') + '<br><b>4. Destinazione:</b> scrivi <code>' + e(sel.a) + '</code></p></div><div class="rf-compito"><h3>' + WM.TIPI_COMPITO[sel.tipo] + ' · compito ' + sel.numero + '</h3>' +
