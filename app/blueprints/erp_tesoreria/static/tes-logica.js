@@ -149,18 +149,22 @@ window.TS4 = (function () {
   }
   function registraRiga(e, x, a, data) {
     var n = N(), imp = Math.abs(x.importo), righe, banca = n.contoBancario(e.contoBanca);
+    if (a.tipo === 'cliente' && x.importo <= 0 || a.tipo === 'fornitore' && x.importo >= 0) throw Error('Il segno del movimento bancario non è coerente con incasso o pagamento.');
     if (a.tipo === 'giaRegistrato') {
       var gia = pagamentiRegistrati(e, x).find(function (r) { return r.numero === String(a.documento); });
       if (!gia) throw Error('Pagamento già abbinato, stornato o non coerente con banca e importo.');
       x.stato = 'riconciliata (già registrata)'; x.contabile = gia.numero; x.regola = a.spiega; return gia;
     }
-    if (a.tipo === 'pagamento') { var run = T().pagamenti.find(function (r) { return r.numero === a.run; }); run.addebitato = x.data;
+    if (a.tipo === 'pagamento') { var run = T().pagamenti.find(function (r) { return r.numero === a.run; });
+      if (!run || run.addebitato || !run.eseguito || x.importo >= 0 || banca !== '10' || x.data < run.data || Math.abs(run.totale - imp) >= 0.005) throw Error('Addebito F110 non coerente o già riconciliato.');
       righe = [{conto: '18', dareAvere: 'DARE', importo: imp, testo: run.numero}, {conto: banca, dareAvere: 'AVERE', importo: imp}]; }
     else if (a.tipo === 'conto') righe = x.importo < 0 ? [{conto: a.conto, dareAvere: 'DARE', importo: imp}, {conto: banca, dareAvere: 'AVERE', importo: imp}] : [{conto: banca, dareAvere: 'DARE', importo: imp}, {conto: a.conto, dareAvere: 'AVERE', importo: imp}];
     else if (a.tipo === 'cliente') righe = [{conto: banca, dareAvere: 'DARE', importo: imp}, {conto: '11', dareAvere: 'AVERE', importo: imp, partner: a.partner, pareggio: a.doc || '', testo: a.doc ? 'incasso ' + a.doc : 'incasso in conto'}];
     else if (a.tipo === 'fornitore') righe = [{conto: '20', dareAvere: 'DARE', importo: imp, partner: a.partner, pareggio: a.doc || ''}, {conto: banca, dareAvere: 'AVERE', importo: imp}];
     else throw Error('Abbinamento sconosciuto.');
     var r = n.post({data: data || x.data, tipo: 'ESTRATTO_CONTO', rif: 'EC ' + e.numero + '/' + x.id, descrizione: 'Estratto conto ' + e.numero + ' riga ' + x.id + ': ' + x.descrizione + ' — ' + (a.spiega || 'abbinamento manuale'), righe: righe});
+    if (!r) throw Error('Il movimento bancario non genera scritture contabili.');
+    if (run) run.addebitato = x.data;
     x.stato = a.manuale ? 'registrata a mano' : 'abbinata in automatico'; x.contabile = r.numero; x.regola = a.spiega || 'manuale (FEBAN)';
     return r;
   }
