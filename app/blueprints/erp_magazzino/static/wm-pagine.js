@@ -117,11 +117,11 @@
           var pallet = (w.quant || []).filter(function(q){return q.mat==='TR-STD' && Number(q.qta)>0;});
           var mov344 = (S().movimenti || []).filter(function(m){return String(m.tipo)==='344' && m.mat==='TR-STD' && m.data==='2026-12-13';});
           var link = new URL(location.href); link.pathname = link.pathname.replace(/\/rf\/?$/, '/compiti');
-          corpo = '<div class="lab-esito"><b>Nessun compito aperto — verifica del pallet</b><p>Non compilare i campi del tutor: non sono disponibili. Non ripetere il 344 e non azzerare.</p>' +
+          corpo = '<style>@keyframes msaRfPulse{0%,100%{box-shadow:0 0 0 0 #ff9800}50%{box-shadow:0 0 0 5px #ffcf80;background:#ffbd55}}@media(prefers-reduced-motion:reduce){[style*="msaRfPulse"]{animation:none!important}}</style><div class="lab-esito"><b>Nessun compito aperto — verifica del pallet</b><p>Non compilare i campi del tutor: non sono disponibili. Non ripetere il 344 e non azzerare.</p>' +
             '<p>Movimenti 344 TR-STD del 13/12: '+mov344.length+'</p>' +
             '<b>Storico compiti di quarantena</b>' + L.tabella(['Compito','UdC','Origine','Destinazione','Stato'], storico.map(function(t){return [e(t.numero),e(t.udc),e(t.da),e(t.a),e(t.stato)];}), 'Nessun compito BLOCCO da 50 transenne trovato.') +
             '<b>Ubicazioni attuali delle transenne</b>' + L.tabella(['UdC','Ubicazione','Quantità'],pallet.map(function(q){return [e(q.udc),e(q.ubic),n0(q.qta)];}), 'Nessuna transenna presente.') +
-            '<p>Stock bloccato TR-STD: '+n0(Number((S().bloccato||{})['TR-STD']||0))+' pz.</p><a class="lab-btn" href="'+e(link.href)+'">Visualizza tutti i compiti di magazzino</a><p>Salva il lavoro e invia al docente una foto di questo riquadro.</p></div>';
+            '<p>Stock bloccato TR-STD: '+n0(Number((S().bloccato||{})['TR-STD']||0))+' pz.</p><a class="lab-btn" style="display:block;width:100%;box-sizing:border-box;background:#ff9800!important;color:#171717!important;border:2px solid #a34a00!important;border-radius:8px;padding:12px;margin:8px 0;font-weight:800;font-size:16px;text-align:center;animation:msaRfPulse 1.4s ease-in-out 4" href="'+e(link.href)+'">Visualizza tutti i compiti di magazzino</a><p>Salva il lavoro e invia al docente una foto di questo riquadro.</p></div>';
         }
         else {
           var parz = sel.tipo === 'PICK' || sel.tipo === 'STAGING';
