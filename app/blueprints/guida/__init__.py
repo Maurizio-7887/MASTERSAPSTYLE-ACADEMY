@@ -8,7 +8,7 @@ from flask import Blueprint, url_for, request, session, jsonify
 
 from ...accesso import utente_corrente, csrf_valido, csrf_token, corsi_assegnati, guida_autorizzata, CORSI_GUIDE
 from ...pagine import LABORATORI, tutte_le_pagine
-from ...db import AvanzamentoGuida, StatoLavoro, adesso, db
+from ...db import AvanzamentoGuida, EventoGuida, StatoLavoro, adesso, db
 
 bp = Blueprint("guida", __name__, template_folder="templates", static_folder="static", static_url_path="/static/guida")
 
@@ -34,7 +34,11 @@ def registra_progresso(esercizio):
     u = utente_corrente()
     if not u or u.docente or len(esercizio) > 80:
         return jsonify(errore="non autorizzato"), 403
+    if not guida_autorizzata(u, esercizio):
+        return jsonify(errore="esercizio non autorizzato"), 403
     payload = request.get_json(silent=True) or {}
+    if not isinstance(payload, dict):
+        return jsonify(errore="payload non valido"), 400
     if not csrf_valido(request.headers.get("X-CSRF") or payload.get("csrf")):
         return jsonify(errore="token non valido"), 403
     versione = str(payload.get("versione") or "erp-ft")[:25]
@@ -64,6 +68,14 @@ def registra_progresso(esercizio):
             "gruppo": str(step.get("gruppo") or "")[:90],
             "stato": status
         }
+    prima = row.posizione if row else None
+    vecchi = (row.passi or {}) if row else {}
+    per_titolo = {v.get("titolo"): v.get("stato", "") for v in vecchi.values() if isinstance(v, dict)}
+    variazioni = [{"titolo": v["titolo"], "prima": per_titolo.get(v["titolo"], ""), "dopo": v["stato"]}
+                  for v in cleaned.values() if per_titolo.get(v["titolo"], "") != v["stato"]]
+    if prima != pos or variazioni:
+        db.session.add(EventoGuida(utente_id=u.id, esercizio=esercizio, versione=versione,
+                                  posizione_prima=prima, posizione_dopo=pos, variazioni=variazioni))
     if row is None:
         row = AvanzamentoGuida(utente_id=u.id, esercizio=esercizio, versione=versione)
         db.session.add(row)
