@@ -344,8 +344,11 @@ window.MM4 = (function () {
     if (c.righe.length < 2) throw Error('Servono almeno 2 offerte registrate per confrontare e assegnare.');
     var fid = i.fornitore || parti[1] || c.consigliato, x = c.righe.find(function (y) { return y.fid === fid; }); if (!x) throw Error('Il fornitore scelto non ha presentato un\'offerta.');
     var data = n.data(i.data || r.data);
-    var msg = ordine({rda: r.rda, fornitore: fid, materiale: r.materiale, qta: r.qta, prezzo: x.prezzo, data: data});
-    var o = S().acquisti[S().acquisti.length - 1]; o.rfq = r.numero; o.consegna = piuGiorni(data, x.gg || 0);
+    if (data < r.data || r.fornitori.some(function (f) { return f.prezzo > 0 && (f.data || r.data) > data; }))
+      throw Error('L’assegnazione non può precedere la richiesta o le offerte registrate. Verifica la data di assegnazione.');
+    var consegna = piuGiorni(data, x.gg || 0);
+    var msg = ordine({rda: r.rda, fornitore: fid, materiale: r.materiale, qta: r.qta, prezzo: x.prezzo, data: data, consegna: consegna});
+    var o = S().acquisti[S().acquisti.length - 1]; o.rfq = r.numero;
     r.stato = 'assegnata'; r.vincitore = fid; r.ordine = o.numero; r.motivo = fid === c.consigliato ? 'offerta consigliata' : String(i.motivo || 'scelta diversa dalla consigliata'); n.salva();
     return '<p class="lab-nota">Richiesta di offerta ' + r.numero + ' <b>assegnata a ' + x.nome + '</b>' + (fid === c.consigliato ? ' (offerta consigliata)' : ' — attenzione: non è l\'offerta consigliata, il motivo resta nel documento') + '.</p>' + msg;
   }
