@@ -33,6 +33,7 @@
   <div class="msa-lp-intro">
     <h1>{{ pagina.icona }} {{ pagina.titolo }} <span class="lab-tc">{{ pagina.tcode }}</span></h1>
     <p>{% block intro %}{% endblock %}</p>
+    {% block azioni_documentali %}{% endblock %}
   </div>
   {% endif %}
   {# Per i due percorsi logistici una sola barra compatta in ogni pagina.
