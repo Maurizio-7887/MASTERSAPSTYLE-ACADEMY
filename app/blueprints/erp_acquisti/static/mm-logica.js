@@ -91,6 +91,13 @@ window.MM4 = (function () {
     var kg = r2(c.q * q), presso = n.pressoTerzi(c.mat, o.fornitore), um = n.materiale(c.mat).um;
     if (kg > presso + 1e-9) throw Error('Per ' + L.n0(q) + ' pz il terzista consuma ' + L.n0(kg) + ' ' + um + ' di ' + c.mat + ', ma presso di lui ce ne sono ' + L.n0(presso) + ': prima mandagli i componenti con il 541.');
     var m = n.materiale(o.materiale), std = r2(q * m.std), fee = r2(q * o.prezzo), vComp = r2(kg * n.materiale(c.mat).std), pd = r2(fee + vComp - std);
+    var righe = [{conto: n.contoMag(o.materiale), dareAvere: 'DARE', importo: std, testo: 'BSX ' + o.materiale + ' a standard ' + L.eur(m.std)},
+      {conto: '22', dareAvere: 'AVERE', importo: fee, partner: o.fornitore, testo: 'WRX lavorazione del terzista'},
+      {conto: '70', dareAvere: 'AVERE', importo: vComp, testo: 'GBB-VBO valore dei componenti nel prodotto'},
+      {conto: '70', dareAvere: 'DARE', importo: vComp, testo: 'GBB-VBO consumo 543 dallo stock presso fornitore'},
+      {conto: n.contoMag(c.mat), dareAvere: 'AVERE', importo: vComp, testo: 'BSX 543 ' + L.n0(kg) + ' ' + um + ' ' + c.mat}];
+    if (Math.abs(pd) > 0.004) righe.push({conto: '63', dareAvere: pd > 0 ? 'DARE' : 'AVERE', importo: Math.abs(pd), testo: 'PRD lavorazione + componenti rispetto allo standard'});
+    n.validaPost({data: data, tipo: 'ENTRATA_ACQUISTO', righe: righe});
     var doc = n.numero('materiale');
     var mc = n.movimento(c.mat, -kg, data, '543', o.numero);
     var cl = CL(); cl.stock[o.fornitore][c.mat] = r2(cl.stock[o.fornitore][c.mat] - kg); o.consumato = r2(o.consumato + kg);
@@ -99,12 +106,6 @@ window.MM4 = (function () {
     if (window.WM4 && window.WM4.attivo(data)) window.WM4.entrata(o.materiale, q, data, doc, '101 conto lavoro');
     o.entrato = r2(o.entrato + q); o.valoreEntrato = r2(o.valoreEntrato + fee);
     (o.entrate = o.entrate || []).push({doc: doc, qta: q, data: data, valoreStd: std, valoreOrdine: fee, pd: pd, lotto: mv.lotti[0].lotto, componenti: kg, valoreComponenti: vComp});
-    var righe = [{conto: n.contoMag(o.materiale), dareAvere: 'DARE', importo: std, testo: 'BSX ' + o.materiale + ' a standard ' + L.eur(m.std)},
-      {conto: '22', dareAvere: 'AVERE', importo: fee, partner: o.fornitore, testo: 'WRX lavorazione del terzista'},
-      {conto: '70', dareAvere: 'AVERE', importo: vComp, testo: 'GBB-VBO valore dei componenti nel prodotto'},
-      {conto: '70', dareAvere: 'DARE', importo: vComp, testo: 'GBB-VBO consumo 543 dallo stock presso fornitore'},
-      {conto: n.contoMag(c.mat), dareAvere: 'AVERE', importo: vComp, testo: 'BSX 543 ' + L.n0(kg) + ' ' + um + ' ' + c.mat}];
-    if (Math.abs(pd) > 0.004) righe.push({conto: '63', dareAvere: pd > 0 ? 'DARE' : 'AVERE', importo: Math.abs(pd), testo: 'PRD lavorazione + componenti rispetto allo standard'});
     var r = n.post({data: data, tipo: 'ENTRATA_ACQUISTO', rif: doc, descrizione: 'MIGO 101 doc. ' + doc + ' — conto lavoro: ' + L.n0(q) + ' pz ' + o.materiale + ' da ' + n.fornitore(o.fornitore).nome + ' (ordine ' + o.numero + '), consumo 543 di ' + L.n0(kg) + ' ' + um + ' ' + c.mat, righe: righe});
     if (Math.abs(pd) > 0.004) S().mlPD.push({data: data, mat: o.materiale, pd: pd, tipo: 'acquisto', rif: doc, qta: q});
     n.salva(); return r;
@@ -237,14 +238,16 @@ window.MM4 = (function () {
     if (dann > q + 1e-9) throw Error('La quantità danneggiata non può superare quella ricevuta.');
     var ddt = String(i.ddt || '').trim();
     if (dann > 0 && !(window.WM4 && window.WM4.attivo(data))) throw Error('L\'entrata in stock bloccato si usa con il magazzino W100 attivo.');
+    var righe = [{conto: n.contoMag(o.materiale), dareAvere: 'DARE', importo: std, testo: 'a standard ' + L.eur(m.std)}, {conto: '63', dareAvere: 'DARE', importo: pd, testo: 'differenza prezzo ' + o.materiale},
+              {conto: '22', dareAvere: 'AVERE', importo: ord, partner: o.fornitore, testo: 'WE/RE al prezzo d\'ordine'}];
+    n.validaPost({data: data, tipo: 'ENTRATA_ACQUISTO', righe: righe});
     var doc = n.numero('materiale');
     var mv = n.movimento(o.materiale, q, data, '101', o.numero, {lotto: i.lotto ? String(i.lotto).trim().toUpperCase() : '', fornitore: o.fornitore, colata: String(i.lotto || '').trim()});
     if (window.WM4 && window.WM4.attivo(data)) { if (q - dann > 1e-9) window.WM4.entrata(o.materiale, r2(q - dann), data, doc, '101 acquisto'); if (dann > 0) window.WM4.entrataBloccata(o.materiale, dann, data, doc, String(i.danno || 'merce danneggiata al ricevimento'), mv.lotti[0].lotto); }
     o.entrato = r2(o.entrato + q); o.valoreEntrato = r2(o.valoreEntrato + ord);
     (o.entrate = o.entrate || []).push({doc: doc, qta: q, data: data, valoreStd: std, valoreOrdine: ord, pd: pd, lotto: mv.lotti[0].lotto, ddt: ddt, danneggiati: dann});
     var r = n.post({data: data, tipo: 'ENTRATA_ACQUISTO', rif: doc, descrizione: 'MIGO 101 doc. ' + doc + ' — entrata ' + L.n0(q) + ' ' + m.um + ' ' + o.materiale + ' lotto ' + mv.lotti[0].lotto + ' da ordine ' + o.numero,
-      righe: [{conto: n.contoMag(o.materiale), dareAvere: 'DARE', importo: std, testo: 'a standard ' + L.eur(m.std)}, {conto: '63', dareAvere: 'DARE', importo: pd, testo: 'differenza prezzo ' + o.materiale},
-              {conto: '22', dareAvere: 'AVERE', importo: ord, partner: o.fornitore, testo: 'WE/RE al prezzo d\'ordine'}]});
+      righe: righe});
     if (Math.abs(pd) > 0.004) S().mlPD.push({data: data, mat: o.materiale, pd: pd, tipo: 'acquisto', rif: doc, qta: q});
     n.salva(); return r;
   }
