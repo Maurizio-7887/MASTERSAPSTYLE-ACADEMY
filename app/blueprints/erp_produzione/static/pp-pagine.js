@@ -105,7 +105,22 @@
         L.scheda('📦', 'Entrata del prodotto (finito o semilavorato)', 'MIGO · 101', L.modulo('en', [['ordine', 'Ordine', 'select', '', U.lista(a, etich, '— nessun ordine aperto —')], ['qta', 'Pezzi (vuoto = tutto il residuo)', 'num'], ['data', 'Data', 'date']], [['en', 'Registra entrata']]) + '<p class="lab-nota">A costo standard. Prodotto finito: D 13 / A 73. Semilavorato: D 07 / A 73. Con il WMS attivo i pezzi arrivano in GR-ZONE con i compiti di messa a posto. Nel ciclo a operazioni si versano solo quantità che hanno completato la Saldatura; sono ammessi versamenti parziali di pezzi finiti.</p>') +
         L.scheda('🔒', 'Chiusura tecnica', 'CO02 · TECO', L.modulo('tc', [['ordine', 'Ordine', 'select', '', U.lista(a, etich, '— nessun ordine aperto —')], ['data', 'Data', 'date']], [['tc', 'Chiudi tecnicamente', 'sec']]) + '<p class="lab-nota">Solo se l\'ordine non verserà tutti i pezzi previsti.</p>') +
         '</div>' + elenco();
-      L.collega(radice, 'pr', {pr: function (i) { if (!i.ordine) throw Error(prelevabili.length ? 'Seleziona un ordine nel menu Ordine prima di registrare il prelievo.' : 'Nessun ordine disponibile per il 261. Controlla la tabella Ordini di produzione (COOIS) in fondo: se manca l’ordine atteso o risulta chiuso, contatta il docente senza creare duplicati o azzerare il lavoro.'); return PP.prelievo(i); }}, rendi); L.collega(radice, 'cf', {cf: PP.conferma}, rendi); L.collega(radice, 'en', {en: PP.entrata}, rendi); L.collega(radice, 'tc', {tc: PP.teco}, rendi);
+      L.collega(radice, 'pr', {pr: function (i) { if (!i.ordine) throw Error(prelevabili.length ? 'Seleziona un ordine nel menu Ordine prima di registrare il prelievo.' : 'Nessun ordine disponibile per il 261. Controlla la tabella Ordini di produzione (COOIS) in fondo: se manca l’ordine atteso o risulta chiuso, contatta il docente senza creare duplicati o azzerare il lavoro.'); return PP.prelievo(i); }}, rendi);
+      var prEsito = radice.querySelector('#pr-esito');
+      if (prEsito) { prEsito.setAttribute('role','status'); prEsito.setAttribute('aria-live','polite'); }
+      var prBtn = radice.querySelector('[data-prefisso="pr"] [data-azione="pr"]');
+      if (prBtn) {
+        prBtn.addEventListener('click', function () {
+          var out = radice.querySelector('#pr-esito');
+          if (out && out.textContent.trim()) {
+            out.style.display = 'block';
+            out.style.border = '2px solid currentColor';
+            out.style.padding = '12px';
+            out.scrollIntoView({block:'nearest'});
+          }
+        });
+      }
+       L.collega(radice, 'cf', {cf: PP.conferma}, rendi); L.collega(radice, 'en', {en: PP.entrata}, rendi); L.collega(radice, 'tc', {tc: PP.teco}, rendi);
     },
   };
   // Tutor «Sono bloccato?» sotto CO01: spiega l'errore «manca un costo standard rilasciato» e dice, per il materiale scelto, a che punto è CK11N/CK24.
