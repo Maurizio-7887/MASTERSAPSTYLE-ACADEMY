@@ -946,6 +946,8 @@
     if (inQuiz()) { if (pannello.hidden) apri(true); return; }
     var prima = stati[pos], nuovi = esiti();
     var cambiato = nuovi.some(function (x, i) { return x !== stati[i]; });
+    var revocati = PASSI.filter(function(p,i){return stati[i] && !nuovi[i] && E.codice==='dicembre-magazzino' && /^CO11N: dichiara .* (Taglio|Piegatura|Saldatura)$/.test(p.titolo);});
+    revocati.forEach(function(p){['clic','letto','salta'].forEach(function(nome){var m=memP(nome), pref=E.codice+'|'+(p.id||p.titolo)+'|';Object.keys(m).forEach(function(k){if(k.indexOf(pref)===0)delete m[k];});ss('msa-g-'+nome,JSON.stringify(m));});});
     stati = nuovi;
     if (!cambiato) {
       if (!pannello.hidden && faseGamma(PASSI[pos]) !== ultimaFaseGamma) disegna();
@@ -1212,6 +1214,11 @@
   }
   function fattoP(p, d, k, el, h) {
     var key = chiaveP(p, k);
+    // Una conferma CO11N stornata non può conservare i vecchi clic del tutor.
+    if (E.codice === 'dicembre-magazzino' && /^CO11N: dichiara .* (Taglio|Piegatura|Saldatura)$/.test(p.titolo) && !stati[pos]) {
+      if (d.t === 'pulsante') return false;
+      if (d.t === 'campo' || d.t === 'scelta') return !!el && valoreOkP(el,d);
+    }
     if (d.auto) {
       if (stati[pos] || memP('letto')[key]) return true;
       if (d.soloSeManca) { var tb = document.querySelector('select.fi-conto'); tb = tb && tb.closest('tbody'); if (tb && tb.querySelectorAll('tr').length >= d.soloSeManca) return true; }
