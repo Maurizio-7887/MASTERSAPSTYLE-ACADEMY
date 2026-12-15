@@ -51,8 +51,10 @@ window.MM4 = (function () {
     var mat = i.materiale, m = n.materiale(mat); if (m.tipo !== 'FERT' && m.tipo !== 'HALB') throw Error('In conto lavoro si fa fare al terzista ciò che di solito produciamo noi (finito o semilavorato): ' + mat + ' è un ' + m.tipo + ' e si compra con un ordine normale.');
     var c = compDi(mat); if (!c) throw Error(mat + ' non ha un componente in distinta: non c’è niente da mandare al terzista.');
     var q = L.num(i.qta, 'Quantità da produrre', 1), p = L.num(i.prezzo, 'Prezzo della lavorazione €/pz', 0.0001);
+    var cons = i.consegna ? n.data(i.consegna) : null;
+    if (cons && cons < data) throw Error('La data di consegna prevista non può precedere la data dell’ordine.');
     var o = {numero: n.numero('acquisto'), categoria: 'L', fornitore: f, materiale: mat, qta: q, prezzo: p, data: data, entrato: 0, fatturato: 0, valoreEntrato: 0, componente: {mat: c.mat, q: c.q}, inviato: 0, consumato: 0};
-    if (i.consegna) { var cons = n.data(i.consegna); if (cons < data) throw Error('La data di consegna prevista non può precedere la data dell’ordine.'); o.consegna = cons; }
+    if (cons) o.consegna = cons;
     var soglia = P().acqParam.soglia, val = r2(q * p); if (soglia && val > soglia) o.rilascio = {stato: 'bloccato', soglia: soglia};
     S().acquisti.push(o); n.salva();
     return '<p class="lab-nota">Ordine di conto lavoro <b>' + o.numero + '</b> (tipo posizione <b>L</b>) a ' + n.fornitore(f).nome + ': ' + L.n0(q) + ' pz ' + mat + ' a ' + L.eur(p) + ' €/pz di sola lavorazione. ' +
@@ -118,10 +120,12 @@ window.MM4 = (function () {
     var f = i.fornitore || 'F100'; n.fornitore(f);
     var mat = r ? r.materiale : (i.materiale || 'FERRO'), m = n.materiale(mat); if (m.tipo !== 'ROH' && m.tipo !== 'HAWA') throw Error('Si acquistano solo materie prime (ROH) o merci da rivendere (HAWA): ' + mat + ' si produce.');
     var q = L.num(i.qta == null || i.qta === '' ? (r ? r.qta : i.qta) : i.qta, 'Quantità', 1), p = L.num(i.prezzo, 'Prezzo netto', 0.0001);
+    var cons = i.consegna ? n.data(i.consegna) : null;
+    if (cons && cons < data) throw Error('La data di consegna prevista non può precedere la data dell’ordine.');
     var o = {numero: n.numero('acquisto'), fornitore: f, materiale: mat, qta: q, prezzo: p, data: data, entrato: 0, fatturato: 0, valoreEntrato: 0};
     if (r) { o.rda = r.numero; r.stato = 'ordinata'; r.ordine = o.numero; }
     if (k) { o.contratto = k.numero; k.richiamato = r2(k.richiamato + q); k.valoreRichiamato = r2(k.valoreRichiamato + r2(q * p)); k.ordini.push(o.numero); }
-    if (i.consegna) { var cons = n.data(i.consegna); if (cons < data) throw Error('La data di consegna prevista non può precedere la data dell’ordine.'); o.consegna = cons; }   // serve all’arretrato e al controllo di disponibilità
+    if (cons) o.consegna = cons;   // serve all’arretrato e al controllo di disponibilità
     var soglia = P().acqParam.soglia, val = r2(q * p);
     if (soglia && val > soglia) o.rilascio = {stato: 'bloccato', soglia: soglia};
     S().acquisti.push(o); n.salva();
