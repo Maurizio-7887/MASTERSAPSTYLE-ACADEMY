@@ -249,6 +249,11 @@ window.MM4 = (function () {
     var n = N(), o = oda(i.ordine), data = n.data(i.data);
     var q = L.num(i.qta == null || i.qta === '' ? o.entrato - o.fatturato : i.qta, 'Quantità fatturata', 0.001), p = L.num(i.prezzo == null || i.prezzo === '' ? o.prezzo : i.prezzo, 'Prezzo fatturato', 0.0001);
     if (q > o.entrato - o.fatturato + 1e-9) throw Error('Si fattura solo la merce già entrata: restano ' + L.n0(o.entrato - o.fatturato) + '.');
+    if (data < o.data) throw Error('La fattura non può precedere l’ordine di acquisto.');
+    if (Array.isArray(o.entrate) && o.entrate.length) {
+      var ricevutoAllaData = r2(o.entrate.filter(function (e) { return e.data <= data; }).reduce(function (t, e) { return t + e.qta; }, 0));
+      if (q > ricevutoAllaData - o.fatturato + 1e-9) throw Error('Alla data della fattura non risulta ricevuta una quantità sufficiente non ancora fatturata. Verifica le date delle entrate merci.');
+    }
     var imponibile = r2(q * p), wer = r2(q * o.prezzo), diff = r2(imponibile - wer), iva = r2(imponibile * IVA / 100);
     // una differenza di prezzo in fattura è un caso speciale: la scrittura passa da 3 a 4 righe (D 63). Si registra solo se confermata espressamente.
     if (Math.abs(diff) > 0.004 && !(i.accetta === true || i.accetta === 'true' || i.accetta === 'on' || i.accetta === 'si'))
