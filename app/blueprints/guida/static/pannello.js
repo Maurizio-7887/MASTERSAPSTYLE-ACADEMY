@@ -1018,7 +1018,7 @@
     return fatto ? '<details class="msa-scheda-box"><summary>📋 Scheda del passo (già fatto)</summary>' + h + '</details>' : h;
   }
   function bollaApri(p) {
-    return '<div class="msa-gb-dove">📌 Passo ' + (pos + 1) + ' di ' + N + ' · ' + esc(cortoB(p.titolo || '', 60)) + '</div>' +
+    return '<div class="msa-gb-dove">📌 COSA STIAMO FACENDO · Passo ' + (pos + 1) + ' di ' + N + ' · ' + esc(cortoB(p.titolo || '', 60)) + '</div>' +
       '<div class="msa-gb-fai">🎯 Premi <b>«Apri ➜»</b>: questo passo si fa in un’altra schermata</div>' +
       '<div class="msa-gb-serve">🔘 Ti porta in: ' + esc(cortoB(p.percorso || '', 90)) + '</div>';
   }
@@ -1044,7 +1044,7 @@
     if (!serve || serve === et || /^Scrivi nel campo|^Scegli nel campo/.test(serve)) serve = '';
     return '<div class="msa-gb-dove">📌 Passo ' + (pos + 1) + ' di ' + N + ' · ' + esc(cortoB(p.titolo || '', 60)) + '</div>' +
       (p.scenaBreve ? '<div class="msa-gb-scena" style="font-size:12px;color:#0d4a7a;margin:2px 0 4px">🏭 ' + esc(cortoB(p.scenaBreve, 150)) + '</div>' : '') +
-      '<div class="msa-gb-fai">🎯 ' + az + '</div>' +
+      '<div class="msa-gb-fai">🎯 ORA TOCCA A TE · ' + az + '</div>' +
       (serve ? '<div class="msa-gb-serve">🔘 ' + esc(cortoB(serve, 120)) + '</div>' : '');
   }
   function contenutoBolla(p, box) {
@@ -1368,7 +1368,7 @@
           if (d.dove && d.t !== 'leggi' && !ora.el && !/^(Sotto|Stessa pagina)$/i.test(d.dove)) h2 += '<div class="msa-g-ora-dove2">📍 ' + esc(d.dove) + '</div>';
           if (d.t === 'leggi' && d.dove) h2 += '<div class="msa-g-ora-dove2">📍 ' + esc(d.dove) + '</div>';
           if (d.t === 'pulsante' && d.serve) h2 += '<div class="msa-g-ora-serve">' + esc(d.serve) + '</div>';
-          if (d.perche) h2 += '<div class="msa-g-ora-serve"><b>💡 Perché lo fai</b>' + esc(d.perche) + '</div>';
+          if (d.perche) h2 += '<div class="msa-g-ora-serve"><b>💡 A cosa serve – perché lo fai:</b> ' + esc(d.perche) + '</div>';
           if (!ora.el && d.t !== 'leggi') {
             h2 += suQuestaPagina(p)
               ? '<div class="msa-g-ora-dove">🔎 Non trovo «' + esc(d.etichetta || d.nome) + '» in questa schermata' + (d.riquadro ? ': guarda nel riquadro «' + esc(d.riquadro) + '»' : '') + '. Quando l’hai fatto premi «✓ Fatto» qui sotto.</div>'
@@ -1382,7 +1382,7 @@
         h2 += '<div class="msa-g-ora-azione">' + tipoLabel(d) + (d.nome ? ' · <b>' + esc(d.nome) + '</b>' : '') + '</div>';
         if (d.valore !== undefined && d.t !== 'pulsante') h2 += '<div class="msa-g-ora-val"><button type="button" class="msa-g-val msa-g-grosso" title="Clic per copiare">' + esc(vis(d)) + '</button><small>' + (d.t === 'campo' ? (d.controlla ? 'controlla la casella che brilla: se non c’è già, scrivilo tu' : 'scrivilo tu nella casella che brilla (clic per copiarlo)') : 'scegli questa voce nell’elenco che brilla') + '</small></div>';
         if (d.t === 'pulsante') h2 += '<div class="msa-g-ora-val"><small>Premi il pulsante che brilla' + (d.nome ? ': «' + esc(d.nome) + '»' : '') + '.</small></div>';
-        h2 += '<div class="msa-g-ora-serve"><b>💡 Perché lo fai</b>' + esc(d.perche || d.serve || '') + '</div>';
+        h2 += '<div class="msa-g-ora-serve"><b>💡 A cosa serve – perché lo fai:</b> ' + esc(d.perche || d.serve || '') + '</div>';
         if (p.regole && p.regole.length) { var att = attenzioneDi(d); if (att) h2 += '<div class="msa-g-ora-attenzione">⚠️ ' + esc(att) + '</div>'; }
         if (!ora.el && d.t !== 'leggi') h2 += '<div class="msa-g-ora-dove">📍 Non vedo ancora questa schermata: premi <b>«Apri ➜»</b> qui sopra, poi la casella comincerà a brillare.</div>';
         if (d.t === 'leggi' || d.controlla) h2 += '<button type="button" class="msa-g-letto lab-btn" data-k="' + ora.k + '">' + (d.controlla ? '✓ Ho verificato la casella' : '✓ Ho letto, vai avanti') + '</button>';
