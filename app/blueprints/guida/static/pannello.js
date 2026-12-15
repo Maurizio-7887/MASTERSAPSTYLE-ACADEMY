@@ -615,7 +615,12 @@
     }
     corpo.classList.toggle('msa-g-focus', !!focus);
     if (fatti === N || pos === N - 1) h += '<div class="msa-g-esito"><button type="button" class="msa-g-relazione">Relazione professionale del lavoro svolto</button></div>';
+    if (E.codice==='dicembre-magazzino' && pos===23 && !st) {
+      h = '<section style="background:#fff1d6;color:#241500;border:3px solid #ff9800;padding:12px;border-radius:8px"><b>PASSO 24 — SALDATURA (CO11N)</b><p>Se la conferma è stata annullata integralmente, nel riquadro Conferma delle ore inserisci:</p><ol><li>Ordine 1000001</li><li>Fase Saldatura</li><li>Pezzi della fase 300</li><li>Ore di attrezzaggio 0</li><li>Ore di lavorazione 120</li><li>Data 11/12/2026</li><li>Premi Conferma</li></ol><p>Se risultano pezzi già confermati, verifica il residuo prima di registrare. Non ripetere Taglio o Piegatura già validi.</p><button type="button" class="lab-btn" style="background:#ff9800;color:#171717;font-weight:bold" data-reset-co11n>Riattiva suggerimenti del passo 24</button></section>'+h;
+    }
     corpo.innerHTML = h + strumenti(false);
+    var resetCo11n=corpo.querySelector('[data-reset-co11n]');
+    if(resetCo11n) resetCo11n.onclick=function(){['ok','clic','letto','salta'].forEach(function(nome){var m=memP(nome),pref=E.codice+'|'+(p.id||p.titolo)+'|';Object.keys(m).forEach(function(k){if(k.indexOf(pref)===0)delete m[k];});ss('msa-g-'+nome,JSON.stringify(m));});disegna();tickPunti(true);};
     var relazione = corpo.querySelector('.msa-g-relazione');
     if (relazione) relazione.addEventListener('click', stampaRelazione);
     radice.querySelector('.msa-g-ind').disabled = pos === 0;
@@ -947,7 +952,7 @@
     var prima = stati[pos], nuovi = esiti();
     var cambiato = nuovi.some(function (x, i) { return x !== stati[i]; });
     var revocati = PASSI.filter(function(p,i){return stati[i] && !nuovi[i] && E.codice==='dicembre-magazzino' && /^CO11N: dichiara .* (Taglio|Piegatura|Saldatura)$/.test(p.titolo);});
-    revocati.forEach(function(p){['clic','letto','salta'].forEach(function(nome){var m=memP(nome), pref=E.codice+'|'+(p.id||p.titolo)+'|';Object.keys(m).forEach(function(k){if(k.indexOf(pref)===0)delete m[k];});ss('msa-g-'+nome,JSON.stringify(m));});});
+    revocati.forEach(function(p){['ok','clic','letto','salta'].forEach(function(nome){var m=memP(nome), pref=E.codice+'|'+(p.id||p.titolo)+'|';Object.keys(m).forEach(function(k){if(k.indexOf(pref)===0)delete m[k];});ss('msa-g-'+nome,JSON.stringify(m));});});
     stati = nuovi;
     if (!cambiato) {
       if (!pannello.hidden && faseGamma(PASSI[pos]) !== ultimaFaseGamma) disegna();
@@ -1354,7 +1359,7 @@
       // I controlli CPM con esito di stato non si possono scavalcare con
       // un vecchio flag di sessione: se il dato cambia tornano da correggere.
       // d.ripeti: punto che si rifà a ogni giro (pistola RF: un compito dopo l'altro), quindi non resta spuntato
-      return {d:d,k:k,el:el,fatto: (p.cpmVerificato || d.verificaValore || d.ripeti) ? ok : (ok || !!memP('ok')[key])};
+      return {d:d,k:k,el:el,fatto: (p.cpmVerificato || d.verificaValore || d.ripeti || (E.codice==='dicembre-magazzino' && /^CO11N: dichiara .* (Taglio|Piegatura|Saldatura)$/.test(p.titolo) && !stati[pos])) ? ok : (ok || !!memP('ok')[key])};
     });
     // Nei passi CPM la scelta del centro e le caselle valgono finché il loro salvataggio è verificato:
     // senza questo, dopo aver salvato 4210 e scelto 4220 il tutor richiedeva di nuovo 4210 (e così via, all'infinito).
