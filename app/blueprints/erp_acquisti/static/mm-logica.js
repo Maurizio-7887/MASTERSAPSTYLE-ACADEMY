@@ -254,9 +254,19 @@ window.MM4 = (function () {
       var ricevutoAllaData = r2(o.entrate.filter(function (e) { return e.data <= data; }).reduce(function (t, e) { return t + e.qta; }, 0));
       if (q > ricevutoAllaData - o.fatturato + 1e-9) throw Error('Alla data della fattura non risulta ricevuta una quantità sufficiente non ancora fatturata. Verifica le date delle entrate merci.');
     }
-    var imponibile = r2(q * p), wer = r2(q * o.prezzo), diff = r2(imponibile - wer), iva = r2(imponibile * IVA / 100);
+    var imponibile = r2(q * p), wer = r2(q * o.prezzo);
+    // Alla fatturazione completa delle entrate, chiudere WRX sul valore
+    // realmente contabilizzato, compresi gli arrotondamenti delle singole MIGO.
+    var precedenti = S().fattureFornitore.filter(function (f) { return f.ordine === o.numero; });
+    if (Math.abs(q - (o.entrato - o.fatturato)) < 1e-9 &&
+        Number.isFinite(o.valoreEntrato) &&
+        precedenti.every(function (f) { return Number.isFinite(f.wer); }) &&
+        Math.abs(precedenti.reduce(function (t, f) { return t + f.qta; }, 0) - o.fatturato) < 1e-9) {
+      wer = r2(o.valoreEntrato - precedenti.reduce(function (t, f) { return t + f.wer; }, 0));
+    }
+    var diff = r2(imponibile - wer), iva = r2(imponibile * IVA / 100);
     // una differenza di prezzo in fattura è un caso speciale: la scrittura passa da 3 a 4 righe (D 63). Si registra solo se confermata espressamente.
-    if (Math.abs(diff) > 0.004 && !(i.accetta === true || i.accetta === 'true' || i.accetta === 'on' || i.accetta === 'si'))
+    if (Math.abs(r2(q * p) - r2(q * o.prezzo)) > 0.004 && !(i.accetta === true || i.accetta === 'true' || i.accetta === 'on' || i.accetta === 'si'))
       throw Error('Il prezzo in fattura (' + L.eur(p) + ' €/pz) è diverso da quello d\'ordine (' + L.eur(o.prezzo) + ' €/pz): la differenza di ' + L.eur(diff) + ' € andrebbe al conto 63. ' +
         'Se stai seguendo l\'esercizio lascia VUOTO il campo «Prezzo fatturato»: la fattura è al prezzo dell\'ordine. Se il fornitore ha davvero fatturato un prezzo diverso, spunta «Accetto la differenza di prezzo» e registra di nuovo.');
     var rif = String(i.rif || '').trim();
@@ -273,7 +283,7 @@ window.MM4 = (function () {
               {conto: '14', dareAvere: 'DARE', importo: iva}, {conto: '20', dareAvere: 'AVERE', importo: r2(imponibile + iva), partner: o.fornitore}]});
     if (Math.abs(diff) > 0.004) S().mlPD.push({data: data, mat: o.materiale, pd: diff, tipo: 'fattura', rif: numero, qta: 0});
     o.fatturato = r2(o.fatturato + q);
-    S().fattureFornitore.push({numero: numero, rif: rif, ordine: o.numero, fornitore: o.fornitore, data: data, qta: q, prezzo: p, imponibile: imponibile, iva: iva, totale: r2(imponibile + iva), contabile: r.numero});
+    S().fattureFornitore.push({numero: numero, rif: rif, ordine: o.numero, fornitore: o.fornitore, data: data, qta: q, prezzo: p, wer: wer, imponibile: imponibile, iva: iva, totale: r2(imponibile + iva), contabile: r.numero});
     n.salva(); return r;
   }
   // ── RICHIESTE DI OFFERTA: ME41 crea e invia a 2-4 fornitori, ME47 registra le offerte, ME49 confronta, l'assegnazione crea l'ordine ──
