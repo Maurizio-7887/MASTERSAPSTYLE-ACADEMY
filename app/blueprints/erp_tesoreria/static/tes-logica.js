@@ -20,7 +20,10 @@ window.TS4 = (function () {
       var a = anag(lato, p) || {}, voci = [], crediti = [];
       S().registrazioni.forEach(function (r) {
         if (alla && r.data > alla) return;
-        if (r.stornato || r.stornoDi || r.chiusura) return;   // storni (si annullano) e chiusura/riapertura dei conti (riporto dei saldi) non fanno partite
+        if (r.stornoDi || r.chiusura) return;
+        if (r.stornato && (!alla || S().registrazioni.some(function (st) {
+          return st.stornoDi && String(st.stornoDi) === String(r.numero) && st.data <= alla;
+        }))) return;   // storni (si annullano) e chiusura/riapertura dei conti (riporto dei saldi) non fanno partite
         r.righe.forEach(function (x, k) {
           if (x.conto !== conto || x.partner !== p) return;
           var base = {doc: r.rif || r.numero, contabile: r.numero, data: r.data, descrizione: r.descrizione, valuta: x.valuta || 'EUR', importoValuta: x.importoValuta || null, pareggio: x.pareggio || ''};
