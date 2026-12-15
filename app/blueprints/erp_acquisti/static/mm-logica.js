@@ -277,10 +277,13 @@ window.MM4 = (function () {
         String(f.data || '').slice(0, 4) === String(data).slice(0, 4) &&
         String(f.rif || '').trim().toUpperCase() === rif.toUpperCase();
     })) throw Error('Fattura fornitore già registrata con questo riferimento nell’anno. Controlla il documento esistente prima di procedere.');
-    var numero = n.numero('fatturaFornitore');
+    // Prenota il riferimento senza consumare il progressivo prima dei controlli FI.
+    var numero = String(S().numeri.fatturaFornitore + 1);
     var r = n.post({data: data, tipo: 'FATTURA_FORNITORE', rif: numero, descrizione: 'MIRO ' + numero + ' — fattura ' + (rif || 's.n.') + ' di ' + n.fornitore(o.fornitore).nome + ' su ordine ' + o.numero,
       righe: [{conto: '22', dareAvere: 'DARE', importo: wer, partner: o.fornitore}, {conto: '63', dareAvere: 'DARE', importo: diff, testo: 'differenza prezzo fattura'},
               {conto: '14', dareAvere: 'DARE', importo: iva}, {conto: '20', dareAvere: 'AVERE', importo: r2(imponibile + iva), partner: o.fornitore}]});
+    if (!r) throw Error('La fattura non genera movimenti contabili: verifica quantità e importi.');
+    n.numero('fatturaFornitore');
     if (Math.abs(diff) > 0.004) S().mlPD.push({data: data, mat: o.materiale, pd: diff, tipo: 'fattura', rif: numero, qta: 0});
     o.fatturato = r2(o.fatturato + q);
     S().fattureFornitore.push({numero: numero, rif: rif, ordine: o.numero, fornitore: o.fornitore, data: data, qta: q, prezzo: p, wer: wer, imponibile: imponibile, iva: iva, totale: r2(imponibile + iva), contabile: r.numero});
