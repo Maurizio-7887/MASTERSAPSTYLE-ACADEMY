@@ -1418,8 +1418,7 @@
       // le caselle in alto diventavano irraggiungibili. Con la casella fuori schermo la nuvoletta si nasconde e basta.
       var rr = ora.el.getBoundingClientRect();
       // Un rettangolo senza dimensioni non fornisce informazioni di posizione (es. DOM senza layout).
-      if ((rr.width > 0 || rr.height > 0) && (rr.bottom < 70 || rr.top > window.innerHeight - 50)) bolla.hidden = true;
-      else bolla.hidden = false;
+      if (rr.width <= 0 || rr.height <= 0 || rr.bottom < 70 || rr.top > window.innerHeight - 50) bolla.hidden = true;
       if (chiave !== ultimoPunto || forza) {
         ultimoPunto = chiave;
         try { ora.el.scrollIntoView({block: 'center', behavior: 'smooth'}); } catch (e) { /* vecchio browser */ }
