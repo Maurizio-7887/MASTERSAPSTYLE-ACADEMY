@@ -491,6 +491,18 @@
       '<div class="msa-g-dove"><span>📍 ' + esc(p.percorso || '') + '</span>' +
         (urlPasso(p) ? '<button type="button" data-passo="' + pos + '" class="msa-g-vai' + (qui && !p.dove.sd && !p.dove.pp ? ' qui' : '') + '">' + (qui && !p.dove.sd && !p.dove.pp ? 'Sei qui ✓' : (faseGamma(p) === 'sd' ? 'Apri consegna SD ➜' : 'Apri ➜')) + '</button>' : '') + '</div></div>';
     h += avvisoCompleto;
+    if (E.codice === 'dicembre-magazzino' && p.titolo === 'RF: porta il pallet in quarantena') {
+      var rfUrl = urlPasso(p);
+      if (rfUrl) {
+        var compitiUrl = new URL(rfUrl);
+        compitiUrl.pathname = compitiUrl.pathname.replace(/\/rf\/?$/, '/compiti');
+        compitiUrl.searchParams.set('passo', p.titolo);
+        h += '<div class="msa-g-esito"><b>Passo 42 · accesso diretto</b><p>Non cercare WMS nel Launchpad.</p>' +
+          '<button type="button" class="lab-btn" data-rf42="rf">Apri direttamente la pistola RF</button> ' +
+          '<a class="lab-btn sec" href="' + esc(compitiUrl.href) + '">Visualizza tutti i compiti di magazzino</a> ' +
+          '<button type="button" class="lab-btn sec" data-rf42="check">Verifica perché manca il compito</button><div class="msa-rf42-esito" role="status"></div></div>';
+      }
+    }
     // annuncio dell'esercizio (es. «under construction» quando si aggiungono argomenti nuovi)
     if (E.annuncio) h += '<div class="msa-g-annuncio" role="note">' + E.annuncio + '</div>';
     if (p.nuovo) h += '<div class="msa-g-nuovo">🆕 Passo nuovo: aggiunto per la tua preparazione. Se il tutor ti ha riportato qui da più avanti non hai sbagliato niente: fai questi passi e poi torni dov’eri.</div>';
@@ -843,6 +855,15 @@
   });
   corpo.addEventListener('click', function (e) {
     var t = e.target;
+    if (t.dataset.rf42 && E.codice === 'dicembre-magazzino' && PASSI[pos].titolo === 'RF: porta il pallet in quarantena') {
+      if (t.dataset.rf42 === 'rf') { var u = new URL(urlPasso(PASSI[pos])); u.searchParams.set('passo', PASSI[pos].titolo); ss(POS, String(pos)); location.assign(u.href); return; }
+      var out = corpo.querySelector('.msa-rf42-esito');
+      var S = stato(), wm = window.WM;
+      var mov = (S.movimenti || []).filter(function(m){return String(m.tipo)==='344' && m.mat==='TR-STD' && Number(m.stock)===50 && m.data==='2026-12-13';});
+      var ap = wm && typeof wm.aperti === 'function' ? wm.aperti().filter(function(x){return x.tipo==='BLOCCO' && x.mat==='TR-STD' && Number(x.qta)===50 && x.a==='Q-ZONE';}) : null;
+      out.textContent = 'Movimenti 344 corrispondenti: ' + mov.length + '. ' + (ap === null ? 'Apri la pistola RF per controllare i compiti aperti.' : ap.length ? 'Compiti aperti verso Q-ZONE: ' + ap.map(function(x){return x.numero;}).join(', ') + '. Apri RF e seleziona il compito corretto.' : 'Nessun compito corrispondente aperto. Visualizza tutti i compiti per verificare se è confermato o annullato. Non ripetere il 344 e non azzerare.') + ' Nessun dato modificato.';
+      return;
+    }
     if (t.classList.contains('msa-g-vai-mancante')) { vaiAlMancante(t.getAttribute('data-i')); return; }
     if (t.classList.contains('msa-g-torna')) {
       if (!tornaAlRitorno()) avvisoBlocco(pos);
