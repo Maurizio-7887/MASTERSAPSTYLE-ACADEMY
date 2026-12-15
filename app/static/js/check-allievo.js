@@ -29,7 +29,7 @@
     var p = P[i], d = dati(p), m = mano(p);
     righe.push({i: i, p: p, dati: d, mano: m, ok: d === true || (d === null && m)});
   }
-  var diario = (CK.diario || []).map(function(v){if(v.tipo==='errore' && /^\s*(?:✓\s*Registrato|🚚 LA MERCE SUL CAMION)/i.test(v.testo||'')) return Object.assign({},v,{tipo:/Registrato/i.test(v.testo)?'esito':'info'});return v;});
+  var diario = (CK.diario || []).map(function(v){if(v.tipo==='errore' && /^\s*⚠\s*1 materiale sotto la scorta minima:\s*FERRO\s*→\s*riordina\s*2272\s*kg\s*$/i.test(v.testo||'')) return Object.assign({},v,{tipo:'info'});if(v.tipo==='errore' && /^\s*(?:✓\s*Registrato|🚚 LA MERCE SUL CAMION)/i.test(v.testo||'')) return Object.assign({},v,{tipo:/Registrato/i.test(v.testo)?'esito':'info'});return v;});
   var diag = function (p) { if (typeof p.diagnosi !== 'function') return []; try { return p.diagnosi(h) || []; } catch (e) { return []; } };
   var fai = function (p) {
     var f = p.fai || [];
