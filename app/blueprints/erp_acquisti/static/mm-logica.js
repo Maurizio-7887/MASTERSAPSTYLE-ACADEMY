@@ -300,10 +300,12 @@ window.MM4 = (function () {
     var n = N(), parti = String(i.voce || '').split('|'), r = rfqDi(i.rfq || parti[0]), fid = i.fornitore || parti[1];
     if (r.stato !== 'aperta') throw Error('La richiesta di offerta ' + r.numero + ' è già ' + r.stato + '.');
     var f = r.fornitori.find(function (x) { return x.fid === fid; }); if (!f) throw Error('Il fornitore ' + fid + ' non è tra quelli interpellati.');
-    f.prezzo = L.num(i.prezzo, 'Prezzo offerto', 0.0001);
-    f.gg = i.gg == null || i.gg === '' ? 0 : L.num(i.gg, 'Giorni di consegna', 0);
-    f.pag = i.pag == null || i.pag === '' ? parseInt(S().fornitori[fid].pagamento, 10) || 0 : L.num(i.pag, 'Giorni di pagamento', 0);
-    f.data = n.data(i.data || r.data); n.salva();
+    var prezzo = L.num(i.prezzo, 'Prezzo offerto', 0.0001);
+    var gg = i.gg == null || i.gg === '' ? 0 : L.num(i.gg, 'Giorni di consegna', 0);
+    var pag = i.pag == null || i.pag === '' ? parseInt(S().fornitori[fid].pagamento, 10) || 0 : L.num(i.pag, 'Giorni di pagamento', 0);
+    var data = n.data(i.data || r.data);
+    if (data < r.data) throw Error('L’offerta non può precedere la richiesta di offerta.');
+    f.prezzo = prezzo; f.gg = gg; f.pag = pag; f.data = data; n.salva();
     var mancano = r.fornitori.filter(function (x) { return !x.prezzo; }).length;
     return '<p class="lab-nota">Offerta di <b>' + S().fornitori[fid].nome + '</b> registrata (ME47): ' + L.eur(f.prezzo) + ' €/' + n.materiale(r.materiale).um + ', consegna in ' + f.gg + ' giorni, pagamento a ' + f.pag + ' giorni. ' +
       (mancano ? 'Mancano ancora ' + mancano + ' offerte.' : 'Tutte le offerte sono arrivate: guarda il <b>confronto</b> (ME49) e assegna.') + '</p>';
