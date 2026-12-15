@@ -39,6 +39,14 @@
   {% if guide|length > 1 %}<p style="font-size:13px">Altri esercizi iniziati: {% for x in guide %}{% if x.id != g.id %}<a href="{{ url_for('docente.check', uid=u.id, esercizio=x.esercizio) }}">{{ x.esercizio }} (passo {{ x.posizione + 1 }})</a> {% endif %}{% endfor %}</p>{% endif %}
   <p style="font-size:13px;color:#555">Stessi controlli del tutor sui dati salvati sul server, più il diario dei pulsanti premuti. Solo lettura: non cambia niente dell'allievo.
      Se ha lavorato dopo l'ultimo salvataggio, chiedile «Salva il lavoro fino a qui» e ricarica questa pagina.</p>
+  <details class="msa-card">
+    <summary><b>Cronologia del tutor — ultimi 200 eventi</b></summary>
+    <p>Osservazioni ricevute dal server, non certificazione delle operazioni ERP. Le verifiche sui dati gestionali restano separate nel controllo sottostante.</p>
+    <div class="msa-scroll"><table class="msa-tab">
+      <thead><tr><th>Ricezione (ora italiana)</th><th>Passaggio precedente</th><th>Passaggio successivo</th><th>Variazioni osservate</th></tr></thead>
+      <tbody>{% for e in eventi_guida %}<tr><td>{{ e.quando }}</td><td>{{ e.prima + 1 if e.prima is not none else 'Primo accesso registrato' }}</td><td>{{ e.dopo + 1 }}</td><td>{% for v in e.variazioni %}<div>{{ v.titolo }}: {{ v.prima or 'non confermato' }} → {{ v.dopo or 'non confermato' }}</div>{% else %}Spostamento nella guida{% endfor %}</td></tr>{% else %}<tr><td colspan="4">Nessun evento disponibile dalla nuova funzione.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </details>
   <div id="ck-corpo"><p>Sto controllando…</p></div>
   {% else %}
   <p>L'allievo non ha ancora aperto nessun esercizio guidato: nessun avanzamento ERP disponibile. Controlla separatamente i questionari qui sopra.</p>
