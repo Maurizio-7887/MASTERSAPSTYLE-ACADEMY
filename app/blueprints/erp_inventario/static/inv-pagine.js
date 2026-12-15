@@ -64,7 +64,7 @@
             radice.dataset.doc=String(d.numero);
             rendi();
             var out=radice.querySelector('#msa-inv-result') || radice.querySelector('#msa-inv-feedback');
-            if(out){out.innerHTML=risultato;out.scrollIntoView({block:'nearest'});}
+            if(out){out.innerHTML=risultato;if (typeof out.scrollIntoView === 'function') out.scrollIntoView({block:'nearest'});}
           } catch(err){esito.textContent=err.message || String(err);contaBtn.disabled=false;}
         };
         L.collega(radice, 'ix', {ix: function (v) { return IV.chiudi({numero: d.numero, data: v.data}); }}, rendi); }
