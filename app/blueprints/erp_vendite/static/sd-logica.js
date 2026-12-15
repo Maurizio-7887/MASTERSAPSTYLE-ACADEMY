@@ -300,7 +300,10 @@ window.SD4 = (function () {
   // F-37 richiesta di acconto (partita statistica) · F-29 incasso dell'acconto con fattura d'acconto (IVA all'incasso)
   function richiestaAcconto(i) {
     var o = ord(i.ordine), data = N.data(i.data), imp = L.num(i.importo, 'Importo acconto (imponibile)', 1);
-    if (imp > o.prezzi.netto + 1e-9) throw Error('L\'acconto supera il netto dell\'ordine (' + L.eur(o.prezzi.netto) + ').');
+    if (o.tipo !== 'OR' || o.rifiutato) throw Error('Acconto ammesso solo su ordine cliente valido.');
+    if (data < o.data) throw Error('La richiesta di acconto non può precedere l’ordine.');
+    var richiesto = S().acconti.filter(function (a) { return a.ordine === o.numero; }).reduce(function (t, a) { return t + a.imponibile; }, 0);
+    if (r2(richiesto + imp) > o.prezzi.netto + 1e-9) throw Error('L\'acconto supera il netto dell\'ordine (' + L.eur(o.prezzi.netto) + ').');
     var a = {numero: N.numero('richiesta'), ordine: o.numero, cliente: o.cliente, data: data, imponibile: r2(imp), iva: r2(imp * ivaCli(o.cliente) / 100), pagato: null, dedotto: 0};
     S().acconti.push(a); N.salva();
     return '<p class="lab-nota">Richiesta di acconto <b>' + a.numero + '</b>: ' + L.eur(a.imponibile) + ' + IVA ' + L.eur(a.iva) + '. È una partita statistica (F-37): nessun effetto sul bilancio finché il cliente non paga.</p>';
@@ -310,9 +313,11 @@ window.SD4 = (function () {
     if (a.pagato) throw Error('Acconto già incassato il ' + L.fd(a.pagato) + '.');
     var data = N.data(i.data);
     if (N.S.chiusure && N.S.chiusure[data.slice(0, 4)]) throw Error('Incasso acconto bloccato: l\'esercizio ' + data.slice(0, 4) + ' è chiuso. La richiesta resta non pagata.');
-    a.pagato = data;
+    if (data < a.data) throw Error('L’incasso non può precedere la richiesta di acconto.');
     var r = N.post({data: data, tipo: 'ACCONTO', rif: a.numero, descrizione: 'Incasso acconto ' + a.numero + ' — ' + N.cliente(a.cliente).nome + ' (F-29, fattura d\'acconto)',
       righe: [{conto: '10', dareAvere: 'DARE', importo: a.imponibile + a.iva}, {conto: '19', dareAvere: 'AVERE', importo: a.imponibile, partner: a.cliente}, {conto: '21', dareAvere: 'AVERE', importo: a.iva}]});
+    if (!r) throw Error('L’incasso non genera movimenti contabili.');
+    a.pagato = data;
     N.salva(); return r;
   }
 
