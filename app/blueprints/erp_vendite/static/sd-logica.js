@@ -458,6 +458,7 @@ window.SD4 = (function () {
   // Reso: ordine RE con riferimento alla fattura (prezzi copiati dalla fattura, in proporzione) → entrata 651 → nota di credito RE
   function reso(i) {
     var f = fat(i.fattura), data = N.data(i.data), q = L.num(i.qta, 'Quantità resa', 1), motivo = String(i.motivo || '').trim();
+    if (data < f.data) throw Error('Il reso non può precedere la fattura.');
     if (!motivo) throw Error('Il motivo del reso è obbligatorio (es. 101 merce danneggiata).');
     if (q > f.qta - f.resi + 1e-9) throw Error('Si possono rendere al massimo ' + (f.qta - f.resi) + ' pz di questa fattura.');
     var k = q / f.qta, p = f.prezzi, pr = {};
@@ -471,6 +472,8 @@ window.SD4 = (function () {
     var o = ord(i.reso); if (o.tipo !== 'RE') throw Error('Non è un ordine di reso.');
     if (o.rientrato) throw Error('Merce già rientrata.');
     var data = N.data(i.data), val = r2(o.qta * N.materiale(o.materiale).std);
+    if (data < o.data) throw Error('Il rientro merce non può precedere il reso.');
+    N.validaPost({data: data, tipo: 'ENTRATA_RESO', righe: [{conto: '13', dareAvere: 'DARE', importo: val}, {conto: '41', dareAvere: 'AVERE', importo: val}]});
     N.movimento(o.materiale, o.qta, data, '651', o.numero); o.rientrato = data;
     if (window.WM4 && window.WM4.attivo(data)) window.WM4.entrata(o.materiale, o.qta, data, o.numero, '651');
     var c = {numero: N.numero('consegna'), tipo: 'LR', ordine: o.numero, cliente: o.cliente, materiale: o.materiale, qta: o.qta, data: data};
@@ -484,11 +487,14 @@ window.SD4 = (function () {
     if (!o.rientrato) throw Error('Prima la consegna di reso: si accredita la merce rientrata.');
     if (o.accreditato) throw Error('Nota di credito già emessa.');
     var data = N.data(i.data), p = o.prezzi, f = fat(o.fattura);
-    var nc = {numero: N.numero('fattura'), tipo: 'RE', riferimento: o.numero, fattura: f.numero, cliente: o.cliente, materiale: o.materiale, qta: o.qta, data: data, prezzi: p, totale: p.totale};
+    if (data < o.rientrato) throw Error('La nota di credito non può precedere il rientro merce.');
+    var nc = {numero: String(S().numeri.fattura + 1), tipo: 'RE', riferimento: o.numero, fattura: f.numero, cliente: o.cliente, materiale: o.materiale, qta: o.qta, data: data, prezzi: p, totale: p.totale};
     var righe = [{conto: '49', dareAvere: 'DARE', importo: p.netto, testo: 'resi su vendite'}, {conto: '21', dareAvere: 'DARE', importo: p.iva},
       {conto: '11', dareAvere: 'AVERE', importo: p.totale, partner: o.cliente}];
     if (p.provvigione) righe.push({conto: '26', dareAvere: 'DARE', importo: p.provvigione}, {conto: '57', dareAvere: 'AVERE', importo: p.provvigione});
     var r = N.post({data: data, tipo: 'NOTA_CREDITO', rif: nc.numero, descrizione: 'Nota di credito ' + nc.numero + ' (RE) per reso ' + o.numero + ' — ' + N.cliente(o.cliente).nome, righe: righe});
+    if (!r) throw Error('La nota di credito non genera movimenti contabili.');
+    N.numero('fattura');
     nc.contabile = r.numero; o.accreditato = data; S().fatture.push(nc);
     rigaCopa(nc.numero, data, 'RE', o.cliente, o.materiale, o.qta, p, -1);
     N.salva(); return r;
@@ -496,6 +502,7 @@ window.SD4 = (function () {
   // Abbuono: richiesta di nota di credito G2 (con blocco fatturazione) → approvazione → nota di credito G2
   function richiestaAbbuono(i) {
     var f = fat(i.fattura), data = N.data(i.data), imp = L.num(i.importo, 'Importo abbuono (imponibile)', 0.01), motivo = String(i.motivo || '').trim();
+    if (data < f.data) throw Error('La richiesta di abbuono non può precedere la fattura.');
     if (!motivo) throw Error('Il motivo dell\'abbuono è obbligatorio.');
     if (imp > f.prezzi.netto + 1e-9) throw Error('Abbuono superiore al netto della fattura.');
     var o = {numero: N.numero('reso'), tipo: 'G2', data: data, fattura: f.numero, cliente: f.cliente, materiale: f.materiale, qta: 0, motivo: motivo, importo: r2(imp), blocco: true, accreditato: false};
@@ -508,9 +515,12 @@ window.SD4 = (function () {
     if (o.blocco) throw Error('Richiesta bloccata per la fatturazione (blocco 08): approvala prima.');
     if (o.accreditato) throw Error('Nota di credito già emessa.');
     var data = N.data(i.data), iva = r2(o.importo * ivaCli(o.cliente) / 100);
-    var nc = {numero: N.numero('fattura'), tipo: 'G2', riferimento: o.numero, fattura: o.fattura, cliente: o.cliente, materiale: o.materiale, qta: 0, data: data, totale: r2(o.importo + iva)};
+    if (data < o.data) throw Error('La nota di credito non può precedere la richiesta.');
+    var nc = {numero: String(S().numeri.fattura + 1), tipo: 'G2', riferimento: o.numero, fattura: o.fattura, cliente: o.cliente, materiale: o.materiale, qta: 0, data: data, totale: r2(o.importo + iva)};
     var r = N.post({data: data, tipo: 'NOTA_CREDITO', rif: nc.numero, descrizione: 'Nota di credito ' + nc.numero + ' (G2) — abbuono: ' + o.motivo + ' — ' + N.cliente(o.cliente).nome,
       righe: [{conto: '49', dareAvere: 'DARE', importo: o.importo, testo: 'abbuoni su vendite'}, {conto: '21', dareAvere: 'DARE', importo: iva}, {conto: '11', dareAvere: 'AVERE', importo: o.importo + iva, partner: o.cliente}]});
+    if (!r) throw Error('La nota di credito non genera movimenti contabili.');
+    N.numero('fattura');
     nc.contabile = r.numero; o.accreditato = data; S().fatture.push(nc);
     rigaCopa(nc.numero, data, 'G2', o.cliente, o.materiale, 0, null, -1, {abbuono: -o.importo});
     N.salva(); return r;
