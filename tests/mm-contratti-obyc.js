@@ -81,5 +81,19 @@ const s601 = p.w.MM4.simula({movimento: '601', materiale: 'TR-STD', qta: '10'});
 ok(s601.righe[0].conto === '41' && s601.righe[1].conto === '13' && s601.classe === '7920', '601: GBB-VAX 41 / BSX 13, classe 7920');
 ok(/WRX[\s\S]*PRD[\s\S]*VST/.test(p.fai('sm', {movimento: 'MIRO', materiale: 'FERRO', qta: '100', prezzo: '1', prezzoFattura: '1.1'}, 'sm')), 'simulazione MIRO dalla pagina');
 
+// MIRO: verifica cronologia, duplicati e assenza di mutazioni in caso di rifiuto.
+const snapshotMM = () => JSON.stringify(p.S());
+function rifiutoMIRO(input, motivo) {
+  const prima = snapshotMM(); let messaggio = '';
+  try { p.w.MM4.fattura(input); } catch (e) { messaggio = e.message; }
+  ok(motivo.test(messaggio), 'MIRO rifiutata: ' + messaggio);
+  ok(snapshotMM() === prima, 'MIRO rifiutata lascia invariato lo stato');
+}
+rifiutoMIRO({ordine:o.numero,qta:'100',data:'2027-01-09'}, /precedere/);
+rifiutoMIRO({ordine:o.numero,qta:'100',data:'2027-01-14'}, /quantità sufficiente/);
+p.w.MM4.fattura({ordine:o.numero,qta:'100',data:'2027-01-16',rif:'TEST-001'});
+rifiutoMIRO({ordine:o.numero,qta:'100',data:'2027-01-17',rif:'test-001'}, /già registrata/);
+ok(p.S().fattureFornitore.filter(f=>f.rif==='TEST-001').length===1, 'una sola fattura per riferimento');
+
 console.log((errori ? '❌ ' : '✅ ') + 'MM contratti e OBYC: ' + controlli + ' controlli' + (errori ? ', ' + errori + ' errori' : ''));
 process.exit(errori ? 1 : 0);
