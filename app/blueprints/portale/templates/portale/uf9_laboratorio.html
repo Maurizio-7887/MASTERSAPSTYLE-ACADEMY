@@ -95,7 +95,7 @@
 <label>Valore finale LIFO (€) <input id="u9-lifo" type="number" min="0" step=".01"></label>
 <label>Valore finale costo medio (€) <input id="u9-medio" type="number" min="0" step=".01"></label>
 </div><div><h3>Merci in viaggio tra depositi</h3>
-<p>Trasferimento {{ trasferimento.numero }}: {{ trasferimento.qta }} {{ trasferimento.art }} da {{ trasferimento.origine }} a {{ trasferimento.destinazione }}. Costo unitario € {{ '%.2f'|format(trasferimento.costo_unitario) }}. Alla partenza W100 contiene 200 pezzi, 100 sono in viaggio, D200 ne ha zero.</p>
+<p>Trasferimento {{ trasferimento.numero }}: {{ trasferimento.qta }} {{ trasferimento.art }} da {{ trasferimento.origine }} a {{ trasferimento.destinazione }}. Costo unitario € {{ '%.2f'|format(trasferimento.costo_unitario) }}. Dopo la partenza del trasferimento, W100 conserva 200 pezzi, altri 100 sono in viaggio e D200 ne ha zero. Somma le tre quantità per ottenere il totale sulla rete.</p>
 <label>Valore della merce in viaggio (€) <input id="u9-transit" type="number" min="0" step=".01"></label>
 <label>Totale pezzi sulla rete (W100 + transito + D200) <input id="u9-network" type="number" min="0" step="1"></label>
 </div></div>
