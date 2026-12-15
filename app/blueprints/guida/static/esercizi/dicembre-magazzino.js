@@ -257,6 +257,14 @@
     if (p.punti) p.punti = pulisciPunti(p.punti);
     ['titolo', 'percorso', 'campi', 'nota', 'grande', 'fai', 'vedi', 'punti'].forEach(function (k) { if (n[k]) p[k] = n[k]; });
     if (n.fai && !n.punti) delete p.punti;   // le istruzioni nuove sostituiscono i micro-passi della versione con ragioneria
+    var fase = /^CO11N: dichiara (75|60|120) ore di (Taglio|Piegatura|Saldatura)$/.exec(p.titolo);
+    if (fase) {
+      var data = {'Taglio':'07/12/2026','Piegatura':'09/12/2026','Saldatura':'11/12/2026'}[fase[2]];
+      p.campi = [['Ordine','1000001'],['Fase (solo ordini con ciclo a operazioni)',fase[2]],['Pezzi della fase (vuoto = residuo)','300'],['Ore di attrezzaggio','0'],['Ore di lavorazione',fase[1]],['Data',data],['Pulsante','Conferma']];
+      p.fai = [APRI,R('Conferma delle ore (CO11N)','Scegli Ordine','1000001'),R('Conferma delle ore (CO11N)','Scegli Fase',fase[2]),R('Conferma delle ore (CO11N)','Scrivi Pezzi della fase','300'),R('Conferma delle ore (CO11N)','Scrivi Ore di attrezzaggio','0'),R('Conferma delle ore (CO11N)','Scrivi Ore di lavorazione',fase[1]),R('Conferma delle ore (CO11N)','Scrivi Data',data),R('Conferma delle ore (CO11N)','Premi «Conferma»')];
+      delete p.punti;
+      p.nota = 'Dopo uno storno, ripeti solo la fase annullata. Se la fase è già confermata o parzialmente registrata, non duplicare i pezzi: controlla il residuo e le ore nel riepilogo.';
+    }
     if (!p.nota) delete p.nota;
     if (!p.vedi || !p.vedi.length) p.vedi = p.attesa ? [p.attesa] : p.vedi;
     return p;
