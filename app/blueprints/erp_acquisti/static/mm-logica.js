@@ -14,7 +14,9 @@ window.MM4 = (function () {
   function richiesta(i) {
     var n = N(), data = n.data(i.data), mat = i.materiale || 'FERRO', m = n.materiale(mat); if (m.tipo !== 'ROH' && m.tipo !== 'HAWA') throw Error('Si richiedono solo materie prime (ROH) o merci (HAWA).');
     var q = L.num(i.qta, 'Quantità', 1), pz = i.prezzo == null || i.prezzo === '' ? m.std : L.num(i.prezzo, 'Prezzo stimato', 0.0001);
-    var r = {numero: String(n.numero('rda')), data: data, materiale: mat, qta: q, prezzo: pz, valore: r2(q * pz), consegna: i.consegna ? n.data(i.consegna) : data, richiedente: String(i.richiedente || 'Produzione').trim(), motivo: String(i.motivo || '').trim(), stato: 'da approvare'};
+    var consegna = i.consegna ? n.data(i.consegna) : data;
+    if (consegna < data) throw Error('La consegna prevista non può precedere la richiesta di acquisto.');
+    var r = {numero: String(n.numero('rda')), data: data, materiale: mat, qta: q, prezzo: pz, valore: r2(q * pz), consegna: consegna, richiedente: String(i.richiedente || 'Produzione').trim(), motivo: String(i.motivo || '').trim(), stato: 'da approvare'};
     P().rda.push(r); n.salva();
     return '<p class="lab-nota">Richiesta d\'acquisto <b>' + r.numero + '</b> (ME51N): ' + L.n0(q) + ' ' + m.um + ' ' + mat + ' per il ' + L.fd(r.consegna) + ', valore stimato ' + L.eur(r.valore) + ' €. Ora serve l\'<b>approvazione</b> (ME54N): solo dopo il buyer può fare l\'ordine. Nessuna scrittura.</p>';
   }
@@ -34,8 +36,9 @@ window.MM4 = (function () {
     if (fine <= inizio) throw Error('La fine del contratto deve venire dopo l’inizio.');
     var mat = i.materiale || 'FERRO', m = n.materiale(mat); if (m.tipo !== 'ROH' && m.tipo !== 'HAWA') throw Error('Il contratto d’acquisto riguarda materie prime o merci: ' + mat + ' si produce.');
     var tipo = i.tipo === 'WK' ? 'WK' : 'MK', prezzo = L.num(i.prezzo, 'Prezzo concordato', 0.0001);
+    var obiettivo = L.num(i.obiettivo, tipo === 'MK' ? 'Quantità obiettivo' : 'Valore obiettivo €', 1);
     var k = {numero: String(n.numero('contrattoAcq')), tipo: tipo, fornitore: f, materiale: mat, prezzo: prezzo, inizio: inizio, fine: fine, richiamato: 0, valoreRichiamato: 0, ordini: []};
-    if (tipo === 'MK') k.qta = L.num(i.obiettivo, 'Quantità obiettivo', 1); else k.valore = L.num(i.obiettivo, 'Valore obiettivo €', 1);
+    if (tipo === 'MK') k.qta = obiettivo; else k.valore = obiettivo;
     s.contrattiAcq.push(k); n.salva();
     return '<p class="lab-nota">Contratto quadro <b>' + k.numero + '</b> (' + (tipo === 'MK' ? 'MK · di quantità: ' + L.n0(k.qta) + ' ' + m.um : 'WK · di valore: ' + L.eur(k.valore) + ' €') + ') con ' + n.fornitore(f).nome +
       ' per ' + mat + ' a ' + L.eur(prezzo) + ' €/' + m.um + ', dal ' + L.fd(inizio) + ' al ' + L.fd(fine) + '. Nessuna scrittura e nessuna merce: è l’accordo. La merce arriva con gli <b>ordini di richiamo</b> (ME21N con riferimento al contratto).</p>';
