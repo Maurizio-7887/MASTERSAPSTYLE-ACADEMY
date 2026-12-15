@@ -90,11 +90,13 @@ window.TS4 = (function () {
   function eseguiPagamenti(i) {
     var n = N(), data = n.data(i.data), prop = propostaPagamenti({data: data, scadenzaEntro: i.scadenzaEntro || data});
     if (!prop.length) throw Error('Nessuna partita fornitore scaduta entro il ' + L.fd(i.scadenzaEntro || data) + ' da pagare.');
-    var run = {numero: 'F110-' + String(n.numero('pagamento')).padStart(3, '0'), data: data, partite: prop.map(function (x) { return {fornitore: x.partner, nome: x.nome, doc: x.doc, importo: x.aperto, scadenza: x.scadenza}; }), totale: 0, eseguito: true, addebitato: false};
+    var run = {numero: 'F110-' + String(S().numeri.pagamento + 1).padStart(3, '0'), data: data, partite: prop.map(function (x) { return {fornitore: x.partner, nome: x.nome, doc: x.doc, importo: x.aperto, scadenza: x.scadenza}; }), totale: 0, eseguito: true, addebitato: false};
     run.totale = r2(run.partite.reduce(function (t, x) { return t + x.importo; }, 0));
     var righe = run.partite.map(function (x) { return {conto: '20', dareAvere: 'DARE', importo: x.importo, partner: x.fornitore, pareggio: x.doc, testo: 'pagamento ' + x.doc}; });
     righe.push({conto: '18', dareAvere: 'AVERE', importo: run.totale, testo: 'banca c/transito — ' + run.numero});
     var r = n.post({data: data, tipo: 'PAGAMENTO_F110', rif: run.numero, descrizione: 'F110 ' + run.numero + ': bonifici SEPA a ' + run.partite.map(function (x) { return x.nome; }).join(', '), righe: righe});
+    if (!r) throw Error('Il programma di pagamento non genera movimenti contabili.');
+    n.numero('pagamento');
     run.contabile = r.numero; T().pagamenti.push(run); n.salva(); return r;
   }
   function sepa(run) {   // anteprima del file pain.001.001.03 (bonifico SEPA)
