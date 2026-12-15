@@ -100,5 +100,15 @@ p.w.MM4.fattura({ordine:o.numero,qta:'100',data:'2027-01-16',rif:'TEST-001'});
 rifiutoMIRO({ordine:o.numero,qta:'100',data:'2027-01-17',rif:'test-001'}, /già registrata/);
 ok(p.S().fattureFornitore.filter(f=>f.rif==='TEST-001').length===1, 'una sola fattura per riferimento');
 
+// Due ricezioni frazionate: 1 × 0,955 arrotondato a 0,96 ciascuna.
+p.w.MM4.ordine({fornitore:'F500',materiale:'FERRO',qta:'2',prezzo:'0.955',data:'2027-01-18',consegna:'2027-01-19'});
+const oa = p.S().acquisti[p.S().acquisti.length-1];
+p.w.MM4.entrata({ordine:oa.numero,qta:'1',data:'2027-01-19'});
+p.w.MM4.entrata({ordine:oa.numero,qta:'1',data:'2027-01-20'});
+p.w.MM4.fattura({ordine:oa.numero,qta:'2',data:'2027-01-21',rif:'TEST-ARROT'});
+const fa = p.S().fattureFornitore.find(f=>f.rif==='TEST-ARROT');
+ok(Math.abs(fa.wer-oa.valoreEntrato)<0.006, 'MIRO finale riconcilia WRX con le due entrate effettive');
+ok(Math.abs(fa.imponibile-1.91)<0.006, 'MIRO mantiene imponibile al prezzo fatturato');
+
 console.log((errori ? '❌ ' : '✅ ') + 'MM contratti e OBYC: ' + controlli + ' controlli' + (errori ? ', ' + errori + ' errori' : ''));
 process.exit(errori ? 1 : 0);
