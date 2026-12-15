@@ -29,13 +29,18 @@
       L.collega(radice, 'gc', {gc: TS.giroconto}, rendi);
     },
     partite: function () {
-      var alla = dataSel('alla'), lato = radice.dataset.lato || 'cliente', p = TS.partite(lato, null, alla), a = TS.anzianita(lato, alla);
+      var alla = dataSel('alla'), lato = radice.dataset.lato || 'cliente', p = TS.partite(lato, null, alla), a = TS.anzianita(lato, alla), q = TS.quadraturaPartite(lato, alla);
       radice.innerHTML = U.avviso(S()) + '<div class="lab-filtro"><label>Partite <select id="lato"><option value="cliente"' + (lato === 'cliente' ? ' selected' : '') + '>clienti (FBL5N)</option><option value="fornitore"' + (lato === 'fornitore' ? ' selected' : '') + '>fornitori (FBL1N)</option></select></label> <label>alla data <input type="date" id="fd" value="' + alla + '"></label></div>' +
         L.scheda('📒', 'Partite aperte', lato === 'cliente' ? 'FBL5N' : 'FBL1N', L.tabella(['Partner', 'Documento', 'Data', 'Scadenza', 'Giorni di ritardo›', 'Importo›', 'Aperto›', 'Valuta'], p.map(function (x) {
           var rit = x.scadenza ? Math.round((Date.parse(alla) - Date.parse(x.scadenza)) / 864e5) : 0;
           return [e(x.nome), x.doc, fd(x.data), fd(x.scadenza), rit > 0 ? '<b>' + rit + '</b>' : '', eur(x.importo), eur(x.aperto), x.valuta + (x.apertoValuta != null ? ' ' + eur(x.apertoValuta) : '')]; }), 'Nessuna partita aperta.') +
           '<p class="lab-nota">Pareggio come nei grandi ERP: un incasso con il riferimento chiude quella fattura; senza riferimento chiude le partite più vecchie. Le note di credito riducono le fatture.</p>') +
         L.scheda('⏳', 'Anzianità dei ' + (lato === 'cliente' ? 'crediti' : 'debiti'), 'S_ALR_87012178', L.tabella(['Partner'].concat(a.fasce.map(function (f) { return f + '›'; })), Object.keys(a.righe).map(function (k) { var r = a.righe[k]; return [e(r.nome)].concat(a.fasce.map(function (f) { return r[f] ? eur(r[f]) : ''; })); }), 'Nessuna partita.'));
+      radice.innerHTML += L.scheda('⚖', 'Quadratura partite e contabilità generale', 'Conto ' + q.conto + ' — ' + fd(alla),
+        '<p class="lab-nota"><b>' + (q.ok ? 'Quadratura verificata' : 'Differenze da verificare') + '</b> — Saldo GL: ' + eur(q.saldo) + ' · Partite: ' + eur(q.residuo) + ' · Differenza: ' + eur(q.differenza) + '</p>' +
+        L.tabella(['Partner', 'Saldo GL›', 'Partite aperte›', 'Differenza›', 'Esito'], q.righe.map(function (v) {
+          return [e(v.partner), eur(v.saldo), eur(v.residuo), eur(v.differenza), Math.abs(v.differenza) < 0.005 ? 'OK' : 'Da verificare'];
+        }), 'Nessun partner.') + '<p class="lab-nota">Controllo diagnostico alla data selezionata: non modifica le scritture. Verificare anche eventuali movimenti senza partner.</p>');
       radice.querySelector('#lato').onchange = function () { radice.dataset.lato = this.value; rendi(); };
       legaData('alla');
     },
