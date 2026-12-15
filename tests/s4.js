@@ -123,8 +123,10 @@ bene(p.fai('ia', {richiesta: x => x, data: '2027-01-08'}), 'F-29 incasso acconto
 p = apri('erp_vendite', 'ordini');
 [['C100', 'TR-STD', 300, 'BETA-300'], ['C200', 'TR-ALTA', 150, 'DELTA-150'], ['C300', 'TR-PED', 200, 'GAMMA-200']].forEach(([c, m, q, rif]) =>
   bene(p.fai('va', {cliente: c, materiale: m, qta: String(q), rif, data: '2027-01-10'}), 'VA01 ' + rif));
+const primaOrdineRifiutato = JSON.stringify({ordini:p.S().ordini, registrazioni:p.S().registrazioni, giacenze:p.S().giacenze});
 let err = p.fai('va', {cliente: 'C100', materiale: 'TR-STD', qta: '10', data: '2026-12-31'});
 ok(/ko/.test(err), 'data anteriore all\'avvio rifiutata');
+ok(JSON.stringify({ordini:p.S().ordini, registrazioni:p.S().registrazioni, giacenze:p.S().giacenze}) === primaOrdineRifiutato, 'VA01 rifiutato: ordini, contabilità e giacenze invariati');
 // consegne e fatture
 for (let i = 0; i < 4; i++) { p = apri('erp_vendite', 'consegne'); bene(p.fai('vl', {ordine: x => x, data: '2027-01-15'}), 'VL01N consegna ' + (i + 1)); }
 p = apri('erp_vendite', 'consegne'); ok(/niente da consegnare/.test(p.testo()), 'tutte le consegne fatte');
@@ -135,7 +137,9 @@ vicino(fSigma.accontoDedotto, 5000, 'AZWB acconto dedotto in fattura Sigma'); vi
 // resi e abbuoni
 const fBeta = S1.fatture.find(f => f.cliente === 'C100').numero, fGamma = S1.fatture.find(f => f.cliente === 'C300').numero;
 p = apri('erp_vendite', 'resi');
+const primaResoRifiutato = JSON.stringify({ordini:p.S().ordini, fatture:p.S().fatture, registrazioni:p.S().registrazioni, giacenze:p.S().giacenze});
 ok(/ko/.test(p.fai('re', {fattura: fBeta, qta: '400', motivo: 'x', data: '2027-01-25'})), 'reso oltre il fatturato rifiutato');
+ok(JSON.stringify({ordini:p.S().ordini, fatture:p.S().fatture, registrazioni:p.S().registrazioni, giacenze:p.S().giacenze}) === primaResoRifiutato, 'Reso rifiutato: nessun effetto documentale, contabile o di magazzino');
 bene(p.fai('re', {fattura: fBeta, qta: '20', motivo: 'merce danneggiata nel trasporto', data: '2027-01-25'}), 'ordine di reso RE');
 ok(/ko/.test(p.fai('nr', {reso: x => x, data: '2027-01-25'})) || !p.S().ordini.find(o => o.tipo === 'RE').accreditato, 'niente nota di credito prima che la merce rientri');
 bene(p.fai('er', {reso: x => x, data: '2027-01-26'}), 'entrata merci di reso 651');
@@ -145,7 +149,9 @@ ok(/nessuna richiesta approvata/.test(p.testo()), 'G2 bloccata: non fatturabile'
 bene(p.fai('ap', {richiesta: x => x}), 'approvazione G2');
 bene(p.fai('ng', {richiesta: x => x, data: '2027-01-29'}), 'nota di credito G2');
 p = apri('erp_vendite', 'incassi');
+const primaIncassoRifiutato = JSON.stringify({fatture:p.S().fatture, registrazioni:p.S().registrazioni});
 ok(/ko/.test(p.fai('in', {cliente: 'C200', importo: '99999', data: '2027-01-31'})), 'incasso oltre le partite aperte rifiutato');
+ok(JSON.stringify({fatture:p.S().fatture, registrazioni:p.S().registrazioni}) === primaIncassoRifiutato, 'Incasso rifiutato: fatture e giornale invariati');
 bene(p.fai('in', {cliente: 'C200', importo: '12553,80', rif: 'BONIFICO DELTA', data: '2027-01-31'}), 'F-28 incasso Delta');
 p = apri('erp_vendite', 'flusso');
 ['Ordine', 'Consegna (601)', 'Fattura (F2)'].forEach(t => ok(p.testo().indexOf(t) >= 0 || /Richiesta di acconto/.test(p.testo()), 'flusso documenti: ' + t));
