@@ -207,14 +207,24 @@ window.PC4 = (function () {
       if (Math.abs(e.sovrDovuti.mat - e.sovrMat) > 0.004 || Math.abs(e.sovrDovuti.prod - e.sovrProd) > 0.004) throw Error('Ordine ' + o.numero + ': esegui prima i sovraccosti (KGI2), altrimenti la varianza è incompleta.');
       if (data < o.eventi.reduce(function (d, x) { return x.data > d ? x.data : d; }, o.data)) throw Error('Ordine ' + o.numero + ': la liquidazione non può precedere l\'ultimo movimento.');
     });
-    lista.forEach(function (o) {
+    var piani = lista.map(function (o) {
       var v = varianze(o);
-      regs.push(n.post({data: data, tipo: 'LIQUIDAZIONE', rif: o.numero, descrizione: 'KKS2 + KO88 ordine ' + o.numero + ' (' + o.materiale + '): varianza ' + (v.totale >= 0 ? 'sfavorevole ' : 'favorevole ') + L.eur(Math.abs(v.totale)) + ' al materiale (Material Ledger)',
-        righe: [{conto: '61', dareAvere: 'DARE', importo: v.totale, testo: o.materiale}, {conto: '73', dareAvere: 'AVERE', importo: v.totale, partner: o.numero}]}));
+      var reg = {data: data, tipo: 'LIQUIDAZIONE', rif: o.numero, descrizione: 'KKS2 + KO88 ordine ' + o.numero + ' (' + o.materiale + '): varianza ' + (v.totale >= 0 ? 'sfavorevole ' : 'favorevole ') + L.eur(Math.abs(v.totale)) + ' al materiale (Material Ledger)',
+        righe: [{conto: '61', dareAvere: 'DARE', importo: v.totale, testo: o.materiale}, {conto: '73', dareAvere: 'AVERE', importo: v.totale, partner: o.numero}]};
+      if (Math.abs(v.totale) > 0.004 && !n.validaPost(reg)) throw Error('Liquidazione non contabilizzabile.');
+      return {ordine: o, varianza: v, reg: reg};
+    });
+    piani.forEach(function (p) {
+      var o = p.ordine, v = p.varianza;
+      if (Math.abs(v.totale) > 0.004) {
+        var r = n.post(p.reg);
+        if (!r) throw Error('Liquidazione FI non riuscita.');
+        regs.push(r);
+      }
       o.liquidazione = {data: data, varianza: v.totale, categorie: v.categorie.map(function (c) { return {cat: c.cat, v: c.v}; })};
       if (Math.abs(v.totale) > 0.004) S().mlPD.push({data: data, mat: o.materiale, pd: v.totale, tipo: 'produzione', rif: o.numero, qta: v.effettivi.entrati});
     });
-    n.salva(); return regs;
+    n.salva(); return regs.length ? regs : '<p class="lab-nota">Ordini liquidati a varianza zero: nessuna scrittura FI necessaria.</p>';
   }
   // ripartisce un importo in proporzione alle quantità; il resto di arrotondamento sull'ultima quota
   function ripartisci(tot, quote) {
