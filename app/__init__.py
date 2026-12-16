@@ -8,6 +8,7 @@ from flask import Flask
 
 from . import accesso
 from .blueprints.accessi import bp as accessi
+from .blueprints.warehouse5 import bp as warehouse5
 from .blueprints.allievo import bp as allievo
 from .blueprints.alta_varieta import bp as alta_varieta
 from .blueprints.contabilita import bp as contabilita
@@ -64,7 +65,7 @@ BLUEPRINT = [executive_api, portale, privati, public_stats, accessi, sincronia, 
              vendite_acquisti, produzione, reportistica, alta_varieta, ripetitiva, riconciliazione, formazione,
              erp_dati, erp_vendite, erp_acquisti, erp_produzione, erp_controllo, erp_costi, erp_bpc, erp_magazzino, erp_inventario, erp_spedizione, erp_innovazione, erp_tesoreria, erp_finanza, erp_valute, erp_paghe, erp_copa, erp_fi, erp_cespiti, erp_chiusura,
              erp_qualita, erp_manutenzione, erp_progetti, erp_talenti, erp_gruppo, studio,
-             ragioneria_quiz, ragioneria_internazionale, fico_ponte]
+             ragioneria_quiz, ragioneria_internazionale, fico_ponte, warehouse5]
 
 
 def create_app():

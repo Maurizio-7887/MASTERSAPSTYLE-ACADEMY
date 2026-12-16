@@ -1,0 +1,110 @@
+{
+  "es1_pulito": {
+    "punteggio": 100,
+    "passi_guidati": 78,
+    "turno_s": 276,
+    "voci_perse": [],
+    "errori": [],
+    "missioni": [
+      "M01 AGV-01 146/600",
+      "M02 AMR-01 98/300",
+      "M04 AGV-02 198/600",
+      "M05 AMR-01 228/900",
+      "M07 AMR-02 276/900",
+      "M08 AMR-02 103/450"
+    ]
+  },
+  "es2_pulito": {
+    "punteggio": 100,
+    "passi_guidati": 146,
+    "turno_s": 509,
+    "voci_perse": [],
+    "errori": [],
+    "missioni": [
+      "M01 AGV-01 146/600",
+      "M02 AMR-R 191/300",
+      "M03 AGV-01 279/900",
+      "M04 AGV-02 198/600",
+      "M05 AMR-R 321/900",
+      "M06 AMR-03 509/1200",
+      "M07 AMR-02 296/900",
+      "M08 AMR-02 123/450",
+      "M09 AGV-01 424/1200",
+      "M10 AMR-03 420/900",
+      "M11 AMR-03 302/450"
+    ]
+  },
+  "es2_errori": {
+    "punteggio": 72,
+    "passi_guidati": 157,
+    "turno_s": 553,
+    "voci_perse": [
+      {
+        "area": "Assegnazione",
+        "nome": "Robot compatibili con le missioni",
+        "punti": 7,
+        "max": 10,
+        "det": "1 tentativi incompatibili (−3 ciascuno)"
+      },
+      {
+        "area": "Assegnazione",
+        "nome": "Priorità rispettate (Alta e Urgente in tempo)",
+        "punti": 8,
+        "max": 10,
+        "det": "4/5 entro la scadenza"
+      },
+      {
+        "area": "Sicurezza",
+        "nome": "Nessuna decisione non sicura",
+        "punti": 5,
+        "max": 15,
+        "det": "2 decisioni non sicure (−5 ciascuna)"
+      },
+      {
+        "area": "Eventi",
+        "nome": "Decisioni corrette al primo tentativo",
+        "punti": 7.5,
+        "max": 20,
+        "det": "1.5/4 (fermo flotta = 0,5)"
+      },
+      {
+        "area": "Completamento",
+        "nome": "Puntualità (−1 per missione in ritardo)",
+        "punti": 4,
+        "max": 5,
+        "det": "1 missioni oltre la scadenza"
+      }
+    ],
+    "errori": [
+      "M01 non assegnabile a AMR-01: portata: 950 kg > 600 kg; stoccaggio/prelievo al 3° livello: serve un AGV a forche.",
+      "Operatore a piedi all'incrocio della scaffalatura B: Escludi temporaneamente lo scanner di sicurezza — Rifiutato: lo scanner di sicurezza non si esclude mai durante il servizio.",
+      "Guasto al motore ruota di AMR-02: Riavvia AMR-02 e lascialo continuare — Il robot riparte e si riblocca dopo pochi metri: il guasto non è risolto."
+    ],
+    "missioni": [
+      "M01 AGV-01 234/600",
+      "M02 AMR-03 450/300",
+      "M03 AGV-01 367/900",
+      "M04 AGV-02 286/600",
+      "M05 AMR-R 313/900",
+      "M06 AMR-R 402/1200",
+      "M07 AMR-01 384/900",
+      "M08 AMR-01 211/450",
+      "M09 AGV-01 512/1200",
+      "M10 AMR-03 553/900",
+      "M11 AMR-03 338/450"
+    ]
+  },
+  "pulsanti": {
+    "Salva": true,
+    "Controlla": true,
+    "Test": true,
+    "Suggerimento": true,
+    "Scarica relazione": true,
+    "Esporta JSON": true,
+    "Stampa report": true,
+    "Ripresa dopo ricarica pagina": true,
+    "Azzera e rifai": true,
+    "Assegnazione incompatibile bloccata": true
+  },
+  "errori_javascript": []
+}

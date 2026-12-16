@@ -1,0 +1,60 @@
+"""Magazzino 5.0 — simulatori didattici delle tecnologie avanzate (droni, AMR/AGV).
+
+Modulo isolato: non scrive sul database, non tocca i motori ERP/WMS né i dati
+degli allievi. Serve file HTML autonomi; i progressi restano nel browser,
+separati per utente (chiave di salvataggio con il nome utente).
+"""
+from pathlib import Path
+
+from flask import Blueprint, abort, render_template, url_for, make_response
+
+from ... import accesso
+from ...pagine import VERSIONI
+
+bp = Blueprint("warehouse5", __name__, template_folder="templates")
+CARTELLA = Path(__file__).resolve().parent / "simulatori"
+CORSI_MAGAZZINO = {"magazzino-pistoia", "magazzino-firenze"}
+SIMULATORI = {
+    "drone": {"file": "master_drone_wms.html", "chiave": "MASTER_DRONE_WMS_v1", "icona": "🛸",
+              "titolo": "MASTER DRONE WMS — Inventario con droni indoor", "ore": 6,
+              "descrizione": "Pianifichi la missione, fai i controlli prima del volo, sorvegli il drone che legge le etichette, gestisci operatori, ostacoli e perdita di segnale, poi confronti quello che c'è sullo scaffale con il gestionale e fai approvare le differenze."},
+    "robot": {"file": "master_robot_wms.html", "chiave": "MASTER_ROBOT_WMS_v1", "icona": "🤖",
+              "titolo": "MASTER ROBOT WMS — Flotta AMR e AGV", "ore": 5,
+              "descrizione": "Assegni le missioni di trasporto al robot giusto (peso, altezza, percorso), gestisci batterie e ricariche, persone in corsia, congestioni, ostacoli, un guasto con robot di riserva e un'urgenza di linea ferma."},
+}
+
+
+def _autorizzato():
+    u = accesso.utente_corrente()
+    if u is None:
+        abort(403)
+    corsi = accesso.corsi_assegnati(u)
+    if corsi is not None and not (corsi & CORSI_MAGAZZINO):
+        abort(403, "Corso non autorizzato dal docente.")
+    return u
+
+
+@bp.route("/<versione>/magazzino-5-0")
+def indice(versione):
+    if versione not in VERSIONI:
+        abort(404)
+    _autorizzato()
+    return render_template("warehouse5/indice.html", versione=versione, simulatori=SIMULATORI)
+
+
+@bp.route("/<versione>/magazzino-5-0/<nome>")
+def simulatore(versione, nome):
+    if versione not in VERSIONI or nome not in SIMULATORI:
+        abort(404)
+    u = _autorizzato()
+    s = SIMULATORI[nome]
+    html = (CARTELLA / s["file"]).read_text(encoding="utf-8")
+    # progressi separati per utente anche sui PC condivisi dell'aula
+    utente = "".join(ch for ch in str(getattr(u, "username", "")) if ch.isalnum() or ch in "._-")[:60]
+    html = html.replace(f"KEY='{s['chiave']}'", f"KEY='{s['chiave']}_{utente}'", 1)
+    torna = url_for("warehouse5.indice", versione=versione)
+    html = html.replace('<div class="info">', f'<div class="info"><a href="{torna}" style="color:#ffd277;font-weight:700">← Magazzino 5.0</a>', 1)
+    r = make_response(html)
+    r.headers["Content-Type"] = "text/html; charset=utf-8"
+    r.headers["Cache-Control"] = "no-store"
+    return r

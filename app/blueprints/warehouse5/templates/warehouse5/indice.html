@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Magazzino 5.0 · Simulatori delle tecnologie avanzate · Master Academy</title>
+<style>
+body{margin:0;background:#eef2f6;font-family:"72","Segoe UI",system-ui,Arial,sans-serif;color:#1b3045;line-height:1.55}
+.w5{max-width:1050px;margin:0 auto;padding:20px 16px 60px}
+.w5-head{background:#18354b;color:#fff;border-radius:14px;padding:22px}.w5-head h1{margin:4px 0;font-size:1.6rem}.w5-head p{margin:6px 0;color:#dce8f2}
+.w5-card{background:#fff;border:1px solid #cbd5df;border-radius:12px;padding:18px;margin:14px 0;display:grid;grid-template-columns:56px 1fr auto;gap:14px;align-items:center}
+.w5-card .ic{font-size:2.3rem;text-align:center}.w5-card h2{margin:0 0 6px;font-size:1.15rem;color:#18354b}
+.w5-btn{display:inline-block;background:#0c5e91;color:#fff;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:9px;white-space:nowrap}
+.w5-info{background:#fff;border-left:5px solid #e5a319;border-radius:8px;padding:14px 18px;margin:14px 0}
+.w5-info li{margin:4px 0}
+@media(max-width:720px){.w5-card{grid-template-columns:1fr}.w5-card .ic{text-align:left}}
+</style></head><body>
+<main class="w5">
+<div class="w5-head"><div>Ferro &amp; Transenne Srl · Master Academy</div><h1>🚀 Magazzino 5.0 — le tecnologie del magazzino del futuro</h1>
+<p>Simulatori in cui lavori davvero: prendi decisioni, puoi sbagliare, Virgilio ti spiega a destra passo per passo che cosa stai facendo e perché, e alla fine ricevi una valutazione su 100 punti.</p></div>
+<div class="w5-info"><b>Come si usa</b><ul>
+<li>Apri un simulatore: si apre in una nuova scheda, il portale resta aperto qui.</li>
+<li>Segui <b>Virgilio</b>, il tutor sulla destra: ti mostra il percorso, cosa stiamo facendo, che cosa fare ora (il campo da usare è contornato in oro), perché e che cosa succede dopo.</li>
+<li>Il lavoro si salva da solo in questo browser, con il tuo nome utente. Per consegnarlo al docente usa <b>«Esporta risultati JSON»</b> o <b>«Scarica relazione»</b>.</li>
+<li>Questi simulatori non modificano il gestionale né le tue esercitazioni ERP.</li></ul></div>
+{% for k, s in simulatori.items() %}
+<div class="w5-card"><div class="ic">{{ s.icona }}</div><div><h2>{{ s.titolo }}</h2><div>{{ s.descrizione }}</div><small>Durata indicativa: {{ s.ore }} ore · due esercitazioni (base e completa)</small></div>
+<a class="w5-btn" id="apri-{{ k }}" href="{{ url_for('warehouse5.simulatore', versione=versione, nome=k) }}" target="_blank" rel="noopener">Apri ↗</a></div>
+{% endfor %}
+<p><small>In arrivo: magazzino automatico AS/RS, smart picking, controllo visivo dei colli, gestione del piazzale, gemello digitale, IoT e sicurezza, missione finale integrata.</small></p>
+</main></body></html>

@@ -1,0 +1,37 @@
+"""Magazzino 5.0: simulatori droni e AMR/AGV serviti dal portale, isolati dal gestionale."""
+from tests._client import app, docente
+
+c = docente()
+idx = c.get("/vuoto/magazzino-5-0")
+assert idx.status_code == 200, idx.status_code
+h = idx.get_data(as_text=True)
+assert "/vuoto/magazzino-5-0/drone" in h and "/vuoto/magazzino-5-0/robot" in h
+assert "Virgilio" in h
+for nome, titolo, chiave in [("drone", "MASTER DRONE WMS", "MASTER_DRONE_WMS_v1_docente"), ("robot", "MASTER ROBOT WMS", "MASTER_ROBOT_WMS_v1_docente")]:
+    r = c.get(f"/vuoto/magazzino-5-0/{nome}")
+    assert r.status_code == 200, (nome, r.status_code)
+    t = r.get_data(as_text=True)
+    assert titolo in t and "Virgilio" in t and "Cosa stiamo facendo" in t
+    assert f"KEY='{chiave}'" in t, "salvataggio separato per utente"
+    assert "← Magazzino 5.0" in t
+assert c.get("/vuoto/magazzino-5-0/inesistente").status_code == 404
+assert c.get("/non-esiste/magazzino-5-0").status_code == 404
+for p in ("pistoia", "firenze"):
+    assert "/vuoto/magazzino-5-0" in c.get(f"/vuoto/lezioni-magazzino/{p}").get_data(as_text=True)
+anonimo = app.test_client()
+assert anonimo.get("/vuoto/magazzino-5-0/drone").status_code in (302, 401)
+print("OK Magazzino 5.0: indice, 2 simulatori, salvataggio per utente, link nelle lezioni, accesso protetto")
+
+# allievi: solo chi ha un corso di magazzino vede i simulatori
+from tests._client import entra
+from app.db import db, Utente, Impostazione
+with app.app_context():
+    for nome, corso in (("w5.magazzino", "magazzino-pistoia"), ("w5.ragioneria", "ragioneria")):
+        u = Utente(username=nome, nome=nome, ruolo="allievo", deve_cambiare_password=False)
+        u.imposta_password("password-test-locale"); db.session.add(u); db.session.commit()
+        db.session.add(Impostazione(chiave=f"corsi-aula-{u.id}", valore=corso)); db.session.commit()
+m = entra("w5.magazzino", "password-test-locale")
+r = m.get("/vuoto/magazzino-5-0/robot")
+assert r.status_code == 200 and "KEY='MASTER_ROBOT_WMS_v1_w5.magazzino'" in r.get_data(as_text=True)
+assert entra("w5.ragioneria", "password-test-locale").get("/vuoto/magazzino-5-0").status_code == 403
+print("OK Magazzino 5.0: visibile agli allievi di magazzino, negato agli altri corsi")
