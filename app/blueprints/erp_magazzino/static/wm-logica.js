@@ -83,10 +83,11 @@ window.WM4 = (function () {
     return '<p class="lab-nota">Magazzino <b>W100</b> attivo dal ' + L.fd(data) + ': ' + Object.keys(W().ubicazioni).length + ' ubicazioni create. Carico iniziale di ' + W().carico.length + ' unità di carico dalle giacenze contabili (stessa quantità: IM e WMS quadrano). Nessuna scrittura contabile.</p>';
   }
   // ── entrate: in zona di ricevimento, con un compito di messa a posto per ogni UdC ──
-  function entrata(mat, qta, data, rif, motivo) {
+  function entrata(mat, qta, data, rif, motivo, lotto) {
     var size = UDC[tipoMat(mat)] || 50, resto = qta, out = [];
     while (resto > 1e-9) {
       var q = Math.min(size, resto), u = numUdc(), x = nuovoQuant('GR-ZONE', mat, q, u, data, rif);
+      if (lotto) x.lotto = lotto;
       out.push(compito({tipo: 'PUTAWAY', mat: mat, qta: x.qta, quant: x.id, udc: u, da: 'GR-ZONE', a: libera(mat), creato: data, rif: rif, motivo: motivo || ''}));
       resto = r2(resto - q);
     }
