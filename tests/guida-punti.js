@@ -87,7 +87,15 @@ f('kp06-k54').value = '3100'; f('kp06-k54').dispatchEvent(new w.Event('input', {
 b = brilla(); ok(b.length === 1 && b[0].getAttribute('data-azione') === 'kp06', 'compilate le tre classi brilla «Salva»');
 b[0].click(); giro();
 ok(cp.modello().piano['0']['4200']['86'] === 12000 && cp.modello().piano['0']['4200']['54'] === 3100, 'piano del 4200 salvato nello stato');
-ok(passo.fatto({S:n.S}), 'CPM: salvataggi verificati nel modello');
+// Diagnose each persisted center, rather than reporting only a generic failure.
+for (const c of ['4210','4220','4230','4200']) {
+  const m = cp.modello();
+  ok(m.fattiPerCentro && m.fattiPerCentro[c], 'KP06: conferma mancante per ' + c + ' — ' + JSON.stringify(m.fattiPerCentro || {}));
+  const r = m.piano['0'][c] || {};
+  const expected = c === '4200' ? {'86':12000,'50':2900,'54':3100} : {'80':36000};
+  for (const [k,v] of Object.entries(expected)) ok(r[k] === v, 'KP06 ' + c + '/' + k + ': ' + JSON.stringify(r));
+}
+ok(passo.fatto({S:n.S}), 'CPM: salvataggi verificati nel modello — ' + JSON.stringify({piano:cp.modello().piano['0'],conferme:cp.modello().fattiPerCentro}));
 ok(w.document.querySelector('.msa-g-corpo').textContent.includes('Passo successivo'), 'CPM: dopo il salvataggio valido il tutor guidato avanza automaticamente');
 ok(brilla().length === 0, 'nessun bordo residuo del budget dopo avanzamento');
 // ogni passo del budget ha i punti e i selettori dei campi esistono nelle pagine
