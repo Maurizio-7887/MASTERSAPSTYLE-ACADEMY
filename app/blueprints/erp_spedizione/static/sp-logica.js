@@ -128,6 +128,146 @@ window.SP4 = (function () {
     if(!ssccValido(candidati[0].sscc))throw Error('SSCC archiviato con cifra di controllo non valida.');
     return candidati[0];
   }
+  // Dock scheduling didattico W100: 3 baie di uscita, turno 06–22, finestre [inizio,fine).
+  // Non rappresentano nuove ubicazioni contabili: la merce resta in GI-ZONE fino alla 601.
+  var BAIE={'B01':{nome:'Baia 1 · mezzi fino a motrice',mezzi:['FURGONE','MOTRICE']},
+    'B02':{nome:'Baia 2 · tutti i mezzi',mezzi:['FURGONE','MOTRICE','BILICO']},
+    'B03':{nome:'Baia 3 · tutti i mezzi',mezzi:['FURGONE','MOTRICE','BILICO']}};
+  var TURNO=['06:00','22:00'];
+  function minuti(ora){
+    if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(ora||'')))throw Error('Indica un orario valido HH:MM (es. 08:30).');
+    return +ora.slice(0,2)*60 + +ora.slice(3);
+  }
+  function stamp(data,ora){
+    L.dataOk(data);var d=new Date(data+'T00:00:00Z');
+    if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==data)throw Error('Data di calendario non valida.');
+    minuti(ora);return data+'T'+ora;
+  }
+  function distanzaMin(a,b){return Math.round((Date.parse(b+'Z')-Date.parse(a+'Z'))/60000);}
+  function attualeBaia(t){return !!(t.baia&&t.baia.arrivo&&!t.baia.uscita);}
+  function prenAttiva(t){return !!(t.baia&&!t.baia.annullata&&!t.baia.rinuncia);}
+  function archivioBaie(){return SP().storicoBaie||[];}
+  function tutteBaie(){
+    return SP().trasporti.concat(SP().trasportiAnnullati||[]).filter(function(t){return t.baia;}).map(function(t){return Object.assign({trasporto:t.numero,targa:t.targa},t.baia);}).concat(archivioBaie());
+  }
+  function compatibile(baia,veicolo){return !!(BAIE[baia]&&BAIE[baia].mezzi.indexOf(veicolo)>=0);}
+  function conflittoFinestra(t,baia,data,da,a){
+    return SP().trasporti.find(function(x){var b=x.baia;return x!==t&&prenAttiva(x)&&b.data===data&&da<b.fine&&b.inizio<a&&(b.codice===baia||(t.targa&&x.targa===t.targa));});
+  }
+  function prenotaBaia(i){
+    var n=N(),t=tr(i.trasporto),data=n.data(i.data),baia=String(i.baia),da=String(i.inizio||''),a=String(i.fine||'');
+    stamp(data,da);stamp(data,a);
+    if(!BAIE[baia])throw Error('Baia inesistente.');
+    if(t.partenza||attualeBaia(t)||colliDelTrasporto(t).some(function(x){return x.caricato;}))throw Error('Prenotazione modificabile solo prima dell’arrivo e del carico.');
+    if(!t.targa)throw Error('Inserisci la targa nel trasporto prima di prenotare la baia.');
+    if(!t.veicolo||!compatibile(baia,t.veicolo))throw Error('Scegli un veicolo compatibile con la baia nel trasporto o nel piano di carico.');
+    if(data<t.data||da<TURNO[0]||a>TURNO[1]||minuti(a)-minuti(da)<15)throw Error('Finestra non valida: almeno 15 minuti nel turno 06:00–22:00, dalla data del trasporto.');
+    if(t.baia&&t.baia.uscita&&stamp(data,da)<t.baia.uscita)throw Error('Nuovo appuntamento anteriore all’ultima uscita dalla baia.');
+    var conflitto=conflittoFinestra(t,baia,data,da,a);
+    if(conflitto)throw Error('Finestra sovrapposta alla prenotazione del trasporto '+conflitto.numero+' (baia o targa). Nessuna modifica.');
+    if(t.baia){(SP().storicoBaie=archivioBaie()).push(Object.assign({trasporto:t.numero,targa:t.targa},t.baia,{sostituita:true}));}
+    t.baia={codice:baia,data:data,inizio:da,fine:a,arrivo:null,uscita:null,ultimoMovimento:null,annullata:false,rinuncia:false};
+    n.salva();return '<p>Baia '+baia+' prenotata per '+t.numero+' · '+L.fd(data)+' '+da+'–'+a+'. Registra l’arrivo prima del carico.</p>';
+  }
+  function orario(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}
+  // Suggerimento deterministico, senza effettuare la prenotazione.
+  // Durata didattica: 10 min di preparazione + 3 min/collo, arrotondati a 15 min.
+  function suggerisciBaie(i){
+    var t=tr(i.trasporto),data=i.data,da=String(i.dalle||TURNO[0]);stamp(data,da);
+    if(data<t.data||t.partenza||attualeBaia(t)||!t.veicolo||!t.targa||colliDelTrasporto(t).some(function(x){return x.caricato;}))throw Error('Serve un trasporto non ancora in carico, con targa e veicolo, e una data valida.');
+    var cs=colliDelTrasporto(t),pronto=t.consegne.every(function(k){return statoConsegna(k).imballo==='C';}),dur;
+    if(i.durata!=null&&String(i.durata).trim()!=='')dur=L.num(i.durata,'Durata in minuti',15);
+    else {if(!pronto||!cs.length)throw Error('Colli non definitivi: indica manualmente la durata prevista.');dur=Math.ceil((10+3*cs.length)/15)*15;}
+    if(!Number.isInteger(dur)||dur>960)throw Error('Durata: intero da 15 a 960 minuti.');
+    var risultati=[];
+    Object.keys(BAIE).filter(function(k){return compatibile(k,t.veicolo);}).forEach(function(k){
+      if(SP().trasporti.some(function(x){return x!==t&&attualeBaia(x)&&(x.baia.codice===k||x.targa===t.targa)&&x.baia.arrivo.slice(0,10)<=data;}))return;
+      for(var j=Math.ceil(Math.max(minuti(da),minuti(TURNO[0]))/15)*15;j+dur<=minuti(TURNO[1]);j+=15){
+        var a=orario(j),b=orario(j+dur);
+        if(t.baia&&t.baia.uscita&&stamp(data,a)<t.baia.uscita)continue;
+        if(!conflittoFinestra(t,k,data,a,b)){risultati.push({baia:k,data:data,inizio:a,fine:b,durata:dur,stimata:i.durata==null||String(i.durata).trim()===''});break;}
+      }
+    });
+    return risultati.sort(function(a,b){return a.inizio.localeCompare(b.inizio)||a.baia.localeCompare(b.baia);});
+  }
+  function riordinaFermate(i){
+    var t=tr(i.trasporto),seq=String(i.fermate||'').trim().split(/[ ,;]+/).filter(Boolean);
+    if(t.partenza||colliDelTrasporto(t).some(function(x){return x.caricato;}))throw Error('L’ordine delle fermate si modifica solo prima del carico.');
+    if(seq.length!==t.consegne.length||new Set(seq).size!==seq.length||seq.some(function(k){return t.consegne.indexOf(k)<0;}))throw Error('Indica tutte le consegne del camion una sola volta, nell’ordine di consegna.');
+    t.consegne=seq;N().salva();return '<p>Sequenza fermate salvata. Ricalcola il piano di carico (ultimo destinatario vicino alla cabina).</p>';
+  }
+  function annullaBaia(i){
+    var t=tr(i.trasporto),b=t.baia,motivo=String(i.motivo||'').trim();
+    if(!prenAttiva(t)||b.arrivo||t.partenza||!motivo)throw Error('Annullabile solo una prenotazione non ancora utilizzata, con motivo.');
+    b.annullata=true;b.motivo=motivo;N().salva();
+    return '<p>Prenotazione annullata. Per caricare il trasporto occorre una nuova prenotazione.</p>';
+  }
+  function arrivoBaia(i){
+    var n=N(),t=tr(i.trasporto),b=t.baia,data=n.data(i.data),ora=String(i.ora||''),ts=stamp(data,ora);
+    if(!prenAttiva(t)||t.partenza||b.arrivo)throw Error('Occorre una prenotazione attiva e non ancora utilizzata.');
+    if(data!==b.data||ora<TURNO[0]||ora>=TURNO[1])throw Error('Arrivo ammesso nella giornata prenotata, nel turno 06:00–22:00. Riprogramma se necessario.');
+    if(ora<b.inizio)throw Error('Arrivo anticipato: attendi l’inizio della finestra prenotata.');
+    if(!compatibile(b.codice,t.veicolo))throw Error('Veicolo non compatibile con la baia.');
+    var occupata=SP().trasporti.find(function(x){return x!==t&&attualeBaia(x)&&(x.baia.codice===b.codice||x.targa===t.targa);});
+    if(occupata)throw Error('Baia o camion ancora occupato dal trasporto '+occupata.numero+'. Attendi il rilascio.');
+    // Impedisce anche di retrodatare un arrivo dentro una permanenza già conclusa.
+    var precedente=tutteBaie().find(function(x){return x.arrivo&&x.uscita&&x.uscita>ts&&(x.codice===b.codice||x.targa===t.targa);});
+    if(precedente)throw Error('Arrivo retrodatato rispetto a una permanenza già registrata.');
+    // Controllo puntuale separato per evitare arrotondamenti ai cambi d’ora.
+    var altro=SP().trasporti.find(function(x){var z=x.baia;return x!==t&&prenAttiva(x)&&!x.partenza&&z.data===data&&z.inizio<=ora&&ora<z.fine&&(z.codice===b.codice||x.targa===t.targa);});
+    if(altro)throw Error('Orario ora riservato al trasporto '+altro.numero+'. Riprogramma.');
+    b.arrivo=ts;b.ultimoMovimento=ts;n.salva();
+    return '<p>Camion in baia '+b.codice+' dalle '+ora+(ora>b.inizio?' (ritardo '+(minuti(ora)-minuti(b.inizio))+' min)':'')+'.</p>';
+  }
+  function eventoBaia(t,data,ora){
+    if(!t.baia)return null; // flusso storico: le esercitazioni senza agenda restano utilizzabili
+    if(!attualeBaia(t)||!prenAttiva(t))throw Error('Prima prenota la baia e registra l’arrivo del camion.');
+    var b=t.baia,ts=stamp(data,String(ora||''));
+    if(ts<b.arrivo||ts<(b.ultimoMovimento||b.arrivo))throw Error('Orario anteriore all’ultimo evento della baia.');
+    return ts;
+  }
+  function liberaBaia(i){
+    var n=N(),t=tr(i.trasporto),data=n.data(i.data),motivo=String(i.motivo||'').trim();
+    if(!attualeBaia(t)||!motivo||t.partenza||colliDelTrasporto(t).some(function(x){return x.caricato;}))throw Error('Scarica tutti i colli e indica il motivo prima di liberare la baia senza partenza.');
+    var ts=eventoBaia(t,data,i.ora);t.baia.uscita=ts;t.baia.rinuncia=true;t.baia.motivo=motivo;n.salva();
+    return '<p>Baia liberata senza uscita merci. Riprogramma il camion.</p>';
+  }
+  function statoConsegna(k){return stato(cons(k));}
+  function agendaBaie(data,ora){
+    L.dataOk(data);var al=stamp(data,ora||TURNO[1]),turnoDa=stamp(data,TURNO[0]),turnoA=stamp(data,TURNO[1]),durata=minuti(TURNO[1])-minuti(TURNO[0]);
+    var tutti=tutteBaie(),ag=[];
+    Object.keys(BAIE).forEach(function(k){
+      var righe=tutti.filter(function(b){return b.codice===k&&((b.data===data&&!b.sostituita&&!b.annullata&&!b.rinuncia)||(b.arrivo&&b.arrivo<turnoA&&(!b.uscita||b.uscita>turnoDa)));});
+      var pian=righe.filter(function(b){return b.data===data&&!b.sostituita&&!b.annullata&&!b.rinuncia;}),minP=pian.reduce(function(s,b){return s+minuti(b.fine)-minuti(b.inizio);},0);
+      var minA=0,inUso=[];
+      righe.forEach(function(b){
+        if(!b.arrivo||b.arrivo>al)return;
+        if(!b.uscita||b.uscita>al)inUso.push(b.trasporto);
+        var da=b.arrivo>turnoDa?b.arrivo:turnoDa,fine=b.uscita&&b.uscita<al?b.uscita:al;if(fine>turnoA)fine=turnoA;
+        if(fine>da)minA+=distanzaMin(da,fine);
+      });
+      var slot=pian.slice().sort(function(a,b){return a.inizio.localeCompare(b.inizio);}).map(function(b){
+        var stato=b.arrivo&&b.arrivo<=al?(b.uscita&&b.uscita<=al?'conclusa':'in baia'):(al>stamp(data,b.fine)?'mancato arrivo':al>stamp(data,b.inizio)?'in ritardo':'prenotata');
+        var t=SP().trasporti.find(function(x){return x.numero===b.trasporto;}),pronto=t&&t.consegne.every(function(k){var st=statoConsegna(k);return st.prelievo==='C'&&st.imballo==='C';});
+        return Object.assign({},b,{stato:stato,pronto:!!pronto,ritardo:b.arrivo&&b.arrivo<=al?Math.max(0,distanzaMin(stamp(data,b.inizio),b.arrivo)):null,permanenza:b.arrivo&&b.arrivo<=al?distanzaMin(b.arrivo,b.uscita&&b.uscita<al?b.uscita:al):null,sforamento:b.arrivo&&b.arrivo<=al?Math.max(0,distanzaMin(stamp(data,b.fine),b.uscita&&b.uscita<al?b.uscita:al)):null});
+      });
+      ag.push({baia:k,nome:BAIE[k].nome,minPrenotati:minP,minOccupati:minA,minDisponibili:durata,saturazione:r2(100*minP/durata),utilizzo:r2(100*minA/durata),inUso:inUso,slot:slot,extra:righe.filter(function(b){return pian.indexOf(b)<0&&b.arrivo&&b.arrivo<=al;})});
+    });
+    var slot=ag.flatMap(function(b){return b.slot;}),concluse=slot.filter(function(x){return x.stato==='conclusa';});
+    return {data:data,ora:ora||TURNO[1],turno:TURNO.slice(),baie:ag,kpi:{prenotazioni:slot.length,
+      attese:slot.filter(function(x){return x.stato==='in ritardo'||x.stato==='mancato arrivo';}).length,
+      arriviTardi:slot.filter(function(x){return x.ritardo>0;}).length,
+      sforamenti:slot.filter(function(x){return x.sforamento>0;}).length,concluse:concluse.length,
+      permanenzaMedia:concluse.length?r2(concluse.reduce(function(s,x){return s+x.permanenza;},0)/concluse.length):null}};
+  }
+  // Confronto di mezzi con il medesimo algoritmo di carico: non modifica il trasporto.
+  function confrontoVeicoli(i){
+    var t=tr(i.trasporto);
+    return Object.keys(veicoli()).map(function(k){
+      var p=calcolaPiano({trasporto:t.numero,veicolo:k,criterio:i.criterio}),okBaia=!prenAttiva(t)||compatibile(t.baia.codice,k);
+      return {veicolo:k,nome:p.v.nome,compatibile:okBaia,adatto:okBaia&&!p.scarti.length,scartati:p.kpi.scartati,peso:p.kpi.peso,area:p.kpi.saturazioneArea,portata:p.kpi.saturazionePeso,volume:p.v.lung*p.v.larg*p.v.alt};
+    }).sort(function(a,b){return Number(b.adatto)-Number(a.adatto)||a.scartati-b.scartati||a.volume-b.volume;});
+  }
   function verificaVeicolo(t){
     var sp=statoPiano(t);
     if(sp.codice==='vecchio')throw Error(sp.testo+'. Scarica eventuali colli già caricati e ricalcola il piano.');
@@ -155,9 +295,10 @@ window.SP4 = (function () {
       if(c.pgi!==false||st.prelievo!=='C'||st.imballo!=='C')throw Error('Consegna '+k+': completa prelievo e imballo di tutte le consegne del camion.');
       if(c.wm)WM().pianoUscitaSpedizione(c,c.qta,data);
     });
-    var sp=verificaVeicolo(t);
+    var ts=eventoBaia(t,data,i.ora),sp=verificaVeicolo(t);
+    if(ts)t.baia.ultimoMovimento=ts;
     x.caricato=data;x.trasporto=t.numero;aggiornaCarico(t);
-    var hist=SP().movimentiColli=SP().movimentiColli||[];hist.push({sscc:x.sscc,tipo:'CARICO',trasporto:t.numero,data:data});
+    var hist=SP().movimentiColli=SP().movimentiColli||[];hist.push({sscc:x.sscc,tipo:'CARICO',trasporto:t.numero,data:data,ora:ts?i.ora:''});
     if(!opzioni.differisciSalvataggio)n.salva();
     var mancano=colliDelTrasporto(t).filter(function(y){return !y.caricato;}).length;
     var pos=sp.codice==='ok'&&t.piano.posti.find(function(p){return p.colli.indexOf(x.sscc)>=0;});
@@ -167,14 +308,16 @@ window.SP4 = (function () {
     var n=N(),x=cercaCollo(i),t=x.trasporto&&tr(x.trasporto),data=n.data(i.data),motivo=String(i.motivo||'').trim();
     if(!t||!x.caricato||t.partenza||!motivo)throw Error('Scegli un collo caricato su un camion non partito e indica il motivo.');
     if(data<x.caricato||(SP().movimentiColli||[]).some(function(y){return y.sscc===x.sscc&&y.data>data;}))throw Error('Scarico anteriore al carico o all’ultimo movimento del collo.');
-    (SP().movimentiColli=SP().movimentiColli||[]).push({sscc:x.sscc,tipo:'SCARICO',trasporto:t.numero,data:data,motivo:motivo});
+    var ts=eventoBaia(t,data,i.ora);if(ts)t.baia.ultimoMovimento=ts;
+    (SP().movimentiColli=SP().movimentiColli||[]).push({sscc:x.sscc,tipo:'SCARICO',trasporto:t.numero,data:data,ora:ts?i.ora:'',motivo:motivo});
     x.caricato=false;x.trasporto='';aggiornaCarico(t);n.salva();
     return '<p class="lab-nota">Collo '+x.sscc+' riportato in banchina. Nessuna uscita merci né scrittura.</p>';
   }
   function annullaTrasporto(i){
     var n=N(),sp=SP(),t=tr(i.trasporto),data=n.data(i.data),motivo=String(i.motivo||'').trim();
-    if(t.partenza||!motivo||data<t.data||colliDelTrasporto(t).some(function(x){return x.caricato;})||t.consegne.some(function(k){return cons(k).pgi!==false;}))
+    if(t.partenza||attualeBaia(t)||!motivo||data<t.data||colliDelTrasporto(t).some(function(x){return x.caricato;})||t.consegne.some(function(k){return cons(k).pgi!==false;}))
       throw Error('Trasporto non annullabile: deve essere non partito, con tutti i colli scaricati e motivo/data validi.');
+    if(t.baia&&prenAttiva(t)){t.baia.annullata=true;t.baia.motivo=motivo;}
     (sp.trasportiAnnullati=sp.trasportiAnnullati||[]).push(Object.assign({},t,{annullato:data,motivo:motivo}));
     sp.trasporti=sp.trasporti.filter(function(x){return x!==t;});n.salva();
     return '<p class="lab-nota">Trasporto '+t.numero+' annullato. Consegne nuovamente disponibili per un altro camion; colli e SSCC restano validi.</p>';
@@ -193,11 +336,12 @@ window.SP4 = (function () {
       if(st.colli.some(function(x){return x.caricato>data||x.data>data;}))throw Error('Partenza anteriore all’imballo o al carico della consegna '+k+'.');
       if(c.wm)WM().pianoUscitaSpedizione(c,c.qta,data);
     });
-    verificaVeicolo(t);
+    var ts=eventoBaia(t,data,i.ora);verificaVeicolo(t);
     var prima=JSON.parse(JSON.stringify(s)),regs=[];
     try{
       t.consegne.forEach(function(k){regs.push(window.SD4.uscitaMerci({consegna:k,data:data},{trasporto:t.numero,differisciSalvataggio:true}));});
       t.consegne.forEach(function(k){var c=cons(k);c.ddt=String(n.numero('ddt'));c.trasporto=t.numero;});
+      if(ts){t.baia.uscita=ts;t.baia.ultimoMovimento=ts;}
       t.partenza=data;t.stato='partito';n.salva();
     }catch(err){
       Object.keys(s).forEach(function(k){delete s[k];});Object.assign(s,prima);throw err;
@@ -304,6 +448,8 @@ window.SP4 = (function () {
   function salvaPiano(i) {
     var t = tr(i.trasporto); if (t.partenza) throw Error('Il trasporto è già partito.');
     if (colliDelTrasporto(t).some(function (x) { return x.caricato; })) throw Error('Il carico è già cominciato: il piano si decide prima di caricare il primo collo.');
+    if(attualeBaia(t)&&i.veicolo&&i.veicolo!==t.veicolo)throw Error('Non puoi cambiare il tipo di camion già in baia.');
+    if(prenAttiva(t)&&!compatibile(t.baia.codice,i.veicolo||t.veicolo))throw Error('Il mezzo non è compatibile con la baia prenotata. Riprogramma prima la baia.');
     var p = calcolaPiano(i); t.veicolo = p.veicolo; t.piano = {veicolo: p.veicolo, criterio: p.criterio, posti: p.posti, scarti: p.scarti, kpi: p.kpi, data: t.data, firma: firmaColli(t)}; N().salva();
     return '<p class="lab-nota">Piano di carico salvato sul trasporto ' + t.numero + ' (' + p.v.nome + ', criterio ' + (p.criterio === 'fermate' ? 'per fermate: l’ultimo cliente vicino alla cabina' : 'massima saturazione') + '): <b>' + p.kpi.caricati + ' colli su ' + p.kpi.colli + '</b> in ' + p.kpi.posti + ' posti a terra' + (p.kpi.pile ? ' (' + p.kpi.pile + ' pile da due)' : '') + ', pianale occupato ' + L.n0(p.kpi.saturazioneArea) + '%, peso ' + L.n0(p.kpi.peso) + ' kg (' + L.n0(p.kpi.saturazionePeso) + '% della portata).' +
       (p.scarti.length ? ' <b>⚠ Restano a terra ' + p.kpi.scartati + ' colli</b>: ' + p.scarti.map(function (s0) { return s0.motivo; }).filter(function (m, z, a) { return a.indexOf(m) === z; }).join('; ') + '. Scegli un camion più grande o dividi il trasporto.' : ' Tutti i colli ci stanno.') + ' Nessuna scrittura.</p>';
@@ -330,6 +476,6 @@ window.SP4 = (function () {
     if (!SP().veicoli) SP().veicoli = {}; SP().veicoli[k] = x; N().salva();
     return '<p class="lab-nota">Veicolo <b>' + VEICOLI[k].nome + '</b>: pianale ' + x.lung + ' × ' + x.larg + ' cm, altezza utile ' + x.alt + ' cm, portata ' + L.n0(x.portata) + ' kg. Nessuna scrittura.</p>';
   }
-  return {statoPiano: statoPiano, IMBALLI: IMBALLI, VEICOLI: VEICOLI, REGOLE: REGOLE, imballi: imballi, veicoli: veicoli, regola: regola, calcolaPiano: calcolaPiano, salvaPiano: salvaPiano,
+  return {BAIE:BAIE,TURNO:TURNO,suggerisciBaie:suggerisciBaie,riordinaFermate:riordinaFermate,prenotaBaia:prenotaBaia,annullaBaia:annullaBaia,arrivoBaia:arrivoBaia,liberaBaia:liberaBaia,agendaBaie:agendaBaie,attualeBaia:attualeBaia,confrontoVeicoli:confrontoVeicoli,statoPiano: statoPiano, IMBALLI: IMBALLI, VEICOLI: VEICOLI, REGOLE: REGOLE, imballi: imballi, veicoli: veicoli, regola: regola, calcolaPiano: calcolaPiano, salvaPiano: salvaPiano,
     salvaImballo: salvaImballo, salvaRegola: salvaRegola, salvaVeicolo: salvaVeicolo, colliDelTrasporto: colliDelTrasporto, VETTORI: VETTORI, sscc:sscc,ssccValido:ssccValido,leggiSSCC:leggiSSCC,stato:stato,colliDi:colliDi,imballa:imballa,annullaImballo:annullaImballo,creaTrasporto:creaTrasporto,carica:carica,scaricaCollo:scaricaCollo,annullaTrasporto:annullaTrasporto,parti:parti, ddt: ddt, SP: SP};
 })();

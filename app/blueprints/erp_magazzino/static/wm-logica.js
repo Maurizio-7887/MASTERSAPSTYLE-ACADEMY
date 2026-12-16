@@ -522,6 +522,7 @@ window.WM4 = (function () {
     (s.acquisti || []).forEach(function (o) { su(o.data); });
     (s.produzione || []).forEach(function (o) { su(o.data); });
     (s.consegne || []).forEach(function (c) { su(c.data); su(c.pgi || ''); });
+    ((s.sped || {}).trasporti || []).concat((s.sped || {}).trasportiAnnullati || []).forEach(function(t){if(t.baia){su((t.baia.arrivo||'').slice(0,10));su((t.baia.uscita||'').slice(0,10));}});
     ((s.wm || {}).compiti || []).forEach(function (t) { su(t.creato); su(t.confermato || ''); });
     return d;
   }
@@ -594,6 +595,46 @@ window.WM4 = (function () {
     var rossi = function (l) { return l.filter(function (x) { return x.sem.cls === 'rosso'; }).length; };
     return {al: al, clienti: clienti, fornitori: fornitori, produzione: produzione, lavoro: lavoro, viaggi: viaggi,
       ritardi: {clienti: rossi(clienti), fornitori: rossi(fornitori), produzione: rossi(produzione), lavoro: rossi(lavoro), viaggi: rossi(viaggi)}};
+  }
+  // Stato corrente delle ubicazioni e del lavoro. La data seleziona l'età del backlog
+  // e il giorno di produttività; non è una ricostruzione delle giacenze storiche.
+  function monitorOperativo(al){
+    richiesto();al=al||oggi();L.dataOk(al);
+    var w=W(),ap=aperti(),tutti=w.compiti||[],u=w.ubicazioni,ris=Object.create(null),inc=[];
+    var zone=['001','002'].map(function(tipo){
+      var b=Object.keys(u).filter(function(k){return u[k].tipo===tipo;}),cap=0,fis=0,imp=0,bloccati=0,liberi=0;
+      b.forEach(function(k){
+        var c=u[k].cap||0,ids={};inUbic(k).forEach(function(q){ids[q.udc||q.id]=1;});
+        var f=Object.keys(ids).length,p=occupazione(k);
+        cap+=c;fis+=f;imp+=p;if(u[k].blocco)bloccati++;else liberi+=Math.max(0,c-p);
+        if(p>c)inc.push({priorita:'critica',rif:k,testo:'Capacità superata (presenti + arrivi '+p+' / '+c+')'});
+      });
+      return {tipo:tipo,cap:cap,presenti:fis,prenotati:imp-fis,impegnati:imp,liberi:liberi,bloccati:bloccati,saturazione:cap?r2(100*imp/cap):null};
+    });
+    function perMat(qs){var m={};qs.forEach(function(q){m[q.mat]=r2((m[q.mat]||0)+q.qta);});return Object.keys(m).sort().map(function(k){return {mat:k,um:N().materiale(k).um,qta:m[k]};});}
+    var lavoro=ap.filter(function(t){return t.creato<=al;}).map(function(t){
+      var g=Math.max(0,giorni(t.creato,al)),bl=!!((u[t.da]||{}).blocco||(u[t.a]||{}).blocco);
+      return {numero:t.numero,tipo:t.tipo,mat:t.mat,qta:t.qta,um:N().materiale(t.mat).um,da:t.da,a:t.a,creato:t.creato,giorni:g,bloccato:bl,urgente:bl||g>=1};
+    }).sort(function(a,b){return Number(b.bloccato)-Number(a.bloccato)||b.giorni-a.giorni||String(a.numero).localeCompare(String(b.numero));});
+    lavoro.filter(function(t){return t.bloccato;}).forEach(function(t){inc.push({priorita:'critica',rif:t.numero,testo:'Compito bloccato: '+t.da+' → '+t.a});});
+    var confermati=tutti.filter(function(t){return t.stato==='confermato'&&t.confermato===al;});
+    confermati.forEach(function(t){
+      var k=t.risorsa||'(scrivania)',r=ris[k]||(ris[k]={risorsa:k,compiti:0,pick:0,putaway:0,parziali:0,pz:0,kg:0,crossDock:0});
+      r.compiti++;if(t.tipo==='PICK')r.pick++;if(t.tipo==='PUTAWAY')r.putaway++;if(t.crossDock)r.crossDock++;
+      if(t.diff>0)r.parziali++;var um=N().materiale(t.mat).um;if(um==='pz'||um==='kg')r[um]=r2(r[um]+(Number(t.qtaEff)||0));
+    });
+    var da=daAllocare(al);da.orfani.forEach(function(q){inc.push({priorita:'critica',rif:q.udc||q.id,testo:'Merce in ricevimento senza compito PUTAWAY'});});
+    var diff=inUbic('DIFF');diff.forEach(function(q){inc.push({priorita:'attenzione',rif:q.udc||q.id,testo:'Differenza 999: '+q.mat+' '+q.qta+' '+N().materiale(q.mat).um});});
+    quadratura().filter(function(q){return !q.ok;}).forEach(function(q){inc.push({priorita:'critica',rif:q.mat,testo:'Giacenza IM–WMS non quadrata'});});
+    var SP=window.SP4,sped=S().sped||{},consegne=(S().consegne||[]).filter(function(c){return c.wm&&c.tipo==='LF'&&c.pgi===false;}).map(function(c){
+      var p=statoPrelievo(c),s=SP&&sped.colli?SP.stato(c):null,o=(S().ordini||[]).find(function(o){return o.numero===c.ordine;}),scad=o&&o.consegnaRichiesta||'';
+      var t=s&&s.trasporto&&(sped.trasporti||[]).find(function(t){return t.numero===s.trasporto;}),azione=c.ondata==='in attesa'?'Rilascia ondata':p.mancante>0?'Recupera prelievo':p.stato!=='C'?'Conferma RF':!s||s.imballo!=='C'?'Imballa e stampa SSCC':!t?'Crea trasporto':t.baia&&!SP.attualeBaia(t)?'Prenota / registra arrivo':s.carico!=='C'?'Carica colli':'Registra partenza 601';
+      if(scad&&scad<al)inc.push({priorita:'attenzione',rif:c.numero,testo:'Consegna in ritardo rispetto al '+L.fd(scad)+' · '+azione});
+      return {numero:c.numero,cliente:c.cliente,materiale:c.materiale,scadenza:scad,qta:c.qta,prelevato:p.prelevato,mancante:p.mancante,colli:s?s.colli.length:0,caricati:s?s.colli.filter(function(x){return x.caricato;}).length:0,trasporto:t?t.numero:'',baia:t&&t.baia?t.baia.codice:'',azione:azione};
+    }).sort(function(a,b){return (a.scadenza||'9999').localeCompare(b.scadenza||'9999');});
+    return {al:al,zone:zone,aperti:ap.length,arretrati:lavoro.filter(function(t){return t.giorni>=1;}).length,lavoro:lavoro,
+      confermati:confermati.length,annullati:tutti.filter(function(t){return t.stato==='annullato'&&t.confermato===al;}).length,risorse:Object.keys(ris).map(function(k){return ris[k];}).sort(function(a,b){return b.compiti-a.compiti;}),
+      ricevimento:perMat(inUbic('GR-ZONE')),spedizione:perMat(inUbic('GI-ZONE')),quarantena:perMat(inUbic('Q-ZONE')),differenze:perMat(diff),consegne:consegne,eccezioni:inc};
   }
   // «Scorta minima e riordino» (negli ERP enterprise: punto di riordino, pianificazione VB in MD04): parametro per materiale e proposta di riordino
   function scorte() {
@@ -701,7 +742,7 @@ window.WM4 = (function () {
     inviaTerzista: inviaTerzista, consumaTerzista: consumaTerzista, spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, creaPrelievoReso: creaPrelievoReso, frazionaUdc: frazionaUdc, accorpaUdc: accorpaUdc, udcRiconfezionabili: udcRiconfezionabili, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
     pianoUscitaSpedizione: pianoUscitaSpedizione, uscitaSpedizione: uscitaSpedizione, approvvigiona: approvvigiona, consumaPSA: consumaPSA, trasferisci: trasferisci, conferma: conferma, letturaUdcValida: letturaUdcValida, residuoRecupero: residuoRecupero, recuperiPendenti: recuperiPendenti, recuperaPrelievo: recuperaPrelievo, annulla: annulla, quadratura: quadratura,
     entrataBloccata: entrataBloccata, blocca: blocca, annullaBlocco: annullaBlocco, sblocca: sblocca, rottama: rottama, bloccati: bloccati, bloccato: bloccato,
-    oggi: oggi, dove: dove, daAllocare: daAllocare, arretrato: arretrato, semaforo: semaforo, scorte: scorte, sottoScorta: sottoScorta, impostaScorta: impostaScorta,
+    monitorOperativo: monitorOperativo, oggi: oggi, dove: dove, daAllocare: daAllocare, arretrato: arretrato, semaforo: semaforo, scorte: scorte, sottoScorta: sottoScorta, impostaScorta: impostaScorta,
     ubicazione: ubicazione, quanti: quanti, inUbic: inUbic, aperti: aperti, occupazione: occupazione, nuovoQuant: nuovoQuant, libera: libera, richiesto: richiesto, compito: compito, fifo: fifo, riservato: riservato};
 })();
 
@@ -737,10 +778,15 @@ window.WMGuida = (function () {
     en: ['ordine,qta,data', 'Produzione → Avanzamento → MIGO 101', 'Completa i passaggi produttivi richiesti prima di versare il finito o semilavorato.', 'Premi Registra entrata.', 'Aumenta IM del prodotto; con WMS attivo crea UdC in GR-ZONE e PUTAWAY da confermare prima del normale prelievo da scaffale.', {ordine: 'Ordine di produzione che versa il proprio prodotto, non ordine acquisto.', qta: 'Pezzi completati da versare. Vuoto = residuo; nel ciclo a operazioni devono avere completato la Saldatura.', data: data}],
     vl: ['ordine,data', 'Vendite → Consegne · picking', 'Prima crea un ordine cliente con disponibilità confermata.', 'Crea la consegna, poi conferma i PICK in RF verso GI-ZONE (se ondate attive, prima rilasciale).', 'Con WMS attivo la consegna genera lavoro fisico, non ancora il 601. Il prelievo riserva quanti e la conferma porta la merce in zona spedizione.', {ordine: 'Ordine cliente da consegnare: controlla cliente, materiale e quantità.', data: data}],
     pg: ['consegna,data', 'Vendite → Uscita merci diretta', 'Completa tutti i PICK della consegna.', 'Premi Registra uscita merci soltanto se scegli il percorso diretto, alternativo alla partenza del trasporto.', '601 riduce IM e GI-ZONE e contabilizza il costo del venduto. Questa alternativa non crea colli, trasporto o DDT: non ripetere poi una partenza per la stessa uscita.', {consegna: 'Seleziona la consegna già prelevata, ancora senza uscita merci.', data: data}],
+    pb: ['trasporto,baia,data,inizio,fine','Spedizione → Trasporti e carico','Scegli trasporto con targa e veicolo, una baia compatibile e una finestra di almeno 15 min.','Premi Prenota la baia.','Controlla nella timeline: nessuna sovrapposizione di baia o targa. Nessuna scrittura FI.', {trasporto:'Trasporto da pianificare.',baia:'B01 fino a motrice; B02 e B03 anche bilico.',data:'Data dell’appuntamento.',inizio:'HH:MM nel turno 06:00–22:00.',fine:'HH:MM successivo di almeno 15 minuti.'}],
+    sb: ['trasporto,data,dalle,durata','Spedizione → Ricerca finestra','Usa la durata manuale o la stima dai colli già imballati.','Premi Suggerisci baia e orario.','La proposta precompila la prenotazione, ma non la registra.',{durata:'Minuti interi, almeno 15; vuoto = stima dai colli definitivi.',dalle:'Primo orario accettabile.'}],
+    ab: ['trasporto,data,ora','Spedizione → Check-in','Il camion deve avere una prenotazione valida e la baia deve essere libera.','Registra l’arrivo effettivo.','Il monitor mostra la baia occupata; ora è possibile caricare.',{ora:'Ora effettiva HH:MM, non precedente alla finestra.'}],
+    xb: ['trasporto,motivo,data,ora','Spedizione → Correggi prenotazione','Annullamento prima dell’arrivo; dopo l’arrivo scarica tutti i colli.','Scegli Annulla prenotazione oppure Libera baia senza partenza.','Nessuna 601; occorre una nuova prenotazione.',{motivo:'Spiega il problema operativo.',ora:'Ora effettiva del rilascio, se il camion è in baia.'}],
+    sf: ['trasporto,fermate','Spedizione → Piano di carico','Riordina le consegne del camion prima del carico.','Salva ordine delle fermate; ricalcola e salva il piano.','Il primo destinatario sarà vicino alle porte nel criterio per fermate.',{fermate:'Tutti i numeri delle consegne, una sola volta, in ordine di scarico.'}],
     im: ['consegna,imballo,perCollo,data', 'Spedizione → Imballo · packing', 'Completa il picking in RF fino a GI-ZONE.', 'Premi Crea i colli (SSCC) e verifica numero colli, pezzi e pesi.', 'Genera colli identificati da SSCC; non diminuisce IM. L’SSCC del collo non è il codice UdC interno.', {consegna: 'Consegna con prelievo completo e imballaggio da completare.', imballo: 'Scegli il tipo di imballo confrontando tara e massimo pezzi.', perCollo: 'Pezzi per collo, non numero colli; vuoto = massimo del tipo. L’ultimo collo contiene il residuo.', data: data}],
-    vt: ['consegne,vettore,targa,autista,porto,data', 'Spedizione → Trasporti', 'Preleva e imballa le consegne da raggruppare.', 'Premi Crea trasporto, poi carica ogni SSCC in RF Carico o da scrivania.', 'Collega consegne e colli al trasporto simulato; non registra ancora uscita merci.', {consegne: 'Numeri delle consegne libere separati da virgola, non numeri ordine o SSCC.', vettore: 'Vettore sintetico dall’elenco; nessuna prenotazione reale.', targa: 'Targa fittizia del mezzo dell’esercizio.', autista: 'Nome fittizio: non inserire dati personali reali.', porto: 'Franco = paga il mittente; assegnato = paga il destinatario.', data: data}],
-    ca: ['sscc,data', 'Spedizione → Carico / Magazzino → RF → Carico', 'Crea colli e trasporto prima di leggere le etichette.', 'Leggi un SSCC per volta e premi Carica il collo (in RF premi Invio).', 'Segna il collo caricato sul suo trasporto, senza 601. Controlla il contatore caricati/totale.', {sscc: 'Le 18 cifre dell’etichetta SSCC del collo assegnato al trasporto; non il materiale o l’UdC interna.', data: data}],
-    pt: ['trasporto,data', 'Spedizione → Fine carico e uscita merci', 'Verifica che tutti i colli siano caricati e che il trasporto non sia già partito.', 'Premi Registra la partenza e l’uscita merci.', 'Registra 601 per le consegne, riduce IM/GI-ZONE, contabilizza il costo del venduto e assegna i DDT simulati. Controlla Monitor e quadratura.', {trasporto: 'Trasporto da far partire, non consegna singola.', data: data}],
+    vt: ['consegne,vettore,targa,autista,porto,data|consegne,vettore,targa,autista,porto,data,veicolo', 'Spedizione → Trasporti', 'Scegli consegne, vettore, targa e veicolo.', 'Premi Crea trasporto. Per la pianificazione avanzata prenota la baia, registra l’arrivo, poi carica gli SSCC.', 'Collega consegne e colli al trasporto simulato; non registra ancora uscita merci.', {consegne: 'Numeri delle consegne libere separati da virgola, non numeri ordine o SSCC.', vettore: 'Vettore sintetico dall’elenco; nessuna prenotazione reale.', targa: 'Targa fittizia del mezzo dell’esercizio.', autista: 'Nome fittizio: non inserire dati personali reali.', porto: 'Franco = paga il mittente; assegnato = paga il destinatario.', veicolo:'Scegli il mezzo prima della prenotazione della baia.', data: data}],
+    ca: ['sscc,data|trasporto,sscc,data|trasporto,sscc,data,ora', 'Spedizione → Carico / Magazzino → RF → Carico', 'Crea colli e trasporto prima di leggere le etichette.', 'Leggi un SSCC per volta e premi Carica il collo (in RF premi Invio).', 'Segna il collo caricato sul suo trasporto, senza 601. Controlla il contatore caricati/totale.', {sscc: 'Le 18 cifre dell’etichetta SSCC del collo assegnato al trasporto; non il materiale o l’UdC interna.', trasporto:'Camion effettivamente alla baia.',ora:'Ora HH:MM; obbligatoria se hai prenotato una baia.', data: data}],
+    pt: ['trasporto,data|trasporto,data,ora', 'Spedizione → Fine carico e uscita merci', 'Verifica che tutti i colli siano caricati e che il trasporto non sia già partito.', 'Premi Registra la partenza e l’uscita merci.', 'Registra 601 per le consegne, riduce IM/GI-ZONE, contabilizza il costo del venduto e assegna i DDT simulati. Controlla Monitor e quadratura.', {trasporto: 'Trasporto da far partire, non consegna singola.',ora:'Ora effettiva: con una prenotazione libera la baia solo dopo la 601.', data: data}],
     in: ['tipo,selezione,tolleranza,data', 'Inventario → Documenti', 'Controlla le ubicazioni e completa prima i compiti aperti che le interessano.', 'Crea il documento, poi Attiva: inizia il blocco ubicazioni. Conta da lista cieca o RF Inventario.', 'La creazione seleziona le righe; l’attivazione impedisce movimenti durante la conta. Nessun cambiamento IM in questa fase.', {tipo: 'Scegli la modalità: rotazione per classe ABC, ubicazioni specifiche oppure ubicazioni vuote.', selezione: 'Per rotazione indica A, B o C; per ubicazioni codici separati da virgola, per esempio 01-01-1,01-01-2. Per vuote non serve una classe.', tolleranza: 'Soglia in euro PER POSIZIONE per richiedere riconta, non percentuale né pezzi.', data: data}],
     ia: ['data', 'Inventario → Documento creato → Attiva', 'Seleziona il documento corretto e libera le ubicazioni dai compiti aperti.', 'Premi Attiva (blocca le ubicazioni).', 'Documento attivo, ubicazioni bloccate per la conta; non è stock danneggiato e non è un movimento 344.', {data: data}],
     ic: [null, 'Inventario → Conta / riconta', 'Conta fisicamente nella simulazione senza copiare il contabile. In riconta compila le sole righe richieste.', 'Inserisci tutte le quantità richieste e premi Registra conta o riconta. In RF puoi registrare per ubicazione.', 'L’ultima riga completa porta a riconta se necessaria oppure a contato. Non modifica ancora la giacenza IM.', {contatore: 'Nome o sigla sintetica di chi ha contato; per la riconta usa un secondo controllo.', data: 'Data della rilevazione: non anteriore all’attivazione né alle conte già salvate.'}],
@@ -762,7 +808,7 @@ window.WMGuida = (function () {
       materiale: 'Codice del materiale da controllare: FERRO si compra (proposta di acquisto), transenne e kit si producono (proposta di produzione).',
       minimo: 'Scorta minima o punto di riordino, nell’unità del materiale: quando libera + in arrivo scende sotto questo numero il sistema propone di riordinare. 0 = nessun controllo.',
       massimo: 'Facoltativa: la quantità a cui riportare la scorta con il riordino (proposta = massima − libera − in arrivo). Vuota = si riporta solo al minimo. Non può essere sotto la minima.'}],
-    rf: ['trasporto,data', 'Innovazione → RFID (simulato)', 'Prima crea il trasporto con colli SSCC.', 'Scegli il trasporto e fai passare il carrello dal varco simulato.', 'Registra il carico dei colli come la lettura RF, non la partenza o il 601. Nessun lettore o servizio esterno reale.', {trasporto: 'Trasporto in carico i cui tag EPC derivano dagli SSCC.', data: data}]
+    rf: ['trasporto,data|trasporto,data,ora', 'Innovazione → RFID (simulato)', 'Prima crea il trasporto con colli SSCC.', 'Scegli il trasporto e fai passare il carrello dal varco simulato.', 'Registra il carico dei colli come la lettura RF, non la partenza o il 601. Nessun lettore o servizio esterno reale.', {trasporto: 'Trasporto in carico i cui tag EPC derivano dagli SSCC.',ora:'Ora HH:MM della lettura se il trasporto ha una baia prenotata.', data: data}]
   };
   function guida(r, pref) {
     return '<div class="wms-guida-modulo lab-nota" data-wms-guida="' + esc(pref) + '"><ol>' +
@@ -772,7 +818,7 @@ window.WMGuida = (function () {
     var html = originale.apply(this, arguments), r = regole[pref], firma = campi.map(function (c) { return c[0]; }).join(',');
     // Anche ia/rg/sl/on hanno firme comuni: verifica inoltre il pulsante reale.
     var azioni = pulsanti.map(function (p) { return p[1]; }).join(' ');
-    if (!r || (r[0] !== null && firma !== r[0]) ||
+    if (!r || (r[0] !== null && r[0].split('|').indexOf(firma)<0) ||
         (pref === 'ia' && !/blocca le ubicazioni/.test(azioni)) ||
         (pref === 'rg' && !/differenze/.test(azioni)) ||
         (pref === 'ic' && !campi.some(function (c) { return c[0] === 'contatore'; })) ||
@@ -802,7 +848,7 @@ window.WMGuida = (function () {
     scorte: 'Scegli il materiale → scrivi scorta minima (e massima) → Salva → leggi il semaforo: libera + in arrivo sotto il minimo = SOTTO SCORTA con la quantità da riordinare. Il sistema propone, non ordina: la richiesta d’acquisto o l’ordine di produzione si fanno a mano.',
     compiti: 'Scegli approvvigionamento produzione o trasferimento → compila il modulo relativo → crea il compito → esegui RF → verifica ubicazione e Monitor. Non duplicare i compiti già aperti.',
     rf: 'Scegli risorsa e data → Compiti: origine, UdC (il materiale è accettato come alternativa), quantità, destinazione → Conferma → verifica coda e Mappa. Carico legge SSCC, Interroga legge ubicazione/UdC e non modifica nulla, Inventario registra la conta di documenti già attivi.',
-    monitor: 'Leggi compiti aperti e quadratura IM–WMS → confronta materiale per materiale → controlla DIFF/999 e messe a posto. Il totale WMS include ricevimento, linea, spedizione, quarantena e differenze: non è soltanto lo scaffale.',
+    monitor: 'Scegli il giorno operativo → intervieni sulle eccezioni → confronta posti fisici e prenotati → verifica saturazione delle baie, coda delle consegne e produttività per risorsa → controlla quadratura IM–WMS. Il giorno filtra le conferme e l’anzianità, non ricostruisce giacenze storiche.',
     etichette: 'Scegli ubicazioni o UdC → controlla il codice e il contenuto → Stampa → usa le etichette nelle scansioni RF. Stampare non crea né sposta merce; SSCC dei colli si crea invece in Spedizione → Imballo.',
     bloccato: 'Seleziona UdC e quantità → 344 → conferma BLOCCO verso Q-ZONE in RF → decidi 343 con ritorno a scaffale oppure 555 con costo. Non confondere la quarantena con il blocco ubicazione per inventario.',
     lotti: 'Filtra materiale e lotti esauriti → Traccia per vedere monte e valle → scegli una consegna per un reclamo simulato oppure cerca un numero di serie → Visualizza. Queste consultazioni non movimentano stock e non inviano comunicazioni reali.'
@@ -845,6 +891,8 @@ window.WMGuida = (function () {
       'rf-udc': 'Leggi l’etichetta UdC del compito; è accettato anche il suo materiale. Preferisci UdC per identificare il carico.',
       'rf-qta': 'Quantità effettivamente prelevata nell’unità mostrata (kg/pz). PUTAWAY/TRASF/BLOCCO: intera e non modificabile. Solo PICK/STAGING consentono meno: controlla differenza 999 e nuovo compito, non confondere con un trasferimento parziale libero.',
       'rf-a': 'Leggi la destinazione esatta dopo aver portato la merce; Invio sull’ultimo campo conferma. Controlla prima la quantità.',
+      'rf-trasporto':'Scegli il camion effettivamente in baia prima di leggere l’SSCC.',
+      'rf-ora':'Ora di carico HH:MM, obbligatoria per un trasporto con appuntamento.',
       'rf-sscc': 'Leggi le 18 cifre SSCC di un collo già assegnato al trasporto, poi Invio. Registra carico, non uscita merci 601.',
       'rf-q': 'Codice ubicazione (es. F-01), UdC oppure codice articolo (es. TR-STD), poi Invio: mostra contenuto o tutte le ubicazioni dell’articolo senza spostamenti. Non cerca lotto o SSCC.',
       'dove-mat': 'Scegli il codice dell’articolo da cercare: le sue ubicazioni si colorano sulla mappa e la tabella dice dove prelevare. È una lettura: non sposta niente.',

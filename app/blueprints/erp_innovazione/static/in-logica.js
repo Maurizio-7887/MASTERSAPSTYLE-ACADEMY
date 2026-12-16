@@ -121,7 +121,7 @@ window.IN4 = (function () {
     if (!colli.length) throw Error('Nessun collo da caricare su questo trasporto.');
     var snapshot=JSON.parse(JSON.stringify(S()));
     try {
-    var letti = colli.map(function (x) { SP.carica({sscc: x.sscc, trasporto: t.numero, data: i.data}, {differisciSalvataggio:true}); x.rfid = epc(x.sscc); return x; });
+    var letti = colli.map(function (x) { SP.carica({sscc: x.sscc, trasporto: t.numero, data: i.data,ora:i.ora}, {differisciSalvataggio:true}); x.rfid = epc(x.sscc); return x; });
     t.rfid = (t.rfid || 0) + letti.length; N().salva();
     return '<p class="lab-nota">📡 Varco RFID della porta: letti <b>' + letti.length + ' tag in un passaggio</b> (circa 1 secondo), senza aprire né girare i pallet: ' + letti.map(function (x) { return x.rfid; }).join(' · ') + '. Con il barcode sarebbero ' + letti.length + ' letture una per una (circa ' + letti.length * 15 + ' secondi).</p>';
     } catch (err) { var s=S(); Object.keys(s).forEach(function(k){delete s[k];});Object.assign(s,snapshot);throw err; }
