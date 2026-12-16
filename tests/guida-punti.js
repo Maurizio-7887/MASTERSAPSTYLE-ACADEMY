@@ -14,6 +14,11 @@ w.HTMLElement.prototype.getBoundingClientRect = function () {
   if (this.hidden || this.closest('[hidden]') || this.style.display === 'none') return {x:0,y:0,left:0,top:0,right:0,bottom:0,width:0,height:0};
   return {x:100,y:150,left:100,top:150,right:260,bottom:180,width:160,height:30};
 };
+// Match browser layout APIs used by visibileP, not just bounding rectangles.
+w.HTMLElement.prototype.getClientRects = function () {
+  const rect = this.getBoundingClientRect();
+  return rect.width && rect.height ? [rect] : [];
+};
 w.HTMLElement.prototype.scrollIntoView = function () {};
 w.confirm = () => true; const tick = []; w.setInterval = f => { tick.push(f); return tick.length; }; w.setTimeout = f => { f(); return 1; };
 scripts.forEach(f => w.eval(read(f))); w.SD4.avvia(key); const n = w.SD4.N, cp = w.PC4.cpm;
