@@ -219,12 +219,7 @@
           if (r.ubic !== v || (sec && !r.riconta)) return '';
           return '<div class="rf-campo"><label>' + (r.mat ? r.mat + (r.udc ? ' · UdC ' + r.udc : '') : 'Ubicazione vuota: se trovi merce, scrivi il materiale') + (r.mat ? '' : '<input id="rf-m' + k + '" placeholder="MATERIALE">') + '<input id="rf-c' + k + '" inputmode="decimal" placeholder="quantità contata"></label></div>';
         }).join('') + '<button type="button" class="rf-btn" id="rf-conta">Registra la conta</button><div class="lab-esito" id="rf-ce"></div></div>';
-        if(C.pagina==='etichette' && WM.attivo()){
-      var qs=W().quant.filter(function(q){var u=W().ubicazioni[q.ubic];return q.qta>0&&q.udc&&u&&['001','002'].indexOf(u.tipo)>=0&&!u.blocco;});
-      radice.insertAdjacentHTML('beforeend',L.scheda('📦','Frazionamento unità di carico','WMS · riconfezionamento',L.modulo('fu',[['udc','UdC originale','select','',U.lista(qs,function(q){return q.udc+' · '+q.mat+' · '+n0(q.qta)+' '+um(q.mat);},'— seleziona —',function(q){return q.udc;})],['qta','Quantità nella nuova UdC','num'],['data','Data operazione','date']],[['fu','Fraziona UdC']])+'<p class="lab-nota">La quantità residua resta nella UdC originale. La nuova UdC mantiene materiale e lotto. Stampa la nuova etichetta prima di movimentarla. Nessuna scrittura FI.</p>'+L.tabella(['Data','Operazione','Origine','Destinazione','Materiale','Lotto','Quantità'],(W().riconfezionamenti||[]).map(function(x){return [fd(x.data),e(x.tipo),e(x.origine),e(x.destinazione),e(x.mat),e(x.lotto),n0(x.qta)];}),'Nessuna operazione.')));
-      L.collega(radice,'fu',{fu:WM.frazionaUdc},rendi);
-    }
-    window.WMGuida.rfCampi(radice);
+        window.WMGuida.rfCampi(radice);
         radice.querySelector('#rf-conta').onclick = function () {
           var val = {numero: d.numero, parziale: true, contatore: radice.querySelector('#rf-ris').value};
           d.righe.forEach(function (r, k) { var c = radice.querySelector('#rf-c' + k); if (c && c.value !== '') { val['r' + k] = c.value; var m = radice.querySelector('#rf-m' + k); if (m) val['m' + k] = m.value; } });
@@ -266,13 +261,13 @@
       radice.dataset.etCodice = sel;
       var et = cosa === 'udc'
         ? carichi.filter(function(q){return q.udc === sel;}).map(function (q) {
-            return window.S4Etichette.etichetta(q.udc, 'UNITÀ DI CARICO · W100', q.mat + ' · ' + n0(q.qta) + ' ' + um(q.mat) + ' · in ' + q.ubic);
+            return window.S4Etichette.etichetta(q.udc, 'UNITÀ DI CARICO · W100', q.mat + ' · ' + q.qta + ' ' + um(q.mat) + ' · in ' + q.ubic);
           })
         : ubics.filter(function(b){return b === sel;}).map(function (b) {
             return window.S4Etichette.etichetta(b, 'UBICAZIONE · W100 · tipo ' + w.ubicazioni[b].tipo, WM.TIPI[w.ubicazioni[b].tipo].nome);
           });
       var opzioni = (cosa === 'udc' ? carichi.map(function(q) {
-        return {codice:q.udc, testo:q.udc + ' · ' + q.mat + ' · ' + n0(q.qta) + ' pz · ubicazione ' + q.ubic};
+        return {codice:q.udc, testo:q.udc + ' · ' + q.mat + ' · ' + q.qta + ' ' + um(q.mat) + ' · ubicazione ' + q.ubic};
       }) : ubics.map(function(b) {
         return {codice:b, testo:b + ' · scaffale / ubicazione'};
       })).map(function(x) {
@@ -289,6 +284,28 @@
       radice.querySelector('#cosa').onchange = function () { radice.dataset.cosa = this.value; radice.dataset.etCodice = ''; rendi(); };
       radice.querySelector('#et-codice').onchange = function () { radice.dataset.etCodice = this.value; rendi(); };
       radice.querySelector('#stampa').onclick = function () { window.print(); };
+      // I due moduli sono esclusi dalla stampa dell'etichetta.
+      var qs = WM.udcRiconfezionabili();
+      var labelUdc = function (q) { return q.udc + ' · ' + q.mat + ' · ' + q.qta + ' ' + um(q.mat) + ' · ' + q.ubic + (q.lotto ? ' · lotto ' + q.lotto : ''); };
+      var opUdc = [['','— seleziona UdC —']].concat(U.lista(qs, labelUdc, '— nessuna UdC libera —', function (q) { return q.udc; }).filter(function(o){return o[0];}));
+      var opUbic = [['','— scegli la destinazione —']].concat(ubics.filter(function (b) {
+        var u = w.ubicazioni[b];
+        return ['001','002'].indexOf(u.tipo) >= 0 && !u.blocco && WM.occupazione(b) < u.cap;
+      }).map(function (b) { return [b,b + ' · tipo ' + w.ubicazioni[b].tipo + ' · posti liberi ' + (w.ubicazioni[b].cap - WM.occupazione(b))]; }));
+      radice.insertAdjacentHTML('beforeend', '<div class="no-stampa">' +
+        L.scheda('📦','Frazionamento unità di carico','WMS · riconfezionamento', 
+          '<p class="lab-nota">Separa fisicamente una parte del carico, collocala nell’ubicazione scelta e registra l’operazione. La nuova UdC conserva lotto e data di entrata. Non cambia la giacenza contabile.</p>' +
+          L.modulo('fu',[['udc','UdC originale','select','',opUdc],['qta','Quantità nella nuova UdC','num'],['a','Ubicazione nuova UdC','select','',opUbic],['data','Data operazione','date']],[['fu','Registra frazionamento']])) +
+        L.scheda('📦','Accorpamento unità di carico','WMS · riconfezionamento',
+          '<p class="lab-nota">Svuota fisicamente la UdC di origine nella UdC di destinazione. Possono essere in ubicazioni diverse dello stesso tipo, ma devono avere materiale, lotto, documento e data di entrata uguali. Rispettare la capacità del pallet/fascio; ristampare l’etichetta finale.</p>' +
+          L.modulo('au',[['udc','UdC da svuotare','select','',opUdc],['dest','UdC che riceve','select','',opUdc],['data','Data operazione','date']],[['au','Registra accorpamento']])) +
+        '<p class="lab-nota">Sono ammesse solo UdC monomateriale a scaffale, non serializzate, senza compiti aperti e fuori da ubicazioni bloccate.</p>' +
+        L.scheda('📋','Storico riconfezionamenti','WMS · tracciabilità',
+          L.tabella(['Data','Operazione','UdC origine','UdC destinazione','Materiale','Lotto','Quantità','Da','A','Documento'],(w.riconfezionamenti||[]).map(function(x){
+            return [fd(x.data),e(x.tipo),e(x.origine),e(x.destinazione),e(x.mat),e(x.lotto),e(String(x.qta))+' '+e(um(x.mat)),e(x.da||x.ubic),e(x.a||x.ubic),e(x.docOrigine||x.rif||'')];
+          }),'Nessuna operazione di riconfezionamento.')) + '</div>');
+      L.collega(radice,'fu',{fu:WM.frazionaUdc},rendi);
+      L.collega(radice,'au',{au:WM.accorpaUdc},rendi);
     },
     bloccato: function () {
       if (!WM.attivo()) { radice.innerHTML = nonAttivo(); return; }
