@@ -54,8 +54,8 @@
   var dataOk = function (d) { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d || ''))) throw Error(String(d || '').trim() ? 'Data non valida: scegli il giorno dal calendario (gg/mm/aaaa).' : 'Manca la data: clicca sulla casella «Data» e scegli il giorno dal calendario (gg/mm/aaaa).'); return d; };
   var num = function (x, nome, min) {
     var t = typeof x === 'number' ? x : String(x == null ? '' : x).trim().replace(/\s/g, '');
-    // «1,05» e «3.000,50» come in italiano; «3.000» = tremila (punto delle migliaia); «1.05» o «0.98» = decimali (prima il punto veniva cancellato: 1.05 diventava 105)
-    var v = typeof t === 'number' ? t : parseFloat(t.indexOf(',') >= 0 ? t.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t);
+    // «1,05» e «3.000,50» come in italiano; «3.000» = tremila (punto delle migliaia); «1.05», «0.98» o «0.955» = decimali (lo 0 iniziale non è mai un separatore delle migliaia) (prima il punto veniva cancellato: 1.05 diventava 105)
+    var v = typeof t === 'number' ? t : parseFloat(t.indexOf(',') >= 0 ? t.replace(/\./g, '').replace(',', '.') : /^[1-9]\d{0,2}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t);
     if (!isFinite(v)) throw Error((nome || 'Valore') + ': scrivi un numero.');
     if (min !== undefined && v < min) throw Error((nome || 'Valore') + ': deve essere almeno ' + min + '.');
     return v;
