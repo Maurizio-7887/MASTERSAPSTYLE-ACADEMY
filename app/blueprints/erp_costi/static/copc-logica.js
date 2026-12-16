@@ -477,8 +477,8 @@ window.PC4 = (function () {
           });
           finiti += q; costo += costi; accredito += out; wip += Math.max(0, costi - out); mat261 += costi - att; attOrd += att;
         });
-        return {materiale: mat, materiali: r2(mat261), attivita: r2(attOrd), volumeBudget: m.volumi[mat], volumeBudgetPeriodo: r2(m.volumi[mat] * P.quota), finiti: finiti, varianzaVolume: finiti - m.volumi[mat], standardUnitario: r2(st.totale / st.q),
-          budgetProduzione: r2(m.volumi[mat] * st.totale / st.q), costiOrdini: r2(costo), accredito: r2(accredito), saldoOrdini: r2(costo - accredito), wip: r2(wip)};
+        return {materiale: mat, materiali: r2(mat261), attivita: r2(attOrd), volumeBudget: m.volumi[mat], volumeBudgetPeriodo: r2(m.volumi[mat] * P.quota), finiti: finiti, varianzaVolume: r2(finiti - r2(m.volumi[mat] * P.quota)), standardUnitario: r2(st.totale / st.q),
+          budgetProduzione: r2(m.volumi[mat] * st.totale / st.q), budgetProduzionePeriodo: r2(m.volumi[mat] * P.quota * st.totale / st.q), costiOrdini: r2(costo), accredito: r2(accredito), saldoOrdini: r2(costo - accredito), wip: r2(wip)};
       });
       return {anno: m.anno, revisione: m.revisione, periodo: P, fi: {attivita: saldoFI('72', m.anno, P.mese), accreditiCentri: saldoFI('75', m.anno, P.mese), output: saldoFI('73', m.anno, P.mese), materiali: saldoFI('70', m.anno, P.mese)},
         costiCentri: effettivi(m.anno, P.mese), centri: righe, prodotti: prodotti, generale: {budgetProduttivi: m.generale.produttivi, budgetAmministrativi: m.generale.amministrativi,
