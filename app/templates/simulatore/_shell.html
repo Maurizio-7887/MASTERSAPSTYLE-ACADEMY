@@ -40,10 +40,10 @@
     {% endfor %}
     {% endif %}
   </div>
-  <div class="msa-riga msa-app-filter" hidden><label for="msa-app-search">Trova modulo</label><input id="msa-app-search" type="search" placeholder="Nome o codice modulo" autocomplete="off"><span id="msa-app-count" role="status"></span></div>
+  <div class="msa-riga msa-app-filter" hidden><label for="msa-app-search">Trova modulo</label><input id="msa-app-search" type="search" placeholder="Nome o codice modulo" autocomplete="off" aria-describedby="msa-app-help"><span id="msa-app-count" role="status"></span><small id="msa-app-help">Invio apre un risultato unico; Esc azzera.</small></div>
 </nav>
 <script>
-(function(){var q=document.getElementById("msa-app-search");if(!q)return;var panel=q.parentElement, links=Array.from(panel.parentElement.querySelectorAll(".msa-riga:first-child > a"));if(!links.length)return;panel.hidden=false;function norm(s){return s.toLocaleLowerCase("it").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");}q.addEventListener("keydown",function(e){if(e.key==="Escape"){q.value="";q.dispatchEvent(new Event("input"));}});q.addEventListener("input",function(){var term=norm(q.value.trim()),n=0;links.forEach(function(a){var match=norm(a.textContent+" "+a.title).includes(term);a.hidden=!match;a.style.display=match?"":"none";if(match)n++;});document.getElementById("msa-app-count").textContent=term?(n?n+" risultati":"Nessun modulo trovato. Premi Esc per azzerare la ricerca."):"";});})();
+(function(){var q=document.getElementById("msa-app-search");if(!q)return;var panel=q.parentElement, links=Array.from(panel.parentElement.querySelectorAll(".msa-riga:first-child > a"));if(!links.length)return;panel.hidden=false;function norm(s){return s.toLocaleLowerCase("it").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");}q.addEventListener("keydown",function(e){if(e.key==="Escape"){q.value="";q.dispatchEvent(new Event("input"));}else if(e.key==="Enter"){var visible=links.filter(function(a){return !a.hidden;});if(visible.length===1){e.preventDefault();visible[0].click();}}});q.addEventListener("input",function(){var term=norm(q.value.trim()),n=0;links.forEach(function(a){var match=norm(a.textContent+" "+a.title).includes(term);a.hidden=!match;a.style.display=match?"":"none";if(match)n++;});document.getElementById("msa-app-count").textContent=term?(n?n+" risultati":"Nessun modulo trovato. Premi Esc per azzerare la ricerca."):"";});})();
 </script>
 {% endif %}
 {# Corsi di magazzino: il corso appartiene alla SCHEDA. Se questa pagina è stata aperta con ?esercizio_guida=<corso di magazzino>,
