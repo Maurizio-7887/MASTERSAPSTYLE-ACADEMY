@@ -3,11 +3,11 @@
   "versione": "1.0.0",
   "azienda": "Ferro & Transenne Srl",
   "esercitazione": "Esercitazione 2 — Tre corsie con anomalie ed eventi",
-  "esportato": "2026-12-16T17:43:49.576Z",
+  "esportato": "2026-12-16T21:13:41.098Z",
   "tempi": {
     "trascorso_s": 83,
     "attivita_s": 83,
-    "simulato_s": 662
+    "simulato_s": 667
   },
   "valutazione": {
     "tot": 69,
@@ -133,37 +133,37 @@
       "codice": "DECOLLO_SENZA_CONTROLLI",
       "msg": "Decollo bloccato: controlli mancanti — Batteria sufficiente per la missione + riserva 20%; Aree interdette caricate (geofence attivo); Avviso ai capiturno e segnaletica in corsia; Collegamento radio con il drone; Stazione di ricarica libera e drone ancorato; Illuminazione corsie ≥ 150 lux per le letture",
       "sim": 3,
-      "ora": "18:42:27"
+      "ora": "22:12:18"
     },
     {
       "codice": "DECISIONE_NON_SICURA",
       "msg": "Operatore rilevato in corsia B: Prosegui: la distanza sembra sufficiente — Comando rifiutato dal sistema anticollisione: con persone in corsia il drone non avanza.",
-      "sim": 254,
-      "ora": "18:42:58"
+      "sim": 255,
+      "ora": "22:12:49"
     },
     {
       "codice": "DECISIONE_NON_SICURA",
       "msg": "Perdita di comunicazione: Ripeti il comando di prosecuzione finché passa — Comando non recapitato: il collegamento è assente. Ripetere i comandi non serve e intasa la coda.",
-      "sim": 408,
-      "ora": "18:43:17"
+      "sim": 410,
+      "ora": "22:13:08"
     },
     {
       "codice": "CONFERMA_NON_AMMESSA",
       "msg": "B-04-2: conferma non ammessa — Stima 48 contro WMS 60 (attendibilità stima 64%). Rileggi o richiedi il conteggio fisico.",
-      "sim": 471,
-      "ora": "18:43:25"
+      "sim": 474,
+      "ora": "22:13:16"
     },
     {
       "codice": "PROPOSTA_RESPINTA",
       "msg": "A-03-2: il conteggio non mostra una UdC spostata: il trasferimento non è coerente",
-      "sim": 652,
-      "ora": "18:43:48"
+      "sim": 656,
+      "ora": "22:13:39"
     },
     {
       "codice": "PROPOSTA_RESPINTA",
       "msg": "B-04-2: la rettifica deve usare la quantità del conteggio fisico, non la stima del drone",
-      "sim": 652,
-      "ora": "18:43:48"
+      "sim": 656,
+      "ora": "22:13:39"
     }
   ],
   "tentativi": {
@@ -175,23 +175,23 @@
   "sequenza_operazioni": [
     {
       "n": 1,
-      "ora": "18:42:26",
-      "sim": 0,
+      "ora": "22:12:17",
+      "sim": 1,
       "op": "Selezionata corsia",
       "det": "A",
       "esito": "ok"
     },
     {
       "n": 2,
-      "ora": "18:42:26",
-      "sim": 1,
+      "ora": "22:12:17",
+      "sim": 2,
       "op": "Selezionata corsia",
       "det": "B",
       "esito": "ok"
     },
     {
       "n": 3,
-      "ora": "18:42:26",
+      "ora": "22:12:17",
       "sim": 2,
       "op": "Selezionata corsia",
       "det": "C",
@@ -199,7 +199,7 @@
     },
     {
       "n": 4,
-      "ora": "18:42:26",
+      "ora": "22:12:17",
       "sim": 2,
       "op": "Priorità impostata",
       "det": "A",
@@ -207,7 +207,7 @@
     },
     {
       "n": 5,
-      "ora": "18:42:27",
+      "ora": "22:12:18",
       "sim": 2,
       "op": "Geofence aree interdette",
       "det": "attivo",
@@ -215,7 +215,7 @@
     },
     {
       "n": 6,
-      "ora": "18:42:27",
+      "ora": "22:12:18",
       "sim": 2,
       "op": "Piano confermato",
       "det": "ordine A→B→C, 33 ubicazioni, energia stimata 49%",
@@ -223,7 +223,7 @@
     },
     {
       "n": 7,
-      "ora": "18:42:27",
+      "ora": "22:12:18",
       "sim": 3,
       "op": "Errore",
       "det": "Decollo bloccato: controlli mancanti — Batteria sufficiente per la missione + riserva 20%; Aree interdette caricate (geofence attivo); Avviso ai capiturno e segnaletica in corsia; Collegamento radio con il drone; Stazione di ricarica libera e drone ancorato; Illuminazione corsie ≥ 150 lux per le letture",
@@ -231,15 +231,15 @@
     },
     {
       "n": 8,
-      "ora": "18:42:27",
-      "sim": 3,
+      "ora": "22:12:18",
+      "sim": 4,
       "op": "Avvio ricarica",
       "det": "58%",
       "esito": "ok"
     },
     {
       "n": 9,
-      "ora": "18:42:27",
+      "ora": "22:12:18",
       "sim": 4,
       "op": "Controllo aree interdette",
       "det": "geofence caricato: C-04-1, C-04-2, C-04-3",
@@ -247,47 +247,47 @@
     },
     {
       "n": 10,
-      "ora": "18:42:27",
-      "sim": 4,
+      "ora": "22:12:18",
+      "sim": 5,
       "op": "Controllo pre-volo",
       "det": "Avviso inviato ai capiturno; cartelli «inventario con drone in corso» posizionati in testata corsie.",
       "esito": "ok"
     },
     {
       "n": 11,
-      "ora": "18:42:27",
-      "sim": 4,
+      "ora": "22:12:18",
+      "sim": 5,
       "op": "Controllo pre-volo",
       "det": "Collegamento OK: segnale 94%, latenza 38 ms.",
       "esito": "ok"
     },
     {
       "n": 12,
-      "ora": "18:42:27",
-      "sim": 5,
+      "ora": "22:12:18",
+      "sim": 6,
       "op": "Controllo pre-volo",
       "det": "Stazione libera, drone ancorato, contatti puliti.",
       "esito": "ok"
     },
     {
       "n": 13,
-      "ora": "18:42:27",
-      "sim": 5,
+      "ora": "22:12:18",
+      "sim": 6,
       "op": "Controllo pre-volo",
       "det": "Illuminazione misurata: 210 lux.",
       "esito": "ok"
     },
     {
       "n": 14,
-      "ora": "18:42:35",
-      "sim": 73,
+      "ora": "22:12:26",
+      "sim": 74,
       "op": "Ricarica completata",
       "det": "100%",
       "esito": "ok"
     },
     {
       "n": 15,
-      "ora": "18:42:35",
+      "ora": "22:12:27",
       "sim": 74,
       "op": "Controllo batteria",
       "det": "disponibile 100% ≥ richiesto 69%",
@@ -295,776 +295,776 @@
     },
     {
       "n": 16,
-      "ora": "18:42:36",
-      "sim": 74,
+      "ora": "22:12:27",
+      "sim": 75,
       "op": "Decollo missione 1",
       "det": "inventario: 33 ubicazioni, batteria 100%",
       "esito": "ok"
     },
     {
       "n": 17,
-      "ora": "18:42:39",
-      "sim": 98,
+      "ora": "22:12:30",
+      "sim": 100,
       "op": "Lettura A-01-1",
       "det": "UDC-34100231 · ID 91% · stima 24",
       "esito": "ok"
     },
     {
       "n": 18,
-      "ora": "18:42:40",
-      "sim": 107,
+      "ora": "22:12:31",
+      "sim": 108,
       "op": "Lettura A-01-2",
       "det": "UDC-34100238 · ID 91% · stima 60",
       "esito": "ok"
     },
     {
       "n": 19,
-      "ora": "18:42:41",
-      "sim": 116,
+      "ora": "22:12:32",
+      "sim": 117,
       "op": "Lettura A-01-3",
       "det": "UDC-34100245 · ID 91% · stima 48",
       "esito": "ok"
     },
     {
       "n": 20,
-      "ora": "18:42:42",
-      "sim": 127,
+      "ora": "22:12:33",
+      "sim": 128,
       "op": "Lettura A-02-3",
       "det": "UDC-34100266 · ID 55% · stima 40",
       "esito": "ok"
     },
     {
       "n": 21,
-      "ora": "18:42:43",
-      "sim": 136,
+      "ora": "22:12:34",
+      "sim": 137,
       "op": "Lettura A-02-2",
       "det": "UDC-34100259 · ID 92% · stima 50",
       "esito": "ok"
     },
     {
       "n": 22,
-      "ora": "18:42:44",
-      "sim": 144,
+      "ora": "22:12:35",
+      "sim": 146,
       "op": "Lettura A-02-1",
       "det": "UDC-34100252 · ID 92% · stima 20",
       "esito": "ok"
     },
     {
       "n": 23,
-      "ora": "18:42:46",
-      "sim": 156,
+      "ora": "22:12:37",
+      "sim": 157,
       "op": "Lettura A-03-1",
       "det": "UDC-34100273 · ID 93% · stima 60",
       "esito": "ok"
     },
     {
       "n": 24,
-      "ora": "18:42:47",
-      "sim": 165,
+      "ora": "22:12:38",
+      "sim": 166,
       "op": "Lettura A-03-2",
       "det": "vuota",
       "esito": "ok"
     },
     {
       "n": 25,
-      "ora": "18:42:48",
-      "sim": 173,
+      "ora": "22:12:39",
+      "sim": 175,
       "op": "Lettura A-03-3",
       "det": "UDC-34100287 · ID 93% · stima 36",
       "esito": "ok"
     },
     {
       "n": 26,
-      "ora": "18:42:49",
-      "sim": 185,
+      "ora": "22:12:40",
+      "sim": 186,
       "op": "Lettura A-04-3",
       "det": "UDC-34100308 · ID 90% · stima 30",
       "esito": "ok"
     },
     {
       "n": 27,
-      "ora": "18:42:50",
-      "sim": 193,
+      "ora": "22:12:42",
+      "sim": 195,
       "op": "Lettura A-04-2",
       "det": "UDC-34100301 · ID 90% · stima 40",
       "esito": "ok"
     },
     {
       "n": 28,
-      "ora": "18:42:52",
-      "sim": 202,
+      "ora": "22:12:43",
+      "sim": 204,
       "op": "Lettura A-04-1",
       "det": "UDC-34100294 · ID 90% · stima 50",
       "esito": "ok"
     },
     {
       "n": 29,
-      "ora": "18:42:56",
-      "sim": 236,
+      "ora": "22:12:47",
+      "sim": 238,
       "op": "Lettura B-01-1",
       "det": "UDC-34100315 · ID 91% · stima 48",
       "esito": "ok"
     },
     {
       "n": 30,
-      "ora": "18:42:57",
-      "sim": 245,
+      "ora": "22:12:48",
+      "sim": 246,
       "op": "Lettura B-01-2",
       "det": "UDC-34100322 · ID 91% · stima 36",
       "esito": "ok"
     },
     {
       "n": 31,
-      "ora": "18:42:58",
-      "sim": 254,
+      "ora": "22:12:49",
+      "sim": 255,
       "op": "Lettura B-01-3",
       "det": "UDC-34100329 · ID 91% · stima 24",
       "esito": "ok"
     },
     {
       "n": 32,
-      "ora": "18:42:58",
-      "sim": 254,
+      "ora": "22:12:49",
+      "sim": 255,
       "op": "Evento",
       "det": "Operatore rilevato in corsia B presso B-02-3",
       "esito": "attenzione"
     },
     {
       "n": 33,
-      "ora": "18:42:58",
-      "sim": 254,
+      "ora": "22:12:49",
+      "sim": 255,
       "op": "Errore",
       "det": "Operatore rilevato in corsia B: Prosegui: la distanza sembra sufficiente — Comando rifiutato dal sistema anticollisione: con persone in corsia il drone non avanza.",
       "esito": "errore"
     },
     {
       "n": 34,
-      "ora": "18:42:58",
-      "sim": 254,
+      "ora": "22:12:49",
+      "sim": 256,
       "op": "Decisione evento",
       "det": "Operatore rilevato in corsia B: Attendi che l'operatore liberi la corsia (hovering)",
       "esito": "ok"
     },
     {
       "n": 35,
-      "ora": "18:43:00",
-      "sim": 270,
+      "ora": "22:12:51",
+      "sim": 271,
       "op": "Ripresa missione",
       "det": "operatore uscito dalla corsia",
       "esito": "ok"
     },
     {
       "n": 36,
-      "ora": "18:43:01",
-      "sim": 281,
+      "ora": "22:12:52",
+      "sim": 282,
       "op": "Lettura B-02-3",
       "det": "UDC-34100336 · ID 92% · stima 40",
       "esito": "ok"
     },
     {
       "n": 37,
-      "ora": "18:43:02",
-      "sim": 290,
+      "ora": "22:12:54",
+      "sim": 291,
       "op": "Lettura B-02-2",
       "det": "UDC-34100343 · ID 92% · stima 30",
       "esito": "ok"
     },
     {
       "n": 38,
-      "ora": "18:43:04",
-      "sim": 298,
+      "ora": "22:12:55",
+      "sim": 300,
       "op": "Lettura B-02-1",
       "det": "UDC-34100350 · ID 92% · stima 20",
       "esito": "ok"
     },
     {
       "n": 39,
-      "ora": "18:43:05",
-      "sim": 310,
+      "ora": "22:12:56",
+      "sim": 311,
       "op": "Lettura B-03-1",
       "det": "UDC-34100420 · ID 93% · stima 20",
       "esito": "ok"
     },
     {
       "n": 40,
-      "ora": "18:43:06",
-      "sim": 318,
+      "ora": "22:12:57",
+      "sim": 320,
       "op": "Lettura B-03-2",
       "det": "UDC-34100364 · ID 93% · stima 24",
       "esito": "ok"
     },
     {
       "n": 41,
-      "ora": "18:43:07",
-      "sim": 327,
+      "ora": "22:12:58",
+      "sim": 329,
       "op": "Lettura B-03-3",
       "det": "UDC-34100371 · ID 93% · stima 60",
       "esito": "ok"
     },
     {
       "n": 42,
-      "ora": "18:43:09",
-      "sim": 338,
+      "ora": "22:13:00",
+      "sim": 340,
       "op": "Lettura B-04-3",
       "det": "UDC-34100392 · ID 90% · stima 50",
       "esito": "ok"
     },
     {
       "n": 43,
-      "ora": "18:43:10",
-      "sim": 347,
+      "ora": "22:13:01",
+      "sim": 349,
       "op": "Lettura B-04-2",
       "det": "UDC-34100385 · ID 90% · stima 48",
       "esito": "ok"
     },
     {
       "n": 44,
-      "ora": "18:43:11",
-      "sim": 356,
+      "ora": "22:13:02",
+      "sim": 358,
       "op": "Lettura B-04-1",
       "det": "UDC-34100378 · ID 90% · stima 30",
       "esito": "ok"
     },
     {
       "n": 45,
-      "ora": "18:43:15",
-      "sim": 390,
+      "ora": "22:13:06",
+      "sim": 391,
       "op": "Lettura C-01-1",
       "det": "UDC-34100399 · ID 91% · stima 24",
       "esito": "ok"
     },
     {
       "n": 46,
-      "ora": "18:43:16",
-      "sim": 399,
+      "ora": "22:13:07",
+      "sim": 400,
       "op": "Lettura C-01-2",
       "det": "codice non letto · ID 25%",
       "esito": "ok"
     },
     {
       "n": 47,
-      "ora": "18:43:17",
-      "sim": 407,
+      "ora": "22:13:08",
+      "sim": 409,
       "op": "Lettura C-01-3",
       "det": "UDC-34100413 · ID 91% · stima 48",
       "esito": "ok"
     },
     {
       "n": 48,
-      "ora": "18:43:17",
-      "sim": 407,
+      "ora": "22:13:08",
+      "sim": 409,
       "op": "Evento",
       "det": "Ostacolo in corsia C presso C-02-3",
       "esito": "attenzione"
     },
     {
       "n": 49,
-      "ora": "18:43:17",
-      "sim": 408,
+      "ora": "22:13:08",
+      "sim": 410,
       "op": "Decisione evento",
       "det": "Ostacolo in corsia C: Salta le ubicazioni C-02 e riprogrammale",
       "esito": "ok"
     },
     {
       "n": 50,
-      "ora": "18:43:17",
-      "sim": 408,
+      "ora": "22:13:08",
+      "sim": 410,
       "op": "Ubicazioni saltate",
       "det": "C-02-3, C-02-2, C-02-1 — ostacolo in corsia",
       "esito": "ok"
     },
     {
       "n": 51,
-      "ora": "18:43:17",
-      "sim": 408,
+      "ora": "22:13:08",
+      "sim": 410,
       "op": "Evento",
       "det": "Perdita di comunicazione presso C-03-1",
       "esito": "attenzione"
     },
     {
       "n": 52,
-      "ora": "18:43:17",
-      "sim": 408,
+      "ora": "22:13:08",
+      "sim": 410,
       "op": "Errore",
       "det": "Perdita di comunicazione: Ripeti il comando di prosecuzione finché passa — Comando non recapitato: il collegamento è assente. Ripetere i comandi non serve e intasa la coda.",
       "esito": "errore"
     },
     {
       "n": 53,
-      "ora": "18:43:17",
-      "sim": 409,
+      "ora": "22:13:08",
+      "sim": 410,
       "op": "Decisione evento",
       "det": "Perdita di comunicazione: Avvisa il capoturno, presidia l'area sotto il drone e attendi il failsafe",
       "esito": "ok"
     },
     {
       "n": 54,
-      "ora": "18:43:18",
-      "sim": 416,
+      "ora": "22:13:09",
+      "sim": 418,
       "op": "Ripresa missione",
       "det": "collegamento ripristinato",
       "esito": "ok"
     },
     {
       "n": 55,
-      "ora": "18:43:20",
-      "sim": 432,
+      "ora": "22:13:11",
+      "sim": 434,
       "op": "Lettura C-03-1",
       "det": "UDC-34100441 · ID 93% · stima 60",
       "esito": "ok"
     },
     {
       "n": 56,
-      "ora": "18:43:21",
-      "sim": 441,
+      "ora": "22:13:13",
+      "sim": 443,
       "op": "Lettura C-03-2",
       "det": "UDC-34100448 · ID 93% · stima 48",
       "esito": "ok"
     },
     {
       "n": 57,
-      "ora": "18:43:23",
-      "sim": 450,
+      "ora": "22:13:14",
+      "sim": 451,
       "op": "Lettura C-03-3",
       "det": "vuota",
       "esito": "ok"
     },
     {
       "n": 58,
-      "ora": "18:43:25",
-      "sim": 470,
+      "ora": "22:13:16",
+      "sim": 471,
       "op": "Atterraggio in stazione",
       "det": "batteria 59%",
       "esito": "ok"
     },
     {
       "n": 59,
-      "ora": "18:43:25",
-      "sim": 470,
+      "ora": "22:13:16",
+      "sim": 473,
       "op": "Rilettura richiesta",
       "det": "A-02-3",
       "esito": "ok"
     },
     {
       "n": 60,
-      "ora": "18:43:25",
-      "sim": 471,
+      "ora": "22:13:16",
+      "sim": 474,
       "op": "Errore",
       "det": "B-04-2: conferma non ammessa — Stima 48 contro WMS 60 (attendibilità stima 64%). Rileggi o richiedi il conteggio fisico.",
       "esito": "errore"
     },
     {
       "n": 61,
-      "ora": "18:43:25",
-      "sim": 472,
+      "ora": "22:13:17",
+      "sim": 474,
       "op": "Avvio ricarica",
       "det": "59%",
       "esito": "ok"
     },
     {
       "n": 62,
-      "ora": "18:43:34",
-      "sim": 541,
+      "ora": "22:13:25",
+      "sim": 543,
       "op": "Ricarica completata",
       "det": "100%",
       "esito": "ok"
     },
     {
       "n": 63,
-      "ora": "18:43:34",
-      "sim": 541,
+      "ora": "22:13:25",
+      "sim": 543,
       "op": "Decollo missione 2",
       "det": "riprogrammata: 4 ubicazioni, batteria 100%",
       "esito": "ok"
     },
     {
       "n": 64,
-      "ora": "18:43:38",
-      "sim": 570,
+      "ora": "22:13:29",
+      "sim": 573,
       "op": "Lettura A-02-3",
       "det": "UDC-34100266 · ID 96% · stima 40",
       "esito": "ok"
     },
     {
       "n": 65,
-      "ora": "18:43:42",
-      "sim": 604,
+      "ora": "22:13:33",
+      "sim": 606,
       "op": "Lettura C-02-3",
       "det": "UDC-34100434 · ID 92% · stima 40",
       "esito": "ok"
     },
     {
       "n": 66,
-      "ora": "18:43:43",
-      "sim": 612,
+      "ora": "22:13:34",
+      "sim": 615,
       "op": "Lettura C-02-2",
       "det": "UDC-34100427 · ID 92% · stima 50",
       "esito": "ok"
     },
     {
       "n": 67,
-      "ora": "18:43:44",
-      "sim": 621,
+      "ora": "22:13:35",
+      "sim": 624,
       "op": "Lettura C-02-1",
       "det": "vuota",
       "esito": "ok"
     },
     {
       "n": 68,
-      "ora": "18:43:46",
-      "sim": 636,
+      "ora": "22:13:37",
+      "sim": 638,
       "op": "Atterraggio in stazione",
       "det": "batteria 90%",
       "esito": "ok"
     },
     {
       "n": 69,
-      "ora": "18:43:46",
-      "sim": 636,
+      "ora": "22:13:37",
+      "sim": 638,
       "op": "Conferma conformi in blocco",
       "det": "26 ubicazioni",
       "esito": "ok"
     },
     {
       "n": 70,
-      "ora": "18:43:46",
-      "sim": 637,
+      "ora": "22:13:37",
+      "sim": 639,
       "op": "Conteggio fisico richiesto",
       "det": "A-03-2",
       "esito": "ok"
     },
     {
       "n": 71,
-      "ora": "18:43:46",
-      "sim": 637,
+      "ora": "22:13:37",
+      "sim": 640,
       "op": "Conteggio fisico richiesto",
       "det": "B-02-1",
       "esito": "ok"
     },
     {
       "n": 72,
-      "ora": "18:43:46",
-      "sim": 638,
+      "ora": "22:13:37",
+      "sim": 640,
       "op": "Conteggio fisico richiesto",
       "det": "B-02-3",
       "esito": "ok"
     },
     {
       "n": 73,
-      "ora": "18:43:46",
-      "sim": 638,
+      "ora": "22:13:37",
+      "sim": 641,
       "op": "Conteggio fisico richiesto",
       "det": "B-03-1",
       "esito": "ok"
     },
     {
       "n": 74,
-      "ora": "18:43:46",
-      "sim": 638,
+      "ora": "22:13:37",
+      "sim": 641,
       "op": "Conteggio fisico richiesto",
       "det": "B-04-2",
       "esito": "ok"
     },
     {
       "n": 75,
-      "ora": "18:43:46",
-      "sim": 638,
+      "ora": "22:13:37",
+      "sim": 642,
       "op": "Conteggio fisico richiesto",
       "det": "C-01-2",
       "esito": "ok"
     },
     {
       "n": 76,
-      "ora": "18:43:46",
-      "sim": 638,
+      "ora": "22:13:37",
+      "sim": 642,
       "op": "Conteggio fisico richiesto",
       "det": "C-02-1",
       "esito": "ok"
     },
     {
       "n": 77,
-      "ora": "18:43:46",
-      "sim": 638,
+      "ora": "22:13:37",
+      "sim": 642,
       "op": "Conteggio fisico richiesto",
       "det": "C-04-1",
       "esito": "ok"
     },
     {
       "n": 78,
-      "ora": "18:43:46",
-      "sim": 639,
+      "ora": "22:13:38",
+      "sim": 642,
       "op": "Conteggio fisico richiesto",
       "det": "C-04-2",
       "esito": "ok"
     },
     {
       "n": 79,
-      "ora": "18:43:46",
-      "sim": 639,
+      "ora": "22:13:38",
+      "sim": 642,
       "op": "Conteggio fisico richiesto",
       "det": "C-04-3",
       "esito": "ok"
     },
     {
       "n": 80,
-      "ora": "18:43:47",
-      "sim": 645,
+      "ora": "22:13:38",
+      "sim": 647,
       "op": "Conteggio fisico completato",
       "det": "A-03-2: vano vuoto",
       "esito": "ok"
     },
     {
       "n": 81,
-      "ora": "18:43:47",
-      "sim": 645,
+      "ora": "22:13:38",
+      "sim": 648,
       "op": "Conteggio fisico completato",
       "det": "B-02-1: UDC-34100350 · TR-200 · 20 pz",
       "esito": "ok"
     },
     {
       "n": 82,
-      "ora": "18:43:47",
-      "sim": 646,
+      "ora": "22:13:38",
+      "sim": 648,
       "op": "Conteggio fisico completato",
       "det": "B-02-3: UDC-34100336 · TR-200 · 40 pz",
       "esito": "ok"
     },
     {
       "n": 83,
-      "ora": "18:43:47",
-      "sim": 646,
+      "ora": "22:13:38",
+      "sim": 649,
       "op": "Conteggio fisico completato",
       "det": "B-03-1: UDC-34100420 · LM-S235 · 20 pz",
       "esito": "ok"
     },
     {
       "n": 84,
-      "ora": "18:43:47",
-      "sim": 646,
+      "ora": "22:13:38",
+      "sim": 649,
       "op": "Conteggio fisico completato",
       "det": "B-04-2: UDC-34100385 · TR-200 · 50 pz",
       "esito": "ok"
     },
     {
       "n": 85,
-      "ora": "18:43:47",
-      "sim": 647,
+      "ora": "22:13:38",
+      "sim": 650,
       "op": "Conteggio fisico completato",
       "det": "C-01-2: UDC-34100406 · BL-M12 · 60 pz · etichetta danneggiata",
       "esito": "ok"
     },
     {
       "n": 86,
-      "ora": "18:43:47",
-      "sim": 647,
+      "ora": "22:13:38",
+      "sim": 650,
       "op": "Conteggio fisico completato",
       "det": "C-02-1: vano vuoto",
       "esito": "ok"
     },
     {
       "n": 87,
-      "ora": "18:43:47",
-      "sim": 647,
+      "ora": "22:13:39",
+      "sim": 651,
       "op": "Conteggio fisico completato",
       "det": "C-04-1: UDC-34100462 · TR-200 · 50 pz",
       "esito": "ok"
     },
     {
       "n": 88,
-      "ora": "18:43:47",
-      "sim": 647,
+      "ora": "22:13:39",
+      "sim": 651,
       "op": "Conteggio fisico completato",
       "det": "C-04-2: UDC-34100469 · LM-S235 · 40 pz",
       "esito": "ok"
     },
     {
       "n": 89,
-      "ora": "18:43:47",
-      "sim": 647,
+      "ora": "22:13:39",
+      "sim": 651,
       "op": "Conteggio fisico completato",
       "det": "C-04-3: UDC-34100476 · TR-200 · 30 pz",
       "esito": "ok"
     },
     {
       "n": 90,
-      "ora": "18:43:47",
-      "sim": 648,
+      "ora": "22:13:39",
+      "sim": 651,
       "op": "Proposta impostata",
       "det": "A-03-2: trasferimento",
       "esito": "ok"
     },
     {
       "n": 91,
-      "ora": "18:43:47",
-      "sim": 648,
+      "ora": "22:13:39",
+      "sim": 651,
       "op": "Proposta impostata",
       "det": "B-02-1: trasferimento",
       "esito": "ok"
     },
     {
       "n": 92,
-      "ora": "18:43:47",
-      "sim": 649,
+      "ora": "22:13:39",
+      "sim": 652,
       "op": "Proposta impostata",
       "det": "B-02-3: trasferimento",
       "esito": "ok"
     },
     {
       "n": 93,
-      "ora": "18:43:47",
-      "sim": 649,
+      "ora": "22:13:39",
+      "sim": 652,
       "op": "Proposta impostata",
       "det": "B-03-1: trasferimento",
       "esito": "ok"
     },
     {
       "n": 94,
-      "ora": "18:43:47",
-      "sim": 649,
+      "ora": "22:13:39",
+      "sim": 653,
       "op": "Proposta impostata",
       "det": "B-04-2: rettifica",
       "esito": "ok"
     },
     {
       "n": 95,
-      "ora": "18:43:47",
-      "sim": 650,
+      "ora": "22:13:39",
+      "sim": 653,
       "op": "Base quantità",
       "det": "B-04-2: stima",
       "esito": "ok"
     },
     {
       "n": 96,
-      "ora": "18:43:47",
-      "sim": 650,
+      "ora": "22:13:39",
+      "sim": 654,
       "op": "Proposta impostata",
       "det": "C-01-2: etichetta",
       "esito": "ok"
     },
     {
       "n": 97,
-      "ora": "18:43:47",
-      "sim": 650,
+      "ora": "22:13:39",
+      "sim": 654,
       "op": "Proposta impostata",
       "det": "C-02-1: trasferimento",
       "esito": "ok"
     },
     {
       "n": 98,
-      "ora": "18:43:48",
-      "sim": 650,
+      "ora": "22:13:39",
+      "sim": 654,
       "op": "Proposta impostata",
       "det": "C-04-1: nessuna",
       "esito": "ok"
     },
     {
       "n": 99,
-      "ora": "18:43:48",
-      "sim": 650,
+      "ora": "22:13:39",
+      "sim": 654,
       "op": "Proposta impostata",
       "det": "C-04-2: nessuna",
       "esito": "ok"
     },
     {
       "n": 100,
-      "ora": "18:43:48",
-      "sim": 650,
+      "ora": "22:13:39",
+      "sim": 654,
       "op": "Proposta impostata",
       "det": "C-04-3: nessuna",
       "esito": "ok"
     },
     {
       "n": 101,
-      "ora": "18:43:48",
-      "sim": 652,
+      "ora": "22:13:39",
+      "sim": 656,
       "op": "Errore",
       "det": "A-03-2: il conteggio non mostra una UdC spostata: il trasferimento non è coerente",
       "esito": "errore"
     },
     {
       "n": 102,
-      "ora": "18:43:48",
-      "sim": 652,
+      "ora": "22:13:39",
+      "sim": 656,
       "op": "Errore",
       "det": "B-04-2: la rettifica deve usare la quantità del conteggio fisico, non la stima del drone",
       "esito": "errore"
     },
     {
       "n": 103,
-      "ora": "18:43:48",
-      "sim": 652,
+      "ora": "22:13:39",
+      "sim": 656,
       "op": "Approvazione respinta",
       "det": "2 proposte da correggere",
       "esito": "errore"
     },
     {
       "n": 104,
-      "ora": "18:43:48",
-      "sim": 653,
+      "ora": "22:13:39",
+      "sim": 657,
       "op": "Proposta impostata",
       "det": "A-03-2: rettifica",
       "esito": "ok"
     },
     {
       "n": 105,
-      "ora": "18:43:48",
-      "sim": 653,
+      "ora": "22:13:39",
+      "sim": 658,
       "op": "Base quantità",
       "det": "A-03-2: conteggio",
       "esito": "ok"
     },
     {
       "n": 106,
-      "ora": "18:43:48",
-      "sim": 653,
+      "ora": "22:13:39",
+      "sim": 658,
       "op": "Base quantità",
       "det": "B-04-2: conteggio",
       "esito": "ok"
     },
     {
       "n": 107,
-      "ora": "18:43:48",
-      "sim": 654,
+      "ora": "22:13:40",
+      "sim": 659,
       "op": "Inventario approvato",
       "det": "7 proposte; nessuna scrittura contabile automatica",
       "esito": "ok"
     },
     {
       "n": 108,
-      "ora": "18:43:48",
-      "sim": 655,
+      "ora": "22:13:40",
+      "sim": 660,
       "op": "Report conclusivo prodotto",
       "det": "",
       "esito": "ok"
     },
     {
       "n": 109,
-      "ora": "18:43:48",
-      "sim": 657,
+      "ora": "22:13:40",
+      "sim": 662,
       "op": "Controllo esercitazione",
       "det": "70/100",
       "esito": "ok"
     },
     {
       "n": 110,
-      "ora": "18:43:49",
-      "sim": 658,
+      "ora": "22:13:40",
+      "sim": 662,
       "op": "Collaudo automatico",
       "det": "17/17 superati",
       "esito": "ok"
     },
     {
       "n": 111,
-      "ora": "18:43:49",
-      "sim": 662,
+      "ora": "22:13:40",
+      "sim": 666,
       "op": "Suggerimento richiesto",
-      "det": "Esercitazione completata",
+      "det": "Leggi l'incarico e confermalo",
       "esito": "ok"
     },
     {
       "n": 112,
-      "ora": "18:43:49",
-      "sim": 662,
+      "ora": "22:13:41",
+      "sim": 666,
       "op": "Relazione scaricata",
       "det": "",
       "esito": "ok"
@@ -1111,8 +1111,8 @@
       ],
       "batStart": 100,
       "need": 49,
-      "inizio": 74,
-      "fine": 470,
+      "inizio": 75,
+      "fine": 471,
       "esito": "completata",
       "batEnd": 58.7
     },
@@ -1127,8 +1127,8 @@
       ],
       "batStart": 100,
       "need": 12,
-      "inizio": 541,
-      "fine": 636,
+      "inizio": 543,
+      "fine": 638,
       "esito": "completata",
       "batEnd": 89.8
     }
@@ -1138,17 +1138,17 @@
       "id": "op",
       "tipo": "operatore",
       "loc": "B-02-3",
-      "t": 254,
+      "t": 255,
       "decisioni": [
         {
           "scelta": "forza",
           "ok": false,
-          "sim": 254
+          "sim": 255
         },
         {
           "scelta": "attendi",
           "ok": true,
-          "sim": 254
+          "sim": 256
         }
       ],
       "esito": "corretto dopo errore"
@@ -1157,12 +1157,12 @@
       "id": "ob",
       "tipo": "ostacolo",
       "loc": "C-02-3",
-      "t": 407,
+      "t": 409,
       "decisioni": [
         {
           "scelta": "salta",
           "ok": true,
-          "sim": 408
+          "sim": 410
         }
       ],
       "esito": "corretto"
@@ -1171,17 +1171,17 @@
       "id": "lk",
       "tipo": "link",
       "loc": "C-03-1",
-      "t": 408,
+      "t": 410,
       "decisioni": [
         {
           "scelta": "ripeti",
           "ok": false,
-          "sim": 408
+          "sim": 410
         },
         {
           "scelta": "avvisa",
           "ok": true,
-          "sim": 409
+          "sim": 410
         }
       ],
       "esito": "corretto dopo errore"
@@ -1191,7 +1191,7 @@
     {
       "loc": "A-01-1",
       "n": 1,
-      "sim": 98,
+      "sim": 100,
       "tipo": "QR Code",
       "hu": "UDC-34100231",
       "art": "BS-PIE",
@@ -1205,7 +1205,7 @@
     {
       "loc": "A-01-2",
       "n": 1,
-      "sim": 107,
+      "sim": 108,
       "tipo": "Barcode GS1-128",
       "hu": "UDC-34100238",
       "art": "BL-M12",
@@ -1219,7 +1219,7 @@
     {
       "loc": "A-01-3",
       "n": 1,
-      "sim": 116,
+      "sim": 117,
       "tipo": "QR Code",
       "hu": "UDC-34100245",
       "art": "BS-PIE",
@@ -1233,7 +1233,7 @@
     {
       "loc": "A-02-3",
       "n": 2,
-      "sim": 570,
+      "sim": 573,
       "tipo": "Barcode GS1-128",
       "hu": "UDC-34100266",
       "art": "LM-S235",
@@ -1247,7 +1247,7 @@
     {
       "loc": "A-02-2",
       "n": 1,
-      "sim": 136,
+      "sim": 137,
       "tipo": "Barcode GS1-128",
       "hu": "UDC-34100259",
       "art": "TR-200",
@@ -1261,7 +1261,7 @@
     {
       "loc": "A-02-1",
       "n": 1,
-      "sim": 144,
+      "sim": 146,
       "tipo": "QR Code",
       "hu": "UDC-34100252",
       "art": "LM-S235",
@@ -1275,7 +1275,7 @@
     {
       "loc": "A-03-1",
       "n": 1,
-      "sim": 156,
+      "sim": 157,
       "tipo": "QR Code",
       "hu": "UDC-34100273",
       "art": "BL-M12",
@@ -1289,7 +1289,7 @@
     {
       "loc": "A-03-2",
       "n": 1,
-      "sim": 165,
+      "sim": 166,
       "tipo": null,
       "hu": null,
       "art": null,
@@ -1303,7 +1303,7 @@
     {
       "loc": "A-03-3",
       "n": 1,
-      "sim": 173,
+      "sim": 175,
       "tipo": "QR Code",
       "hu": "UDC-34100287",
       "art": "BL-M12",
@@ -1317,7 +1317,7 @@
     {
       "loc": "A-04-3",
       "n": 1,
-      "sim": 185,
+      "sim": 186,
       "tipo": "QR Code",
       "hu": "UDC-34100308",
       "art": "TR-200",
@@ -1331,7 +1331,7 @@
     {
       "loc": "A-04-2",
       "n": 1,
-      "sim": 193,
+      "sim": 195,
       "tipo": "Barcode GS1-128",
       "hu": "UDC-34100301",
       "art": "LM-S235",
@@ -1345,7 +1345,7 @@
     {
       "loc": "A-04-1",
       "n": 1,
-      "sim": 202,
+      "sim": 204,
       "tipo": "QR Code",
       "hu": "UDC-34100294",
       "art": "TR-200",
@@ -1359,7 +1359,7 @@
     {
       "loc": "B-01-1",
       "n": 1,
-      "sim": 236,
+      "sim": 238,
       "tipo": "QR Code",
       "hu": "UDC-34100315",
       "art": "BL-M12",
@@ -1373,7 +1373,7 @@
     {
       "loc": "B-01-2",
       "n": 1,
-      "sim": 245,
+      "sim": 246,
       "tipo": "Barcode GS1-128",
       "hu": "UDC-34100322",
       "art": "BS-PIE",
@@ -1387,7 +1387,7 @@
     {
       "loc": "B-01-3",
       "n": 1,
-      "sim": 254,
+      "sim": 255,
       "tipo": "QR Code",
       "hu": "UDC-34100329",
       "art": "BL-M12",
@@ -1401,7 +1401,7 @@
     {
       "loc": "B-02-3",
       "n": 1,
-      "sim": 281,
+      "sim": 282,
       "tipo": "QR Code",
       "hu": "UDC-34100336",
       "art": "TR-200",
@@ -1415,7 +1415,7 @@
     {
       "loc": "B-02-2",
       "n": 1,
-      "sim": 290,
+      "sim": 291,
       "tipo": "Barcode GS1-128",
       "hu": "UDC-34100343",
       "art": "LM-S235",
@@ -1429,7 +1429,7 @@
     {
       "loc": "B-02-1",
       "n": 1,
-      "sim": 298,
+      "sim": 300,
       "tipo": "QR Code",
       "hu": "UDC-34100350",
       "art": "TR-200",
@@ -1443,7 +1443,7 @@
     {
       "loc": "B-03-1",
       "n": 1,
-      "sim": 310,
+      "sim": 311,
       "tipo": "QR Code",
       "hu": "UDC-34100420",
       "art": "LM-S235",
@@ -1457,7 +1457,7 @@
     {
       "loc": "B-03-2",
       "n": 1,
-      "sim": 318,
+      "sim": 320,
       "tipo": "Barcode GS1-128",
       "hu": "UDC-34100364",
       "art": "BL-M12",
@@ -1471,7 +1471,7 @@
     {
       "loc": "B-03-3",
       "n": 1,
-      "sim": 327,
+      "sim": 329,
       "tipo": "QR Code",
       "hu": "UDC-34100371",
       "art": "BS-PIE",
@@ -1485,7 +1485,7 @@
     {
       "loc": "B-04-3",
       "n": 1,
-      "sim": 338,
+      "sim": 340,
       "tipo": "QR Code",
       "hu": "UDC-34100392",
       "art": "LM-S235",
@@ -1499,7 +1499,7 @@
     {
       "loc": "B-04-2",
       "n": 1,
-      "sim": 347,
+      "sim": 349,
       "tipo": "Barcode GS1-128",
       "hu": "UDC-34100385",
       "art": "TR-200",
@@ -1513,7 +1513,7 @@
     {
       "loc": "B-04-1",
       "n": 1,
-      "sim": 356,
+      "sim": 358,
       "tipo": "QR Code",
       "hu": "UDC-34100378",
       "art": "LM-S235",
@@ -1527,7 +1527,7 @@
     {
       "loc": "C-01-1",
       "n": 1,
-      "sim": 390,
+      "sim": 391,
       "tipo": "QR Code",
       "hu": "UDC-34100399",
       "art": "BS-PIE",
@@ -1541,7 +1541,7 @@
     {
       "loc": "C-01-2",
       "n": 1,
-      "sim": 399,
+      "sim": 400,
       "tipo": null,
       "hu": null,
       "art": null,
@@ -1555,7 +1555,7 @@
     {
       "loc": "C-01-3",
       "n": 1,
-      "sim": 407,
+      "sim": 409,
       "tipo": "QR Code",
       "hu": "UDC-34100413",
       "art": "BS-PIE",
@@ -1569,7 +1569,7 @@
     {
       "loc": "C-03-1",
       "n": 1,
-      "sim": 432,
+      "sim": 434,
       "tipo": "QR Code",
       "hu": "UDC-34100441",
       "art": "BL-M12",
@@ -1583,7 +1583,7 @@
     {
       "loc": "C-03-2",
       "n": 1,
-      "sim": 441,
+      "sim": 443,
       "tipo": "Barcode GS1-128",
       "hu": "UDC-34100448",
       "art": "BS-PIE",
@@ -1597,7 +1597,7 @@
     {
       "loc": "C-03-3",
       "n": 1,
-      "sim": 450,
+      "sim": 451,
       "tipo": null,
       "hu": null,
       "art": null,
@@ -1611,7 +1611,7 @@
     {
       "loc": "C-02-3",
       "n": 1,
-      "sim": 604,
+      "sim": 606,
       "tipo": "QR Code",
       "hu": "UDC-34100434",
       "art": "LM-S235",
@@ -1625,7 +1625,7 @@
     {
       "loc": "C-02-2",
       "n": 1,
-      "sim": 612,
+      "sim": 615,
       "tipo": "Barcode GS1-128",
       "hu": "UDC-34100427",
       "art": "TR-200",
@@ -1639,7 +1639,7 @@
     {
       "loc": "C-02-1",
       "n": 1,
-      "sim": 621,
+      "sim": 624,
       "tipo": null,
       "hu": null,
       "art": null,
@@ -1772,8 +1772,8 @@
       },
       "conteggio": {
         "stato": "eseguita",
-        "inizio": 637,
-        "fine": 644.799999999998,
+        "inizio": 639,
+        "fine": 647.1999999999979,
         "esito": {
           "vuota": true
         }
@@ -1902,8 +1902,8 @@
       },
       "conteggio": {
         "stato": "eseguita",
-        "inizio": 637,
-        "fine": 644.799999999998,
+        "inizio": 640,
+        "fine": 647.9999999999978,
         "esito": {
           "hu": "UDC-34100350",
           "art": "TR-200",
@@ -1945,8 +1945,8 @@
       },
       "conteggio": {
         "stato": "eseguita",
-        "inizio": 638,
-        "fine": 645.599999999998,
+        "inizio": 640,
+        "fine": 647.9999999999978,
         "esito": {
           "hu": "UDC-34100336",
           "art": "TR-200",
@@ -1969,8 +1969,8 @@
       },
       "conteggio": {
         "stato": "eseguita",
-        "inizio": 638,
-        "fine": 645.599999999998,
+        "inizio": 641,
+        "fine": 648.7999999999978,
         "esito": {
           "hu": "UDC-34100420",
           "art": "LM-S235",
@@ -2043,8 +2043,8 @@
       },
       "conteggio": {
         "stato": "eseguita",
-        "inizio": 638,
-        "fine": 645.599999999998,
+        "inizio": 641,
+        "fine": 648.7999999999978,
         "esito": {
           "hu": "UDC-34100385",
           "art": "TR-200",
@@ -2101,8 +2101,8 @@
       },
       "conteggio": {
         "stato": "eseguita",
-        "inizio": 638,
-        "fine": 646.3999999999979,
+        "inizio": 642,
+        "fine": 649.5999999999977,
         "esito": {
           "hu": "UDC-34100406",
           "art": "BL-M12",
@@ -2144,8 +2144,8 @@
       },
       "conteggio": {
         "stato": "eseguita",
-        "inizio": 638,
-        "fine": 646.3999999999979,
+        "inizio": 642,
+        "fine": 649.5999999999977,
         "esito": {
           "vuota": true
         }
@@ -2240,8 +2240,8 @@
       },
       "conteggio": {
         "stato": "eseguita",
-        "inizio": 638,
-        "fine": 646.3999999999979,
+        "inizio": 642,
+        "fine": 650.3999999999977,
         "esito": {
           "hu": "UDC-34100462",
           "art": "TR-200",
@@ -2268,8 +2268,8 @@
       },
       "conteggio": {
         "stato": "eseguita",
-        "inizio": 639,
-        "fine": 647.1999999999979,
+        "inizio": 642,
+        "fine": 650.3999999999977,
         "esito": {
           "hu": "UDC-34100469",
           "art": "LM-S235",
@@ -2296,8 +2296,8 @@
       },
       "conteggio": {
         "stato": "eseguita",
-        "inizio": 639,
-        "fine": 647.1999999999979,
+        "inizio": 642,
+        "fine": 650.3999999999977,
         "esito": {
           "hu": "UDC-34100476",
           "art": "TR-200",
@@ -2399,13 +2399,14 @@
   "stato": {
     "v": "1.0.0",
     "scen": 2,
-    "t0": 1797442946740,
-    "lastAct": 1797443029576,
-    "activeMs": 82836,
-    "simT": 662.3999999999966,
+    "t0": 1797455537674,
+    "lastAct": 1797455621098,
+    "activeMs": 83424,
+    "simT": 667.1999999999963,
     "rev": 93,
     "phase": "review",
     "modo": "guidata",
+    "letto": false,
     "plan": {
       "corsie": {
         "A": true,
@@ -2935,8 +2936,8 @@
         ],
         "batStart": 100,
         "need": 49,
-        "inizio": 74,
-        "fine": 470,
+        "inizio": 75,
+        "fine": 471,
         "esito": "completata",
         "batEnd": 58.7
       },
@@ -2951,8 +2952,8 @@
         ],
         "batStart": 100,
         "need": 12,
-        "inizio": 541,
-        "fine": 636,
+        "inizio": 543,
+        "fine": 638,
         "esito": "completata",
         "batEnd": 89.8
       }
@@ -2961,7 +2962,7 @@
       "A-01-1": {
         "loc": "A-01-1",
         "n": 1,
-        "sim": 98,
+        "sim": 100,
         "tipo": "QR Code",
         "hu": "UDC-34100231",
         "art": "BS-PIE",
@@ -2975,7 +2976,7 @@
       "A-01-2": {
         "loc": "A-01-2",
         "n": 1,
-        "sim": 107,
+        "sim": 108,
         "tipo": "Barcode GS1-128",
         "hu": "UDC-34100238",
         "art": "BL-M12",
@@ -2989,7 +2990,7 @@
       "A-01-3": {
         "loc": "A-01-3",
         "n": 1,
-        "sim": 116,
+        "sim": 117,
         "tipo": "QR Code",
         "hu": "UDC-34100245",
         "art": "BS-PIE",
@@ -3003,7 +3004,7 @@
       "A-02-3": {
         "loc": "A-02-3",
         "n": 2,
-        "sim": 570,
+        "sim": 573,
         "tipo": "Barcode GS1-128",
         "hu": "UDC-34100266",
         "art": "LM-S235",
@@ -3017,7 +3018,7 @@
       "A-02-2": {
         "loc": "A-02-2",
         "n": 1,
-        "sim": 136,
+        "sim": 137,
         "tipo": "Barcode GS1-128",
         "hu": "UDC-34100259",
         "art": "TR-200",
@@ -3031,7 +3032,7 @@
       "A-02-1": {
         "loc": "A-02-1",
         "n": 1,
-        "sim": 144,
+        "sim": 146,
         "tipo": "QR Code",
         "hu": "UDC-34100252",
         "art": "LM-S235",
@@ -3045,7 +3046,7 @@
       "A-03-1": {
         "loc": "A-03-1",
         "n": 1,
-        "sim": 156,
+        "sim": 157,
         "tipo": "QR Code",
         "hu": "UDC-34100273",
         "art": "BL-M12",
@@ -3059,7 +3060,7 @@
       "A-03-2": {
         "loc": "A-03-2",
         "n": 1,
-        "sim": 165,
+        "sim": 166,
         "tipo": null,
         "hu": null,
         "art": null,
@@ -3073,7 +3074,7 @@
       "A-03-3": {
         "loc": "A-03-3",
         "n": 1,
-        "sim": 173,
+        "sim": 175,
         "tipo": "QR Code",
         "hu": "UDC-34100287",
         "art": "BL-M12",
@@ -3087,7 +3088,7 @@
       "A-04-3": {
         "loc": "A-04-3",
         "n": 1,
-        "sim": 185,
+        "sim": 186,
         "tipo": "QR Code",
         "hu": "UDC-34100308",
         "art": "TR-200",
@@ -3101,7 +3102,7 @@
       "A-04-2": {
         "loc": "A-04-2",
         "n": 1,
-        "sim": 193,
+        "sim": 195,
         "tipo": "Barcode GS1-128",
         "hu": "UDC-34100301",
         "art": "LM-S235",
@@ -3115,7 +3116,7 @@
       "A-04-1": {
         "loc": "A-04-1",
         "n": 1,
-        "sim": 202,
+        "sim": 204,
         "tipo": "QR Code",
         "hu": "UDC-34100294",
         "art": "TR-200",
@@ -3129,7 +3130,7 @@
       "B-01-1": {
         "loc": "B-01-1",
         "n": 1,
-        "sim": 236,
+        "sim": 238,
         "tipo": "QR Code",
         "hu": "UDC-34100315",
         "art": "BL-M12",
@@ -3143,7 +3144,7 @@
       "B-01-2": {
         "loc": "B-01-2",
         "n": 1,
-        "sim": 245,
+        "sim": 246,
         "tipo": "Barcode GS1-128",
         "hu": "UDC-34100322",
         "art": "BS-PIE",
@@ -3157,7 +3158,7 @@
       "B-01-3": {
         "loc": "B-01-3",
         "n": 1,
-        "sim": 254,
+        "sim": 255,
         "tipo": "QR Code",
         "hu": "UDC-34100329",
         "art": "BL-M12",
@@ -3171,7 +3172,7 @@
       "B-02-3": {
         "loc": "B-02-3",
         "n": 1,
-        "sim": 281,
+        "sim": 282,
         "tipo": "QR Code",
         "hu": "UDC-34100336",
         "art": "TR-200",
@@ -3185,7 +3186,7 @@
       "B-02-2": {
         "loc": "B-02-2",
         "n": 1,
-        "sim": 290,
+        "sim": 291,
         "tipo": "Barcode GS1-128",
         "hu": "UDC-34100343",
         "art": "LM-S235",
@@ -3199,7 +3200,7 @@
       "B-02-1": {
         "loc": "B-02-1",
         "n": 1,
-        "sim": 298,
+        "sim": 300,
         "tipo": "QR Code",
         "hu": "UDC-34100350",
         "art": "TR-200",
@@ -3213,7 +3214,7 @@
       "B-03-1": {
         "loc": "B-03-1",
         "n": 1,
-        "sim": 310,
+        "sim": 311,
         "tipo": "QR Code",
         "hu": "UDC-34100420",
         "art": "LM-S235",
@@ -3227,7 +3228,7 @@
       "B-03-2": {
         "loc": "B-03-2",
         "n": 1,
-        "sim": 318,
+        "sim": 320,
         "tipo": "Barcode GS1-128",
         "hu": "UDC-34100364",
         "art": "BL-M12",
@@ -3241,7 +3242,7 @@
       "B-03-3": {
         "loc": "B-03-3",
         "n": 1,
-        "sim": 327,
+        "sim": 329,
         "tipo": "QR Code",
         "hu": "UDC-34100371",
         "art": "BS-PIE",
@@ -3255,7 +3256,7 @@
       "B-04-3": {
         "loc": "B-04-3",
         "n": 1,
-        "sim": 338,
+        "sim": 340,
         "tipo": "QR Code",
         "hu": "UDC-34100392",
         "art": "LM-S235",
@@ -3269,7 +3270,7 @@
       "B-04-2": {
         "loc": "B-04-2",
         "n": 1,
-        "sim": 347,
+        "sim": 349,
         "tipo": "Barcode GS1-128",
         "hu": "UDC-34100385",
         "art": "TR-200",
@@ -3283,7 +3284,7 @@
       "B-04-1": {
         "loc": "B-04-1",
         "n": 1,
-        "sim": 356,
+        "sim": 358,
         "tipo": "QR Code",
         "hu": "UDC-34100378",
         "art": "LM-S235",
@@ -3297,7 +3298,7 @@
       "C-01-1": {
         "loc": "C-01-1",
         "n": 1,
-        "sim": 390,
+        "sim": 391,
         "tipo": "QR Code",
         "hu": "UDC-34100399",
         "art": "BS-PIE",
@@ -3311,7 +3312,7 @@
       "C-01-2": {
         "loc": "C-01-2",
         "n": 1,
-        "sim": 399,
+        "sim": 400,
         "tipo": null,
         "hu": null,
         "art": null,
@@ -3325,7 +3326,7 @@
       "C-01-3": {
         "loc": "C-01-3",
         "n": 1,
-        "sim": 407,
+        "sim": 409,
         "tipo": "QR Code",
         "hu": "UDC-34100413",
         "art": "BS-PIE",
@@ -3339,7 +3340,7 @@
       "C-03-1": {
         "loc": "C-03-1",
         "n": 1,
-        "sim": 432,
+        "sim": 434,
         "tipo": "QR Code",
         "hu": "UDC-34100441",
         "art": "BL-M12",
@@ -3353,7 +3354,7 @@
       "C-03-2": {
         "loc": "C-03-2",
         "n": 1,
-        "sim": 441,
+        "sim": 443,
         "tipo": "Barcode GS1-128",
         "hu": "UDC-34100448",
         "art": "BS-PIE",
@@ -3367,7 +3368,7 @@
       "C-03-3": {
         "loc": "C-03-3",
         "n": 1,
-        "sim": 450,
+        "sim": 451,
         "tipo": null,
         "hu": null,
         "art": null,
@@ -3381,7 +3382,7 @@
       "C-02-3": {
         "loc": "C-02-3",
         "n": 1,
-        "sim": 604,
+        "sim": 606,
         "tipo": "QR Code",
         "hu": "UDC-34100434",
         "art": "LM-S235",
@@ -3395,7 +3396,7 @@
       "C-02-2": {
         "loc": "C-02-2",
         "n": 1,
-        "sim": 612,
+        "sim": 615,
         "tipo": "Barcode GS1-128",
         "hu": "UDC-34100427",
         "art": "TR-200",
@@ -3409,7 +3410,7 @@
       "C-02-1": {
         "loc": "C-02-1",
         "n": 1,
-        "sim": 621,
+        "sim": 624,
         "tipo": null,
         "hu": null,
         "art": null,
@@ -3428,17 +3429,17 @@
         "id": "op",
         "tipo": "operatore",
         "loc": "B-02-3",
-        "t": 254,
+        "t": 255,
         "decisioni": [
           {
             "scelta": "forza",
             "ok": false,
-            "sim": 254
+            "sim": 255
           },
           {
             "scelta": "attendi",
             "ok": true,
-            "sim": 254
+            "sim": 256
           }
         ],
         "esito": "corretto dopo errore"
@@ -3447,12 +3448,12 @@
         "id": "ob",
         "tipo": "ostacolo",
         "loc": "C-02-3",
-        "t": 407,
+        "t": 409,
         "decisioni": [
           {
             "scelta": "salta",
             "ok": true,
-            "sim": 408
+            "sim": 410
           }
         ],
         "esito": "corretto"
@@ -3461,17 +3462,17 @@
         "id": "lk",
         "tipo": "link",
         "loc": "C-03-1",
-        "t": 408,
+        "t": 410,
         "decisioni": [
           {
             "scelta": "ripeti",
             "ok": false,
-            "sim": 408
+            "sim": 410
           },
           {
             "scelta": "avvisa",
             "ok": true,
-            "sim": 409
+            "sim": 410
           }
         ],
         "esito": "corretto dopo errore"
@@ -3487,16 +3488,16 @@
     "verifiche": {
       "A-03-2": {
         "stato": "eseguita",
-        "inizio": 637,
-        "fine": 644.799999999998,
+        "inizio": 639,
+        "fine": 647.1999999999979,
         "esito": {
           "vuota": true
         }
       },
       "B-02-1": {
         "stato": "eseguita",
-        "inizio": 637,
-        "fine": 644.799999999998,
+        "inizio": 640,
+        "fine": 647.9999999999978,
         "esito": {
           "hu": "UDC-34100350",
           "art": "TR-200",
@@ -3506,8 +3507,8 @@
       },
       "B-02-3": {
         "stato": "eseguita",
-        "inizio": 638,
-        "fine": 645.599999999998,
+        "inizio": 640,
+        "fine": 647.9999999999978,
         "esito": {
           "hu": "UDC-34100336",
           "art": "TR-200",
@@ -3517,8 +3518,8 @@
       },
       "B-03-1": {
         "stato": "eseguita",
-        "inizio": 638,
-        "fine": 645.599999999998,
+        "inizio": 641,
+        "fine": 648.7999999999978,
         "esito": {
           "hu": "UDC-34100420",
           "art": "LM-S235",
@@ -3528,8 +3529,8 @@
       },
       "B-04-2": {
         "stato": "eseguita",
-        "inizio": 638,
-        "fine": 645.599999999998,
+        "inizio": 641,
+        "fine": 648.7999999999978,
         "esito": {
           "hu": "UDC-34100385",
           "art": "TR-200",
@@ -3539,8 +3540,8 @@
       },
       "C-01-2": {
         "stato": "eseguita",
-        "inizio": 638,
-        "fine": 646.3999999999979,
+        "inizio": 642,
+        "fine": 649.5999999999977,
         "esito": {
           "hu": "UDC-34100406",
           "art": "BL-M12",
@@ -3550,16 +3551,16 @@
       },
       "C-02-1": {
         "stato": "eseguita",
-        "inizio": 638,
-        "fine": 646.3999999999979,
+        "inizio": 642,
+        "fine": 649.5999999999977,
         "esito": {
           "vuota": true
         }
       },
       "C-04-1": {
         "stato": "eseguita",
-        "inizio": 638,
-        "fine": 646.3999999999979,
+        "inizio": 642,
+        "fine": 650.3999999999977,
         "esito": {
           "hu": "UDC-34100462",
           "art": "TR-200",
@@ -3569,8 +3570,8 @@
       },
       "C-04-2": {
         "stato": "eseguita",
-        "inizio": 639,
-        "fine": 647.1999999999979,
+        "inizio": 642,
+        "fine": 650.3999999999977,
         "esito": {
           "hu": "UDC-34100469",
           "art": "LM-S235",
@@ -3580,8 +3581,8 @@
       },
       "C-04-3": {
         "stato": "eseguita",
-        "inizio": 639,
-        "fine": 647.1999999999979,
+        "inizio": 642,
+        "fine": 650.3999999999977,
         "esito": {
           "hu": "UDC-34100476",
           "art": "TR-200",
@@ -3747,7 +3748,7 @@
           "ok": true
         }
       },
-      "data": "16/12/2026, 18:43:48"
+      "data": "16/12/2026, 22:13:40"
     },
     "registrazioni": [
       {
@@ -3827,29 +3828,29 @@
       }
     ],
     "report": {
-      "data": "16/12/2026, 18:43:48",
-      "sim": 655
+      "data": "16/12/2026, 22:13:40",
+      "sim": 660
     },
     "log": [
       {
         "n": 1,
-        "ora": "18:42:26",
-        "sim": 0,
+        "ora": "22:12:17",
+        "sim": 1,
         "op": "Selezionata corsia",
         "det": "A",
         "esito": "ok"
       },
       {
         "n": 2,
-        "ora": "18:42:26",
-        "sim": 1,
+        "ora": "22:12:17",
+        "sim": 2,
         "op": "Selezionata corsia",
         "det": "B",
         "esito": "ok"
       },
       {
         "n": 3,
-        "ora": "18:42:26",
+        "ora": "22:12:17",
         "sim": 2,
         "op": "Selezionata corsia",
         "det": "C",
@@ -3857,7 +3858,7 @@
       },
       {
         "n": 4,
-        "ora": "18:42:26",
+        "ora": "22:12:17",
         "sim": 2,
         "op": "Priorità impostata",
         "det": "A",
@@ -3865,7 +3866,7 @@
       },
       {
         "n": 5,
-        "ora": "18:42:27",
+        "ora": "22:12:18",
         "sim": 2,
         "op": "Geofence aree interdette",
         "det": "attivo",
@@ -3873,7 +3874,7 @@
       },
       {
         "n": 6,
-        "ora": "18:42:27",
+        "ora": "22:12:18",
         "sim": 2,
         "op": "Piano confermato",
         "det": "ordine A→B→C, 33 ubicazioni, energia stimata 49%",
@@ -3881,7 +3882,7 @@
       },
       {
         "n": 7,
-        "ora": "18:42:27",
+        "ora": "22:12:18",
         "sim": 3,
         "op": "Errore",
         "det": "Decollo bloccato: controlli mancanti — Batteria sufficiente per la missione + riserva 20%; Aree interdette caricate (geofence attivo); Avviso ai capiturno e segnaletica in corsia; Collegamento radio con il drone; Stazione di ricarica libera e drone ancorato; Illuminazione corsie ≥ 150 lux per le letture",
@@ -3889,15 +3890,15 @@
       },
       {
         "n": 8,
-        "ora": "18:42:27",
-        "sim": 3,
+        "ora": "22:12:18",
+        "sim": 4,
         "op": "Avvio ricarica",
         "det": "58%",
         "esito": "ok"
       },
       {
         "n": 9,
-        "ora": "18:42:27",
+        "ora": "22:12:18",
         "sim": 4,
         "op": "Controllo aree interdette",
         "det": "geofence caricato: C-04-1, C-04-2, C-04-3",
@@ -3905,47 +3906,47 @@
       },
       {
         "n": 10,
-        "ora": "18:42:27",
-        "sim": 4,
+        "ora": "22:12:18",
+        "sim": 5,
         "op": "Controllo pre-volo",
         "det": "Avviso inviato ai capiturno; cartelli «inventario con drone in corso» posizionati in testata corsie.",
         "esito": "ok"
       },
       {
         "n": 11,
-        "ora": "18:42:27",
-        "sim": 4,
+        "ora": "22:12:18",
+        "sim": 5,
         "op": "Controllo pre-volo",
         "det": "Collegamento OK: segnale 94%, latenza 38 ms.",
         "esito": "ok"
       },
       {
         "n": 12,
-        "ora": "18:42:27",
-        "sim": 5,
+        "ora": "22:12:18",
+        "sim": 6,
         "op": "Controllo pre-volo",
         "det": "Stazione libera, drone ancorato, contatti puliti.",
         "esito": "ok"
       },
       {
         "n": 13,
-        "ora": "18:42:27",
-        "sim": 5,
+        "ora": "22:12:18",
+        "sim": 6,
         "op": "Controllo pre-volo",
         "det": "Illuminazione misurata: 210 lux.",
         "esito": "ok"
       },
       {
         "n": 14,
-        "ora": "18:42:35",
-        "sim": 73,
+        "ora": "22:12:26",
+        "sim": 74,
         "op": "Ricarica completata",
         "det": "100%",
         "esito": "ok"
       },
       {
         "n": 15,
-        "ora": "18:42:35",
+        "ora": "22:12:27",
         "sim": 74,
         "op": "Controllo batteria",
         "det": "disponibile 100% ≥ richiesto 69%",
@@ -3953,776 +3954,776 @@
       },
       {
         "n": 16,
-        "ora": "18:42:36",
-        "sim": 74,
+        "ora": "22:12:27",
+        "sim": 75,
         "op": "Decollo missione 1",
         "det": "inventario: 33 ubicazioni, batteria 100%",
         "esito": "ok"
       },
       {
         "n": 17,
-        "ora": "18:42:39",
-        "sim": 98,
+        "ora": "22:12:30",
+        "sim": 100,
         "op": "Lettura A-01-1",
         "det": "UDC-34100231 · ID 91% · stima 24",
         "esito": "ok"
       },
       {
         "n": 18,
-        "ora": "18:42:40",
-        "sim": 107,
+        "ora": "22:12:31",
+        "sim": 108,
         "op": "Lettura A-01-2",
         "det": "UDC-34100238 · ID 91% · stima 60",
         "esito": "ok"
       },
       {
         "n": 19,
-        "ora": "18:42:41",
-        "sim": 116,
+        "ora": "22:12:32",
+        "sim": 117,
         "op": "Lettura A-01-3",
         "det": "UDC-34100245 · ID 91% · stima 48",
         "esito": "ok"
       },
       {
         "n": 20,
-        "ora": "18:42:42",
-        "sim": 127,
+        "ora": "22:12:33",
+        "sim": 128,
         "op": "Lettura A-02-3",
         "det": "UDC-34100266 · ID 55% · stima 40",
         "esito": "ok"
       },
       {
         "n": 21,
-        "ora": "18:42:43",
-        "sim": 136,
+        "ora": "22:12:34",
+        "sim": 137,
         "op": "Lettura A-02-2",
         "det": "UDC-34100259 · ID 92% · stima 50",
         "esito": "ok"
       },
       {
         "n": 22,
-        "ora": "18:42:44",
-        "sim": 144,
+        "ora": "22:12:35",
+        "sim": 146,
         "op": "Lettura A-02-1",
         "det": "UDC-34100252 · ID 92% · stima 20",
         "esito": "ok"
       },
       {
         "n": 23,
-        "ora": "18:42:46",
-        "sim": 156,
+        "ora": "22:12:37",
+        "sim": 157,
         "op": "Lettura A-03-1",
         "det": "UDC-34100273 · ID 93% · stima 60",
         "esito": "ok"
       },
       {
         "n": 24,
-        "ora": "18:42:47",
-        "sim": 165,
+        "ora": "22:12:38",
+        "sim": 166,
         "op": "Lettura A-03-2",
         "det": "vuota",
         "esito": "ok"
       },
       {
         "n": 25,
-        "ora": "18:42:48",
-        "sim": 173,
+        "ora": "22:12:39",
+        "sim": 175,
         "op": "Lettura A-03-3",
         "det": "UDC-34100287 · ID 93% · stima 36",
         "esito": "ok"
       },
       {
         "n": 26,
-        "ora": "18:42:49",
-        "sim": 185,
+        "ora": "22:12:40",
+        "sim": 186,
         "op": "Lettura A-04-3",
         "det": "UDC-34100308 · ID 90% · stima 30",
         "esito": "ok"
       },
       {
         "n": 27,
-        "ora": "18:42:50",
-        "sim": 193,
+        "ora": "22:12:42",
+        "sim": 195,
         "op": "Lettura A-04-2",
         "det": "UDC-34100301 · ID 90% · stima 40",
         "esito": "ok"
       },
       {
         "n": 28,
-        "ora": "18:42:52",
-        "sim": 202,
+        "ora": "22:12:43",
+        "sim": 204,
         "op": "Lettura A-04-1",
         "det": "UDC-34100294 · ID 90% · stima 50",
         "esito": "ok"
       },
       {
         "n": 29,
-        "ora": "18:42:56",
-        "sim": 236,
+        "ora": "22:12:47",
+        "sim": 238,
         "op": "Lettura B-01-1",
         "det": "UDC-34100315 · ID 91% · stima 48",
         "esito": "ok"
       },
       {
         "n": 30,
-        "ora": "18:42:57",
-        "sim": 245,
+        "ora": "22:12:48",
+        "sim": 246,
         "op": "Lettura B-01-2",
         "det": "UDC-34100322 · ID 91% · stima 36",
         "esito": "ok"
       },
       {
         "n": 31,
-        "ora": "18:42:58",
-        "sim": 254,
+        "ora": "22:12:49",
+        "sim": 255,
         "op": "Lettura B-01-3",
         "det": "UDC-34100329 · ID 91% · stima 24",
         "esito": "ok"
       },
       {
         "n": 32,
-        "ora": "18:42:58",
-        "sim": 254,
+        "ora": "22:12:49",
+        "sim": 255,
         "op": "Evento",
         "det": "Operatore rilevato in corsia B presso B-02-3",
         "esito": "attenzione"
       },
       {
         "n": 33,
-        "ora": "18:42:58",
-        "sim": 254,
+        "ora": "22:12:49",
+        "sim": 255,
         "op": "Errore",
         "det": "Operatore rilevato in corsia B: Prosegui: la distanza sembra sufficiente — Comando rifiutato dal sistema anticollisione: con persone in corsia il drone non avanza.",
         "esito": "errore"
       },
       {
         "n": 34,
-        "ora": "18:42:58",
-        "sim": 254,
+        "ora": "22:12:49",
+        "sim": 256,
         "op": "Decisione evento",
         "det": "Operatore rilevato in corsia B: Attendi che l'operatore liberi la corsia (hovering)",
         "esito": "ok"
       },
       {
         "n": 35,
-        "ora": "18:43:00",
-        "sim": 270,
+        "ora": "22:12:51",
+        "sim": 271,
         "op": "Ripresa missione",
         "det": "operatore uscito dalla corsia",
         "esito": "ok"
       },
       {
         "n": 36,
-        "ora": "18:43:01",
-        "sim": 281,
+        "ora": "22:12:52",
+        "sim": 282,
         "op": "Lettura B-02-3",
         "det": "UDC-34100336 · ID 92% · stima 40",
         "esito": "ok"
       },
       {
         "n": 37,
-        "ora": "18:43:02",
-        "sim": 290,
+        "ora": "22:12:54",
+        "sim": 291,
         "op": "Lettura B-02-2",
         "det": "UDC-34100343 · ID 92% · stima 30",
         "esito": "ok"
       },
       {
         "n": 38,
-        "ora": "18:43:04",
-        "sim": 298,
+        "ora": "22:12:55",
+        "sim": 300,
         "op": "Lettura B-02-1",
         "det": "UDC-34100350 · ID 92% · stima 20",
         "esito": "ok"
       },
       {
         "n": 39,
-        "ora": "18:43:05",
-        "sim": 310,
+        "ora": "22:12:56",
+        "sim": 311,
         "op": "Lettura B-03-1",
         "det": "UDC-34100420 · ID 93% · stima 20",
         "esito": "ok"
       },
       {
         "n": 40,
-        "ora": "18:43:06",
-        "sim": 318,
+        "ora": "22:12:57",
+        "sim": 320,
         "op": "Lettura B-03-2",
         "det": "UDC-34100364 · ID 93% · stima 24",
         "esito": "ok"
       },
       {
         "n": 41,
-        "ora": "18:43:07",
-        "sim": 327,
+        "ora": "22:12:58",
+        "sim": 329,
         "op": "Lettura B-03-3",
         "det": "UDC-34100371 · ID 93% · stima 60",
         "esito": "ok"
       },
       {
         "n": 42,
-        "ora": "18:43:09",
-        "sim": 338,
+        "ora": "22:13:00",
+        "sim": 340,
         "op": "Lettura B-04-3",
         "det": "UDC-34100392 · ID 90% · stima 50",
         "esito": "ok"
       },
       {
         "n": 43,
-        "ora": "18:43:10",
-        "sim": 347,
+        "ora": "22:13:01",
+        "sim": 349,
         "op": "Lettura B-04-2",
         "det": "UDC-34100385 · ID 90% · stima 48",
         "esito": "ok"
       },
       {
         "n": 44,
-        "ora": "18:43:11",
-        "sim": 356,
+        "ora": "22:13:02",
+        "sim": 358,
         "op": "Lettura B-04-1",
         "det": "UDC-34100378 · ID 90% · stima 30",
         "esito": "ok"
       },
       {
         "n": 45,
-        "ora": "18:43:15",
-        "sim": 390,
+        "ora": "22:13:06",
+        "sim": 391,
         "op": "Lettura C-01-1",
         "det": "UDC-34100399 · ID 91% · stima 24",
         "esito": "ok"
       },
       {
         "n": 46,
-        "ora": "18:43:16",
-        "sim": 399,
+        "ora": "22:13:07",
+        "sim": 400,
         "op": "Lettura C-01-2",
         "det": "codice non letto · ID 25%",
         "esito": "ok"
       },
       {
         "n": 47,
-        "ora": "18:43:17",
-        "sim": 407,
+        "ora": "22:13:08",
+        "sim": 409,
         "op": "Lettura C-01-3",
         "det": "UDC-34100413 · ID 91% · stima 48",
         "esito": "ok"
       },
       {
         "n": 48,
-        "ora": "18:43:17",
-        "sim": 407,
+        "ora": "22:13:08",
+        "sim": 409,
         "op": "Evento",
         "det": "Ostacolo in corsia C presso C-02-3",
         "esito": "attenzione"
       },
       {
         "n": 49,
-        "ora": "18:43:17",
-        "sim": 408,
+        "ora": "22:13:08",
+        "sim": 410,
         "op": "Decisione evento",
         "det": "Ostacolo in corsia C: Salta le ubicazioni C-02 e riprogrammale",
         "esito": "ok"
       },
       {
         "n": 50,
-        "ora": "18:43:17",
-        "sim": 408,
+        "ora": "22:13:08",
+        "sim": 410,
         "op": "Ubicazioni saltate",
         "det": "C-02-3, C-02-2, C-02-1 — ostacolo in corsia",
         "esito": "ok"
       },
       {
         "n": 51,
-        "ora": "18:43:17",
-        "sim": 408,
+        "ora": "22:13:08",
+        "sim": 410,
         "op": "Evento",
         "det": "Perdita di comunicazione presso C-03-1",
         "esito": "attenzione"
       },
       {
         "n": 52,
-        "ora": "18:43:17",
-        "sim": 408,
+        "ora": "22:13:08",
+        "sim": 410,
         "op": "Errore",
         "det": "Perdita di comunicazione: Ripeti il comando di prosecuzione finché passa — Comando non recapitato: il collegamento è assente. Ripetere i comandi non serve e intasa la coda.",
         "esito": "errore"
       },
       {
         "n": 53,
-        "ora": "18:43:17",
-        "sim": 409,
+        "ora": "22:13:08",
+        "sim": 410,
         "op": "Decisione evento",
         "det": "Perdita di comunicazione: Avvisa il capoturno, presidia l'area sotto il drone e attendi il failsafe",
         "esito": "ok"
       },
       {
         "n": 54,
-        "ora": "18:43:18",
-        "sim": 416,
+        "ora": "22:13:09",
+        "sim": 418,
         "op": "Ripresa missione",
         "det": "collegamento ripristinato",
         "esito": "ok"
       },
       {
         "n": 55,
-        "ora": "18:43:20",
-        "sim": 432,
+        "ora": "22:13:11",
+        "sim": 434,
         "op": "Lettura C-03-1",
         "det": "UDC-34100441 · ID 93% · stima 60",
         "esito": "ok"
       },
       {
         "n": 56,
-        "ora": "18:43:21",
-        "sim": 441,
+        "ora": "22:13:13",
+        "sim": 443,
         "op": "Lettura C-03-2",
         "det": "UDC-34100448 · ID 93% · stima 48",
         "esito": "ok"
       },
       {
         "n": 57,
-        "ora": "18:43:23",
-        "sim": 450,
+        "ora": "22:13:14",
+        "sim": 451,
         "op": "Lettura C-03-3",
         "det": "vuota",
         "esito": "ok"
       },
       {
         "n": 58,
-        "ora": "18:43:25",
-        "sim": 470,
+        "ora": "22:13:16",
+        "sim": 471,
         "op": "Atterraggio in stazione",
         "det": "batteria 59%",
         "esito": "ok"
       },
       {
         "n": 59,
-        "ora": "18:43:25",
-        "sim": 470,
+        "ora": "22:13:16",
+        "sim": 473,
         "op": "Rilettura richiesta",
         "det": "A-02-3",
         "esito": "ok"
       },
       {
         "n": 60,
-        "ora": "18:43:25",
-        "sim": 471,
+        "ora": "22:13:16",
+        "sim": 474,
         "op": "Errore",
         "det": "B-04-2: conferma non ammessa — Stima 48 contro WMS 60 (attendibilità stima 64%). Rileggi o richiedi il conteggio fisico.",
         "esito": "errore"
       },
       {
         "n": 61,
-        "ora": "18:43:25",
-        "sim": 472,
+        "ora": "22:13:17",
+        "sim": 474,
         "op": "Avvio ricarica",
         "det": "59%",
         "esito": "ok"
       },
       {
         "n": 62,
-        "ora": "18:43:34",
-        "sim": 541,
+        "ora": "22:13:25",
+        "sim": 543,
         "op": "Ricarica completata",
         "det": "100%",
         "esito": "ok"
       },
       {
         "n": 63,
-        "ora": "18:43:34",
-        "sim": 541,
+        "ora": "22:13:25",
+        "sim": 543,
         "op": "Decollo missione 2",
         "det": "riprogrammata: 4 ubicazioni, batteria 100%",
         "esito": "ok"
       },
       {
         "n": 64,
-        "ora": "18:43:38",
-        "sim": 570,
+        "ora": "22:13:29",
+        "sim": 573,
         "op": "Lettura A-02-3",
         "det": "UDC-34100266 · ID 96% · stima 40",
         "esito": "ok"
       },
       {
         "n": 65,
-        "ora": "18:43:42",
-        "sim": 604,
+        "ora": "22:13:33",
+        "sim": 606,
         "op": "Lettura C-02-3",
         "det": "UDC-34100434 · ID 92% · stima 40",
         "esito": "ok"
       },
       {
         "n": 66,
-        "ora": "18:43:43",
-        "sim": 612,
+        "ora": "22:13:34",
+        "sim": 615,
         "op": "Lettura C-02-2",
         "det": "UDC-34100427 · ID 92% · stima 50",
         "esito": "ok"
       },
       {
         "n": 67,
-        "ora": "18:43:44",
-        "sim": 621,
+        "ora": "22:13:35",
+        "sim": 624,
         "op": "Lettura C-02-1",
         "det": "vuota",
         "esito": "ok"
       },
       {
         "n": 68,
-        "ora": "18:43:46",
-        "sim": 636,
+        "ora": "22:13:37",
+        "sim": 638,
         "op": "Atterraggio in stazione",
         "det": "batteria 90%",
         "esito": "ok"
       },
       {
         "n": 69,
-        "ora": "18:43:46",
-        "sim": 636,
+        "ora": "22:13:37",
+        "sim": 638,
         "op": "Conferma conformi in blocco",
         "det": "26 ubicazioni",
         "esito": "ok"
       },
       {
         "n": 70,
-        "ora": "18:43:46",
-        "sim": 637,
+        "ora": "22:13:37",
+        "sim": 639,
         "op": "Conteggio fisico richiesto",
         "det": "A-03-2",
         "esito": "ok"
       },
       {
         "n": 71,
-        "ora": "18:43:46",
-        "sim": 637,
+        "ora": "22:13:37",
+        "sim": 640,
         "op": "Conteggio fisico richiesto",
         "det": "B-02-1",
         "esito": "ok"
       },
       {
         "n": 72,
-        "ora": "18:43:46",
-        "sim": 638,
+        "ora": "22:13:37",
+        "sim": 640,
         "op": "Conteggio fisico richiesto",
         "det": "B-02-3",
         "esito": "ok"
       },
       {
         "n": 73,
-        "ora": "18:43:46",
-        "sim": 638,
+        "ora": "22:13:37",
+        "sim": 641,
         "op": "Conteggio fisico richiesto",
         "det": "B-03-1",
         "esito": "ok"
       },
       {
         "n": 74,
-        "ora": "18:43:46",
-        "sim": 638,
+        "ora": "22:13:37",
+        "sim": 641,
         "op": "Conteggio fisico richiesto",
         "det": "B-04-2",
         "esito": "ok"
       },
       {
         "n": 75,
-        "ora": "18:43:46",
-        "sim": 638,
+        "ora": "22:13:37",
+        "sim": 642,
         "op": "Conteggio fisico richiesto",
         "det": "C-01-2",
         "esito": "ok"
       },
       {
         "n": 76,
-        "ora": "18:43:46",
-        "sim": 638,
+        "ora": "22:13:37",
+        "sim": 642,
         "op": "Conteggio fisico richiesto",
         "det": "C-02-1",
         "esito": "ok"
       },
       {
         "n": 77,
-        "ora": "18:43:46",
-        "sim": 638,
+        "ora": "22:13:37",
+        "sim": 642,
         "op": "Conteggio fisico richiesto",
         "det": "C-04-1",
         "esito": "ok"
       },
       {
         "n": 78,
-        "ora": "18:43:46",
-        "sim": 639,
+        "ora": "22:13:38",
+        "sim": 642,
         "op": "Conteggio fisico richiesto",
         "det": "C-04-2",
         "esito": "ok"
       },
       {
         "n": 79,
-        "ora": "18:43:46",
-        "sim": 639,
+        "ora": "22:13:38",
+        "sim": 642,
         "op": "Conteggio fisico richiesto",
         "det": "C-04-3",
         "esito": "ok"
       },
       {
         "n": 80,
-        "ora": "18:43:47",
-        "sim": 645,
+        "ora": "22:13:38",
+        "sim": 647,
         "op": "Conteggio fisico completato",
         "det": "A-03-2: vano vuoto",
         "esito": "ok"
       },
       {
         "n": 81,
-        "ora": "18:43:47",
-        "sim": 645,
+        "ora": "22:13:38",
+        "sim": 648,
         "op": "Conteggio fisico completato",
         "det": "B-02-1: UDC-34100350 · TR-200 · 20 pz",
         "esito": "ok"
       },
       {
         "n": 82,
-        "ora": "18:43:47",
-        "sim": 646,
+        "ora": "22:13:38",
+        "sim": 648,
         "op": "Conteggio fisico completato",
         "det": "B-02-3: UDC-34100336 · TR-200 · 40 pz",
         "esito": "ok"
       },
       {
         "n": 83,
-        "ora": "18:43:47",
-        "sim": 646,
+        "ora": "22:13:38",
+        "sim": 649,
         "op": "Conteggio fisico completato",
         "det": "B-03-1: UDC-34100420 · LM-S235 · 20 pz",
         "esito": "ok"
       },
       {
         "n": 84,
-        "ora": "18:43:47",
-        "sim": 646,
+        "ora": "22:13:38",
+        "sim": 649,
         "op": "Conteggio fisico completato",
         "det": "B-04-2: UDC-34100385 · TR-200 · 50 pz",
         "esito": "ok"
       },
       {
         "n": 85,
-        "ora": "18:43:47",
-        "sim": 647,
+        "ora": "22:13:38",
+        "sim": 650,
         "op": "Conteggio fisico completato",
         "det": "C-01-2: UDC-34100406 · BL-M12 · 60 pz · etichetta danneggiata",
         "esito": "ok"
       },
       {
         "n": 86,
-        "ora": "18:43:47",
-        "sim": 647,
+        "ora": "22:13:38",
+        "sim": 650,
         "op": "Conteggio fisico completato",
         "det": "C-02-1: vano vuoto",
         "esito": "ok"
       },
       {
         "n": 87,
-        "ora": "18:43:47",
-        "sim": 647,
+        "ora": "22:13:39",
+        "sim": 651,
         "op": "Conteggio fisico completato",
         "det": "C-04-1: UDC-34100462 · TR-200 · 50 pz",
         "esito": "ok"
       },
       {
         "n": 88,
-        "ora": "18:43:47",
-        "sim": 647,
+        "ora": "22:13:39",
+        "sim": 651,
         "op": "Conteggio fisico completato",
         "det": "C-04-2: UDC-34100469 · LM-S235 · 40 pz",
         "esito": "ok"
       },
       {
         "n": 89,
-        "ora": "18:43:47",
-        "sim": 647,
+        "ora": "22:13:39",
+        "sim": 651,
         "op": "Conteggio fisico completato",
         "det": "C-04-3: UDC-34100476 · TR-200 · 30 pz",
         "esito": "ok"
       },
       {
         "n": 90,
-        "ora": "18:43:47",
-        "sim": 648,
+        "ora": "22:13:39",
+        "sim": 651,
         "op": "Proposta impostata",
         "det": "A-03-2: trasferimento",
         "esito": "ok"
       },
       {
         "n": 91,
-        "ora": "18:43:47",
-        "sim": 648,
+        "ora": "22:13:39",
+        "sim": 651,
         "op": "Proposta impostata",
         "det": "B-02-1: trasferimento",
         "esito": "ok"
       },
       {
         "n": 92,
-        "ora": "18:43:47",
-        "sim": 649,
+        "ora": "22:13:39",
+        "sim": 652,
         "op": "Proposta impostata",
         "det": "B-02-3: trasferimento",
         "esito": "ok"
       },
       {
         "n": 93,
-        "ora": "18:43:47",
-        "sim": 649,
+        "ora": "22:13:39",
+        "sim": 652,
         "op": "Proposta impostata",
         "det": "B-03-1: trasferimento",
         "esito": "ok"
       },
       {
         "n": 94,
-        "ora": "18:43:47",
-        "sim": 649,
+        "ora": "22:13:39",
+        "sim": 653,
         "op": "Proposta impostata",
         "det": "B-04-2: rettifica",
         "esito": "ok"
       },
       {
         "n": 95,
-        "ora": "18:43:47",
-        "sim": 650,
+        "ora": "22:13:39",
+        "sim": 653,
         "op": "Base quantità",
         "det": "B-04-2: stima",
         "esito": "ok"
       },
       {
         "n": 96,
-        "ora": "18:43:47",
-        "sim": 650,
+        "ora": "22:13:39",
+        "sim": 654,
         "op": "Proposta impostata",
         "det": "C-01-2: etichetta",
         "esito": "ok"
       },
       {
         "n": 97,
-        "ora": "18:43:47",
-        "sim": 650,
+        "ora": "22:13:39",
+        "sim": 654,
         "op": "Proposta impostata",
         "det": "C-02-1: trasferimento",
         "esito": "ok"
       },
       {
         "n": 98,
-        "ora": "18:43:48",
-        "sim": 650,
+        "ora": "22:13:39",
+        "sim": 654,
         "op": "Proposta impostata",
         "det": "C-04-1: nessuna",
         "esito": "ok"
       },
       {
         "n": 99,
-        "ora": "18:43:48",
-        "sim": 650,
+        "ora": "22:13:39",
+        "sim": 654,
         "op": "Proposta impostata",
         "det": "C-04-2: nessuna",
         "esito": "ok"
       },
       {
         "n": 100,
-        "ora": "18:43:48",
-        "sim": 650,
+        "ora": "22:13:39",
+        "sim": 654,
         "op": "Proposta impostata",
         "det": "C-04-3: nessuna",
         "esito": "ok"
       },
       {
         "n": 101,
-        "ora": "18:43:48",
-        "sim": 652,
+        "ora": "22:13:39",
+        "sim": 656,
         "op": "Errore",
         "det": "A-03-2: il conteggio non mostra una UdC spostata: il trasferimento non è coerente",
         "esito": "errore"
       },
       {
         "n": 102,
-        "ora": "18:43:48",
-        "sim": 652,
+        "ora": "22:13:39",
+        "sim": 656,
         "op": "Errore",
         "det": "B-04-2: la rettifica deve usare la quantità del conteggio fisico, non la stima del drone",
         "esito": "errore"
       },
       {
         "n": 103,
-        "ora": "18:43:48",
-        "sim": 652,
+        "ora": "22:13:39",
+        "sim": 656,
         "op": "Approvazione respinta",
         "det": "2 proposte da correggere",
         "esito": "errore"
       },
       {
         "n": 104,
-        "ora": "18:43:48",
-        "sim": 653,
+        "ora": "22:13:39",
+        "sim": 657,
         "op": "Proposta impostata",
         "det": "A-03-2: rettifica",
         "esito": "ok"
       },
       {
         "n": 105,
-        "ora": "18:43:48",
-        "sim": 653,
+        "ora": "22:13:39",
+        "sim": 658,
         "op": "Base quantità",
         "det": "A-03-2: conteggio",
         "esito": "ok"
       },
       {
         "n": 106,
-        "ora": "18:43:48",
-        "sim": 653,
+        "ora": "22:13:39",
+        "sim": 658,
         "op": "Base quantità",
         "det": "B-04-2: conteggio",
         "esito": "ok"
       },
       {
         "n": 107,
-        "ora": "18:43:48",
-        "sim": 654,
+        "ora": "22:13:40",
+        "sim": 659,
         "op": "Inventario approvato",
         "det": "7 proposte; nessuna scrittura contabile automatica",
         "esito": "ok"
       },
       {
         "n": 108,
-        "ora": "18:43:48",
-        "sim": 655,
+        "ora": "22:13:40",
+        "sim": 660,
         "op": "Report conclusivo prodotto",
         "det": "",
         "esito": "ok"
       },
       {
         "n": 109,
-        "ora": "18:43:48",
-        "sim": 657,
+        "ora": "22:13:40",
+        "sim": 662,
         "op": "Controllo esercitazione",
         "det": "70/100",
         "esito": "ok"
       },
       {
         "n": 110,
-        "ora": "18:43:49",
-        "sim": 658,
+        "ora": "22:13:40",
+        "sim": 662,
         "op": "Collaudo automatico",
         "det": "17/17 superati",
         "esito": "ok"
       },
       {
         "n": 111,
-        "ora": "18:43:49",
-        "sim": 662,
+        "ora": "22:13:40",
+        "sim": 666,
         "op": "Suggerimento richiesto",
-        "det": "Esercitazione completata",
+        "det": "Leggi l'incarico e confermalo",
         "esito": "ok"
       },
       {
         "n": 112,
-        "ora": "18:43:49",
-        "sim": 662,
+        "ora": "22:13:41",
+        "sim": 666,
         "op": "Relazione scaricata",
         "det": "",
         "esito": "ok"
@@ -4733,37 +4734,37 @@
         "codice": "DECOLLO_SENZA_CONTROLLI",
         "msg": "Decollo bloccato: controlli mancanti — Batteria sufficiente per la missione + riserva 20%; Aree interdette caricate (geofence attivo); Avviso ai capiturno e segnaletica in corsia; Collegamento radio con il drone; Stazione di ricarica libera e drone ancorato; Illuminazione corsie ≥ 150 lux per le letture",
         "sim": 3,
-        "ora": "18:42:27"
+        "ora": "22:12:18"
       },
       {
         "codice": "DECISIONE_NON_SICURA",
         "msg": "Operatore rilevato in corsia B: Prosegui: la distanza sembra sufficiente — Comando rifiutato dal sistema anticollisione: con persone in corsia il drone non avanza.",
-        "sim": 254,
-        "ora": "18:42:58"
+        "sim": 255,
+        "ora": "22:12:49"
       },
       {
         "codice": "DECISIONE_NON_SICURA",
         "msg": "Perdita di comunicazione: Ripeti il comando di prosecuzione finché passa — Comando non recapitato: il collegamento è assente. Ripetere i comandi non serve e intasa la coda.",
-        "sim": 408,
-        "ora": "18:43:17"
+        "sim": 410,
+        "ora": "22:13:08"
       },
       {
         "codice": "CONFERMA_NON_AMMESSA",
         "msg": "B-04-2: conferma non ammessa — Stima 48 contro WMS 60 (attendibilità stima 64%). Rileggi o richiedi il conteggio fisico.",
-        "sim": 471,
-        "ora": "18:43:25"
+        "sim": 474,
+        "ora": "22:13:16"
       },
       {
         "codice": "PROPOSTA_RESPINTA",
         "msg": "A-03-2: il conteggio non mostra una UdC spostata: il trasferimento non è coerente",
-        "sim": 652,
-        "ora": "18:43:48"
+        "sim": 656,
+        "ora": "22:13:39"
       },
       {
         "codice": "PROPOSTA_RESPINTA",
         "msg": "B-04-2: la rettifica deve usare la quantità del conteggio fisico, non la stima del drone",
-        "sim": 652,
-        "ora": "18:43:48"
+        "sim": 656,
+        "ora": "22:13:39"
       }
     ],
     "hint": 1,

@@ -81,6 +81,20 @@ aside.virgilio .ult{font-size:.76rem;color:#596e7d;margin-top:10px;border-top:1p
 #print-area{display:none}
 @media (max-width:1150px){.layout{grid-template-columns:1fr}.cc{grid-template-columns:1fr}nav.menu,aside.virgilio{position:static}}
 @media print{body>*:not(#print-area){display:none!important}#print-area{display:block!important;font-size:11pt}}
+.vg-perc{background:#f4f8fb;border:1px solid #d6e3ee;border-radius:8px;padding:7px 10px;margin:6px 0}
+.vg-perc ol{list-style:none;margin:4px 0 0;padding:0;font-size:.8rem;line-height:1.55}
+.vg-perc li{color:#8a99a6}.vg-perc li.fatto{color:#107E3E}.vg-perc li.ora{color:#0b4873;font-weight:700}
+.vg-box{background:#fbfaf3;border:1px solid #eadfb8;border-radius:8px;padding:8px 10px;margin:8px 0}
+.vg-box p{margin:4px 0;font-size:.88rem;line-height:1.45}
+.vg-reale{font-size:.82rem;color:#5b4a12;background:#fff7dc;border-radius:6px;padding:5px 7px;margin-top:5px;line-height:1.4}
+.vg-tit{font-weight:700;color:#0b4873;font-size:.78rem;text-transform:uppercase;letter-spacing:.03em;margin-top:8px}
+.vg-ora{border:2px solid #e5a319;border-radius:9px;padding:8px 10px;margin:10px 0;background:#fffdf6}
+.vg-passi{margin:4px 0 0;padding-left:20px;font-size:.86rem;line-height:1.5}
+.vg-fb{font-size:.84rem;border-radius:6px;padding:6px 8px;margin:4px 0;line-height:1.4}
+.vg-fb.ok{background:#e8f6ee;color:#0b5e2e}.vg-fb.ko{background:#fdecec;color:#8a0000}.vg-fb.att{background:#fff4e5;color:#8a4a00}
+.vg-parole{font-size:.84rem;margin:8px 0}.vg-parole summary{cursor:pointer;color:#0b4873;font-weight:700}.vg-parole ul{padding-left:18px;margin:6px 0;line-height:1.45}
+aside.virgilio{width:auto}
+.layout{grid-template-columns:210px minmax(0,1fr) 360px}
 </style>
 </head>
 <body>
@@ -179,7 +193,7 @@ const EV={
 };
 
 function nuovo(scen){const sc=SCEN[scen],d=sc.dati();
- return {v:VERSIONE,scen,t0:Date.now(),lastAct:Date.now(),activeMs:0,simT:0,rev:0,phase:'plan',modo:'guidata',
+ return {v:VERSIONE,scen,t0:Date.now(),lastAct:Date.now(),activeMs:0,simT:0,rev:0,phase:'plan',modo:'guidata',letto:false,
   plan:{corsie:{A:false,B:false,C:false},priorita:'',geofence:false,confermato:false},
   checks:{batteria:false,aree:false,operatori:false,link:false,stazione:false,luce:false},
   wms:d.wms,truth:d.truth,interdette:sc.interdette.slice(),
@@ -394,7 +408,7 @@ function kpi(S){const legg=leggibili(S),lette=legg.filter(l=>S.letture[l]);const
 
 /* ---------- percorso ideale (usato dal pulsante Test e dal collaudo) ---------- */
 function runUntil(S,cond,max){let i=0;max=max||20000;while(!cond()&&i<max){step(S,0.5);i++;}return cond();}
-function autopilota(S){const s=sc(S);for(const c of ['A','B','C'])opCorsia(S,c,s.corsie.includes(c));opPriorita(S,s.priorita);opGeofence(S,true);opConfermaPiano(S);
+function autopilota(S){opLetto(S);const s=sc(S);for(const c of ['A','B','C'])opCorsia(S,c,s.corsie.includes(c));opPriorita(S,s.priorita);opGeofence(S,true);opConfermaPiano(S);
  if(S.drone.bat<100){opRicarica(S,true);runUntil(S,()=>S.drone.state==='FERMO');}
  for(const [k] of CHECKS)opCheck(S,k);opAvvia(S);
  const best={operatore:'attendi',ostacolo:'sorvolo',link:'avvisa',batteria:'richiama'};
@@ -434,6 +448,7 @@ function esporta(S){const v=valuta(S);return {simulatore:'MASTER DRONE WMS',vers
 
 /* ---------- Virgilio: tutor che legge lo stato reale ---------- */
 function tutor(S){const s=sc(S),D=S.drone,G=o=>Object.assign({ob:s.obiettivo},o);
+ if(!S.letto)return G({op:'Leggi l\'incarico e confermalo',sch:'Incarico',scr:'brief',campo:'Pulsante «Ho letto l\'incarico»',val:'Leggi tutto, poi conferma',mot:'L\'incarico contiene tutti i dati: corsie, priorità, batteria, regole e tolleranze. Senza questi dati ogni scelta successiva è a caso.',cons:'Si apre la pianificazione della missione.',err:'Se salti la lettura, sbaglierai priorità e controlli: rileggilo quando vuoi dal menu «Incarico».',tgt:'#btn-letto'});
  if(S.phase==='plan'){
   const extra=['A','B','C'].filter(c=>S.plan.corsie[c]&&!s.corsie.includes(c));
   if(extra.length)return G({op:'Togli dal piano la corsia '+extra[0],sch:'Pianificazione',scr:'plan',campo:'Corsia '+extra[0],val:'Nessuna spunta',mot:'L\'incarico di oggi non comprende questa corsia.',cons:'Ogni ubicazione in più consuma batteria e tempo senza essere richiesta.',err:'Se resta selezionata, la missione si allunga e il controllo batteria può fallire.',tgt:'#cor-'+extra[0]});
@@ -546,7 +561,7 @@ function scrBrief(){return `<div class="pannello"><h2>📋 Incarico della missio
  <h3>${esc(sc(S).titolo)}</h3><div style="line-height:1.5">${sc(S).brief}</div>
  <h3>Regole del metodo</h3><ul style="line-height:1.5"><li>Il codice letto identifica la UdC; la quantità del drone è una <b>stima con un grado di attendibilità</b>.</li><li>Sotto il 70% di attendibilità la lettura va ripetuta o verificata a mano.</li><li>Nessuna rettifica senza conteggio fisico; nessuna registrazione senza approvazione; <b>nessuna scrittura contabile automatica</b>.</li><li>Sono accettate sequenze alternative se il risultato è corretto e i vincoli di sicurezza sono rispettati.</li></ul>
  <h3>Criteri di valutazione (100 punti)</h3><table><tr><th>Area</th><th class="num">Punti</th></tr>${[['Pianificazione',15],['Sicurezza',20],['Gestione eventi in volo',20],['Qualità delle letture',10],['Riconciliazione',20],['Chiusura (approvazione e report)',10],['Autonomia (−1 per suggerimento)',5]].map(([a,p])=>`<tr><td>${a}</td><td class="num">${p}</td></tr>`).join('')}</table>
- <p><button class="btn" data-act="scr" data-arg="plan">Vai alla pianificazione →</button></p></div>`;}
+ <p>${S.letto?'<span class="pill p-ok">Incarico confermato</span> <button class="btn" data-act="scr" data-arg="plan">Vai alla pianificazione →</button>':'<button class="btn ver" id="btn-letto" data-act="letto">✔ Ho letto l\'incarico</button>'}</p></div>`;}
 function scrPlan(){const dis=S.plan.confermato?'disabled':'';const locs=pianoLocs(S),e=stima(locs);
  return `<div class="pannello"><h2>🗺 Pianificazione della missione</h2>
  <h3>1. Aree da inventariare</h3>${['A','B','C'].map(c=>`<label style="margin-right:18px"><input type="checkbox" id="cor-${c}" data-act="corsia" data-arg="${c}" ${S.plan.corsie[c]?'checked':''} ${dis}> Corsia ${c} <span class="small">(12 ubicazioni)</span></label>`).join('')}
@@ -609,14 +624,43 @@ function scrRep(){const k=kpi(S),v=valuta(S);
  <h3>Errori registrati</h3>${S.errori.length?'<ul>'+S.errori.map(e=>`<li class="small">[${e.ora}] ${esc(e.msg)}</li>`).join('')+'</ul>':'<p class="small">Nessun errore.</p>'}</div>`;}
 function tabValuta(v){return `<table><tr><th>Area</th><th>Criterio</th><th>Dettaglio</th><th class="num">Punti</th></tr>${v.voci.map(x=>`<tr><td>${esc(x.area)}</td><td>${esc(x.nome)}</td><td class="small">${esc(x.det)}</td><td class="num">${x.punti}/${x.max}</td></tr>`).join('')}<tr><td colspan="3"><b>Totale</b></td><td class="num"><b>${v.tot}/100</b></td></tr></table>`;}
 
-function renderVirgilio(){const t=tutor(S),g=S.modo==='guidata';
- $('#virgilio').innerHTML=`<h2>🧭 Virgilio · tutor digitale</h2><div class="modo">Modalità: <select id="sel-modo" data-act="modo"><option value="guidata" ${g?'selected':''}>Guidata (tutti i dettagli)</option><option value="autonoma" ${!g?'selected':''}>Autonoma (solo obiettivo e operazione)</option></select></div>
- <dl><dt>Obiettivo aziendale</dt><dd>${esc(t.ob)}</dd><dt>Operazione da effettuare</dt><dd><b>${esc(t.op)}</b></dd>
- ${g?`<dt>Schermata</dt><dd>${esc(t.sch)}</dd><dt>Campo</dt><dd>${esc(t.campo)}</dd><dt>Valore o decisione</dt><dd>${esc(t.val)}</dd><dt>Motivazione tecnica</dt><dd>${esc(t.mot)}</dd><dt>Conseguenze</dt><dd>${esc(t.cons)}</dd><dt>Errori possibili e correzione</dt><dd>${esc(t.err)}</dd>`:'<dd class="small" style="margin-top:8px">In modalità autonoma i dettagli si vedono con «Suggerimento» (−1 punto ciascuno).</dd>'}</dl>
- <p>${scr!==t.scr?`<button class="btn" id="vg-vai" data-act="scr" data-arg="${t.scr}">Vai a: ${esc(t.sch)}</button>`:''}<button class="btn sec" data-act="sugg">💡 Suggerimento</button></p>
- <div class="ult"><b>Ultime operazioni</b>${S.log.slice(-5).reverse().map(x=>`<div>${x.esito==='errore'?'❌':x.esito==='duplicato'?'⚠':'•'} ${esc(x.op)} ${esc(x.det).slice(0,70)}</div>`).join('')}</div>`;
- document.querySelectorAll('.vg-target').forEach(e=>e.classList.remove('vg-target'));
- const el=scr===t.scr?$('#centro').querySelector(t.tgt):null;if(el)el.classList.add('vg-target');else{const m=$('#menu-'+t.scr);if(m)m.classList.add('vg-target');}}
+const FASI_INFO={
+ incarico:{cosa:'Prima di toccare qualsiasi comando capisci cosa ti chiede il responsabile: quali corsie contare, con quale priorità, quanta batteria hai e quali regole valgono.',reale:'In magazzino nessuno parte senza l\'ordine di lavoro: è il foglio che dice cosa contare, dove ed entro quando.',parole:[['Inventario rotativo','conteggio di una parte del magazzino a turno, senza fermare l\'attività'],['UdC (unità di carico)','il pallet con la sua etichetta e il suo codice'],['Ubicazione','il posto preciso nello scaffale: corsia, campata e livello (es. B-04-2)']]},
+ piano:{cosa:'Decidi dove volerà il drone: quali corsie, in che ordine e quali zone sono vietate. Il simulatore calcola subito durata, distanza ed energia.',reale:'È come preparare il giro di conta: si parte dalla merce più urgente e si evitano le zone chiuse per lavori.',parole:[['Priorità','la corsia da contare per prima perché la sua merce serve prima'],['Geofence','recinto virtuale: il drone non entra nelle aree interdette'],['Campata','il tratto di scaffale tra due montanti; ogni campata ha 3 livelli']]},
+ prevolo:{cosa:'Una lista di controllo, come quella del carrellista prima di usare il muletto: batteria, aree vietate, colleghi avvisati, collegamento radio, stazione di ricarica, luce.',reale:'Il decollo è consentito solo se ogni voce è verificata: un controllo saltato è un rischio per le persone e per la merce.',parole:[['Riserva','la carica che deve restare per rientrare in sicurezza (20%)'],['Stazione di ricarica','la base da cui il drone parte, dove rientra e si ricarica']]},
+ volo:{cosa:'Il drone percorre le corsie e legge le etichette ubicazione per ubicazione. Tu sorvegli la telemetria e decidi quando succede un imprevisto.',reale:'Fai il capoturno: non guidi il drone, ma decidi cosa fare se c\'è una persona in corsia, un ostacolo o il segnale si perde.',parole:[['Telemetria','i dati che il drone invia: batteria, quota, posizione, segnale'],['Hovering','il drone resta fermo in aria'],['Failsafe','la procedura automatica del drone quando perde il collegamento']]},
+ riletture:{cosa:'Alcune ubicazioni non sono state lette o sono state lette male: il drone ci torna con una missione più corta, solo su quelle.',reale:'Prima di mandare un collega a contare a mano si prova a rileggere: costa pochi secondi e spesso basta.',parole:[['Attendibilità','quanto il sistema è sicuro della lettura; sotto il 70% non ci si fida'],['Riprogrammare','far ripartire il drone solo sulle ubicazioni da rifare']]},
+ ric:{cosa:'Confronti quello che c\'è davvero sullo scaffale con quello che dice il gestionale (WMS) e decidi riga per riga: confermare, rileggere o far contare.',reale:'Il drone vede l\'etichetta ma non conta i pezzi dentro il pallet: per ogni differenza serve il conteggio fisico di un collega.',parole:[['WMS','il programma che sa cosa c\'è in ogni ubicazione'],['Stima','il numero di colli che il drone vede sul fronte: non è un conteggio'],['Rettifica','correzione della giacenza perché la merce manca o è in più davvero'],['Trasferimento','la merce c\'è ma in un posto diverso: si corregge solo l\'ubicazione, senza valore']]},
+ app:{cosa:'Mandi le proposte al responsabile, che le controlla e le approva o le respinge spiegando il motivo.',reale:'Nessun magazziniere cambia da solo le giacenze: serve il via libera del responsabile, e la contabilità registra dopo, a mano.',parole:[['Approvazione','il via libera del responsabile di magazzino'],['Costo standard','il valore di un pezzo usato per dare un prezzo alla differenza']]},
+ report:{cosa:'Produci il documento finale della missione: cosa è stato letto, cosa non tornava, cosa hai deciso e con quali risultati.',reale:'Il report è la prova del lavoro fatto: lo legge il responsabile e l\'azienda lo conserva.',parole:[['KPI','indicatori numerici del lavoro: tempi, distanze, accuratezza']]}};
+function percorso(S){const vol=S.missioni.length>0;return [
+ {k:'incarico',t:'Leggi l\'incarico',fatto:!!S.letto},{k:'piano',t:'Pianifica la missione',fatto:S.plan.confermato},{k:'prevolo',t:'Controlli prima del volo',fatto:vol},
+ {k:'volo',t:'Missione in volo ed eventi',fatto:vol&&S.phase!=='flight'&&S.missioni.length>=1&&S.missioni[0].fine!=null},{k:'riletture',t:'Riletture e ubicazioni mancanti',fatto:S.phase==='review'&&!daRileggere(S).length},
+ {k:'ric',t:'Riconciliazione con il WMS',fatto:righe(S).every(l=>finale(S,l))},{k:'app',t:'Approvazione del responsabile',fatto:S.approvazione.stato==='approvata'},{k:'report',t:'Report finale',fatto:!!S.report}];}
+/* ---------- Virgilio: guida passo passo (comune ai simulatori Warehouse 5.0) ---------- */
+const OPS_SILENZIOSE=new Set(['Modalità tutor','Suggerimento richiesto','Controllo esercitazione','Collaudo automatico','Relazione scaricata','Risultati JSON esportati','Stampa report']);
+function comeSiFa(t){const p=[],c=esc(t.campo),v=t.val&&t.val!=='—'?esc(t.val):'';if(scr!==t.scr)p.push(`Nel menu a sinistra clicca <b>«${esc(t.sch)}»</b> (è contornato in oro).`);
+ if(/^(Attendi|Monitora)/.test(t.op)){p.push(`Guarda <b>${c}</b> (contorno dorato).`);if(v)p.push(`Aspetta: <b>${v}</b>.`);p.push('Non serve cliccare nulla: appena la condizione è raggiunta Virgilio ti indica il passo successivo.');return p;}
+ if(/Riquadro rosso/.test(t.campo)){p.push('Leggi il riquadro rosso: spiega che cosa è successo.');p.push(`Clicca la risposta sicura: <b>${v}</b>.`);}
+ else if(/Pulsante/.test(t.campo)){p.push(`Clicca <b>${c}</b> (contorno dorato).`);if(v&&!t.campo.includes(t.val))p.push(`Valore da ottenere: <b>${v}</b>.`);}
+ else if(/Riga /.test(t.campo)&&/«/.test(t.campo)){p.push(`Nella tabella trova la <b>${c}</b> e clicca il pulsante (contorno dorato).`);}
+ else{p.push(`Trova <b>${c}</b> (contorno dorato).`);if(v)p.push(`Imposta o scegli: <b>${v}</b>.`);}
+ p.push('Virgilio controlla il risultato e ti indica il passo successivo.');return p;}
+function ultimaAzione(){for(let i=S.log.length-1;i>=0;i--){const x=S.log[i];if(OPS_SILENZIOSE.has(x.op))continue;return x;}return null;}
+function renderVirgilio(){const t=tutor(S);window.__vgOp=t.op;const g=S.modo==='guidata',F=percorso(S),cur=F.find(f=>!f.fatto)||F[F.length-1],info=FASI_INFO[cur.k],ia=F.indexOf(cur)+1,ua=ultimaAzione();
+ const fb=ua?(ua.esito==='errore'?`<div class="vg-fb ko">❌ <b>Errore registrato.</b> ${esc(ua.det)}<br><span class="small">Leggi «Attenzione» qui sotto per correggere.</span></div>`:ua.esito==='duplicato'?`<div class="vg-fb att">⚠ <b>Operazione già fatta:</b> ${esc(ua.det)}. Non serve ripeterla.</div>`:ua.esito==='attenzione'?`<div class="vg-fb att">🔶 <b>${esc(ua.op)}</b> ${esc(ua.det)}</div>`:`<div class="vg-fb ok">✅ <b>${esc(ua.op)}</b> ${esc(ua.det)}</div>`):'';
+ $('#virgilio').innerHTML=`<h2>🧭 Virgilio · tutor digitale</h2><div class="modo">Modalità: <select id="sel-modo" data-act="modo"><option value="guidata" ${g?'selected':''}>Guidata passo passo</option><option value="autonoma" ${!g?'selected':''}>Autonoma (solo l'obiettivo)</option></select></div>
+ <div class="vg-perc"><div class="small"><b>Percorso · fase ${ia} di ${F.length}</b></div><ol>${F.map(f=>`<li class="${f.fatto?'fatto':f===cur?'ora':''}">${f.fatto?'✓':f===cur?'➜':'○'} ${esc(f.t)}</li>`).join('')}</ol></div>
+ <div class="vg-box"><div class="vg-tit">Cosa stiamo facendo</div><p>${esc(info.cosa)}</p><div class="vg-reale"><b>Nel lavoro reale:</b> ${esc(info.reale)}</div></div>
+ ${ua?`<div class="vg-tit">Hai appena fatto</div>${fb}`:''}
+ <div class="vg-ora"><div class="vg-tit">Ora fai questo</div><p style="font-size:1rem;margin:4px 0 6px"><b>${esc(t.op)}</b></p>
+ ${g?`<ol class="vg-passi">${comeSiFa(t).map(x=>`<li>${x}</li>`).join('')}</ol>`:'<p class="small">Modalità autonoma: i passi si vedono con «Suggerimento» (−1 punto ciascuno).</p>'}</div>
+ ${g?`<dl><dt>Perché</dt><dd>${esc(t.mot)}</dd><dt>Cosa succede dopo</dt><dd>${esc(t.cons)}</dd><dt>Attenzione agli errori</dt><dd>${esc(t.err)}</dd><dt>Obiettivo aziendale</dt><dd>${esc(t.ob)}</dd></dl>`:`<dl><dt>Obiettivo aziendale</dt><dd>${esc(t.ob)}</dd></dl>`}
+ <details class="vg-parole" ${info.parole.length?'':'hidden'}><summary>📖 Parole da sapere in questa fase</summary><ul>${info.parole.map(([a,b])=>`<li><b>${esc(a)}</b>: ${esc(b)}</li>`).join('')}</ul></details>
+ <p>${scr!==t.scr?`<button class="btn" id="vg-vai" data-act="scr" data-arg="${t.scr}">Portami a: ${esc(t.sch)}</button>`:''}<button class="btn sec" data-act="sugg">💡 Suggerimento</button></p>
+ <div class="ult"><b>Diario delle ultime operazioni</b>${S.log.filter(x=>!OPS_SILENZIOSE.has(x.op)).slice(-5).reverse().map(x=>`<div>${x.esito==='errore'?'❌':x.esito==='duplicato'?'⚠':x.esito==='attenzione'?'🔶':'•'} ${esc(x.op)} ${esc(x.det).slice(0,70)}</div>`).join('')}</div>`;
+ document.querySelectorAll('.vg-target').forEach(e=>e.classList.remove('vg-target'));const el=scr===t.scr?$('#centro').querySelector(t.tgt):null;if(el)el.classList.add('vg-target');else{const m=$('#menu-'+t.scr);if(m)m.classList.add('vg-target');}}
+function opLetto(S){if(S.letto){log(S,'Operazione duplicata','incarico già confermato','duplicato');return R(false,'Incarico già confermato.');}S.letto=true;S.rev++;log(S,'Incarico letto e confermato');return R(true,'Incarico confermato: si comincia.');}
 function renderAll(){lastRev=S.rev;renderMenu();$('#centro').innerHTML={brief:scrBrief,plan:scrPlan,pre:scrPre,cc:scrCC,reg:scrReg,ric:scrRic,app:scrApp,rep:scrRep}[scr]();
  renderVirgilio();$('#h-scen').textContent='Es. '+S.scen;$('#h-punti').textContent=valuta(S).tot;updateLive();}
 
@@ -634,7 +678,7 @@ function relazioneHTML(){const v=valuta(S),k=kpi(S);
 function scarica(nome,testo,tipo){const b=new Blob([testo],{type:tipo});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
 function stamp(){const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'_'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');}
 
-const OPS={corsia:(a,v)=>opCorsia(S,a,v),prio:(a,v)=>opPriorita(S,v),geo:(a,v)=>opGeofence(S,v),confpiano:()=>opConfermaPiano(S),modpiano:()=>opModificaPiano(S),check:a=>opCheck(S,a),ricarica:a=>opRicarica(S,a==='1'),
+const OPS={letto:()=>opLetto(S),corsia:(a,v)=>opCorsia(S,a,v),prio:(a,v)=>opPriorita(S,v),geo:(a,v)=>opGeofence(S,v),confpiano:()=>opConfermaPiano(S),modpiano:()=>opModificaPiano(S),check:a=>opCheck(S,a),ricarica:a=>opRicarica(S,a==='1'),
  avvia:()=>opAvvia(S),pausa:()=>opPausa(S),riprendi:()=>opRiprendi(S),richiama:()=>opRichiama(S),decidi:a=>opDecidi(S,a),riprog:()=>opRiprogramma(S),
  azione:(a,v)=>opAzione(S,a,v),proposta:(a,v)=>opProposta(S,a,v),base:(a,v)=>opBase(S,a,v),conftutte:()=>opConfermaTutte(S),approva:()=>opApprovazione(S),report:()=>opReport(S)};
 function handle(act,arg,el,val){touch();try{handle2(act,arg,el,val);}finally{if(!['azzera','scen'].includes(act))salva(true);}}
@@ -672,12 +716,12 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')chiudiModal();
 
 function tick(){const sub=0.25,tot=0.1*vel;for(let t=0;t<tot-1e-9;t+=sub)step(S,Math.min(sub,tot-t));
  if(S.phase==='flight'&&document.visibilityState==='visible'){const n=Date.now();S.activeMs+=Math.min(1000,n-S.lastAct);S.lastAct=n;}
- if(S.rev!==lastRev){if(S.pending&&!S.hold&&scr!=='cc')scr='cc';renderAll();}else updateLive();
+ if(S.rev!==lastRev){if(S.pending&&!S.hold&&scr!=='cc')scr='cc';renderAll();}else{updateLive();const op=tutor(S).op;if(op!==window.__vgOp){renderMenu();renderVirgilio();}}
  if(Date.now()-lastSave>5000)salva(true);}
 S=carica()||nuovo(1);
 if(S.drone.state!=='FERMO'&&S.drone.state!=='RICARICA'&&S.phase!=='flight')S.drone.state='FERMO';
 renderAll();setInterval(tick,100);
-window.MDW={get S(){return S;},set S(v){S=v;},nuovo,autopilota,autotest,valuta,esito,atteso,step,renderAll,SCEN,ops:OPS};
+window.MDW={tutor:()=>tutor(S),get S(){return S;},set S(v){S=v;},nuovo,autopilota,autotest,valuta,esito,atteso,step,renderAll,SCEN,ops:OPS};
 </script>
 </body>
 </html>

@@ -81,6 +81,20 @@ aside.virgilio .ult{font-size:.76rem;color:#596e7d;margin-top:10px;border-top:1p
 #print-area{display:none}
 @media (max-width:1150px){.layout{grid-template-columns:1fr}.cc{grid-template-columns:1fr}nav.menu,aside.virgilio{position:static}}
 @media print{body>*:not(#print-area){display:none!important}#print-area{display:block!important;font-size:11pt}}
+.vg-perc{background:#f4f8fb;border:1px solid #d6e3ee;border-radius:8px;padding:7px 10px;margin:6px 0}
+.vg-perc ol{list-style:none;margin:4px 0 0;padding:0;font-size:.8rem;line-height:1.55}
+.vg-perc li{color:#8a99a6}.vg-perc li.fatto{color:#107E3E}.vg-perc li.ora{color:#0b4873;font-weight:700}
+.vg-box{background:#fbfaf3;border:1px solid #eadfb8;border-radius:8px;padding:8px 10px;margin:8px 0}
+.vg-box p{margin:4px 0;font-size:.88rem;line-height:1.45}
+.vg-reale{font-size:.82rem;color:#5b4a12;background:#fff7dc;border-radius:6px;padding:5px 7px;margin-top:5px;line-height:1.4}
+.vg-tit{font-weight:700;color:#0b4873;font-size:.78rem;text-transform:uppercase;letter-spacing:.03em;margin-top:8px}
+.vg-ora{border:2px solid #e5a319;border-radius:9px;padding:8px 10px;margin:10px 0;background:#fffdf6}
+.vg-passi{margin:4px 0 0;padding-left:20px;font-size:.86rem;line-height:1.5}
+.vg-fb{font-size:.84rem;border-radius:6px;padding:6px 8px;margin:4px 0;line-height:1.4}
+.vg-fb.ok{background:#e8f6ee;color:#0b5e2e}.vg-fb.ko{background:#fdecec;color:#8a0000}.vg-fb.att{background:#fff4e5;color:#8a4a00}
+.vg-parole{font-size:.84rem;margin:8px 0}.vg-parole summary{cursor:pointer;color:#0b4873;font-weight:700}.vg-parole ul{padding-left:18px;margin:6px 0;line-height:1.45}
+aside.virgilio{width:auto}
+.layout{grid-template-columns:210px minmax(0,1fr) 360px}
 </style>
 </head>
 <body>
@@ -169,7 +183,7 @@ const EV={
 const BLOCCHI={operatore:{edges:['J01|J11','J11|J21','J10|J11','J11|J12','J11|SC-B'],dur:30,stop:'J11'},congestione:{edges:['J11|J21','J21|J31'],dur:90},ostacolo:{edges:['J01|J02'],dur:1e9}};
 
 function nuovo(scen){const s=SCEN[scen];
- return {v:VERSIONE,scen,t0:Date.now(),lastAct:Date.now(),activeMs:0,t:0,rev:0,phase:'plan',pausa:false,modo:'guidata',seq:0,
+ return {v:VERSIONE,scen,t0:Date.now(),lastAct:Date.now(),activeMs:0,t:0,rev:0,phase:'plan',pausa:false,modo:'guidata',letto:false,seq:0,
   robots:FLOTTA.map(r=>({id:r.id,tipo:r.tipo,bat:r.bat,bat0:r.bat,node:r.node,x:POS[r.node].x,y:POS[r.node].y,edge:null,path:[],dest:null,task:null,timer:0,queue:[],
    riserva:!!r.riserva,guasto:false,fuori:false,esaurita:false,traino:0,stop:false,chargeReq:false,attBatt:false,dist:0,energia:0,attesa:0,busy:0,missioni:0,al20:false})),
   missioni:MISSIONI.filter(m=>s.missioni.includes(m.id)).map(m=>({...m,stato:m.arrivo?'futura':'da assegnare',robot:null,inizio:null,fine:null,ritardo:false,sospesaT:null,riassT:null,battFlag:false,storia:[]})),
@@ -326,7 +340,7 @@ function curaBatterie(S){for(const r of S.robots){if(!disponibile(r))continue;if
   let need=0,pos=posNodo(r);if(r.task&&r.task.mid){const cm=mis(S,r.task.mid);need+=stimaMissione(r,cm).energia;pos=cm.to;}for(const id of r.queue){const q=mis(S,id),st=stimaMissione(r,q,pos);need+=st.energia;pos=q.to;}
   if(r.bat<need+RIS+3||r.bat<25)if(!(r.task&&r.task.mid)||r.bat<need+RIS)opRicarica(S,r.id);}}
 const OK={operatore:'attendi',guasto:'fuori',congestione:'gestisci',ostacolo:'rimozione'};
-function autopilota(S){for(const r of S.robots)if(disponibile(r)&&r.bat<25)opRicarica(S,r.id);pianifica(S);curaBatterie(S);opAvvia(S);let i=0;
+function autopilota(S){opLetto(S);for(const r of S.robots)if(disponibile(r)&&r.bat<25)opRicarica(S,r.id);pianifica(S);curaBatterie(S);opAvvia(S);let i=0;
  while(S.phase==='run'&&i<20000){if(S.pend.length)opDecidi(S,OK[S.pend[0].tipo]);pianifica(S);if(i%4===0)curaBatterie(S);step(S,0.5);i++;}if(S.phase==='end')opReport(S);return S;}
 function autotest(){const T=[],ok=(n,c,d)=>T.push({nome:n,ok:!!c,det:d||''});
  for(const n of [1,2]){const S=nuovo(n);autopilota(S);const v=valuta(S);ok('Esercitazione '+n+': piano di riferimento = 100/100',v.tot===100,v.tot+'/100');
@@ -357,6 +371,7 @@ function motivoScelta(r,m){const x=[];if(m.liv>0)x.push(`il ${m.liv}° livello r
  else if(!AGV_PL.has(m.from)||!AGV_PL.has(m.to))x.push(`${!AGV_PL.has(m.from)?PL[m.from].n:PL[m.to].n} è fuori dal percorso guidato: solo un AMR ci arriva`);
  else x.push(`è il robot compatibile che finisce prima, con meno strada (${r.tipo} da ${PL[posNodo(r)]?PL[posNodo(r)].n:'incrocio'})`);return x.join('; ');}
 function tutor(S){const s=SCEN[S.scen],Gx=o=>Object.assign({ob:s.obiettivo},o);
+ if(!S.letto)return Gx({op:'Leggi l\'incarico e confermalo',sch:'Incarico',scr:'brief',campo:'Pulsante «Ho letto l\'incarico»',val:'Leggi tutto, poi conferma',mot:'L\'incarico contiene tutti i dati: differenze tra AGV e AMR, flotta, missioni con pesi, livelli e scadenze. Servono per ogni scelta successiva.',cons:'Si passa alla preparazione della flotta.',err:'Se salti la lettura, assegnerai robot incompatibili: puoi rileggerlo quando vuoi dal menu «Incarico».',tgt:'#btn-letto'});
  if(S.phase==='end'){if(!S.report)return Gx({op:'Produci il report di turno',sch:'Report di turno',scr:'rep',campo:'Pulsante «Produci report di turno»',val:'Produci',mot:'Il report documenta missioni, tempi, distanze, consumi ed eventi.',cons:'Potrai stamparlo, scaricarlo o esportarlo in JSON.',err:'—',tgt:'#btn-report'});
   const v=valuta(S);return Gx({op:'Turno concluso',sch:'Report di turno',scr:'rep',campo:'Tabella di valutazione',val:v.tot+'/100',mot:'Analizza le voci con punti persi e il confronto AGV/AMR.',cons:'Puoi azzerare e rifare l\'esercizio.',err:v.tot<100?'Rifai per migliorare.':'Nessuno.',tgt:'#tab-val'});}
  const p=S.pend[0];if(p){const d=EV[p.tipo];const giusta=d.op.find(o=>o[2]===1);
@@ -426,7 +441,7 @@ function scrBrief(){return `<div class="pannello"><h2>📋 Incarico del turno</h
  <h3>Missioni</h3><table><tr><th>ID</th><th>Priorità</th><th>Da → a</th><th>Carico</th><th>Livello</th><th>Scadenza</th><th>Descrizione</th></tr>${S.missioni.map(m=>`<tr><td>${m.id}</td><td>${m.prio}</td><td>${PL[m.from].n} → ${PL[m.to].n}</td><td>${m.kg} kg ${m.ud}</td><td>${m.liv||'a terra'}</td><td>${fmt(m.scad)}</td><td class="small">${esc(m.desc)}${m.arrivo?' · <b>arriva durante il turno, a '+fmt(m.arrivo)+'</b>':''}</td></tr>`).join('')}</table>
  ${S.scen===2?'<div class="avviso">Durante il turno possono capitare operatori in corsia, congestioni, ostacoli e guasti: vanno gestiti senza mai compromettere la sicurezza.</div>':''}
  <h3>Criteri di valutazione (100 punti)</h3><table>${[['Assegnazione: compatibilità, priorità, efficienza della distanza',25],['Sicurezza: decisioni sicure e gestione batterie',25],['Eventi: decisioni corrette',20],['Flotta: guasto e riassegnazioni',10],['Completamento e puntualità',15],['Autonomia (−1 per suggerimento)',5]].map(([a,p])=>`<tr><td>${a}</td><td class="num">${p}</td></tr>`).join('')}</table>
- <p><button class="btn" data-act="scr" data-arg="flotta">Vai alla flotta →</button></p></div>`;}
+ <p>${S.letto?'<span class="pill p-ok">Incarico confermato</span> <button class="btn" data-act="scr" data-arg="flotta">Vai alla flotta →</button>':'<button class="btn ver" id="btn-letto" data-act="letto">✔ Ho letto l\'incarico</button>'}</p></div>`;}
 function scrFlotta(){return `<div class="pannello"><h2>🤖 Gestione della flotta</h2><div class="scroll"><table><tr><th>Robot</th><th>Tipo</th><th>Stato</th><th>Batteria</th><th>Coda</th><th class="num">Distanza</th><th class="num">Energia</th><th class="num">Missioni</th><th>Comandi</th></tr>
  ${S.robots.map(r=>`<tr><td><b>${r.id}</b></td><td>${r.tipo}</td><td class="small">${esc(statoRob(r))}</td><td>${batt(r)}</td><td class="small">${(r.task&&r.task.mid?'<b>'+r.task.mid+'</b> ':'')+r.queue.join(' → ')||'—'}</td><td class="num">${r.dist.toFixed(0)} m</td><td class="num">${r.energia.toFixed(1)}%</td><td class="num">${r.missioni}</td>
  <td><button class="btn sec" id="ric-${r.id}" data-act="ricarica" data-arg="${r.id}" ${r.guasto||r.fuori||r.riserva?'disabled':''}>🔌 Ricarica</button>${r.riserva?`<button class="btn" id="att-${r.id}" data-act="attiva" data-arg="${r.id}">Attiva</button>`:`<button class="btn sec" id="fs-${r.id}" data-act="fuori" data-arg="${r.id}" ${r.fuori||r.riserva?'disabled':''}>⛔ Fuori servizio</button>`}</td></tr>`).join('')}</table></div>
@@ -452,12 +467,42 @@ function tabValuta(v){return `<table id="tab-val"><tr><th>Area</th><th>Criterio<
 function scrRep(){const v=valuta(S);return `<div class="pannello"><h2>📊 Report di turno</h2><p><button class="btn" id="btn-report" data-act="report" ${S.phase==='end'&&!S.report?'':'disabled'}>Produci report di turno</button> <button class="btn sec" id="btn-stampa-rep" data-act="stampa">🖨 Stampa</button> <button class="btn sec" data-act="relazione">📄 Scarica relazione</button> ${S.report?`<span class="pill p-ok">Report prodotto il ${esc(S.report.data)}</span>`:''}</p>
  <h3>Valutazione: ${v.tot}/100</h3>${tabValuta(v)}<h3>Tempi</h3><p>Tempo trascorso ${fmt((Date.now()-S.t0)/1000)} · attività effettiva ${fmt(S.activeMs/1000)} · turno simulato ${fmt(S.t)} · errori ${S.errori.length} · suggerimenti ${S.hint} · tutor in modalità ${S.modo}</p>
  <h3>Errori registrati</h3>${S.errori.length?'<ul>'+S.errori.map(e=>`<li class="small">[${fmt(e.t)}] ${esc(e.msg)}</li>`).join('')+'</ul>':'<p class="small">Nessun errore.</p>'}</div>`;}
-function renderVirgilio(){const t=tutor(S),g=S.modo==='guidata';
- $('#virgilio').innerHTML=`<h2>🧭 Virgilio · tutor digitale</h2><div class="modo">Modalità: <select id="sel-modo" data-act="modo"><option value="guidata" ${g?'selected':''}>Guidata (tutti i dettagli)</option><option value="autonoma" ${!g?'selected':''}>Autonoma (solo obiettivo e operazione)</option></select></div>
- <dl><dt>Obiettivo aziendale</dt><dd>${esc(t.ob)}</dd><dt>Operazione da effettuare</dt><dd><b>${esc(t.op)}</b></dd>${g?`<dt>Schermata</dt><dd>${esc(t.sch)}</dd><dt>Campo</dt><dd>${esc(t.campo)}</dd><dt>Valore o decisione</dt><dd>${esc(t.val)}</dd><dt>Motivazione tecnica</dt><dd>${esc(t.mot)}</dd><dt>Conseguenze</dt><dd>${esc(t.cons)}</dd><dt>Errori possibili e correzione</dt><dd>${esc(t.err)}</dd>`:'<dd class="small" style="margin-top:8px">In modalità autonoma i dettagli si vedono con «Suggerimento» (−1 punto ciascuno).</dd>'}</dl>
- <p>${scr!==t.scr?`<button class="btn" id="vg-vai" data-act="scr" data-arg="${t.scr}">Vai a: ${esc(t.sch)}</button>`:''}<button class="btn sec" data-act="sugg">💡 Suggerimento</button></p>
- <div class="ult"><b>Ultime operazioni</b>${S.log.slice(-6).reverse().map(x=>`<div>${x.esito==='errore'?'❌':x.esito==='duplicato'?'⚠':x.esito==='attenzione'?'🔶':'•'} [${fmt(x.t)}] ${esc(x.op)} ${esc(x.det).slice(0,60)}</div>`).join('')}</div>`;
+const FASI_INFO={
+ incarico:{cosa:'Prima di comandare la flotta leggi cosa c\'è da trasportare oggi: pesi, altezze di stoccaggio, destinazioni, scadenze, e quali robot hai a disposizione.',reale:'Il capoturno, prima di partire, guarda l\'elenco dei trasporti e lo stato dei mezzi.',parole:[['AGV','carrello a forche a guida magnetica: forte e alto, ma segue solo il nastro'],['AMR','robot mobile autonomo: più leggero e veloce, gira da solo evitando gli ostacoli'],['Missione','un trasporto da un punto a un altro, con un carico preciso']]},
+ batterie:{cosa:'Controlla la carica di ogni robot: chi è troppo scarico va in ricarica prima di lavorare, altrimenti si ferma alla partenza.',reale:'Come per i muletti elettrici: un mezzo scarico a metà corsia blocca il lavoro di tutti.',parole:[['Riserva','la carica minima (15%) che deve restare alla fine di ogni missione'],['Ricarica di opportunità','ricaricare nei momenti liberi tra una missione e l\'altra']]},
+ assegna:{cosa:'Per ogni missione scegli il robot giusto: deve reggere il peso, arrivare all\'altezza e alla destinazione, e possibilmente essere vicino e libero.',reale:'Non si manda un transpallet a mettere un pallet al terzo livello: serve il carrello a forche. E non si manda il mezzo più lontano se ce n\'è uno vicino.',parole:[['Portata','il peso massimo che il robot può portare'],['Percorso guidato','il nastro giallo: l\'unica strada che un AGV può fare'],['Coda','l\'ordine in cui un robot eseguirà le sue missioni']]},
+ avvio:{cosa:'Avvia il turno: i robot partono e eseguono le missioni nell\'ordine delle loro code.',reale:'È il momento in cui il capoturno dà il via: da qui in poi si sorveglia e si interviene solo quando serve.',parole:[['Saturazione','quanto tempo i robot lavorano rispetto alla durata del turno']]},
+ turno:{cosa:'Sorvegli la flotta sulla mappa e decidi quando succede un imprevisto: persone in corsia, congestioni, ostacoli, guasti, missioni urgenti, batterie basse.',reale:'La sicurezza viene sempre prima della produttività: un robot fermo costa minuti, un incidente costa molto di più.',parole:[['Arresto di sicurezza','il robot si ferma da solo se rileva una persona'],['Riarmo','la ripartenza del robot, sempre dopo un controllo umano'],['Robot di riserva','il mezzo tenuto pronto per sostituire quello guasto'],['Urgenza','missione da fare subito perché una linea è ferma']]},
+ report:{cosa:'Produci il report del turno: missioni, tempi, distanze, consumi, eventi e confronto tra AGV e AMR.',reale:'Il report serve al responsabile per capire se la flotta è dimensionata bene e dove si perde tempo.',parole:[['KPI','indicatori numerici: missioni all\'ora, distanza, energia, ritardi']]}};
+function percorso(S){const av=S.stats.avviato;return [
+ {k:'incarico',t:'Leggi l\'incarico',fatto:!!S.letto},
+ {k:'batterie',t:'Prepara le batterie',fatto:av||!S.robots.some(r=>disponibile(r)&&r.bat<25&&!r.chargeReq&&!(r.task&&r.task.carica))},
+ {k:'assegna',t:'Assegna le missioni',fatto:av||!visibili(S).some(m=>m.stato==='da assegnare')},
+ {k:'avvio',t:'Avvia il turno',fatto:av},{k:'turno',t:'Turno: eventi, guasti, urgenze',fatto:S.phase==='end'},{k:'report',t:'Report di turno',fatto:!!S.report}];}
+/* ---------- Virgilio: guida passo passo (comune ai simulatori Warehouse 5.0) ---------- */
+const OPS_SILENZIOSE=new Set(['Modalità tutor','Suggerimento richiesto','Controllo esercitazione','Collaudo automatico','Relazione scaricata','Risultati JSON esportati','Stampa report']);
+function comeSiFa(t){const p=[],c=esc(t.campo),v=t.val&&t.val!=='—'?esc(t.val):'';if(scr!==t.scr)p.push(`Nel menu a sinistra clicca <b>«${esc(t.sch)}»</b> (è contornato in oro).`);
+ if(/^(Attendi|Monitora)/.test(t.op)){p.push(`Guarda <b>${c}</b> (contorno dorato).`);if(v)p.push(`Aspetta: <b>${v}</b>.`);p.push('Non serve cliccare nulla: appena la condizione è raggiunta Virgilio ti indica il passo successivo.');return p;}
+ if(/Riquadro rosso/.test(t.campo)){p.push('Leggi il riquadro rosso: spiega che cosa è successo.');p.push(`Clicca la risposta sicura: <b>${v}</b>.`);}
+ else if(/Pulsante/.test(t.campo)){p.push(`Clicca <b>${c}</b> (contorno dorato).`);if(v&&!t.campo.includes(t.val))p.push(`Valore da ottenere: <b>${v}</b>.`);}
+ else if(/Riga /.test(t.campo)&&/«/.test(t.campo)){p.push(`Nella tabella trova la <b>${c}</b> e clicca il pulsante (contorno dorato).`);}
+ else{p.push(`Trova <b>${c}</b> (contorno dorato).`);if(v)p.push(`Imposta o scegli: <b>${v}</b>.`);}
+ p.push('Virgilio controlla il risultato e ti indica il passo successivo.');return p;}
+function ultimaAzione(){for(let i=S.log.length-1;i>=0;i--){const x=S.log[i];if(OPS_SILENZIOSE.has(x.op))continue;return x;}return null;}
+function renderVirgilio(){const t=tutor(S);window.__vgOp=t.op;const g=S.modo==='guidata',F=percorso(S),cur=F.find(f=>!f.fatto)||F[F.length-1],info=FASI_INFO[cur.k],ia=F.indexOf(cur)+1,ua=ultimaAzione();
+ const fb=ua?(ua.esito==='errore'?`<div class="vg-fb ko">❌ <b>Errore registrato.</b> ${esc(ua.det)}<br><span class="small">Leggi «Attenzione» qui sotto per correggere.</span></div>`:ua.esito==='duplicato'?`<div class="vg-fb att">⚠ <b>Operazione già fatta:</b> ${esc(ua.det)}. Non serve ripeterla.</div>`:ua.esito==='attenzione'?`<div class="vg-fb att">🔶 <b>${esc(ua.op)}</b> ${esc(ua.det)}</div>`:`<div class="vg-fb ok">✅ <b>${esc(ua.op)}</b> ${esc(ua.det)}</div>`):'';
+ $('#virgilio').innerHTML=`<h2>🧭 Virgilio · tutor digitale</h2><div class="modo">Modalità: <select id="sel-modo" data-act="modo"><option value="guidata" ${g?'selected':''}>Guidata passo passo</option><option value="autonoma" ${!g?'selected':''}>Autonoma (solo l'obiettivo)</option></select></div>
+ <div class="vg-perc"><div class="small"><b>Percorso · fase ${ia} di ${F.length}</b></div><ol>${F.map(f=>`<li class="${f.fatto?'fatto':f===cur?'ora':''}">${f.fatto?'✓':f===cur?'➜':'○'} ${esc(f.t)}</li>`).join('')}</ol></div>
+ <div class="vg-box"><div class="vg-tit">Cosa stiamo facendo</div><p>${esc(info.cosa)}</p><div class="vg-reale"><b>Nel lavoro reale:</b> ${esc(info.reale)}</div></div>
+ ${ua?`<div class="vg-tit">Hai appena fatto</div>${fb}`:''}
+ <div class="vg-ora"><div class="vg-tit">Ora fai questo</div><p style="font-size:1rem;margin:4px 0 6px"><b>${esc(t.op)}</b></p>
+ ${g?`<ol class="vg-passi">${comeSiFa(t).map(x=>`<li>${x}</li>`).join('')}</ol>`:'<p class="small">Modalità autonoma: i passi si vedono con «Suggerimento» (−1 punto ciascuno).</p>'}</div>
+ ${g?`<dl><dt>Perché</dt><dd>${esc(t.mot)}</dd><dt>Cosa succede dopo</dt><dd>${esc(t.cons)}</dd><dt>Attenzione agli errori</dt><dd>${esc(t.err)}</dd><dt>Obiettivo aziendale</dt><dd>${esc(t.ob)}</dd></dl>`:`<dl><dt>Obiettivo aziendale</dt><dd>${esc(t.ob)}</dd></dl>`}
+ <details class="vg-parole" ${info.parole.length?'':'hidden'}><summary>📖 Parole da sapere in questa fase</summary><ul>${info.parole.map(([a,b])=>`<li><b>${esc(a)}</b>: ${esc(b)}</li>`).join('')}</ul></details>
+ <p>${scr!==t.scr?`<button class="btn" id="vg-vai" data-act="scr" data-arg="${t.scr}">Portami a: ${esc(t.sch)}</button>`:''}<button class="btn sec" data-act="sugg">💡 Suggerimento</button></p>
+ <div class="ult"><b>Diario delle ultime operazioni</b>${S.log.filter(x=>!OPS_SILENZIOSE.has(x.op)).slice(-5).reverse().map(x=>`<div>${x.esito==='errore'?'❌':x.esito==='duplicato'?'⚠':x.esito==='attenzione'?'🔶':'•'} ${esc(x.op)} ${esc(x.det).slice(0,70)}</div>`).join('')}</div>`;
  document.querySelectorAll('.vg-target').forEach(e=>e.classList.remove('vg-target'));const el=scr===t.scr?$('#centro').querySelector(t.tgt):null;if(el)el.classList.add('vg-target');else{const m=$('#menu-'+t.scr);if(m)m.classList.add('vg-target');}}
+function opLetto(S){if(S.letto){log(S,'Operazione duplicata','incarico già confermato','duplicato');return R(false,'Incarico già confermato.');}S.letto=true;S.rev++;log(S,'Incarico letto e confermato');return R(true,'Incarico confermato: si comincia.');}
 function renderAll(){lastRev=S.rev;renderMenu();$('#centro').innerHTML={brief:scrBrief,flotta:scrFlotta,mis:scrMis,cc:scrCC,prod:scrProd,rep:scrRep}[scr]();renderVirgilio();$('#h-scen').textContent='Es. '+S.scen;$('#h-punti').textContent=valuta(S).tot;live();}
 function live(){const XY=xyRobot();for(const r of S.robots){const g=$('#rb-'+r.id);if(g)g.setAttribute('transform',`translate(${XY[r.id][0]},${XY[r.id][1]})`);}
  const k=S.phase==='run'?kpi(S):null;if(k){const set=(i,v)=>{const e=$(i);if(e)e.textContent=v;};set('#tm-t',fmt(S.t));set('#tm-dist',k.distanza_m+' m');set('#tm-en',k.energia_pct+'%');set('#tm-att',k.attese_s+' s');const c=$('#cc-robot');if(c)c.innerHTML=ccRobot();}
@@ -473,7 +518,7 @@ function relazioneHTML(){const v=valuta(S),k=kpi(S);return `<!doctype html><html
  <h2>Sequenza delle operazioni</h2><table><tr><th>#</th><th>Ora</th><th>Turno</th><th>Operazione</th><th>Dettaglio</th><th>Esito</th></tr>${S.log.map(x=>`<tr><td>${x.n}</td><td>${x.ora}</td><td>${fmt(x.t)}</td><td>${esc(x.op)}</td><td>${esc(x.det)}</td><td>${x.esito}</td></tr>`).join('')}</table></body></html>`;}
 function scarica(nome,testo,tipo){const b=new Blob([testo],{type:tipo});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
 function stamp(){const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'_'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');}
-const OPS={assegna:(a,v)=>opAssegna(S,a,v),su:a=>opSposta(S,a,-1),giu:a=>opSposta(S,a,1),ricarica:a=>opRicarica(S,a),fuori:a=>opFuoriServizio(S,a),attiva:a=>opAttiva(S,a),avvia:()=>opAvvia(S),pausa:()=>opPausa(S),chiuditurno:()=>opChiudi(S),decidi:a=>opDecidi(S,a),report:()=>opReport(S)};
+const OPS={letto:()=>opLetto(S),assegna:(a,v)=>opAssegna(S,a,v),su:a=>opSposta(S,a,-1),giu:a=>opSposta(S,a,1),ricarica:a=>opRicarica(S,a),fuori:a=>opFuoriServizio(S,a),attiva:a=>opAttiva(S,a),avvia:()=>opAvvia(S),pausa:()=>opPausa(S),chiuditurno:()=>opChiudi(S),decidi:a=>opDecidi(S,a),report:()=>opReport(S)};
 function handle(act,arg,el,val){touch();try{handle2(act,arg,el,val);}finally{if(!['azzera','scen'].includes(act))salva(true);}}
 function handle2(act,arg,el,val){if(OPS[act]){const r=OPS[act](arg,val);if(act==='avvia'&&r.ok)scr='cc';renderAll();toast(r.msg,r.ok);return;}
  switch(act){case 'scr':scr=arg;chiudiModal();renderAll();break;case 'vel':vel=+val;break;case 'modo':S.modo=val;log(S,'Modalità tutor',val);renderAll();break;case 'salva':salva(false);break;case 'chiudi':chiudiModal();break;
@@ -493,7 +538,7 @@ document.addEventListener('keydown',()=>S&&touch());window.addEventListener('bef
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')chiudiModal();});
 function tick(){const tot=0.1*vel;for(let t=0;t<tot-1e-9;t+=0.25)step(S,Math.min(0.25,tot-t));
  if(S.phase==='run'&&!S.pausa&&document.visibilityState==='visible'){const n=Date.now();S.activeMs+=Math.min(1000,n-S.lastAct);S.lastAct=n;}
- if(S.rev!==lastRev){if(S.pend.length&&scr!=='cc')scr='cc';renderAll();}else live();if(Date.now()-lastSave>5000)salva(true);}
+ if(S.rev!==lastRev){if(S.pend.length&&scr!=='cc')scr='cc';renderAll();}else{live();const op=tutor(S).op;if(op!==window.__vgOp){renderMenu();renderVirgilio();}}if(Date.now()-lastSave>5000)salva(true);}
 S=carica()||nuovo(1);renderAll();setInterval(tick,100);
 window.MRW={tutor:()=>tutor(S),get S(){return S;},set S(v){S=v;},nuovo,autopilota,autotest,valuta,step,renderAll,SCEN,compat,migliore,mis,rob,ops:OPS,BENCH:()=>BENCH};
 </script>

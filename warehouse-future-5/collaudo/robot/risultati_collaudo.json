@@ -1,7 +1,7 @@
 {
   "es1_pulito": {
     "punteggio": 100,
-    "passi_guidati": 77,
+    "passi_guidati": 78,
     "turno_s": 276,
     "voci_perse": [],
     "errori": [],
@@ -16,16 +16,16 @@
   },
   "es2_pulito": {
     "punteggio": 100,
-    "passi_guidati": 145,
+    "passi_guidati": 146,
     "turno_s": 509,
     "voci_perse": [],
     "errori": [],
     "missioni": [
       "M01 AGV-01 146/600",
-      "M02 AMR-R 192/300",
+      "M02 AMR-R 191/300",
       "M03 AGV-01 279/900",
       "M04 AGV-02 198/600",
-      "M05 AMR-R 323/900",
+      "M05 AMR-R 321/900",
       "M06 AMR-03 509/1200",
       "M07 AMR-02 296/900",
       "M08 AMR-02 123/450",
@@ -36,7 +36,7 @@
   },
   "es2_errori": {
     "punteggio": 72,
-    "passi_guidati": 156,
+    "passi_guidati": 157,
     "turno_s": 553,
     "voci_perse": [
       {

@@ -43,6 +43,7 @@
   <nav aria-label="Strumenti del corso di magazzino" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:9px 12px;background:#eaf3fa;border:1px solid #b9d1e1;border-radius:9px;color:#183b58">
     <strong style="font-size:.91rem;margin-right:5px">{{ 'FIRENZE · 30 ORE' if corso_attivo in ['firenze-30', 'dicembre-magazzino-30'] else 'PISTOIA · 80 ORE' }}</strong>
     <a href="{{ url_for('portale.lezioni_magazzino', versione=versione, percorso='firenze' if corso_attivo in ['firenze-30', 'dicembre-magazzino-30'] else 'pistoia') }}" target="_blank" rel="noopener" style="padding:8px 12px;border-radius:7px;background:#fff;border:1px solid #8fbbd1;color:#174868;text-decoration:none;font-weight:700">📚 Lezioni teoriche ↗</a>
+    <a href="{{ url_for('warehouse5.indice', versione=versione) }}" target="_blank" rel="noopener" style="padding:8px 12px;border-radius:7px;background:#fff7e6;border:1px solid #e5a319;color:#6b4a00;text-decoration:none;font-weight:700">🚀 Magazzino 5.0 ↗</a>
     {% if corso_attivo in ['magazziniere-5', 'dicembre-magazzino'] %}
     <a href="{{ url_for('portale.uf9_laboratorio', versione=versione) }}" target="_blank" rel="noopener" style="padding:8px 12px;border-radius:7px;background:#fff;border:1px solid #8fbbd1;color:#174868;text-decoration:none;font-weight:700">🧪 Prova inventariale UF 9 ↗</a>
     {% endif %}

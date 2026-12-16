@@ -3,7 +3,18 @@
 Simulatori didattici sulle tecnologie avanzate di magazzino per il corso **Magazzino avanzato di Pistoia** (Ferro & Transenne Srl).
 Questa cartella è **isolata**: non modifica `app/`, i motori contabili e logistici, i dati degli allievi, l'autenticazione né le funzionalità del magazzino tradizionale (resi, scarti, rottamazioni, picking, storni, trasferimenti, inventari, controllo qualità) su cui lavora l'altro gruppo.
 
-**Stato: consegnati e collaudati MASTER DRONE WMS e MASTER ROBOT WMS (HTML autonomi), da approvare.** Nessuna integrazione nel gestionale prima dell'approvazione del docente. Nessun merge in `main`.
+**Stato: MASTER DRONE WMS e MASTER ROBOT WMS consegnati, collaudati e pubblicati sul portale per i corsi di magazzino (Pistoia e Firenze), su richiesta del docente.** 
+### Pubblicazione sul portale (approvata dal docente il 16/12/2026)
+- Modulo nuovo e separato `app/blueprints/warehouse5/`: pagina **`/<versione>/magazzino-5-0`** con i due simulatori (`/drone`, `/robot`). Nessuna scrittura sul database.
+- Accesso: utenti autenticati; gli allievi solo se hanno il corso `magazzino-pistoia` o `magazzino-firenze` (altrimenti 403). Il docente vede tutto.
+- Progressi salvati nel browser **per utente** (la chiave di salvataggio include il nome utente: niente sovrapposizioni sui PC dell'aula). Consegna al docente con «Esporta risultati JSON» o «Scarica relazione».
+- Collegamenti: riquadro «🚀 Magazzino 5.0» nella pagina delle lezioni di magazzino (Pistoia e Firenze) e pulsante nella barra del corso dentro l'ERP. Modifiche ai file esistenti: 2 righe in `app/__init__.py`, 1 riga in `lezioni_magazzino.html`, 1 riga in `laboratori/base.html`.
+- Test: `python3 -m tests.test_warehouse5` (indice, simulatori, salvataggio per utente, link, accesso negato agli altri corsi). Superati anche `test_rotte`, `test_uf9_laboratorio`, `test_magazzino_lezioni`, `test_tre_accessi_corsi`, `test_magazziniere`, `test_docente_magazzino_isolato`, `npm run test:laboratori`, `test:magazziniere`, `test:dicembre-magazzino`.
+- Da fare: salvataggio dei risultati sul server (tabella nuova, solo aggiunta) per vederli dal pannello docente.
+
+### Virgilio passo passo
+A destra, in entrambi i simulatori: **percorso** delle fasi (fatte ✓, attuale ➜), **cosa stiamo facendo** in parole semplici con il riquadro **nel lavoro reale**, **hai appena fatto** (esito dell'ultima azione, con l'errore spiegato), **ora fai questo** con i passi numerati (menu, campo con contorno dorato, valore o scelta), **perché**, **cosa succede dopo**, **attenzione agli errori**, **parole da sapere**. Si parte confermando la lettura dell'incarico. Collaudo: `tests/guida_drone.py` e `tests/collaudo_robot.py` percorrono le esercitazioni seguendo **solo** Virgilio (100/100 in tutte e quattro, contorno dorato presente a ogni passo).
+
 
 ---
 

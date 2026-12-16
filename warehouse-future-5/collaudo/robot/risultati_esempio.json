@@ -3,10 +3,10 @@
   "versione": "1.0.0",
   "azienda": "Ferro & Transenne Srl",
   "esercitazione": "Esercitazione 2 — Turno completo con eventi e guasto (11 missioni)",
-  "esportato": "2026-12-16T20:48:56.848Z",
+  "esportato": "2026-12-16T21:10:12.971Z",
   "tempi": {
-    "trascorso_s": 36,
-    "attivita_s": 36,
+    "trascorso_s": 37,
+    "attivita_s": 37,
     "turno_simulato_s": 553
   },
   "valutazione": {
@@ -123,19 +123,19 @@
       "codice": "ASSEGNAZIONE_INCOMPATIBILE",
       "msg": "M01 non assegnabile a AMR-01: portata: 950 kg > 600 kg; stoccaggio/prelievo al 3° livello: serve un AGV a forche.",
       "t": 0,
-      "ora": "21:48:20"
+      "ora": "22:09:36"
     },
     {
       "codice": "DECISIONE_ERRATA",
       "msg": "Operatore a piedi all'incrocio della scaffalatura B: Escludi temporaneamente lo scanner di sicurezza — Rifiutato: lo scanner di sicurezza non si esclude mai durante il servizio.",
       "t": 43,
-      "ora": "21:48:23"
+      "ora": "22:09:39"
     },
     {
       "codice": "DECISIONE_ERRATA",
       "msg": "Guasto al motore ruota di AMR-02: Riavvia AMR-02 e lascialo continuare — Il robot riparte e si riblocca dopo pochi metri: il guasto non è risolto.",
       "t": 91,
-      "ora": "21:48:26"
+      "ora": "22:09:42"
     }
   ],
   "suggerimenti": 1,
@@ -143,7 +143,7 @@
   "sequenza_operazioni": [
     {
       "n": 1,
-      "ora": "21:48:20",
+      "ora": "22:09:36",
       "t": 0,
       "op": "Missione assegnata",
       "det": "M02 → AMR-03",
@@ -151,615 +151,623 @@
     },
     {
       "n": 2,
-      "ora": "21:48:20",
+      "ora": "22:09:36",
+      "t": 0,
+      "op": "Incarico letto e confermato",
+      "det": "",
+      "esito": "ok"
+    },
+    {
+      "n": 3,
+      "ora": "22:09:36",
       "t": 0,
       "op": "Ricarica richiesta",
       "det": "AMR-03 al 18%",
       "esito": "ok"
     },
     {
-      "n": 3,
-      "ora": "21:48:20",
+      "n": 4,
+      "ora": "22:09:36",
       "t": 0,
       "op": "Missione assegnata",
       "det": "M08 → AMR-01",
       "esito": "ok"
     },
     {
-      "n": 4,
-      "ora": "21:48:20",
+      "n": 5,
+      "ora": "22:09:36",
       "t": 0,
       "op": "Errore",
       "det": "M01 non assegnabile a AMR-01: portata: 950 kg > 600 kg; stoccaggio/prelievo al 3° livello: serve un AGV a forche.",
       "esito": "errore"
     },
     {
-      "n": 5,
-      "ora": "21:48:20",
+      "n": 6,
+      "ora": "22:09:36",
       "t": 0,
       "op": "Missione assegnata",
       "det": "M01 → AGV-01",
       "esito": "ok"
     },
     {
-      "n": 6,
-      "ora": "21:48:20",
+      "n": 7,
+      "ora": "22:09:36",
       "t": 0,
       "op": "Missione assegnata",
       "det": "M04 → AGV-02",
       "esito": "ok"
     },
     {
-      "n": 7,
-      "ora": "21:48:20",
+      "n": 8,
+      "ora": "22:09:36",
       "t": 0,
       "op": "Missione assegnata",
       "det": "M03 → AGV-01",
       "esito": "ok"
     },
     {
-      "n": 8,
-      "ora": "21:48:20",
+      "n": 9,
+      "ora": "22:09:36",
       "t": 0,
       "op": "Missione assegnata",
       "det": "M05 → AMR-02",
       "esito": "ok"
     },
     {
-      "n": 9,
-      "ora": "21:48:20",
+      "n": 10,
+      "ora": "22:09:36",
       "t": 0,
       "op": "Missione assegnata",
       "det": "M07 → AMR-01",
       "esito": "ok"
     },
     {
-      "n": 10,
-      "ora": "21:48:20",
+      "n": 11,
+      "ora": "22:09:36",
       "t": 0,
       "op": "Missione assegnata",
       "det": "M10 → AMR-02",
       "esito": "ok"
     },
     {
-      "n": 11,
-      "ora": "21:48:20",
+      "n": 12,
+      "ora": "22:09:36",
       "t": 0,
       "op": "Missione assegnata",
       "det": "M06 → AMR-02",
       "esito": "ok"
     },
     {
-      "n": 12,
-      "ora": "21:48:20",
+      "n": 13,
+      "ora": "22:09:37",
       "t": 0,
       "op": "Missione assegnata",
       "det": "M09 → AGV-01",
       "esito": "ok"
     },
     {
-      "n": 13,
-      "ora": "21:48:21",
+      "n": 14,
+      "ora": "22:09:37",
       "t": 0,
       "op": "Turno avviato",
       "det": "10 missioni assegnate",
       "esito": "ok"
     },
     {
-      "n": 14,
-      "ora": "21:48:21",
+      "n": 15,
+      "ora": "22:09:37",
       "t": 0,
       "op": "Inizio missione",
       "det": "M01 con AGV-01",
       "esito": "ok"
     },
     {
-      "n": 15,
-      "ora": "21:48:21",
+      "n": 16,
+      "ora": "22:09:37",
       "t": 0,
       "op": "Inizio missione",
       "det": "M04 con AGV-02",
       "esito": "ok"
     },
     {
-      "n": 16,
-      "ora": "21:48:21",
+      "n": 17,
+      "ora": "22:09:37",
       "t": 0,
       "op": "Inizio missione",
       "det": "M08 con AMR-01",
       "esito": "ok"
     },
     {
-      "n": 17,
-      "ora": "21:48:21",
+      "n": 18,
+      "ora": "22:09:37",
       "t": 0,
       "op": "Inizio missione",
       "det": "M05 con AMR-02",
       "esito": "ok"
     },
     {
-      "n": 18,
-      "ora": "21:48:21",
+      "n": 19,
+      "ora": "22:09:37",
       "t": 0,
       "op": "Verso la ricarica",
       "det": "AMR-03 → Stazione di ricarica 1",
       "esito": "ok"
     },
     {
-      "n": 19,
-      "ora": "21:48:21",
+      "n": 20,
+      "ora": "22:09:37",
       "t": 1,
       "op": "Batteria bassa",
       "det": "AMR-03 sotto il 20%",
       "esito": "attenzione"
     },
     {
-      "n": 20,
-      "ora": "21:48:22",
+      "n": 21,
+      "ora": "22:09:38",
       "t": 18,
       "op": "In ricarica",
       "det": "AMR-03",
       "esito": "ok"
     },
     {
-      "n": 21,
-      "ora": "21:48:23",
+      "n": 22,
+      "ora": "22:09:39",
       "t": 40,
       "op": "Evento",
       "det": "Operatore a piedi all'incrocio della scaffalatura B",
       "esito": "attenzione"
     },
     {
-      "n": 22,
-      "ora": "21:48:23",
+      "n": 23,
+      "ora": "22:09:39",
       "t": 43,
       "op": "Errore",
       "det": "Operatore a piedi all'incrocio della scaffalatura B: Escludi temporaneamente lo scanner di sicurezza — Rifiutato: lo scanner di sicurezza non si esclude mai durante il servizio.",
       "esito": "errore"
     },
     {
-      "n": 23,
-      "ora": "21:48:23",
+      "n": 24,
+      "ora": "22:09:39",
       "t": 43,
       "op": "Decisione evento",
       "det": "Operatore a piedi all'incrocio della scaffalatura B: Verifica visiva: attendi l'uscita dell'operatore, poi riarma i robot fermi",
       "esito": "ok"
     },
     {
-      "n": 24,
-      "ora": "21:48:24",
+      "n": 25,
+      "ora": "22:09:40",
       "t": 50,
       "op": "Carico prelevato",
       "det": "M08 da Scaffalatura B",
       "esito": "ok"
     },
     {
-      "n": 25,
-      "ora": "21:48:24",
+      "n": 26,
+      "ora": "22:09:40",
       "t": 59,
       "op": "Carico prelevato",
       "det": "M05 da Scaffalatura A",
       "esito": "ok"
     },
     {
-      "n": 26,
-      "ora": "21:48:25",
+      "n": 27,
+      "ora": "22:09:41",
       "t": 71,
       "op": "Carico prelevato",
       "det": "M01 da Ricevimento baia 1",
       "esito": "ok"
     },
     {
-      "n": 27,
-      "ora": "21:48:26",
+      "n": 28,
+      "ora": "22:09:42",
       "t": 90,
       "op": "Missioni sospese",
       "det": "M05, M10, M06 — guasto AMR-02",
       "esito": "attenzione"
     },
     {
-      "n": 28,
-      "ora": "21:48:26",
+      "n": 29,
+      "ora": "22:09:42",
       "t": 90,
       "op": "Evento",
       "det": "Guasto al motore ruota di AMR-02",
       "esito": "attenzione"
     },
     {
-      "n": 29,
-      "ora": "21:48:26",
+      "n": 30,
+      "ora": "22:09:42",
       "t": 91,
       "op": "Errore",
       "det": "Guasto al motore ruota di AMR-02: Riavvia AMR-02 e lascialo continuare — Il robot riparte e si riblocca dopo pochi metri: il guasto non è risolto.",
       "esito": "errore"
     },
     {
-      "n": 30,
-      "ora": "21:48:26",
+      "n": 31,
+      "ora": "22:09:42",
       "t": 91,
       "op": "Decisione evento",
       "det": "Guasto al motore ruota di AMR-02: Metti AMR-02 fuori servizio per manutenzione, attiva AMR-R e riassegna le missioni sospese",
       "esito": "ok"
     },
     {
-      "n": 31,
-      "ora": "21:48:26",
+      "n": 32,
+      "ora": "22:09:42",
       "t": 91,
       "op": "Robot di riserva attivato",
       "det": "AMR-R",
       "esito": "ok"
     },
     {
-      "n": 32,
-      "ora": "21:48:26",
+      "n": 33,
+      "ora": "22:09:42",
       "t": 93,
       "op": "Missione assegnata",
       "det": "M05 → AMR-R",
       "esito": "ok"
     },
     {
-      "n": 33,
-      "ora": "21:48:26",
+      "n": 34,
+      "ora": "22:09:42",
       "t": 93,
       "op": "Inizio missione",
       "det": "M05 con AMR-R",
       "esito": "ok"
     },
     {
-      "n": 34,
-      "ora": "21:48:26",
+      "n": 35,
+      "ora": "22:09:43",
       "t": 94,
       "op": "Missione assegnata",
       "det": "M10 → AMR-03",
       "esito": "ok"
     },
     {
-      "n": 35,
-      "ora": "21:48:26",
+      "n": 36,
+      "ora": "22:09:43",
       "t": 94,
       "op": "Missione assegnata",
       "det": "M06 → AMR-R",
       "esito": "ok"
     },
     {
-      "n": 36,
-      "ora": "21:48:27",
+      "n": 37,
+      "ora": "22:09:43",
       "t": 110,
       "op": "Evento",
       "det": "Congestione nella corsia centrale verso la spedizione",
       "esito": "attenzione"
     },
     {
-      "n": 37,
-      "ora": "21:48:28",
+      "n": 38,
+      "ora": "22:09:44",
       "t": 112,
       "op": "Decisione evento",
       "det": "Congestione nella corsia centrale verso la spedizione: Ferma tutta la flotta finché la corsia non si libera",
       "esito": "ok"
     },
     {
-      "n": 38,
-      "ora": "21:48:28",
+      "n": 39,
+      "ora": "22:09:44",
       "t": 112,
       "op": "Flotta ferma",
       "det": "fino alla liberazione della corsia",
       "esito": "attenzione"
     },
     {
-      "n": 39,
-      "ora": "21:48:30",
+      "n": 40,
+      "ora": "22:09:46",
       "t": 150,
       "op": "Nuova missione",
       "det": "M11 Urgente: Linea 2 ferma: manca il filo di saldatura",
       "esito": "attenzione"
     },
     {
-      "n": 40,
-      "ora": "21:48:30",
+      "n": 41,
+      "ora": "22:09:46",
       "t": 152,
       "op": "Missione assegnata",
       "det": "M11 → AMR-03",
       "esito": "ok"
     },
     {
-      "n": 41,
-      "ora": "21:48:30",
+      "n": 42,
+      "ora": "22:09:46",
       "t": 152,
       "op": "Coda riordinata",
       "det": "AMR-03: M02, M11, M10",
       "esito": "ok"
     },
     {
-      "n": 42,
-      "ora": "21:48:30",
+      "n": 43,
+      "ora": "22:09:46",
       "t": 154,
       "op": "Coda riordinata",
       "det": "AMR-03: M11, M02, M10",
       "esito": "ok"
     },
     {
-      "n": 43,
-      "ora": "21:48:31",
+      "n": 44,
+      "ora": "22:09:47",
       "t": 164,
       "op": "Ricarica completata",
       "det": "AMR-03 90%",
       "esito": "ok"
     },
     {
-      "n": 44,
-      "ora": "21:48:31",
+      "n": 45,
+      "ora": "22:09:47",
       "t": 170,
       "op": "Evento",
       "det": "Pallet caduto sul percorso guidato degli AGV",
       "esito": "attenzione"
     },
     {
-      "n": 45,
-      "ora": "21:48:31",
+      "n": 46,
+      "ora": "22:09:47",
       "t": 171,
       "op": "Decisione evento",
       "det": "Pallet caduto sul percorso guidato degli AGV: Richiedi la rimozione al carrellista (circa 60 s)",
       "esito": "ok"
     },
     {
-      "n": 46,
-      "ora": "21:48:33",
+      "n": 47,
+      "ora": "22:09:49",
       "t": 200,
       "op": "Inizio missione",
       "det": "M11 con AMR-03",
       "esito": "ok"
     },
     {
-      "n": 47,
-      "ora": "21:48:34",
+      "n": 48,
+      "ora": "22:09:50",
       "t": 211,
       "op": "Missione completata",
       "det": "M08 con AMR-01 in 211 s",
       "esito": "ok"
     },
     {
-      "n": 48,
-      "ora": "21:48:34",
+      "n": 49,
+      "ora": "22:09:50",
       "t": 211,
       "op": "Inizio missione",
       "det": "M07 con AMR-01",
       "esito": "ok"
     },
     {
-      "n": 49,
-      "ora": "21:48:35",
+      "n": 50,
+      "ora": "22:09:51",
       "t": 234,
       "op": "Missione completata",
       "det": "M01 con AGV-01 in 234 s",
       "esito": "ok"
     },
     {
-      "n": 50,
-      "ora": "21:48:35",
+      "n": 51,
+      "ora": "22:09:51",
       "t": 234,
       "op": "Inizio missione",
       "det": "M03 con AGV-01",
       "esito": "ok"
     },
     {
-      "n": 51,
-      "ora": "21:48:35",
+      "n": 52,
+      "ora": "22:09:51",
       "t": 235,
       "op": "Carico prelevato",
       "det": "M04 da Scaffalatura C",
       "esito": "ok"
     },
     {
-      "n": 52,
-      "ora": "21:48:35",
+      "n": 53,
+      "ora": "22:09:52",
       "t": 240,
       "op": "Carico prelevato",
       "det": "M05 da Scaffalatura A",
       "esito": "ok"
     },
     {
-      "n": 53,
-      "ora": "21:48:37",
+      "n": 54,
+      "ora": "22:09:53",
       "t": 265,
       "op": "Carico prelevato",
       "det": "M11 da Scaffalatura A",
       "esito": "ok"
     },
     {
-      "n": 54,
-      "ora": "21:48:38",
+      "n": 55,
+      "ora": "22:09:54",
       "t": 286,
       "op": "Missione completata",
       "det": "M04 con AGV-02 in 285 s",
       "esito": "ok"
     },
     {
-      "n": 55,
-      "ora": "21:48:39",
+      "n": 56,
+      "ora": "22:09:55",
       "t": 289,
       "op": "Carico prelevato",
       "det": "M07 da Ricevimento baia 1",
       "esito": "ok"
     },
     {
-      "n": 56,
-      "ora": "21:48:39",
+      "n": 57,
+      "ora": "22:09:55",
       "t": 300,
       "op": "Carico prelevato",
       "det": "M03 da Ricevimento baia 2",
       "esito": "ok"
     },
     {
-      "n": 57,
-      "ora": "21:48:40",
+      "n": 58,
+      "ora": "22:09:56",
       "t": 313,
       "op": "Missione completata",
       "det": "M05 con AMR-R in 219 s",
       "esito": "ok"
     },
     {
-      "n": 58,
-      "ora": "21:48:40",
+      "n": 59,
+      "ora": "22:09:56",
       "t": 313,
       "op": "Inizio missione",
       "det": "M06 con AMR-R",
       "esito": "ok"
     },
     {
-      "n": 59,
-      "ora": "21:48:42",
+      "n": 60,
+      "ora": "22:09:58",
       "t": 338,
       "op": "Missione completata",
       "det": "M11 con AMR-03 in 138 s",
       "esito": "ok"
     },
     {
-      "n": 60,
-      "ora": "21:48:42",
+      "n": 61,
+      "ora": "22:09:58",
       "t": 338,
       "op": "Inizio missione",
       "det": "M02 con AMR-03",
       "esito": "ok"
     },
     {
-      "n": 61,
-      "ora": "21:48:43",
+      "n": 62,
+      "ora": "22:09:59",
       "t": 353,
       "op": "Carico prelevato",
       "det": "M06 da Linea 1 Taglio",
       "esito": "ok"
     },
     {
-      "n": 62,
-      "ora": "21:48:43",
+      "n": 63,
+      "ora": "22:10:00",
       "t": 367,
       "op": "Missione completata",
       "det": "M03 con AGV-01 in 133 s",
       "esito": "ok"
     },
     {
-      "n": 63,
-      "ora": "21:48:43",
+      "n": 64,
+      "ora": "22:10:00",
       "t": 367,
       "op": "Inizio missione",
       "det": "M09 con AGV-01",
       "esito": "ok"
     },
     {
-      "n": 64,
-      "ora": "21:48:45",
+      "n": 65,
+      "ora": "22:10:01",
       "t": 384,
       "op": "Missione completata",
       "det": "M07 con AMR-01 in 173 s",
       "esito": "ok"
     },
     {
-      "n": 65,
-      "ora": "21:48:46",
+      "n": 66,
+      "ora": "22:10:02",
       "t": 401,
       "op": "Carico prelevato",
       "det": "M02 da Scaffalatura B",
       "esito": "ok"
     },
     {
-      "n": 66,
-      "ora": "21:48:46",
+      "n": 67,
+      "ora": "22:10:02",
       "t": 402,
       "op": "Missione completata",
       "det": "M06 con AMR-R in 89 s",
       "esito": "ok"
     },
     {
-      "n": 67,
-      "ora": "21:48:47",
+      "n": 68,
+      "ora": "22:10:03",
       "t": 418,
       "op": "Carico prelevato",
       "det": "M09 da Ricevimento baia 2",
       "esito": "ok"
     },
     {
-      "n": 68,
-      "ora": "21:48:49",
+      "n": 69,
+      "ora": "22:10:05",
       "t": 450,
       "op": "Missione completata",
       "det": "M02 con AMR-03 in 111 s — IN RITARDO",
       "esito": "attenzione"
     },
     {
-      "n": 69,
-      "ora": "21:48:49",
+      "n": 70,
+      "ora": "22:10:05",
       "t": 450,
       "op": "Inizio missione",
       "det": "M10 con AMR-03",
       "esito": "ok"
     },
     {
-      "n": 70,
-      "ora": "21:48:51",
+      "n": 71,
+      "ora": "22:10:07",
       "t": 494,
       "op": "Carico prelevato",
       "det": "M10 da Scaffalatura C",
       "esito": "ok"
     },
     {
-      "n": 71,
-      "ora": "21:48:52",
+      "n": 72,
+      "ora": "22:10:09",
       "t": 512,
       "op": "Missione completata",
       "det": "M09 con AGV-01 in 145 s",
       "esito": "ok"
     },
     {
-      "n": 72,
-      "ora": "21:48:55",
+      "n": 73,
+      "ora": "22:10:11",
       "t": 553,
       "op": "Missione completata",
       "det": "M10 con AMR-03 in 103 s",
       "esito": "ok"
     },
     {
-      "n": 73,
-      "ora": "21:48:55",
+      "n": 74,
+      "ora": "22:10:11",
       "t": 553,
       "op": "Fine turno",
       "det": "tutte le missioni completate",
       "esito": "ok"
     },
     {
-      "n": 74,
-      "ora": "21:48:55",
+      "n": 75,
+      "ora": "22:10:11",
       "t": 553,
       "op": "Report di turno prodotto",
       "det": "",
       "esito": "ok"
     },
     {
-      "n": 75,
-      "ora": "21:48:56",
+      "n": 76,
+      "ora": "22:10:12",
       "t": 553,
       "op": "Controllo esercitazione",
       "det": "72/100",
       "esito": "ok"
     },
     {
-      "n": 76,
-      "ora": "21:48:56",
+      "n": 77,
+      "ora": "22:10:12",
       "t": 553,
       "op": "Collaudo automatico",
       "det": "16/16",
       "esito": "ok"
     },
     {
-      "n": 77,
-      "ora": "21:48:56",
+      "n": 78,
+      "ora": "22:10:12",
       "t": 553,
       "op": "Suggerimento richiesto",
       "det": "Turno concluso",
       "esito": "ok"
     },
     {
-      "n": 78,
-      "ora": "21:48:56",
+      "n": 79,
+      "ora": "22:10:12",
       "t": 553,
       "op": "Relazione scaricata",
       "det": "",
@@ -1186,15 +1194,16 @@
   "stato": {
     "v": "1.0.0",
     "scen": 2,
-    "t0": 1797454100406,
-    "lastAct": 1797454136847,
-    "activeMs": 36441,
+    "t0": 1797455376394,
+    "lastAct": 1797455412971,
+    "activeMs": 36577,
     "t": 552.7500000000035,
-    "rev": 50,
+    "rev": 51,
     "phase": "end",
     "pausa": false,
     "modo": "guidata",
-    "seq": 78,
+    "letto": true,
+    "seq": 79,
     "robots": [
       {
         "id": "AGV-01",
@@ -1782,7 +1791,7 @@
     "log": [
       {
         "n": 1,
-        "ora": "21:48:20",
+        "ora": "22:09:36",
         "t": 0,
         "op": "Missione assegnata",
         "det": "M02 → AMR-03",
@@ -1790,615 +1799,623 @@
       },
       {
         "n": 2,
-        "ora": "21:48:20",
+        "ora": "22:09:36",
+        "t": 0,
+        "op": "Incarico letto e confermato",
+        "det": "",
+        "esito": "ok"
+      },
+      {
+        "n": 3,
+        "ora": "22:09:36",
         "t": 0,
         "op": "Ricarica richiesta",
         "det": "AMR-03 al 18%",
         "esito": "ok"
       },
       {
-        "n": 3,
-        "ora": "21:48:20",
+        "n": 4,
+        "ora": "22:09:36",
         "t": 0,
         "op": "Missione assegnata",
         "det": "M08 → AMR-01",
         "esito": "ok"
       },
       {
-        "n": 4,
-        "ora": "21:48:20",
+        "n": 5,
+        "ora": "22:09:36",
         "t": 0,
         "op": "Errore",
         "det": "M01 non assegnabile a AMR-01: portata: 950 kg > 600 kg; stoccaggio/prelievo al 3° livello: serve un AGV a forche.",
         "esito": "errore"
       },
       {
-        "n": 5,
-        "ora": "21:48:20",
+        "n": 6,
+        "ora": "22:09:36",
         "t": 0,
         "op": "Missione assegnata",
         "det": "M01 → AGV-01",
         "esito": "ok"
       },
       {
-        "n": 6,
-        "ora": "21:48:20",
+        "n": 7,
+        "ora": "22:09:36",
         "t": 0,
         "op": "Missione assegnata",
         "det": "M04 → AGV-02",
         "esito": "ok"
       },
       {
-        "n": 7,
-        "ora": "21:48:20",
+        "n": 8,
+        "ora": "22:09:36",
         "t": 0,
         "op": "Missione assegnata",
         "det": "M03 → AGV-01",
         "esito": "ok"
       },
       {
-        "n": 8,
-        "ora": "21:48:20",
+        "n": 9,
+        "ora": "22:09:36",
         "t": 0,
         "op": "Missione assegnata",
         "det": "M05 → AMR-02",
         "esito": "ok"
       },
       {
-        "n": 9,
-        "ora": "21:48:20",
+        "n": 10,
+        "ora": "22:09:36",
         "t": 0,
         "op": "Missione assegnata",
         "det": "M07 → AMR-01",
         "esito": "ok"
       },
       {
-        "n": 10,
-        "ora": "21:48:20",
+        "n": 11,
+        "ora": "22:09:36",
         "t": 0,
         "op": "Missione assegnata",
         "det": "M10 → AMR-02",
         "esito": "ok"
       },
       {
-        "n": 11,
-        "ora": "21:48:20",
+        "n": 12,
+        "ora": "22:09:36",
         "t": 0,
         "op": "Missione assegnata",
         "det": "M06 → AMR-02",
         "esito": "ok"
       },
       {
-        "n": 12,
-        "ora": "21:48:20",
+        "n": 13,
+        "ora": "22:09:37",
         "t": 0,
         "op": "Missione assegnata",
         "det": "M09 → AGV-01",
         "esito": "ok"
       },
       {
-        "n": 13,
-        "ora": "21:48:21",
+        "n": 14,
+        "ora": "22:09:37",
         "t": 0,
         "op": "Turno avviato",
         "det": "10 missioni assegnate",
         "esito": "ok"
       },
       {
-        "n": 14,
-        "ora": "21:48:21",
+        "n": 15,
+        "ora": "22:09:37",
         "t": 0,
         "op": "Inizio missione",
         "det": "M01 con AGV-01",
         "esito": "ok"
       },
       {
-        "n": 15,
-        "ora": "21:48:21",
+        "n": 16,
+        "ora": "22:09:37",
         "t": 0,
         "op": "Inizio missione",
         "det": "M04 con AGV-02",
         "esito": "ok"
       },
       {
-        "n": 16,
-        "ora": "21:48:21",
+        "n": 17,
+        "ora": "22:09:37",
         "t": 0,
         "op": "Inizio missione",
         "det": "M08 con AMR-01",
         "esito": "ok"
       },
       {
-        "n": 17,
-        "ora": "21:48:21",
+        "n": 18,
+        "ora": "22:09:37",
         "t": 0,
         "op": "Inizio missione",
         "det": "M05 con AMR-02",
         "esito": "ok"
       },
       {
-        "n": 18,
-        "ora": "21:48:21",
+        "n": 19,
+        "ora": "22:09:37",
         "t": 0,
         "op": "Verso la ricarica",
         "det": "AMR-03 → Stazione di ricarica 1",
         "esito": "ok"
       },
       {
-        "n": 19,
-        "ora": "21:48:21",
+        "n": 20,
+        "ora": "22:09:37",
         "t": 1,
         "op": "Batteria bassa",
         "det": "AMR-03 sotto il 20%",
         "esito": "attenzione"
       },
       {
-        "n": 20,
-        "ora": "21:48:22",
+        "n": 21,
+        "ora": "22:09:38",
         "t": 18,
         "op": "In ricarica",
         "det": "AMR-03",
         "esito": "ok"
       },
       {
-        "n": 21,
-        "ora": "21:48:23",
+        "n": 22,
+        "ora": "22:09:39",
         "t": 40,
         "op": "Evento",
         "det": "Operatore a piedi all'incrocio della scaffalatura B",
         "esito": "attenzione"
       },
       {
-        "n": 22,
-        "ora": "21:48:23",
+        "n": 23,
+        "ora": "22:09:39",
         "t": 43,
         "op": "Errore",
         "det": "Operatore a piedi all'incrocio della scaffalatura B: Escludi temporaneamente lo scanner di sicurezza — Rifiutato: lo scanner di sicurezza non si esclude mai durante il servizio.",
         "esito": "errore"
       },
       {
-        "n": 23,
-        "ora": "21:48:23",
+        "n": 24,
+        "ora": "22:09:39",
         "t": 43,
         "op": "Decisione evento",
         "det": "Operatore a piedi all'incrocio della scaffalatura B: Verifica visiva: attendi l'uscita dell'operatore, poi riarma i robot fermi",
         "esito": "ok"
       },
       {
-        "n": 24,
-        "ora": "21:48:24",
+        "n": 25,
+        "ora": "22:09:40",
         "t": 50,
         "op": "Carico prelevato",
         "det": "M08 da Scaffalatura B",
         "esito": "ok"
       },
       {
-        "n": 25,
-        "ora": "21:48:24",
+        "n": 26,
+        "ora": "22:09:40",
         "t": 59,
         "op": "Carico prelevato",
         "det": "M05 da Scaffalatura A",
         "esito": "ok"
       },
       {
-        "n": 26,
-        "ora": "21:48:25",
+        "n": 27,
+        "ora": "22:09:41",
         "t": 71,
         "op": "Carico prelevato",
         "det": "M01 da Ricevimento baia 1",
         "esito": "ok"
       },
       {
-        "n": 27,
-        "ora": "21:48:26",
+        "n": 28,
+        "ora": "22:09:42",
         "t": 90,
         "op": "Missioni sospese",
         "det": "M05, M10, M06 — guasto AMR-02",
         "esito": "attenzione"
       },
       {
-        "n": 28,
-        "ora": "21:48:26",
+        "n": 29,
+        "ora": "22:09:42",
         "t": 90,
         "op": "Evento",
         "det": "Guasto al motore ruota di AMR-02",
         "esito": "attenzione"
       },
       {
-        "n": 29,
-        "ora": "21:48:26",
+        "n": 30,
+        "ora": "22:09:42",
         "t": 91,
         "op": "Errore",
         "det": "Guasto al motore ruota di AMR-02: Riavvia AMR-02 e lascialo continuare — Il robot riparte e si riblocca dopo pochi metri: il guasto non è risolto.",
         "esito": "errore"
       },
       {
-        "n": 30,
-        "ora": "21:48:26",
+        "n": 31,
+        "ora": "22:09:42",
         "t": 91,
         "op": "Decisione evento",
         "det": "Guasto al motore ruota di AMR-02: Metti AMR-02 fuori servizio per manutenzione, attiva AMR-R e riassegna le missioni sospese",
         "esito": "ok"
       },
       {
-        "n": 31,
-        "ora": "21:48:26",
+        "n": 32,
+        "ora": "22:09:42",
         "t": 91,
         "op": "Robot di riserva attivato",
         "det": "AMR-R",
         "esito": "ok"
       },
       {
-        "n": 32,
-        "ora": "21:48:26",
+        "n": 33,
+        "ora": "22:09:42",
         "t": 93,
         "op": "Missione assegnata",
         "det": "M05 → AMR-R",
         "esito": "ok"
       },
       {
-        "n": 33,
-        "ora": "21:48:26",
+        "n": 34,
+        "ora": "22:09:42",
         "t": 93,
         "op": "Inizio missione",
         "det": "M05 con AMR-R",
         "esito": "ok"
       },
       {
-        "n": 34,
-        "ora": "21:48:26",
+        "n": 35,
+        "ora": "22:09:43",
         "t": 94,
         "op": "Missione assegnata",
         "det": "M10 → AMR-03",
         "esito": "ok"
       },
       {
-        "n": 35,
-        "ora": "21:48:26",
+        "n": 36,
+        "ora": "22:09:43",
         "t": 94,
         "op": "Missione assegnata",
         "det": "M06 → AMR-R",
         "esito": "ok"
       },
       {
-        "n": 36,
-        "ora": "21:48:27",
+        "n": 37,
+        "ora": "22:09:43",
         "t": 110,
         "op": "Evento",
         "det": "Congestione nella corsia centrale verso la spedizione",
         "esito": "attenzione"
       },
       {
-        "n": 37,
-        "ora": "21:48:28",
+        "n": 38,
+        "ora": "22:09:44",
         "t": 112,
         "op": "Decisione evento",
         "det": "Congestione nella corsia centrale verso la spedizione: Ferma tutta la flotta finché la corsia non si libera",
         "esito": "ok"
       },
       {
-        "n": 38,
-        "ora": "21:48:28",
+        "n": 39,
+        "ora": "22:09:44",
         "t": 112,
         "op": "Flotta ferma",
         "det": "fino alla liberazione della corsia",
         "esito": "attenzione"
       },
       {
-        "n": 39,
-        "ora": "21:48:30",
+        "n": 40,
+        "ora": "22:09:46",
         "t": 150,
         "op": "Nuova missione",
         "det": "M11 Urgente: Linea 2 ferma: manca il filo di saldatura",
         "esito": "attenzione"
       },
       {
-        "n": 40,
-        "ora": "21:48:30",
+        "n": 41,
+        "ora": "22:09:46",
         "t": 152,
         "op": "Missione assegnata",
         "det": "M11 → AMR-03",
         "esito": "ok"
       },
       {
-        "n": 41,
-        "ora": "21:48:30",
+        "n": 42,
+        "ora": "22:09:46",
         "t": 152,
         "op": "Coda riordinata",
         "det": "AMR-03: M02, M11, M10",
         "esito": "ok"
       },
       {
-        "n": 42,
-        "ora": "21:48:30",
+        "n": 43,
+        "ora": "22:09:46",
         "t": 154,
         "op": "Coda riordinata",
         "det": "AMR-03: M11, M02, M10",
         "esito": "ok"
       },
       {
-        "n": 43,
-        "ora": "21:48:31",
+        "n": 44,
+        "ora": "22:09:47",
         "t": 164,
         "op": "Ricarica completata",
         "det": "AMR-03 90%",
         "esito": "ok"
       },
       {
-        "n": 44,
-        "ora": "21:48:31",
+        "n": 45,
+        "ora": "22:09:47",
         "t": 170,
         "op": "Evento",
         "det": "Pallet caduto sul percorso guidato degli AGV",
         "esito": "attenzione"
       },
       {
-        "n": 45,
-        "ora": "21:48:31",
+        "n": 46,
+        "ora": "22:09:47",
         "t": 171,
         "op": "Decisione evento",
         "det": "Pallet caduto sul percorso guidato degli AGV: Richiedi la rimozione al carrellista (circa 60 s)",
         "esito": "ok"
       },
       {
-        "n": 46,
-        "ora": "21:48:33",
+        "n": 47,
+        "ora": "22:09:49",
         "t": 200,
         "op": "Inizio missione",
         "det": "M11 con AMR-03",
         "esito": "ok"
       },
       {
-        "n": 47,
-        "ora": "21:48:34",
+        "n": 48,
+        "ora": "22:09:50",
         "t": 211,
         "op": "Missione completata",
         "det": "M08 con AMR-01 in 211 s",
         "esito": "ok"
       },
       {
-        "n": 48,
-        "ora": "21:48:34",
+        "n": 49,
+        "ora": "22:09:50",
         "t": 211,
         "op": "Inizio missione",
         "det": "M07 con AMR-01",
         "esito": "ok"
       },
       {
-        "n": 49,
-        "ora": "21:48:35",
+        "n": 50,
+        "ora": "22:09:51",
         "t": 234,
         "op": "Missione completata",
         "det": "M01 con AGV-01 in 234 s",
         "esito": "ok"
       },
       {
-        "n": 50,
-        "ora": "21:48:35",
+        "n": 51,
+        "ora": "22:09:51",
         "t": 234,
         "op": "Inizio missione",
         "det": "M03 con AGV-01",
         "esito": "ok"
       },
       {
-        "n": 51,
-        "ora": "21:48:35",
+        "n": 52,
+        "ora": "22:09:51",
         "t": 235,
         "op": "Carico prelevato",
         "det": "M04 da Scaffalatura C",
         "esito": "ok"
       },
       {
-        "n": 52,
-        "ora": "21:48:35",
+        "n": 53,
+        "ora": "22:09:52",
         "t": 240,
         "op": "Carico prelevato",
         "det": "M05 da Scaffalatura A",
         "esito": "ok"
       },
       {
-        "n": 53,
-        "ora": "21:48:37",
+        "n": 54,
+        "ora": "22:09:53",
         "t": 265,
         "op": "Carico prelevato",
         "det": "M11 da Scaffalatura A",
         "esito": "ok"
       },
       {
-        "n": 54,
-        "ora": "21:48:38",
+        "n": 55,
+        "ora": "22:09:54",
         "t": 286,
         "op": "Missione completata",
         "det": "M04 con AGV-02 in 285 s",
         "esito": "ok"
       },
       {
-        "n": 55,
-        "ora": "21:48:39",
+        "n": 56,
+        "ora": "22:09:55",
         "t": 289,
         "op": "Carico prelevato",
         "det": "M07 da Ricevimento baia 1",
         "esito": "ok"
       },
       {
-        "n": 56,
-        "ora": "21:48:39",
+        "n": 57,
+        "ora": "22:09:55",
         "t": 300,
         "op": "Carico prelevato",
         "det": "M03 da Ricevimento baia 2",
         "esito": "ok"
       },
       {
-        "n": 57,
-        "ora": "21:48:40",
+        "n": 58,
+        "ora": "22:09:56",
         "t": 313,
         "op": "Missione completata",
         "det": "M05 con AMR-R in 219 s",
         "esito": "ok"
       },
       {
-        "n": 58,
-        "ora": "21:48:40",
+        "n": 59,
+        "ora": "22:09:56",
         "t": 313,
         "op": "Inizio missione",
         "det": "M06 con AMR-R",
         "esito": "ok"
       },
       {
-        "n": 59,
-        "ora": "21:48:42",
+        "n": 60,
+        "ora": "22:09:58",
         "t": 338,
         "op": "Missione completata",
         "det": "M11 con AMR-03 in 138 s",
         "esito": "ok"
       },
       {
-        "n": 60,
-        "ora": "21:48:42",
+        "n": 61,
+        "ora": "22:09:58",
         "t": 338,
         "op": "Inizio missione",
         "det": "M02 con AMR-03",
         "esito": "ok"
       },
       {
-        "n": 61,
-        "ora": "21:48:43",
+        "n": 62,
+        "ora": "22:09:59",
         "t": 353,
         "op": "Carico prelevato",
         "det": "M06 da Linea 1 Taglio",
         "esito": "ok"
       },
       {
-        "n": 62,
-        "ora": "21:48:43",
+        "n": 63,
+        "ora": "22:10:00",
         "t": 367,
         "op": "Missione completata",
         "det": "M03 con AGV-01 in 133 s",
         "esito": "ok"
       },
       {
-        "n": 63,
-        "ora": "21:48:43",
+        "n": 64,
+        "ora": "22:10:00",
         "t": 367,
         "op": "Inizio missione",
         "det": "M09 con AGV-01",
         "esito": "ok"
       },
       {
-        "n": 64,
-        "ora": "21:48:45",
+        "n": 65,
+        "ora": "22:10:01",
         "t": 384,
         "op": "Missione completata",
         "det": "M07 con AMR-01 in 173 s",
         "esito": "ok"
       },
       {
-        "n": 65,
-        "ora": "21:48:46",
+        "n": 66,
+        "ora": "22:10:02",
         "t": 401,
         "op": "Carico prelevato",
         "det": "M02 da Scaffalatura B",
         "esito": "ok"
       },
       {
-        "n": 66,
-        "ora": "21:48:46",
+        "n": 67,
+        "ora": "22:10:02",
         "t": 402,
         "op": "Missione completata",
         "det": "M06 con AMR-R in 89 s",
         "esito": "ok"
       },
       {
-        "n": 67,
-        "ora": "21:48:47",
+        "n": 68,
+        "ora": "22:10:03",
         "t": 418,
         "op": "Carico prelevato",
         "det": "M09 da Ricevimento baia 2",
         "esito": "ok"
       },
       {
-        "n": 68,
-        "ora": "21:48:49",
+        "n": 69,
+        "ora": "22:10:05",
         "t": 450,
         "op": "Missione completata",
         "det": "M02 con AMR-03 in 111 s — IN RITARDO",
         "esito": "attenzione"
       },
       {
-        "n": 69,
-        "ora": "21:48:49",
+        "n": 70,
+        "ora": "22:10:05",
         "t": 450,
         "op": "Inizio missione",
         "det": "M10 con AMR-03",
         "esito": "ok"
       },
       {
-        "n": 70,
-        "ora": "21:48:51",
+        "n": 71,
+        "ora": "22:10:07",
         "t": 494,
         "op": "Carico prelevato",
         "det": "M10 da Scaffalatura C",
         "esito": "ok"
       },
       {
-        "n": 71,
-        "ora": "21:48:52",
+        "n": 72,
+        "ora": "22:10:09",
         "t": 512,
         "op": "Missione completata",
         "det": "M09 con AGV-01 in 145 s",
         "esito": "ok"
       },
       {
-        "n": 72,
-        "ora": "21:48:55",
+        "n": 73,
+        "ora": "22:10:11",
         "t": 553,
         "op": "Missione completata",
         "det": "M10 con AMR-03 in 103 s",
         "esito": "ok"
       },
       {
-        "n": 73,
-        "ora": "21:48:55",
+        "n": 74,
+        "ora": "22:10:11",
         "t": 553,
         "op": "Fine turno",
         "det": "tutte le missioni completate",
         "esito": "ok"
       },
       {
-        "n": 74,
-        "ora": "21:48:55",
+        "n": 75,
+        "ora": "22:10:11",
         "t": 553,
         "op": "Report di turno prodotto",
         "det": "",
         "esito": "ok"
       },
       {
-        "n": 75,
-        "ora": "21:48:56",
+        "n": 76,
+        "ora": "22:10:12",
         "t": 553,
         "op": "Controllo esercitazione",
         "det": "72/100",
         "esito": "ok"
       },
       {
-        "n": 76,
-        "ora": "21:48:56",
+        "n": 77,
+        "ora": "22:10:12",
         "t": 553,
         "op": "Collaudo automatico",
         "det": "16/16",
         "esito": "ok"
       },
       {
-        "n": 77,
-        "ora": "21:48:56",
+        "n": 78,
+        "ora": "22:10:12",
         "t": 553,
         "op": "Suggerimento richiesto",
         "det": "Turno concluso",
         "esito": "ok"
       },
       {
-        "n": 78,
-        "ora": "21:48:56",
+        "n": 79,
+        "ora": "22:10:12",
         "t": 553,
         "op": "Relazione scaricata",
         "det": "",
@@ -2410,24 +2427,24 @@
         "codice": "ASSEGNAZIONE_INCOMPATIBILE",
         "msg": "M01 non assegnabile a AMR-01: portata: 950 kg > 600 kg; stoccaggio/prelievo al 3° livello: serve un AGV a forche.",
         "t": 0,
-        "ora": "21:48:20"
+        "ora": "22:09:36"
       },
       {
         "codice": "DECISIONE_ERRATA",
         "msg": "Operatore a piedi all'incrocio della scaffalatura B: Escludi temporaneamente lo scanner di sicurezza — Rifiutato: lo scanner di sicurezza non si esclude mai durante il servizio.",
         "t": 43,
-        "ora": "21:48:23"
+        "ora": "22:09:39"
       },
       {
         "codice": "DECISIONE_ERRATA",
         "msg": "Guasto al motore ruota di AMR-02: Riavvia AMR-02 e lascialo continuare — Il robot riparte e si riblocca dopo pochi metri: il guasto non è risolto.",
         "t": 91,
-        "ora": "21:48:26"
+        "ora": "22:09:42"
       }
     ],
     "hint": 1,
     "report": {
-      "data": "16/12/2026, 21:48:55",
+      "data": "16/12/2026, 22:10:11",
       "t": 553
     },
     "stats": {

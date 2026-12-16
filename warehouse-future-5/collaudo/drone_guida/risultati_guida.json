@@ -1,0 +1,15 @@
+{
+  "es1": {
+    "punteggio": 100,
+    "passi": 127,
+    "contorno_dorato_mancante": [],
+    "errori": 0
+  },
+  "es2": {
+    "punteggio": 100,
+    "passi": 328,
+    "contorno_dorato_mancante": [],
+    "errori": 0
+  },
+  "errori_javascript": []
+}
