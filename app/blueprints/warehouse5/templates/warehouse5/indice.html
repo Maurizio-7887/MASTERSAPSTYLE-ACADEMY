@@ -16,13 +16,14 @@ body{margin:0;background:#eef2f6;font-family:"72","Segoe UI",system-ui,Arial,san
 <div class="w5-head"><div>Ferro &amp; Transenne Srl · Master Academy</div><h1>🚀 Magazzino 5.0 — le tecnologie del magazzino del futuro</h1>
 <p>Simulatori in cui lavori davvero: prendi decisioni, puoi sbagliare, Virgilio ti spiega a destra passo per passo che cosa stai facendo e perché, e alla fine ricevi una valutazione su 100 punti.</p></div>
 <div class="w5-info"><b>Come si usa</b><ul>
-<li>Apri un simulatore: si apre in una nuova scheda, il portale resta aperto qui.</li>
+<li><b>Prima studia il testo</b> (① Studia il testo): spiega come funziona la tecnologia, con esempi e una verifica finale. <b>Poi</b> apri il simulatore (②) e metti in pratica.</li><li>Ogni pagina si apre in una nuova scheda: il portale resta aperto qui.</li>
 <li>Segui <b>Virgilio</b>, il tutor sulla destra: ti mostra il percorso, cosa stiamo facendo, che cosa fare ora (il campo da usare è contornato in oro), perché e che cosa succede dopo.</li>
 <li>Il lavoro si salva da solo in questo browser, con il tuo nome utente. Per consegnarlo al docente usa <b>«Esporta risultati JSON»</b> o <b>«Scarica relazione»</b>.</li>
 <li>Questi simulatori non modificano il gestionale né le tue esercitazioni ERP.</li></ul></div>
 {% for k, s in simulatori.items() %}
-<div class="w5-card"><div class="ic">{{ s.icona }}</div><div><h2>{{ s.titolo }}</h2><div>{{ s.descrizione }}</div><small>Durata indicativa: {{ s.ore }} ore · due esercitazioni (base e completa)</small></div>
-<a class="w5-btn" id="apri-{{ k }}" href="{{ url_for('warehouse5.simulatore', versione=versione, nome=k) }}" target="_blank" rel="noopener">Apri ↗</a></div>
+<div class="w5-card"><div class="ic">{{ s.icona }}</div><div><h2>{{ s.titolo }}</h2><div>{{ s.descrizione }}</div><small>Durata indicativa: {{ s.ore }} ore (studio circa 45 minuti, poi due esercitazioni: base e completa)</small></div>
+<div style="display:flex;flex-direction:column;gap:8px"><a class="w5-btn" id="studio-{{ k }}" style="background:#e5a319;color:#1b1b1b" href="{{ url_for('warehouse5.studio', versione=versione, nome=k) }}" target="_blank" rel="noopener">① Studia il testo ↗</a>
+<a class="w5-btn" id="apri-{{ k }}" href="{{ url_for('warehouse5.simulatore', versione=versione, nome=k) }}" target="_blank" rel="noopener">② Apri il simulatore ↗</a></div></div>
 {% endfor %}
 <p><small>In arrivo: magazzino automatico AS/RS, smart picking, controllo visivo dei colli, gestione del piazzale, gemello digitale, IoT e sicurezza, missione finale integrata.</small></p>
 </main></body></html>

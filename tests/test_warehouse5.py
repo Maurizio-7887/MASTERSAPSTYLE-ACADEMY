@@ -14,13 +14,20 @@ for nome, titolo, chiave in [("drone", "MASTER DRONE WMS", "MASTER_DRONE_WMS_v1_
     assert titolo in t and "Virgilio" in t and "Cosa stiamo facendo" in t
     assert f"KEY='{chiave}'" in t, "salvataggio separato per utente"
     assert "← Magazzino 5.0" in t
+for nome, frase in [("drone", "non può sapere"), ("robot", "AGV e AMR a confronto")]:
+    st = c.get(f"/vuoto/magazzino-5-0/{nome}/studio")
+    assert st.status_code == 200, (nome, st.status_code)
+    tx = st.get_data(as_text=True)
+    assert frase in tx and "Verifica di comprensione" in tx and "Parole da sapere" in tx
+    assert f"/vuoto/magazzino-5-0/{nome}/studio" in h and f"/vuoto/magazzino-5-0/{nome}/studio" in c.get(f"/vuoto/magazzino-5-0/{nome}").get_data(as_text=True)
+assert c.get("/vuoto/magazzino-5-0/inesistente/studio").status_code == 404
 assert c.get("/vuoto/magazzino-5-0/inesistente").status_code == 404
 assert c.get("/non-esiste/magazzino-5-0").status_code == 404
 for p in ("pistoia", "firenze"):
     assert "/vuoto/magazzino-5-0" in c.get(f"/vuoto/lezioni-magazzino/{p}").get_data(as_text=True)
 anonimo = app.test_client()
 assert anonimo.get("/vuoto/magazzino-5-0/drone").status_code in (302, 401)
-print("OK Magazzino 5.0: indice, 2 simulatori, salvataggio per utente, link nelle lezioni, accesso protetto")
+print("OK Magazzino 5.0: indice, 2 testi da studiare con verifica, 2 simulatori, salvataggio per utente, link nelle lezioni, accesso protetto")
 
 # allievi: solo chi ha un corso di magazzino vede i simulatori
 from tests._client import entra

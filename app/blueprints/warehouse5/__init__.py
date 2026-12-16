@@ -53,8 +53,19 @@ def simulatore(versione, nome):
     utente = "".join(ch for ch in str(getattr(u, "username", "")) if ch.isalnum() or ch in "._-")[:60]
     html = html.replace(f"KEY='{s['chiave']}'", f"KEY='{s['chiave']}_{utente}'", 1)
     torna = url_for("warehouse5.indice", versione=versione)
-    html = html.replace('<div class="info">', f'<div class="info"><a href="{torna}" style="color:#ffd277;font-weight:700">← Magazzino 5.0</a>', 1)
+    studio = url_for("warehouse5.studio", versione=versione, nome=nome)
+    html = html.replace('<div class="info">', f'<div class="info"><a href="{torna}" style="color:#ffd277;font-weight:700">← Magazzino 5.0</a>'
+                        f'<a href="{studio}" target="_blank" rel="noopener" style="color:#ffd277;font-weight:700">📖 Testo da studiare</a>', 1)
     r = make_response(html)
     r.headers["Content-Type"] = "text/html; charset=utf-8"
     r.headers["Cache-Control"] = "no-store"
     return r
+
+
+@bp.route("/<versione>/magazzino-5-0/<nome>/studio")
+def studio(versione, nome):
+    """Testo da studiare prima del simulatore: come funziona la tecnologia, con esempi e verifica."""
+    if versione not in VERSIONI or nome not in SIMULATORI:
+        abort(404)
+    _autorizzato()
+    return render_template(f"warehouse5/studio_{nome}.html", versione=versione, nome=nome, s=SIMULATORI[nome])
