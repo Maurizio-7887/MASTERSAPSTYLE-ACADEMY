@@ -55,6 +55,15 @@
 <small>La lezione resta aperta qui. L'esercizio si apre in un'altra scheda per lavorare in parallelo.</small></div>
 <a class="msa-pratica-btn" href="{{ url_for('erp_dati.avvio', versione=versione, esercizio_guida=programma.esercizio, riprendi=1) }}" target="_blank" rel="noopener">Apri / riprendi esercizio {{ 'Firenze' if percorso == 'firenze' else 'Pistoia' }} ↗</a>
 </div>
+<section id="magazzino-5-0" style="margin:0 0 16px;padding:16px 18px;background:#fff7e6;border:3px solid #e5a319;border-radius:12px">
+<h2 style="margin:0 0 6px;color:#6b4a00">🚀 MAGAZZINO 5.0 — DUE SIMULATORI: DRONI E ROBOT AMR/AGV</h2>
+<p style="margin:0 0 10px">Prima studia il testo, poi apri il simulatore. A destra Virgilio spiega passo per passo che cosa stai facendo e perché. Valutazione su 100 punti.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">
+<div style="background:#fff;border:1px solid #e5c879;border-radius:10px;padding:12px"><strong>🛸 MASTER DRONE WMS — Inventario con droni</strong><br>
+<a id="w5-studio-drone" style="display:inline-block;padding:11px 15px;border-radius:9px;text-decoration:none;font-weight:750;margin:4px 6px 4px 0;background:#e5a319;color:#1b1b1b" href="{{ url_for('warehouse5.studio', versione=versione, nome='drone') }}" target="_blank" rel="noopener">① Studia il testo ↗</a><a id="w5-apri-drone" style="display:inline-block;padding:11px 15px;border-radius:9px;text-decoration:none;font-weight:750;margin:4px 6px 4px 0;background:#0c5e91;color:#fff" href="{{ url_for('warehouse5.simulatore', versione=versione, nome='drone') }}" target="_blank" rel="noopener">② Apri il simulatore ↗</a></div>
+<div style="background:#fff;border:1px solid #e5c879;border-radius:10px;padding:12px"><strong>🤖 MASTER ROBOT WMS — Flotta AMR e AGV</strong><br>
+<a id="w5-studio-robot" style="display:inline-block;padding:11px 15px;border-radius:9px;text-decoration:none;font-weight:750;margin:4px 6px 4px 0;background:#e5a319;color:#1b1b1b" href="{{ url_for('warehouse5.studio', versione=versione, nome='robot') }}" target="_blank" rel="noopener">① Studia il testo ↗</a><a id="w5-apri-robot" style="display:inline-block;padding:11px 15px;border-radius:9px;text-decoration:none;font-weight:750;margin:4px 6px 4px 0;background:#0c5e91;color:#fff" href="{{ url_for('warehouse5.simulatore', versione=versione, nome='robot') }}" target="_blank" rel="noopener">② Apri il simulatore ↗</a></div>
+</div></section>
 <div class="msa-flusso" aria-label="Ciclo completo dell'esercitazione">
 <strong>Il percorso pratico della nostra azienda</strong>
 <p>Ordini clienti (SD) → fabbisogno → ordine fornitori (MM) → ricevimento materie prime (MIGO) → ubicazioni e RF (WMS) → ordine produzione (PP) → staging e consumo ferro → lavorazioni e semilavorati in corso (WIP) → versamento prodotti finiti → picking → imballo SSCC → carico, DDT e consegna.</p>
@@ -70,7 +79,6 @@
 <a href="{{ url_for('portale.uf9_pistoia', versione=versione) }}" style="display:inline-block;background:#17486f;color:white;text-decoration:none;border-radius:8px;padding:11px 17px;font-weight:750" target="_blank" rel="noopener">Apri la preparazione, la traccia d'esame e la griglia UF 9 ↗</a>
 </section>
 {% endif %}
-<section style="margin:14px 0;padding:14px 18px;background:#fff7e6;border:2px solid #e5a319;border-radius:10px"><strong>🚀 Magazzino 5.0</strong> — simulatori con droni per l'inventario e flotta di robot AMR/AGV, con Virgilio che spiega passo passo. <a href="{{ url_for('warehouse5.indice', versione=versione) }}" target="_blank" rel="noopener">Apri i simulatori ↗</a></section>
 <section style="margin:14px 0;padding:14px 18px;background:#eaf5fc;border:1px solid #b9d6ea;border-radius:10px"><strong>📡 RFID &amp; Smart Warehouse (INT10)</strong> — simulatore online, manuale e slide. <a href="{{ url_for('portale.int10_rfid', versione=versione, percorso=percorso) }}">Apri il blocco RFID →</a></section>
 <section style="margin:14px 0;padding:14px 18px;background:#f0f6ea;border:1px solid #bcd6a8;border-radius:10px"><strong>🔎 Riconoscimento documenti con REGEX (INT11)</strong> — come il programma legge DDT e fatture da solo, con esercizi corretti in automatico. <a href="{{ url_for('portale.int11_regex', versione=versione, percorso=percorso) }}">Apri il blocco REGEX →</a></section>
 <div class="msa-lessoni-layout">
