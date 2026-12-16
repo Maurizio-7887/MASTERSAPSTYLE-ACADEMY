@@ -930,6 +930,167 @@ window.WM4 = (function () {
     });}
     return {data:data,operatori:righe(W().risorse,'risorsa'),carrelli:righe(Object.keys(CARRELLI),'carrello'),piani:lista.filter(function(p){return p.data===data||p.stato==='in_corso';})};
   }
+  // Simulazione a eventi discreti, in secondi. Le zone sono risorse astratte di traffico:
+  // nessuna istruzione di sicurezza o di marcia reale. Le code aspettano fuori dal segmento.
+  var FL_ZONE=['C01','C02','C03','FERRO','NORD','SUD','GI','GR','Q','PSA','999','PARCO'];
+  var FL_NOMI={C01:'Corsia 01',C02:'Corsia 02',C03:'Corsia 03',FERRO:'Catasta ferro',NORD:'Corridoio anteriore',SUD:'Corridoio posteriore',GI:'Spedizione',GR:'Ricevimento',Q:'Quarantena',PSA:'Produzione',999:'Differenze',PARCO:'Parco mezzi'};
+  function flOra(s){s=Math.max(0,Math.floor(s));return String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+  function flMin(s){return r2(s/60);}
+  function flIntervallo(a,b,c,d){return a<d&&c<b;}
+  function flParam(i){
+    richiesto();i=i||{};var data=i.data||oggi(),inizio=i.inizio||'06:00',fine=i.fine||'14:00';tempo(data,inizio);tempo(data,fine);
+    if(!attivo(data)||inizio<'06:00'||fine>'22:00'||inizio>=fine)throw Error('Scegli un turno valido tra 06:00 e 22:00 dopo l’attivazione del WMS.');
+    function lista(v,validi,nome){var xs=v===undefined?validi.slice():Array.isArray(v)?v.slice():String(v).split(',').filter(Boolean);if(!xs.length||xs.some(function(x){return !validi.includes(x);})||new Set(xs).size!==xs.length)throw Error('Seleziona almeno un '+nome+' valido, senza duplicati.');return validi.filter(function(x){return xs.includes(x);});}
+    var cap=i.capacita===undefined?1:Number(i.capacita),ril=i.rilascio===undefined?0:Number(i.rilascio);
+    if(![1,2].includes(cap)||!Number.isInteger(ril)||ril<0||ril>60)throw Error('Capacità teorica: 1 o 2; rilascio intero fra 0 e 60 minuti.');
+    return {data:data,inizio:inizio,fine:fine,da:orarioMin(inizio)*60,a:orarioMin(fine)*60,operatori:lista(i.operatori,W().risorse,'operatore'),carrelli:lista(i.carrelli,Object.keys(CARRELLI),'carrello'),capacita:cap,rilascio:ril};
+  }
+  function flZonaUbic(b){
+    var m=/^0([1-3])-/.exec(b);if(m)return 'C0'+m[1];if(/^F-/.test(b))return 'FERRO';
+    return {'GI-ZONE':'GI','GR-ZONE':'GR','Q-ZONE':'Q','PSA-L1':'PSA',DIFF:'999',PARCO:'PARCO'}[b]||null;
+  }
+  function flZonaSegmento(p,q){
+    if(p.x!==q.x)return p.y===18?'SUD':'NORD';
+    return {0:'C01',8:'C02',16:'C03',26:'FERRO',20:'PSA','-6':'PARCO'}[p.x]||'NORD';
+  }
+  function flVie(a,b,alt){
+    var r=tragitto(a,b);if(!r)return [];
+    var out=[r.punti],p=r.punti[0],q=r.punti[r.punti.length-1];
+    if(alt&&p.x!==q.x){var c=p.y+q.y<=36-p.y-q.y?18:0;out.push([p,{x:p.x,y:c},{x:q.x,y:c},q]);}
+    return out;
+  }
+  function flFasi(t,base,tar,alt){
+    var vv=flVie(base,t.da,alt),cc=flVie(t.da,t.a,alt),out=[];
+    function movimento(ps,speed,tipo){
+      var f=[];for(var k=1;k<ps.length;k++){var p=ps[k-1],q=ps[k],m=Math.abs(p.x-q.x)+Math.abs(p.y-q.y);if(m>0)f.push({zona:flZonaSegmento(p,q),tipo:tipo,secondi:Math.ceil(m/speed*60),metri:m});}return f;
+    }
+    function handling(b,tipo){
+      var p=geometriaUbic(b),s=Math.ceil(tar.handling*30+(t.da===t.a?0:p.z/tar.verticale*60));
+      return s>0?[{zona:flZonaUbic(b),tipo:tipo,secondi:s,metri:0}]:[];
+    }
+    vv.forEach(function(v){cc.forEach(function(c){
+      var f=movimento(v,tar.vuoto,'vuoto').concat(handling(t.da,'presa'),movimento(c,tar.carico,'carico'),handling(t.a,'deposito'));
+      // Garantisce un evento di servizio anche con ubicazioni coincidenti e handling zero.
+      if(!f.length)f=[{zona:flZonaUbic(t.da),tipo:'presa/deposito',secondi:1,metri:0}];
+      if(f.every(function(x){return x.zona&&Number.isFinite(x.secondi)&&x.secondi>0;}))out.push(f);
+    });});return out;
+  }
+  // Primo intervallo [a,b) con capacità libera lungo l'intera fase. Gli estremi
+  // coincidenti non sono un conflitto. Le finestre già prenotate restano fisse.
+  function flSlot(l,a,dur,cap,lim){
+    while(a+dur<=lim){
+      var sov=l.filter(function(x){return flIntervallo(a,a+dur,x.inizio,x.fine);}),ev=[a];
+      sov.forEach(function(x){if(x.inizio>a&&x.inizio<a+dur)ev.push(x.inizio);});ev.sort(function(x,y){return x-y;});
+      var next=null;for(var t of ev){var active=sov.filter(function(x){return x.inizio<=t&&t<x.fine;});if(active.length>=cap){next=Math.min.apply(null,active.map(function(x){return x.fine;}));break;}}
+      if(next===null)return a;a=next;
+    }return null;
+  }
+  function flSecondi(ts,data){return (Date.parse(ts+'Z')-Date.parse(data+'T00:00Z'))/1000;}
+  function flFissi(p){
+    var o=Object.create(null);p.operatori.forEach(function(k){o['R|'+k]=[];});p.carrelli.forEach(function(k){o['C|'+k]=[];});
+    function ins(k,a,b,m){if(o[k]&&Number.isFinite(a)&&Number.isFinite(b)&&b>p.da&&a<p.a&&b>a)o[k].push({inizio:Math.max(p.da,a),fine:Math.min(p.a,b),motivo:m});}
+    indisponibilitaRisorse().filter(function(x){return !x.revocata&&x.data===p.data;}).forEach(function(x){ins(x.id,orarioMin(x.inizio)*60,orarioMin(x.fine)*60,x.motivo);});
+    pianiRisorse().forEach(function(x){
+      var a,b;
+      if(x.stato==='in_corso'&&x.avvio){a=flSecondi(x.avvio,p.data);b=p.a;}
+      else if(x.avvio&&x.chiusura){a=flSecondi(x.avvio,p.data);b=flSecondi(x.chiusura,p.data);}
+      else if(x.stato==='assegnato'&&x.data===p.data){a=orarioMin(x.inizio)*60;b=orarioMin(x.fine)*60;}
+      else return;
+      ins('R|'+x.risorsa,a,b,'Compito '+x.compito+' · '+x.stato);ins('C|'+x.carrello,a,b,'Compito '+x.compito+' · '+x.stato);
+    });
+    Object.keys(o).forEach(function(k){o[k].sort(function(a,b){return a.inizio-b.inizio;});});return o;
+  }
+  function flUnion(l){var end=-Infinity,s=0;l.slice().sort(function(a,b){return a.inizio-b.inizio;}).forEach(function(x){s+=Math.max(0,x.fine-Math.max(end,x.inizio));end=Math.max(end,x.fine);});return s;}
+  function flChiaveUdc(t){return t.udc?'U|'+t.udc:'Q|'+t.quant;}
+  function flScenario(p,mode,candidati,esclusi,fissi){
+    var tar=tariffeLogistica(p.data),zones=Object.create(null),lastR=Object.create(null),lastC=Object.create(null),pos=Object.create(null),lastQ=Object.create(null),done=Object.create(null),righe=[],rest=candidati.slice(),pendenti=[];
+    FL_ZONE.forEach(function(k){zones[k]=[];});p.operatori.forEach(function(k){lastR[k]=p.da;});p.carrelli.forEach(function(k){lastC[k]=p.da;pos[k]=baseCarrello(k);});
+    function cap(k){return ['C01','C02','C03','FERRO','NORD','SUD'].includes(k)?p.capacita:1;}
+    function prova(j,r,c,pronto){
+      var t=j.t,inizio=Math.max(pronto,lastR[r],lastC[c]),fixed=fissi['R|'+r].concat(fissi['C|'+c]);
+      while(inizio<p.a){
+        // Una prenotazione esterna interrompe la continuità del percorso del mezzo.
+        var base=fissi['C|'+c].some(function(x){return x.fine>lastC[c]&&x.fine<=inizio;})?'PARCO':pos[c];
+        var varianti=flFasi(t,base,tar,mode==='adattiva'),best=null;
+        var active=fixed.filter(function(x){return x.inizio<=inizio&&inizio<x.fine;});
+        if(active.length){inizio=Math.max.apply(null,active.map(function(x){return x.fine;}));continue;}
+        var limite=Math.min(p.a,...fixed.filter(function(x){return x.inizio>inizio;}).map(function(x){return x.inizio;}));
+        varianti.forEach(function(fs){
+          var time=inizio,steps=[],wait=0,metri=0,service=0,vuoto=0,carico=0;
+          for(var f of fs){
+            var s=flSlot(zones[f.zona],time,f.secondi,cap(f.zona),limite);if(s===null)return;
+            steps.push(Object.assign({},f,{attesaDa:time,inizio:s,fine:s+f.secondi,attesa:s-time,carrello:c,compito:t.numero}));
+            wait+=s-time;time=s+f.secondi;metri+=f.metri;service+=f.secondi;if(f.tipo==='vuoto')vuoto+=f.metri;if(f.tipo==='carico')carico+=f.metri;
+          }
+          var x={compito:t.numero,tipo:t.tipo,mat:t.mat,da:t.da,a:t.a,base:base,carrello:c,risorsa:r,rilascio:j.rilascio,pronto:pronto,inizio:inizio,fine:time,secondiServizio:service,attesaCorsie:wait,attesaRisorse:inizio-pronto,attesaPrecedenze:pronto-j.rilascio,metri:metri,vuoto:vuoto,carico:carico,costi:costoPercorso(metri,(time-inizio)/60,tar),fasi:steps};
+          if(!best||x.fine<best.fine||x.fine===best.fine&&x.metri<best.metri)best=x;
+        });
+        if(best)return best;if(limite===p.a)return null;
+        // Nessuna variante entra nella finestra precedente: prova dopo l'impegno.
+        var post=fixed.filter(function(x){return x.inizio===limite;});inizio=Math.max.apply(null,post.map(function(x){return x.fine;}));
+      }return null;
+    }
+    while(rest.length){
+      var k=rest.findIndex(function(j){return j.dipende.every(function(id){return !!done[id];});});
+      if(k<0){rest.forEach(function(j){pendenti.push({compito:j.t.numero,rilascio:j.rilascio,motivo:'Precedenza non completata nel turno: '+j.dipende.filter(function(id){return !done[id];}).join(', ')});});break;}
+      var j=rest.splice(k,1)[0],t=j.t,pronto=Math.max(j.rilascio,lastQ[flChiaveUdc(t)]||p.da,...j.dipende.map(function(id){return done[id].fine;})),opzioni=[];
+      if(pronto>=p.a){pendenti.push({compito:t.numero,rilascio:j.rilascio,motivo:'Rilascio o precedenza oltre fine turno'});continue;}
+      j.coppie.forEach(function(x){var r=prova(j,x.risorsa,x.carrello,pronto);if(r)opzioni.push(r);});
+      opzioni.sort(function(a,b){return mode==='adattiva'?a.fine-b.fine||a.attesaCorsie-b.attesaCorsie||a.metri-b.metri||a.inizio-b.inizio:a.inizio-b.inizio||p.carrelli.indexOf(a.carrello)-p.carrelli.indexOf(b.carrello)||p.operatori.indexOf(a.risorsa)-p.operatori.indexOf(b.risorsa);});
+      if(!opzioni.length){pendenti.push({compito:t.numero,rilascio:j.rilascio,motivo:'Nessuna missione completa entro il turno (risorse, finestre o traffico)'});continue;}
+      var x=opzioni[0];righe.push(x);done[t.numero]=x;lastR[x.risorsa]=x.fine;lastC[x.carrello]=x.fine;lastQ[flChiaveUdc(t)]=x.fine;pos[x.carrello]=t.a;
+      x.fasi.forEach(function(f){zones[f.zona].push(f);});
+    }
+    var durata=p.a-p.da,metriche={completati:righe.length,pendenti:pendenti.length,esclusi:esclusi.length,metri:0,metriVuoto:0,metriCarico:0,secondiServizio:0,attesaCorsie:0,attesaRisorse:0,attesaPrecedenze:0,costo:0,produttivita:r2(righe.length/(durata/3600)),ultimo:righe.length?Math.max.apply(null,righe.map(function(x){return x.fine;})):null};
+    righe.forEach(function(x){metriche.metri+=x.metri;metriche.metriVuoto+=x.vuoto;metriche.metriCarico+=x.carico;metriche.secondiServizio+=x.secondiServizio;metriche.attesaCorsie+=x.attesaCorsie;metriche.attesaRisorse+=x.attesaRisorse;metriche.attesaPrecedenze+=x.attesaPrecedenze;metriche.costo+=x.costi.totale;});metriche.costo=r2(metriche.costo);
+    function utilizzo(xs,campo,pref){return xs.map(function(id){var f=fissi[pref+id],m=righe.filter(function(x){return x[campo]===id;}),fissiSec=flUnion(f),serv=m.reduce(function(s,x){return s+x.secondiServizio;},0),att=m.reduce(function(s,x){return s+x.attesaCorsie;},0),disp=durata-fissiSec;return {id:id,impegni:fissiSec,disponibili:disp,servizio:serv,attesa:att,completati:m.length,utilizzo:disp?r2((serv+att)/disp*100):null,produttivita:disp?r2(m.length/(disp/3600)):null};});}
+    function picco(l,da,a){var ev=[];l.forEach(function(x){if(x[a]>x[da]){ev.push([x[da],1]);ev.push([x[a],-1]);}});ev.sort(function(x,y){return x[0]-y[0]||x[1]-y[1];});var n=0,max=0;ev.forEach(function(x){n+=x[1];max=Math.max(max,n);});return max;}
+    var cons=FL_ZONE.map(function(k){var l=zones[k],occupato=l.reduce(function(s,f){return s+f.secondi;},0),att=l.reduce(function(s,f){return s+f.attesa;},0);return {id:k,nome:FL_NOMI[k],capacita:cap(k),occupato:occupato,attesa:att,accessi:l.length,accodati:l.filter(function(f){return f.attesa>0;}).length,piccoCoda:picco(l,'attesaDa','inizio'),piccoOccupazione:picco(l,'inizio','fine'),saturazione:r2(occupato/durata/cap(k)*100),fasi:l};}).sort(function(a,b){return b.attesa-a.attesa||b.saturazione-a.saturazione;});
+    var istanti=[];for(var s=p.da;s<p.a;s+=900)istanti.push(s);istanti.push(p.a);
+    var timeline=istanti.map(function(s){return statoFlussi({righe:righe,pendenti:pendenti,zone:cons},s);});
+    metriche.piccoBacklog=picco(righe.map(function(x){return {da:x.rilascio,a:x.inizio};}).concat(pendenti.map(function(x){return {da:x.rilascio,a:p.a};})),'da','a');
+    return {politica:mode,metriche:metriche,righe:righe,pendenti:pendenti,esclusi:esclusi,zone:cons,carrelli:utilizzo(p.carrelli,'carrello','C|'),operatori:utilizzo(p.operatori,'risorsa','R|'),timeline:timeline};
+  }
+  function statoFlussi(r,s){
+    var active=r.righe.filter(function(x){return x.inizio<=s&&s<x.fine;});
+    return {secondi:s,ora:flOra(s),completati:r.righe.filter(function(x){return x.fine<=s;}).length,inCorso:active.length,
+      inCoda:r.righe.filter(function(x){return x.rilascio<=s&&s<x.inizio;}).length+r.pendenti.filter(function(x){return x.rilascio<=s;}).length,
+      nonRilasciati:r.righe.filter(function(x){return x.rilascio>s;}).length+r.pendenti.filter(function(x){return x.rilascio>s;}).length,
+      zona:r.zone.map(function(z){return {id:z.id,nome:z.nome,capacita:z.capacita,occupati:z.fasi.filter(function(f){return f.inizio<=s&&s<f.fine;}).map(function(f){return f.carrello;}),coda:z.fasi.filter(function(f){return f.attesaDa<=s&&s<f.inizio;}).map(function(f){return f.carrello;})};}),
+      mezzi:active.map(function(x){var f=x.fasi.find(function(f){return f.attesaDa<=s&&s<f.fine;});return {carrello:x.carrello,risorsa:x.risorsa,compito:x.compito,zona:f&&f.zona,stato:f&&s<f.inizio?'In coda al segmento':f?f.tipo:'In missione'};})};
+  }
+  function simulaFlussi(i){
+    var p=flParam(i),fissi=flFissi(p),ap=aperti(),cand=[],esclusi=[];
+    ap.slice().sort(function(a,b){return prioritaTragitto(a)-prioritaTragitto(b)||(a.seq||1e9)-(b.seq||1e9)||(a.seqLogistica||1e9)-(b.seqLogistica||1e9)||a.creato.localeCompare(b.creato)||(+a.numero)-(+b.numero);}).forEach(function(t){
+      try{
+        if(t.creato>p.data)throw Error('Compito futuro');
+        if(pianoCompito(t.numero))throw Error('Compito già pianificato; impegno esistente preservato');
+        if([t.da,t.a].some(function(b){return !W().ubicazioni[b]||W().ubicazioni[b].blocco;}))throw Error('Ubicazione inesistente o bloccata');
+        if(!tragitto(t.da,t.a)||!flZonaUbic(t.da)||!flZonaUbic(t.a))throw Error('Geometria non disponibile');
+        var q=W().quant.find(function(q){return q.id===t.quant;});
+        if(!q||q.ubic!==t.da||q.mat!==t.mat||q.data>p.data||String(q.udc||'')!==String(t.udc||'')||!Number.isFinite(t.qta)||t.qta<=0||q.qta<=0||q.qta<t.qta||riservato(q.id)>q.qta+1e-9)throw Error('Giacenza o riserva incoerente');
+        var req=requisitoCompito(t),wo=(W().ewm&&W().ewm.ordini||[]).find(function(o){return o.numero===t.wo;}),coppie=[];
+        p.operatori.forEach(function(r){p.carrelli.forEach(function(c){if(abilita(req,r,c)&&(!wo||!wo.risorsa||wo.risorsa===r))coppie.push({risorsa:r,carrello:c});});});
+        if(!coppie.length)throw Error('Nessuna coppia mezzo/operatore abilitata nello scenario');
+        var dip=ap.filter(function(x){return x!==t&&((t.tipo==='PUTAWAY'&&x.tipo==='PICK'&&x.crossDock&&x.quant===t.quant)||(t.ondata&&x.ondata===t.ondata&&x.seq&&t.seq&&x.seq<t.seq)||(flChiaveUdc(t)===flChiaveUdc(x)&&pianoCompito(x.numero)));}).map(function(x){return x.numero;});
+        cand.push({t:t,coppie:coppie,dipende:dip,rilascio:p.da+cand.length*p.rilascio*60});
+      }catch(err){esclusi.push({compito:t.numero,motivo:err.message});}
+    });
+    var standard=flScenario(p,'standard',cand,esclusi,fissi),adattiva=flScenario(p,'adattiva',cand,esclusi,fissi);
+    return {parametri:p,backlog:ap.length,standard:standard,adattiva:adattiva,impegni:fissi,
+      delta:{completati:adattiva.metriche.completati-standard.metriche.completati,attesaCorsie:standard.metriche.attesaCorsie-adattiva.metriche.attesaCorsie,metri:standard.metriche.metri-adattiva.metriche.metri,costo:r2(standard.metriche.costo-adattiva.metriche.costo)}};
+  }
+  function produttivitaTurno(i){
+    var p=flParam(i),lista=pianiRisorse(),inizio=p.data+'T'+p.inizio,fine=p.data+'T'+p.fine,
+      eseguiti=lista.filter(function(x){return x.stato==='completato'&&x.avvio&&x.chiusura&&x.chiusura>=inizio&&x.chiusura<fine;}),ids=new Set(eseguiti.map(function(x){return x.compito;})),
+      nonDatati=W().compiti.filter(function(t){return t.stato==='confermato'&&t.confermato===p.data&&!lista.some(function(x){return x.compito===t.numero&&x.stato==='completato'&&x.chiusura;});}).length;
+    function righe(chiavi,campo){return chiavi.map(function(k){
+      var l=lista.filter(function(x){return x[campo]===k&&x.avvio&&x.chiusura;}).map(function(x){return {inizio:Math.max(p.da,flSecondi(x.avvio,p.data)),fine:Math.min(p.a,flSecondi(x.chiusura,p.data))};}).filter(function(x){return x.fine>x.inizio;});
+      var s=flUnion(l),n=new Set(eseguiti.filter(function(x){return x[campo]===k;}).map(function(x){return x.compito;})).size;
+      return {id:k,completati:n,minuti:flMin(s),compitiOraRegistrata:s?r2(n/(s/3600)):null};
+    });}
+    return {data:p.data,inizio:p.inizio,fine:p.fine,completati:ids.size,nonDatati:nonDatati,produttivita:r2(ids.size/((p.a-p.da)/3600)),operatori:righe(W().risorse,'risorsa'),carrelli:righe(Object.keys(CARRELLI),'carrello')};
+  }
   // Stato corrente delle ubicazioni e del lavoro. La data seleziona l'età del backlog
   // e il giorno di produttività; non è una ricostruzione delle giacenze storiche.
   function monitorOperativo(al){
@@ -1072,7 +1233,7 @@ window.WM4 = (function () {
       return {mat: m, um: S().materiali[m].um, w100: r2(somma(function () { return true; }) - viaggio - dep), viaggio: viaggio, d200: dep, contabile: r2(S().giacenze[m] || 0)};
     });
   }
-  return {geometriaUbic:geometriaUbic,tragitto:tragitto,tariffeLogistica:tariffeLogistica,salvaTariffeLogistica:salvaTariffeLogistica,stimaCompito:stimaCompito,simulaTragitti:simulaTragitti,applicaSequenzaTragitti:applicaSequenzaTragitti,costiLogistica:costiLogistica,indisponibilitaRisorse:indisponibilitaRisorse,programmaIndisponibilita:programmaIndisponibilita,revocaIndisponibilita:revocaIndisponibilita,CARRELLI:CARRELLI,ABILITAZIONI:ABILITAZIONI,pianiRisorse:pianiRisorse,pianoCompito:pianoCompito,requisitoCompito:requisitoCompito,pianificaCompito:pianificaCompito,propostaRisorse:propostaRisorse,pianificaAutomatico:pianificaAutomatico,avviaCompito:avviaCompito,annullaPiano:annullaPiano,monitorRisorse:monitorRisorse,YARD_POSTI:YARD_POSTI,BAIE_GR:BAIE_GR,visiteYard:visiteYard,prenotaInbound:prenotaInbound,registraOutbound:registraOutbound,ingressoYard:ingressoYard,attraccaInbound:attraccaInbound,liberaInbound:liberaInbound,annullaVisita:annullaVisita,uscitaYard:uscitaYard,monitorYard:monitorYard,verificaMigoYard:verificaMigoYard,registraMigoYard:registraMigoYard,verificaFinestraUscita:verificaFinestraUscita,visitaTrasporto:visitaTrasporto,verificaAttraccoOut:verificaAttraccoOut,attraccoOut:attraccoOut,rilascioOut:rilascioOut,TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
+  return {simulaFlussi:simulaFlussi,statoFlussi:statoFlussi,produttivitaTurno:produttivitaTurno,geometriaUbic:geometriaUbic,tragitto:tragitto,tariffeLogistica:tariffeLogistica,salvaTariffeLogistica:salvaTariffeLogistica,stimaCompito:stimaCompito,simulaTragitti:simulaTragitti,applicaSequenzaTragitti:applicaSequenzaTragitti,costiLogistica:costiLogistica,indisponibilitaRisorse:indisponibilitaRisorse,programmaIndisponibilita:programmaIndisponibilita,revocaIndisponibilita:revocaIndisponibilita,CARRELLI:CARRELLI,ABILITAZIONI:ABILITAZIONI,pianiRisorse:pianiRisorse,pianoCompito:pianoCompito,requisitoCompito:requisitoCompito,pianificaCompito:pianificaCompito,propostaRisorse:propostaRisorse,pianificaAutomatico:pianificaAutomatico,avviaCompito:avviaCompito,annullaPiano:annullaPiano,monitorRisorse:monitorRisorse,YARD_POSTI:YARD_POSTI,BAIE_GR:BAIE_GR,visiteYard:visiteYard,prenotaInbound:prenotaInbound,registraOutbound:registraOutbound,ingressoYard:ingressoYard,attraccaInbound:attraccaInbound,liberaInbound:liberaInbound,annullaVisita:annullaVisita,uscitaYard:uscitaYard,monitorYard:monitorYard,verificaMigoYard:verificaMigoYard,registraMigoYard:registraMigoYard,verificaFinestraUscita:verificaFinestraUscita,visitaTrasporto:visitaTrasporto,verificaAttraccoOut:verificaAttraccoOut,attraccoOut:attraccoOut,rilascioOut:rilascioOut,TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
     inviaTerzista: inviaTerzista, consumaTerzista: consumaTerzista, spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, creaPrelievoReso: creaPrelievoReso, frazionaUdc: frazionaUdc, accorpaUdc: accorpaUdc, udcRiconfezionabili: udcRiconfezionabili, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
     pianoUscitaSpedizione: pianoUscitaSpedizione, uscitaSpedizione: uscitaSpedizione, approvvigiona: approvvigiona, consumaPSA: consumaPSA, trasferisci: trasferisci, conferma: conferma, letturaUdcValida: letturaUdcValida, residuoRecupero: residuoRecupero, recuperiPendenti: recuperiPendenti, recuperaPrelievo: recuperaPrelievo, annulla: annulla, quadratura: quadratura,
     entrataBloccata: entrataBloccata, blocca: blocca, annullaBlocco: annullaBlocco, sblocca: sblocca, rottama: rottama, bloccati: bloccati, bloccato: bloccato,

@@ -23,7 +23,7 @@
   }
   function navMonitor(){
     var vista=radice.dataset.monitorVista||'operativo';
-    return '<div class="lab-filtro" style="gap:8px;margin-bottom:12px">'+[['operativo','Monitor operativo'],['yard','Piazzale e ricevimento'],['risorse','Operatori e carrelli'],['tragitti','Tragitti e costi']].map(function(x){return '<button type="button" class="lab-btn '+(x[0]===vista?'':'sec')+'" data-monitor-vista="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
+    return '<div class="lab-filtro" style="gap:8px;margin-bottom:12px">'+[['operativo','Monitor operativo'],['yard','Piazzale e ricevimento'],['risorse','Operatori e carrelli'],['tragitti','Tragitti e costi'],['flussi','Flussi e congestione']].map(function(x){return '<button type="button" class="lab-btn '+(x[0]===vista?'':'sec')+'" data-monitor-vista="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
   }
   function collegaNavMonitor(){radice.querySelectorAll('[data-monitor-vista]').forEach(function(b){b.onclick=function(){radice.dataset.monitorVista=b.dataset.monitorVista;rendi();};});}
   function dataPiano(){return radice.dataset.giornoPiano||WM.oggi()||W().attivo;}
@@ -53,6 +53,75 @@
     L.collega(radice,'yin',{yin:WM.prenotaInbound},rendi);L.collega(radice,'yout',{yout:WM.registraOutbound},rendi);L.collega(radice,'ygi',{ygi:WM.ingressoYard},rendi);
     L.collega(radice,'ydk',{ydk:function(i){var v=WM.visiteYard().find(function(v){return v.id===i.visita;});if(!v)throw Error('Scegli una visita.');return v.tipo==='IN'?WM.attraccaInbound(i):window.SP4.arrivoBaia({trasporto:v.doc,data:i.data,ora:i.ora});}},rendi);
     L.collega(radice,'ylb',{ylb:WM.liberaInbound},rendi);L.collega(radice,'ygo',{ygo:WM.uscitaYard},rendi);L.collega(radice,'yan',{yan:WM.annullaVisita},rendi);collegaNavMonitor();legaFiltro();
+  }
+  function mostraFlussi(){
+    var cfg={data:radice.dataset.flData||(dataPiano()<W().attivo?W().attivo:dataPiano()),inizio:radice.dataset.flInizio||'06:00',fine:radice.dataset.flFine||'14:00',capacita:radice.dataset.flCap||'1',rilascio:radice.dataset.flRil||'0'};
+    if(radice.dataset.flCar)cfg.carrelli=radice.dataset.flCar.split(',');
+    if(radice.dataset.flRis)cfg.operatori=radice.dataset.flRis.split(',');
+    var p=WM.simulaFlussi(cfg),par=p.parametri,real=WM.produttivitaTurno(cfg),policy=radice.dataset.flPolicy==='standard'?'standard':'adattiva',r=p[policy],m=r.metriche;
+    var sec=Number(radice.dataset.flSec||par.da);if(!Number.isFinite(sec)||sec<par.da||sec>par.a)sec=par.da;
+    function minuti(s){return s==null?'—':(s/60).toLocaleString('it-IT',{maximumFractionDigits:2});}
+    function num(n){return n==null?'—':Number(n).toLocaleString('it-IT',{maximumFractionDigits:2});}
+    function hh(s){return s==null?'—':String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(Math.floor(s)%60).padStart(2,'0');}
+    function compare(){
+      var a=p.standard.metriche,b=p.adattiva.metriche;
+      function row(label,k,f){return [label,f(a[k]),f(b[k])];}
+      return L.tabella(['Indicatore','Standard','Adattiva'],[row('Compiti conclusi','completati',num),row('Residuo eleggibile','pendenti',num),row('Compiti/ora del turno','produttivita',num),row('Metri totali','metri',num),row('Metri a vuoto','metriVuoto',num),row('Metri a carico','metriCarico',num),row('Attesa traffico (min)','attesaCorsie',minuti),row('Attesa risorse/dispatch (min)','attesaRisorse',minuti),row('Attesa precedenze/UdC (min)','attesaPrecedenze',minuti),row('Picco backlog','piccoBacklog',num),row('Ultima missione conclusa','ultimo',hh),row('Costo missioni','costo',eur),['Costo medio per conclusa',a.completati?eur(a.costo/a.completati):'—',b.completati?eur(b.costo/b.completati):'—']])+
+        '<p class="lab-nota">Le due politiche utilizzano lo stesso carico e le stesse disponibilità. Standard: prima coppia disponibile e percorso più corto; adattiva: valuta completamento, traffico e corridoi alternativi. L’euristica non garantisce un ottimo globale. Se i compiti conclusi differiscono, confronta capacità e residuo prima di interpretare i costi.</p>';
+    }
+    function checks(xs,sel,prefix,et){return xs.map(function(x){return '<label style="display:inline-flex;align-items:center;gap:4px;margin-right:12px"><input type="checkbox" data-fl-check="'+prefix+'" value="'+e(x)+'" '+(sel.includes(x)?'checked':'')+'> '+e(et(x))+'</label>';}).join('');}
+    function snapshot(s){
+      var v=WM.statoFlussi(r,s),q=v.zona.reduce(function(t,z){return t+z.coda.length;},0),by=Object.fromEntries(v.zona.map(function(z){return [z.id,z];}));
+      function colore(z){return z.coda.length?'#b45309':z.occupati.length>=z.capacita?'#c2410c':z.occupati.length?'#2563eb':'#cbd5e1';}
+      function rett(k,x,y,w,h,lab){var z=by[k];return '<g><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx=".25" fill="'+colore(z)+'" stroke="#64748b" stroke-width=".08"/><title>'+e(z.nome+' · occupati '+z.occupati.length+'/'+z.capacita+' · in coda '+z.coda.length)+'</title><text x="'+(x+w/2)+'" y="'+(y+h/2+.32)+'" text-anchor="middle" font-size=".92" font-weight="600" fill="'+(z.occupati.length||z.coda.length?'white':'#1e293b')+'">'+lab+'</text></g>';}
+      var map='<svg viewBox="-10 -5 42 29" role="img" aria-label="Mappa della congestione simulata per area del W100" style="width:100%;max-height:370px;display:block">'+rett('NORD',-7,-.65,35,1.3,'Corridoio anteriore')+rett('SUD',-7,17.35,35,1.3,'Corridoio posteriore')+
+        rett('C01',-.7,1.1,1.4,15.8,'01')+rett('C02',7.3,1.1,1.4,15.8,'02')+rett('C03',15.3,1.1,1.4,15.8,'03')+rett('FERRO',25.3,1.1,1.9,15.8,'F')+
+        rett('PARCO',-8,-4,4,2,'P')+rett('GI',-2,-4,4,2,'GI')+rett('GR',6,-4,4,2,'GR')+rett('Q',14,-4,4,2,'Q')+rett('999',-8,20,4,2,'999')+rett('PSA',18,20,4,2,'PSA')+'</svg>';
+      return '<div class="kpi4"><div><b>'+e(v.ora)+'</b><span>tempo simulato</span></div><div><b>'+v.completati+'</b><span>missioni concluse</span></div><div><b>'+v.inCorso+'</b><span>missioni in corso</span></div><div><b>'+v.inCoda+'</b><span>backlog rilasciato</span></div></div>'+
+        '<div class="lab-griglia">'+L.scheda('','Pianta congestione W100','Occupazione al tempo selezionato',map+'<p class="lab-nota"><span style="color:#64748b">● Libero</span> · <span style="color:#2563eb">● In uso</span> · <span style="color:#c2410c">● Capacità modellata esaurita</span> · <span style="color:#b45309">● Coda</span></p>')+
+        L.scheda('','Stato dei veicoli','Missioni in corso · '+q+' carrelli in attesa di segmento',L.tabella(['Carrello','Operatore','Missione','Zona','Attività'],v.mezzi.map(function(x){var z=by[x.zona];return [e(x.carrello),e(x.risorsa),e(x.compito),e(z?z.nome:'—'),e(x.stato)];}),'Nessuna missione in corso.')+
+          L.tabella(['Zona','Occupazione','Carrelli in coda'],v.zona.filter(function(z){return z.occupati.length||z.coda.length;}).map(function(z){return [e(z.nome),e(z.occupati.length+'/'+z.capacita+' · '+z.occupati.join(', ')),e(z.coda.join(', ')||'—')];}),'Nessuna zona occupata.')+'<p>Compiti non ancora rilasciati: '+v.nonRilasciati+'</p>')+'</div>';
+    }
+    function util(xs){return L.tabella(['Risorsa','Minuti indisponibili/prenotati›','Minuti disponibili›','Minuti servizio›','Minuti coda›','Utilizzo›','Compiti›','Compiti/ora disponibile›'],xs.map(function(x){return [e(x.id),minuti(x.impegni),minuti(x.disponibili),minuti(x.servizio),minuti(x.attesa),x.utilizzo==null?'—':barraK(x.utilizzo),x.completati,num(x.produttivita)];}));}
+    function actual(xs){return L.tabella(['Risorsa','Completati nel turno›','Minuti registrati nel turno›','Compiti/ora registrata›'],xs.map(function(x){return [e(x.id),x.completati,num(x.minuti),num(x.compitiOraRegistrata)];}));}
+    var bott=r.zone[0],attivi=r.zone.filter(function(z){return z.accessi>0;});
+    radice.innerHTML=navMonitor()+L.scheda('','Simulazione dinamica dei flussi','Scenario what-if · nessun movimento o prenotazione reale',
+      '<div class="lab-filtro"><label>Giorno <input id="fl-data" type="date" value="'+e(par.data)+'"></label><label>Inizio <input id="fl-inizio" type="time" value="'+e(par.inizio)+'"></label><label>Fine <input id="fl-fine" type="time" value="'+e(par.fine)+'"></label><label>Capacità teorica corsie/corridoi <select id="fl-cap"><option value="1" '+(par.capacita===1?'selected':'')+'>1 missione per zona</option><option value="2" '+(par.capacita===2?'selected':'')+'>2 missioni per zona (what-if)</option></select></label><label>Rilascio scaglionato (min/compito) <input id="fl-ril" type="number" min="0" max="60" value="'+par.rilascio+'"></label></div>'+
+      '<p><b>Carrelli</b> '+checks(Object.keys(WM.CARRELLI),par.carrelli,'car',function(x){return x+' · '+WM.CARRELLI[x].nome;})+'</p><p><b>Operatori</b> '+checks(W().risorse,par.operatori,'ris',function(x){return x;})+'</p>'+
+      '<button class="lab-btn" type="button" id="fl-simula">Simula turno e confronta</button> <span id="fl-errore" role="alert"></span>'+
+      '<p class="lab-nota">Carico: compiti aperti del magazzino corrente. Compiti già assegnati esclusi dal carico da distribuire e impegni riservati sui mezzi/operatori; il loro traffico nelle corsie non è modellato. Posizione iniziale corrente o PARCO; dopo un impegno esterno si assume PARCO. Le zone sono risorse astratte: capacità e attese non sono indicazioni di sicurezza reale. Lo scaglionamento è un’ipotesi didattica.</p>')+
+      '<div class="kpi4"><div><b>'+p.backlog+'</b><span>compiti aperti attuali</span></div><div><b>'+m.completati+'</b><span>missioni simulate concluse</span></div><div><b>'+m.pendenti+'</b><span>residuo eleggibile</span></div><div><b>'+m.esclusi+'</b><span>compiti esclusi</span></div></div>'+
+      L.scheda('','Confronto delle politiche di lavoro','Stesso turno, stesse risorse, stesso carico',compare())+
+      L.scheda('','Riproduzione temporale','Avanza nel turno simulato',
+        '<div class="lab-filtro"><label>Politica osservata <select id="fl-policy"><option value="standard" '+(policy==='standard'?'selected':'')+'>Standard</option><option value="adattiva" '+(policy==='adattiva'?'selected':'')+'>Adattiva</option></select></label><button class="lab-btn sec" type="button" id="fl-prev">−5 min</button><button class="lab-btn sec" type="button" id="fl-next">+5 min</button><button class="lab-btn sec" type="button" id="fl-event-prev">Evento precedente</button><button class="lab-btn sec" type="button" id="fl-event-next">Prossimo evento</button><button class="lab-btn sec" type="button" id="fl-start">Inizio</button><button class="lab-btn sec" type="button" id="fl-end">Fine</button></div><label style="display:block">Orario simulato <input id="fl-time" aria-label="Orario simulato" type="range" min="'+par.da+'" max="'+par.a+'" step="1" value="'+sec+'" style="width:100%"></label><div id="fl-snapshot">'+snapshot(sec)+'</div>')+
+      L.scheda('','Colli di bottiglia per zona','Ordine per tempo di coda, poi saturazione',
+        (attivi.length?'<p><b>'+e(bott.nome)+'</b> · '+minuti(bott.attesa)+' min di attesa complessiva · '+num(bott.saturazione)+'% di saturazione media.'+(bott.attesa?' Intervieni sulla sequenza dei rilasci o confronta una diversa disponibilità di mezzi.':' Nessuna attesa di traffico stimata; la zona indicata è quella più utilizzata.')+'</p>':'<p>Nessun transito simulato.</p>')+
+        L.tabella(['Zona','Accessi›','Capacità','Occupazione min›','Saturazione media','Picco occupazione','Accessi accodati›','Picco coda›','Attesa min›'],r.zone.map(function(z){return [e(z.nome),z.accessi,z.capacita,minuti(z.occupato),barraK(z.saturazione),z.piccoOccupazione+'/'+z.capacita,z.accodati,z.piccoCoda,minuti(z.attesa)];})))+
+      L.scheda('','Utilizzo e produttività simulata per carrello','Minuti disponibili al netto di impegni e manutenzioni; utilizzo = servizio + coda',util(r.carrelli))+
+      L.scheda('','Utilizzo e produttività simulata per operatore','Compiti per ora disponibile',util(r.operatori))+
+      L.scheda('','Cronologia del turno','Osservazioni ogni 15 minuti',L.tabella(['Ora','Completati cumulati›','In missione›','Backlog rilasciato›','Non rilasciati›','Mezzi in coda a zone›'],r.timeline.map(function(v){return [e(v.ora),v.completati,v.inCorso,v.inCoda,v.nonRilasciati,v.zona.reduce(function(s,z){return s+z.coda.length;},0)];})))+
+      L.scheda('','Registro missioni simulate','Finestre comprensive dei tempi di attesa',L.tabella(['Compito','Tipo','Operatore','Carrello','Rilascio','Avvio','Fine','Vuoto m›','Carico m›','Coda zone min›','Attesa risorse min›','Costo›'],r.righe.slice().sort(function(a,b){return a.inizio-b.inizio;}).map(function(x){return [e(x.compito),e(x.tipo),e(x.risorsa),e(x.carrello),hh(x.rilascio),hh(x.inizio),hh(x.fine),x.vuoto,x.carico,minuti(x.attesaCorsie),minuti(x.attesaRisorse),eur(x.costi.totale)];}),'Nessuna missione conclusa.')+
+        L.tabella(['Compito residuo','Motivo'],r.pendenti.map(function(x){return [e(x.compito),e(x.motivo)];}),'Nessun residuo eleggibile.')+
+        L.tabella(['Compito escluso','Motivo'],r.esclusi.map(function(x){return [e(x.compito),e(x.motivo)];}),'Nessuna esclusione.'))+
+      L.scheda('','Produttività registrata del turno','Consuntivo separato dal what-if',
+        '<p>Compiti conclusi con orario nel turno: <b>'+real.completati+'</b> · '+num(real.produttivita)+' compiti/ora di turno. Conferme senza orario nel giorno: '+real.nonDatati+' (non attribuibili al turno).</p><p class="lab-nota">Solo finestre con inizio/fine registrati, incluse interruzioni chiuse. Fine del turno esclusiva per conteggiare le conferme. Non è rilevazione di traffico.</p>')+
+      L.scheda('','Operatori · consuntivo','',actual(real.operatori))+L.scheda('','Carrelli · consuntivo','',actual(real.carrelli));
+    collegaNavMonitor();
+    var run=radice.querySelector('#fl-simula');if(run)run.onclick=function(){
+      function val(id){return radice.querySelector('#fl-'+id).value;}
+      function scelta(k){return Array.from(radice.querySelectorAll('[data-fl-check="'+k+'"]:checked')).map(function(x){return x.value;});}
+      var x={data:val('data'),inizio:val('inizio'),fine:val('fine'),capacita:val('cap'),rilascio:val('ril'),carrelli:scelta('car'),operatori:scelta('ris')};
+      try{var test=WM.simulaFlussi(x);radice.dataset.flData=x.data;radice.dataset.flInizio=x.inizio;radice.dataset.flFine=x.fine;radice.dataset.flCap=x.capacita;radice.dataset.flRil=x.rilascio;radice.dataset.flCar=x.carrelli.join(',');radice.dataset.flRis=x.operatori.join(',');radice.dataset.flSec=test.parametri.da;rendi();}catch(err){radice.querySelector('#fl-errore').textContent=err.message;}
+    };
+    var slider=radice.querySelector('#fl-time'),out=radice.querySelector('#fl-snapshot');
+    function vai(s){s=Math.max(par.da,Math.min(par.a,Number(s)));radice.dataset.flSec=s;if(slider)slider.value=s;if(out)out.innerHTML=snapshot(s);}
+    if(slider)slider.oninput=function(){vai(slider.value);};
+    [['prev',-300],['next',300],['start',null],['end',null]].forEach(function(x){var b=radice.querySelector('#fl-'+x[0]);if(b)b.onclick=function(){vai(x[0]==='start'?par.da:x[0]==='end'?par.a:Number(slider.value)+x[1]);};});
+    var eventi=Array.from(new Set([par.da,par.a].concat(r.righe.flatMap(function(x){return [x.rilascio,x.inizio,x.fine].concat(x.fasi.flatMap(function(f){return [f.attesaDa,f.inizio,f.fine];}));}),r.pendenti.map(function(x){return x.rilascio;})))).filter(function(x){return x>=par.da&&x<=par.a;}).sort(function(a,b){return a-b;});
+    var nxt=radice.querySelector('#fl-event-next'),prev=radice.querySelector('#fl-event-prev');
+    if(nxt)nxt.onclick=function(){vai(eventi.find(function(x){return x>Number(slider.value);})||par.a);};
+    if(prev)prev.onclick=function(){var xs=eventi.filter(function(x){return x<Number(slider.value);});vai(xs.length?xs[xs.length-1]:par.da);};
+    var pol=radice.querySelector('#fl-policy');if(pol)pol.onchange=function(){radice.dataset.flPolicy=pol.value;rendi();};
   }
   function mostraTragitti(){
     var d=dataPiano()<W().attivo?W().attivo:dataPiano(),car=radice.dataset.carTragitto||'C02',da=radice.dataset.costiDa||W().attivo,a=radice.dataset.costiA||d,
@@ -341,6 +410,7 @@
       if(radice.dataset.monitorVista==='yard'){mostraYard();return;}
       if(radice.dataset.monitorVista==='risorse'){mostraRisorse();return;}
       if(radice.dataset.monitorVista==='tragitti'){mostraTragitti();return;}
+      if(radice.dataset.monitorVista==='flussi'){mostraFlussi();return;}
       var al=radice.dataset.monitorData||WM.oggi(),m=WM.monitorOperativo(al),quad=WM.quadratura(),ss=WM.sottoScorta(),cartella=location.pathname.replace(/\/[^/]*$/,'/');
       var SP=window.SP4,agenda=SP&&S().sped?SP.agendaBaie(al,'22:00'):null;
       function barra(p){return p==null?'—':'<div style="min-width:100px"><b>'+n0(p)+'%</b><div style="height:8px;background:#dbe2ea;border-radius:4px;overflow:hidden"><div style="height:100%;width:'+Math.max(0,Math.min(100,p))+'%;background:'+(p>=90?'#c2410c':p>=75?'#ca8a04':'#137c65')+'"></div></div></div>';}
