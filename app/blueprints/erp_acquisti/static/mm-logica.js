@@ -243,7 +243,7 @@ window.MM4 = (function () {
     n.validaPost({data: data, tipo: 'ENTRATA_ACQUISTO', righe: righe});
     var doc = n.numero('materiale');
     var mv = n.movimento(o.materiale, q, data, '101', o.numero, {lotto: i.lotto ? String(i.lotto).trim().toUpperCase() : '', fornitore: o.fornitore, colata: String(i.lotto || '').trim()});
-    if (window.WM4 && window.WM4.attivo(data)) { if (q - dann > 1e-9) window.WM4.entrata(o.materiale, r2(q - dann), data, doc, '101 acquisto'); if (dann > 0) window.WM4.entrataBloccata(o.materiale, dann, data, doc, String(i.danno || 'merce danneggiata al ricevimento'), mv.lotti[0].lotto); }
+    if (window.WM4 && window.WM4.attivo(data)) { if (q - dann > 1e-9) window.WM4.entrata(o.materiale, r2(q - dann), data, doc, '101 acquisto', mv.lotti[0].lotto); if (dann > 0) window.WM4.entrataBloccata(o.materiale, dann, data, doc, String(i.danno || 'merce danneggiata al ricevimento'), mv.lotti[0].lotto); }
     o.entrato = r2(o.entrato + q); o.valoreEntrato = r2(o.valoreEntrato + ord);
     (o.entrate = o.entrate || []).push({doc: doc, qta: q, data: data, valoreStd: std, valoreOrdine: ord, pd: pd, lotto: mv.lotti[0].lotto, ddt: ddt, danneggiati: dann});
     var r = n.post({data: data, tipo: 'ENTRATA_ACQUISTO', rif: doc, descrizione: 'MIGO 101 doc. ' + doc + ' — entrata ' + L.n0(q) + ' ' + m.um + ' ' + o.materiale + ' lotto ' + mv.lotti[0].lotto + ' da ordine ' + o.numero,
@@ -265,6 +265,19 @@ window.MM4 = (function () {
     if (q > e.qta || q > o.entrato || q > (S().giacenze[o.materiale] || 0)) throw Error('Quantità superiore al ricevimento o alla giacenza contabile.');
     var std = r2(q * m.std), ord = r2(q * o.prezzo);
     return {ordine:o.numero, documento:e.doc, lotto:e.lotto, materiale:o.materiale, fornitore:o.fornitore, data:data, qta:q, motivo:motivo, valoreStd:std, valoreOrdine:ord, differenza:r2(ord-std), verificaFattura:o.fatturato > 0, soloAnteprima:true};
+  }
+  function preparaReso(i) {
+    var a = anteprimaReso(i), n=N(), o=oda(a.ordine);
+    if (!window.WM4 || !window.WM4.attivo(a.data)) throw Error('Attiva W100 prima di preparare il reso.');
+    var registro=S().resiFornitore || [];
+    var impegnato=registro.filter(function(x){return x.ordine===a.ordine && String(x.documento)===String(a.documento) && x.stato!=='annullato';}).reduce(function(t,x){return t+x.qta;},0);
+    var e=(o.entrate||[]).find(function(x){return String(x.doc)===String(a.documento);});
+    if(r2(impegnato+a.qta)>e.qta) throw Error('Quantità già impegnata in altri resi del documento.');
+    a.riferimento='RF-'+String(registro.length+1); a.stato='prelievo'; a.soloAnteprima=false;
+    var compiti=window.WM4.creaPrelievoReso(a);
+    a.compiti=compiti.map(function(t){return t.numero;});
+    S().resiFornitore=registro; registro.push(a); n.salva();
+    return '<p class="lab-nota">Reso '+L.esc(a.riferimento)+' preparato. Conferma in RF i compiti '+a.compiti.join(', ')+'. Nessuna uscita contabile ancora registrata.</p>';
   }
   function fattura(i) {
     var n = N(), o = oda(i.ordine), data = n.data(i.data);
@@ -376,7 +389,7 @@ window.MM4 = (function () {
   }
   return {ordineLavoro: ordineLavoro, invioTerzista: invioTerzista, CL: CL, compDi: compDi,
     contratto: contratto, residuo: residuo, KA: KA, obyc: obyc, chiaveDelConto: chiaveDelConto, simula: simula, CLASSI: CLASSI,
-    richiesta: richiesta, approva: approva, ordine: ordine, rilascia: rilascia, parametri: parametri, entrata: entrata, fattura: fattura, anteprimaReso: anteprimaReso,
+    richiesta: richiesta, approva: approva, ordine: ordine, rilascia: rilascia, parametri: parametri, entrata: entrata, fattura: fattura, anteprimaReso: anteprimaReso, preparaReso: preparaReso,
     confermaFornitore: confermaFornitore, revocaConferma: revocaConferma, confermato: confermato,
     rfq: rfq, offerta: offerta, confronto: confronto, assegna: assegna, R: R, IVA: IVA, P: P};
 })();
