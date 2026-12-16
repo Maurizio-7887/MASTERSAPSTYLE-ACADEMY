@@ -251,6 +251,21 @@ window.MM4 = (function () {
     if (Math.abs(pd) > 0.004) S().mlPD.push({data: data, mat: o.materiale, pd: pd, tipo: 'acquisto', rif: doc, qta: q});
     n.salva(); return r;
   }
+  // Anteprima non dispositiva del reso 122: nessuna modifica a IM, WMS o FI.
+  function anteprimaReso(i) {
+    var n = N(), o = oda(i.ordine), data = n.data(i.data);
+    if (o.categoria === 'L') throw Error('Il conto lavoro richiede un flusso di reso dedicato.');
+    var e = (o.entrate || []).find(function (x) { return String(x.doc) === String(i.doc || '').trim(); });
+    if (!e) throw Error('Indica il documento originale di entrata 101 appartenente all’ordine.');
+    if (data < e.data) throw Error('Il reso non può precedere il ricevimento.');
+    var motivo = String(i.motivo || '').trim();
+    if (!motivo) throw Error('Indica il motivo del reso.');
+    var q = L.num(i.qta, 'Quantità da rendere', 0.001), m = n.materiale(o.materiale);
+    if (String(m.um).toLowerCase() === 'pz' && !Number.isInteger(q)) throw Error('Per i pezzi occorre una quantità intera.');
+    if (q > e.qta || q > o.entrato || q > (S().giacenze[o.materiale] || 0)) throw Error('Quantità superiore al ricevimento o alla giacenza contabile.');
+    var std = r2(q * m.std), ord = r2(q * o.prezzo);
+    return {ordine:o.numero, documento:e.doc, lotto:e.lotto, materiale:o.materiale, fornitore:o.fornitore, data:data, qta:q, motivo:motivo, valoreStd:std, valoreOrdine:ord, differenza:r2(ord-std), verificaFattura:o.fatturato > 0, soloAnteprima:true};
+  }
   function fattura(i) {
     var n = N(), o = oda(i.ordine), data = n.data(i.data);
     var q = L.num(i.qta == null || i.qta === '' ? o.entrato - o.fatturato : i.qta, 'Quantità fatturata', 0.001), p = L.num(i.prezzo == null || i.prezzo === '' ? o.prezzo : i.prezzo, 'Prezzo fatturato', 0.0001);
@@ -361,7 +376,7 @@ window.MM4 = (function () {
   }
   return {ordineLavoro: ordineLavoro, invioTerzista: invioTerzista, CL: CL, compDi: compDi,
     contratto: contratto, residuo: residuo, KA: KA, obyc: obyc, chiaveDelConto: chiaveDelConto, simula: simula, CLASSI: CLASSI,
-    richiesta: richiesta, approva: approva, ordine: ordine, rilascia: rilascia, parametri: parametri, entrata: entrata, fattura: fattura,
+    richiesta: richiesta, approva: approva, ordine: ordine, rilascia: rilascia, parametri: parametri, entrata: entrata, fattura: fattura, anteprimaReso: anteprimaReso,
     confermaFornitore: confermaFornitore, revocaConferma: revocaConferma, confermato: confermato,
     rfq: rfq, offerta: offerta, confronto: confronto, assegna: assegna, R: R, IVA: IVA, P: P};
 })();
