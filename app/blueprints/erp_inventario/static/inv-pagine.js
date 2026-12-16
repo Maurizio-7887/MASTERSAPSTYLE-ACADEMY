@@ -29,11 +29,7 @@
         var foglioRiconta = sec && /dicembre|magazzino/.test(String(C.chiave || '')) ? '<div class="lab-nota"><b>LI14: foglio di riconta simulato — una quantità per ogni UdC.</b><p>Per il caso guidato di fine anno: F-01 senza ferro = 0; fascio residuo COL-1204 = 240 kg; fascio urgente COL-1206 = 488 kg; cassone SL-TAGLIO = 19 pezzi. Identifica i fasci dal lotto, non soltanto dalla ubicazione. Non lasciare caselle vuote. Se le ubicazioni o i lotti non coincidono con la traccia, chiedi al docente prima di confermare.</p></div>' : '';
         var istruzioniRiconta = sec ? '<p class="lab-nota"><b>LI14 — Compila o correggi le quantità di riconta. Posizioni ancora mancanti:</b> ' + d.righe.filter(function (r) { return r.riconta && r.conta2 == null; }).map(function (r) { return e(r.ubic) + ' · ' + e(r.mat || 'vuota'); }).join('; ') + '. Inserisci solo numeri, anche 0 se la posizione è vuota. Scrivi il nome del secondo contatore nella casella Contato da e premi Registra la riconta (LI14), anche se tutte le quantità sono già presenti.</p>' : '';
         azioni = d.stato === 'creato' ? L.modulo('ia', [['data', 'Data di riferimento', 'date', d.data]], [['ia', 'Attiva (blocca le ubicazioni)']])
-          : d.stato === 'attivo' || sec ? foglioRiconta + istruzioniRiconta + (!sec ? '<p class="lab-nota"><b>LI11N:</b> compila le posizioni ancora da contare, anche 0 per quelle vuote. Le conte salvate sono visibili e correggibili. Mancano: ' + d.righe.filter(function(r){return r.conta1 == null;}).map(function(r){return e(r.ubic) + ' · ' + e(r.mat || 'vuota') + (r.udc ? ' · UdC ' + e(String(r.udc)) : '');}).join('; ') + '. Se non manca nulla, premi comunque Registra la conta per completare LI11N.</p>' : '') + '<div class="lab-form">' + campi.filter(function(c){return !/^m\d+$/.test(c[0]);}).map(function(c){
-          var k=/^r(\d+)$/.exec(c[0]), row=k?d.righe[Number(k[1])]:null;
-          return '<div style="padding:10px;margin:6px 0;border:1px solid #aaa;border-radius:6px"><label style="display:block"><b>'+e(c[1])+'</b> '+(row?' — QUANTITÀ CONTATA':'')+' <input data-inv-field="'+e(c[0])+'" type="'+(c[2]==='num'?'number':'text')+'" '+(c[2]==='num'?'min="0" step="any" ':'')+'value="'+e(String(c[3]==null?'':c[3]))+'"></label>'+
-          (row&&!row.mat&&!sec?'<button type="button" class="lab-btn sec" data-inv-zero="'+k[1]+'">Confermo ubicazione vuota (0)</button><details><summary>Ho trovato merce in questa ubicazione</summary><label>Codice materiale (non quantità) <input data-inv-field="m'+k[1]+'" type="text" placeholder="Es. TR-STD"></label></details>':'')+'</div>';
-        }).join('')+'<button type="button" class="lab-btn" id="msa-inv-submit">'+(sec?'Registra la riconta (LI14)':'Registra la conta (LI11N)')+'</button><div id="msa-inv-result" role="status" aria-live="polite"></div></div>' + '<p class="lab-nota">Conta cieca: la lista e la pistola RF non mostrano la quantità a sistema. Si può contare anche dalla pistola (scheda Inventario).</p>'
+          : d.stato === 'attivo' || sec ? foglioRiconta + istruzioniRiconta + (!sec ? '<p class="lab-nota"><b>LI11N:</b> compila le posizioni ancora da contare, anche 0 per quelle vuote. Le conte salvate sono visibili e correggibili. Mancano: ' + d.righe.filter(function(r){return r.conta1 == null;}).map(function(r){return e(r.ubic) + ' · ' + e(r.mat || 'vuota') + (r.udc ? ' · UdC ' + e(String(r.udc)) : '');}).join('; ') + '. Se non manca nulla, premi comunque Registra la conta per completare LI11N.</p>' : '') + L.modulo('ic', campi, [['ic', sec ? 'Registra la riconta (LI14)' : 'Registra la conta (LI11N)']]) + '<p class="lab-nota">Conta cieca: la lista e la pistola RF non mostrano la quantità a sistema. Si può contare anche dalla pistola (scheda Inventario).</p>'
           : d.stato === 'contato' ? L.modulo('ix', [['data', 'Data', 'date']], [['ix', 'Chiudi nel WMS: differenze nella 999 (LI20)']]) : '<p class="lab-nota">✓ Chiuso il ' + fd(d.chiuso) + '. Le differenze si registrano da «Differenze inventariali».</p>';
       }
       radice.innerHTML = '<div class="lab-griglia">' +
@@ -54,20 +50,25 @@
       legaDoc();
       L.collega(radice, 'in', {in: function (v) { var r = IV.crea(v); radice.dataset.doc = W().inventari.slice(-1)[0].numero; return r; }}, rendi);
       if (d) { L.collega(radice, 'ia', {ia: function (v) { return IV.attiva({numero: d.numero, data: v.data}); }}, rendi);
-        radice.querySelectorAll('[data-inv-zero]').forEach(function(btn){btn.onclick=function(){var k=btn.dataset.invZero;radice.querySelector('[data-inv-field="r'+k+'"]').value='0';var m=radice.querySelector('[data-inv-field="m'+k+'"]');if(m)m.value='';btn.textContent='✓ Ubicazione confermata vuota';};});
+        var bottoneIc = radice.querySelector('[data-prefisso="ic"] [data-azione="ic"]'); if (bottoneIc) bottoneIc.id = 'msa-inv-submit';
+        if (d.stato === 'attivo') d.righe.forEach(function (row, k) {
+          var inp = radice.querySelector('#ic-r' + k); if (!inp || row.mat) return;
+          inp.parentNode.insertAdjacentHTML('beforeend', '<button type="button" class="lab-btn sec" data-inv-zero="' + k + '">Confermo ubicazione vuota (0)</button>');
+        });
+        radice.querySelectorAll('[data-inv-zero]').forEach(function(btn){btn.onclick=function(){var k=btn.dataset.invZero;radice.querySelector('#ic-r'+k).value='0';var m=radice.querySelector('#ic-m'+k);if(m)m.value='';btn.textContent='✓ Ubicazione confermata vuota';};});
         var contaBtn = radice.querySelector('#msa-inv-submit');
         if (contaBtn) contaBtn.onclick = function () {
-          var esito = radice.querySelector('#msa-inv-result'), v = {numero:d.numero, parziale:true};
-          radice.querySelectorAll('[data-inv-field]').forEach(function(el){v[el.dataset.invField]=el.value;});
+          var esito = radice.querySelector('#ic-esito'), v = {numero:d.numero, parziale:true};
+          radice.querySelectorAll('[data-prefisso="ic"] [id^="ic-"]').forEach(function(el){if(!/-esito$/.test(el.id))v[el.id.slice(3)]=el.value;});
           try {
-            if (!String(v.contatore || '').trim()) { var campoNome=radice.querySelector('[data-inv-field="contatore"]'); if(campoNome)campoNome.focus(); throw Error('Scrivi il nome nella casella Contato da (per LI14 indica il secondo contatore), poi premi nuovamente il pulsante.'); }
+            if (!String(v.contatore || '').trim()) { var campoNome=radice.querySelector('#ic-contatore'); if(campoNome)campoNome.focus(); throw Error('Scrivi il nome nella casella Contato da (per LI14 indica il secondo contatore), poi premi nuovamente il pulsante.'); }
             d.righe.forEach(function(row,k){if(!row.mat && Number(v['r'+k])>0 && (!v['m'+k] || v['m'+k]==='0')) throw Error('Ubicazione '+row.ubic+': hai inserito una quantità positiva in una posizione vuota. Se è vuota premi Confermo ubicazione vuota (0); altrimenti indica il codice del materiale realmente trovato.');});
             contaBtn.disabled=true;
             var risultato=IV.conta(v);
             radice.dataset.doc=String(d.numero);
             rendi();
-            var out=radice.querySelector('#msa-inv-result') || radice.querySelector('#msa-inv-feedback');
-            if(out){out.innerHTML=risultato;if (typeof out.scrollIntoView === 'function') out.scrollIntoView({block:'nearest'});}
+            var out=radice.querySelector('#ic-esito') || radice.querySelector('#msa-inv-feedback');
+            if(out){out.className='lab-esito ok';out.innerHTML='✓ Registrato. '+(typeof risultato==='string'?risultato:'');if (typeof out.scrollIntoView === 'function') out.scrollIntoView({block:'nearest'});}
           } catch(err){esito.textContent=err.message || String(err);esito.className='lab-esito ko';contaBtn.disabled=false; if(typeof esito.scrollIntoView==='function')esito.scrollIntoView({block:'nearest'});}
         };
         L.collega(radice, 'ix', {ix: function (v) { return IV.chiudi({numero: d.numero, data: v.data}); }}, rendi); }

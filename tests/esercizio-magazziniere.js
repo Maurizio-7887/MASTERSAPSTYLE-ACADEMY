@@ -225,7 +225,7 @@ p = apri('erp_magazzino','rf'); scheda(p,'inventario'); invio(p,'rf-inv','F-01')
 fino('RF Inventario');
 p = apri('erp_inventario','documenti'); { const d = p.S().wm.inventari[0], v = {contatore:'Allievo'}; d.righe.forEach((r,k) => { if (r.conta1==null) v['r'+k] = r.ubic==='F-02' ? '438' : String(r.libro); }); p.fai('ic',v); ok(p.S().wm.inventari[0].stato==='riconta','oltre tolleranza: riconta'); }
 fino('mancano 12 kg');
-p = apri('erp_inventario','documenti'); { const d = p.S().wm.inventari[0], v = {}; d.righe.forEach((r,k) => { if (r.riconta) v['r'+k] = '438'; }); p.fai('ic',v); ok(p.S().wm.inventari[0].stato==='contato','riconta registrata'); } fino('LI14');
+p = apri('erp_inventario','documenti'); { const d = p.S().wm.inventari[0], v = {contatore:'Secondo operatore'}; d.righe.forEach((r,k) => { if (r.riconta) v['r'+k] = r.ubic==='F-02' && r.libro===450 ? '438' : r.ubic==='F-02' ? '438' : String(r.libro); }); p.fai('ic',v); ok(p.S().wm.inventari[0].stato==='contato','riconta registrata'); } fino('LI14');
 p = apri('erp_inventario','documenti'); p.fai('ix',{data:'2027-01-29'}); fino('LI20');
 p = apri('erp_inventario','differenze'); bene(p.fai('rg',{data:'2027-01-29'}),'LI21'); fino('LI21'); vicinoC('65',11.4,'differenza inventariale');
 // ── deposito esterno: la merce sul camion non è né qua né là ──
