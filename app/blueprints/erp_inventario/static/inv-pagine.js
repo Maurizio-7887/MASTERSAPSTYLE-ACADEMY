@@ -25,25 +25,25 @@
           // LI11N: keep saved counts editable until the document is finalized.
           return ['r' + k, r.ubic + ' · ' + (r.mat ? r.mat + (r.udc ? ' · UdC ' + r.udc : '') + (function(){var q=W().quant.find(function(x){return x.id===r.quant;});return q&&q.lotto?' · lotto '+q.lotto:'';})() : 'vuota') + (sec ? ' · RICONTA' : ''), 'num', sec ? (r.conta2 == null ? '' : r.conta2) : (r.conta1 == null ? '' : r.conta1)];
         }).filter(Boolean) : [];
-        if (d.stato === 'attivo' || sec) campi = campi.concat(d.righe.map(function (r, k) { return !r.mat && !sec && r.conta1 == null ? ['m' + k, r.ubic + ' · materiale trovato (se non vuota)', 'text'] : null; }).filter(Boolean), [['contatore', 'Contato da', 'text']]);
+        if (d.stato === 'attivo' || sec) campi = campi.concat(d.righe.map(function (r, k) { return !r.quant && r.libro === 0 && (!sec || r.riconta) ? ['m' + k, r.ubic + ' · materiale trovato (se quantità positiva)', 'text', r.mat || ''] : null; }).filter(Boolean), [['contatore', 'Contato da', 'text', sec ? (d.contatore2 || '') : (d.contatore1 || '')], ['data','Data conta','date',d.dataConta2 || d.dataConta1 || d.attivato || d.data]]);
         var foglioRiconta = sec && /dicembre|magazzino/.test(String(C.chiave || '')) ? '<div class="lab-nota"><b>LI14: foglio di riconta simulato — una quantità per ogni UdC.</b><p>Per il caso guidato di fine anno: F-01 senza ferro = 0; fascio residuo COL-1204 = 240 kg; fascio urgente COL-1206 = 488 kg; cassone SL-TAGLIO = 19 pezzi. Identifica i fasci dal lotto, non soltanto dalla ubicazione. Non lasciare caselle vuote. Se le ubicazioni o i lotti non coincidono con la traccia, chiedi al docente prima di confermare.</p></div>' : '';
         var istruzioniRiconta = sec ? '<p class="lab-nota"><b>LI14 — Compila o correggi le quantità di riconta. Posizioni ancora mancanti:</b> ' + d.righe.filter(function (r) { return r.riconta && r.conta2 == null; }).map(function (r) { return e(r.ubic) + ' · ' + e(r.mat || 'vuota'); }).join('; ') + '. Inserisci solo numeri, anche 0 se la posizione è vuota. Scrivi il nome del secondo contatore nella casella Contato da e premi Registra la riconta (LI14), anche se tutte le quantità sono già presenti.</p>' : '';
         azioni = d.stato === 'creato' ? L.modulo('ia', [['data', 'Data di riferimento', 'date', d.data]], [['ia', 'Attiva (blocca le ubicazioni)']])
           : d.stato === 'attivo' || sec ? foglioRiconta + istruzioniRiconta + (!sec ? '<p class="lab-nota"><b>LI11N:</b> compila le posizioni ancora da contare, anche 0 per quelle vuote. Le conte salvate sono visibili e correggibili. Mancano: ' + d.righe.filter(function(r){return r.conta1 == null;}).map(function(r){return e(r.ubic) + ' · ' + e(r.mat || 'vuota') + (r.udc ? ' · UdC ' + e(String(r.udc)) : '');}).join('; ') + '. Se non manca nulla, premi comunque Registra la conta per completare LI11N.</p>' : '') + L.modulo('ic', campi, [['ic', sec ? 'Registra la riconta (LI14)' : 'Registra la conta (LI11N)']]) + '<p class="lab-nota">Conta cieca: la lista e la pistola RF non mostrano la quantità a sistema. Si può contare anche dalla pistola (scheda Inventario).</p>'
-          : d.stato === 'contato' ? L.modulo('ix', [['data', 'Data', 'date']], [['ix', 'Chiudi nel WMS: differenze nella 999 (LI20)']]) : '<p class="lab-nota">✓ Chiuso il ' + fd(d.chiuso) + '. Le differenze si registrano da «Differenze inventariali».</p>';
+          : d.stato === 'contato' ? L.modulo('ix', [['data', 'Data', 'date', d.dataConta2 || d.dataConta1 || d.attivato || d.data]], [['ix', 'Chiudi nel WMS: differenze nella 999 (LI20)']]) : '<p class="lab-nota">✓ Chiuso il ' + fd(d.chiuso) + '. Le differenze si registrano da «Differenze inventariali».</p>';
       }
       radice.innerHTML = '<div class="lab-griglia">' +
         L.scheda('🆕', 'Crea documento d\'inventario', 'LI01N · /SCWM/PI_CREATE', L.modulo('in', [['tipo', 'Tipo', 'select', 'rotazione', Object.keys(IV.TIPI).map(function (k) { return [k, IV.TIPI[k]]; })],
           ['selezione', 'Classe ABC (A/B/C) o ubicazioni separate da virgola', 'text', 'A'], ['tolleranza', 'Tolleranza di riconta (€ per posizione)', 'num', W().tolleranza], ['data', 'Data', 'date']], [['in', 'Crea documento']]) +
           '<p class="lab-nota">Classi oggi: ' + abc.righe.map(function (x) { return x.mat + ' ' + x.classe; }).join(' · ') + '.</p>') +
         L.scheda('🧭', 'Le fasi', 'procedura operativa', '<ol class="lab-elenco"><li><b>Crea</b> il documento: quali ubicazioni.</li><li><b>Attiva</b>: data di riferimento, ubicazioni bloccate.</li><li><b>Stampa</b> la lista di conta cieca (o usa la pistola).</li>' +
-          '<li><b>Conta</b>; sopra la tolleranza si <b>riconta</b>.</li><li><b>Chiudi</b> nel WMS: le ubicazioni prendono la quantità contata, la differenza va nella 999.</li><li><b>Registra</b> in contabilità: movimento 711/712 e scrittura D 65 / A magazzino.</li></ol>') + '</div>' +
+          '<li><b>Conta</b>; sopra la tolleranza si <b>riconta</b>.</li><li><b>Chiudi</b> nel WMS: le ubicazioni prendono la quantità contata, la differenza va nella 999.</li><li><b>Registra</b> in contabilità: movimento 711/712 e scrittura D 65 / A magazzino (711), oppure D magazzino / A 65 (712).</li></ol>') + '</div>' +
         (d ? sceltaDoc(d) + L.scheda('📝', 'Documento ' + d.numero + ' · ' + IV.TIPI[d.tipo], 'LI03N · stato: ' + STATI[d.stato], azioni +
           L.tabella(['Ubicazione', 'Materiale', 'UdC', 'Contabile›', '1ª conta›', 'Riconta›', 'Differenza›', 'Valore €›', 'Esito'], d.righe.map(function (r) {
             var f = IV.finale(r), dq = f === null || f === undefined ? null : f - r.libro, val = dq === null || !r.mat ? null : dq * S().materiali[r.mat].std;
-            var mostraLibro = d.stato === 'contato' || d.stato === 'chiuso' || d.stato === 'riconta';
-            return [r.ubic, r.mat || '—', r.udc, mostraLibro ? n0(r.libro) : '<i>nascosta</i>', r.conta1 === null ? '' : n0(r.conta1), r.conta2 === null ? (r.riconta ? '<b>da fare</b>' : '') : n0(r.conta2),
-              dq === null ? '' : n0(dq), val === null ? '' : eur(val), r.riconta ? 'oltre tolleranza ' + eur(d.tolleranza) : dq ? 'differenza' : dq === 0 ? 'ok' : ''];
+            var mostraLibro = d.stato === 'contato' || d.stato === 'chiuso';
+            return [r.ubic, r.mat || '—', r.udc, mostraLibro ? n0(r.libro) : '<i>nascosta</i>', r.conta1 == null ? '' : (d.stato === 'riconta' && r.riconta ? '<i>nascosta</i>' : n0(r.conta1)), r.conta2 == null ? (r.riconta ? '<b>da fare</b>' : '') : n0(r.conta2),
+              !mostraLibro || dq === null ? '' : n0(dq), !mostraLibro || val === null ? '' : eur(val), r.riconta ? (r.conta2 == null ? 'da ricontare' : 'riconta salvata') : mostraLibro && dq ? 'differenza' : mostraLibro && dq === 0 ? 'ok' : ''];
           })) + '<p class="no-stampa"><a class="lab-btn sec" href="' + location.pathname.replace(/\/[^/]*$/, '/lista') + '">🖨️ Lista di conta da stampare</a></p>') : '') +
         L.scheda('📚', 'Documenti d\'inventario', 'LX25 · /SCWM/PI_PROCESS', L.tabella(['Documento', 'Tipo', 'Data', 'Posizioni›', 'Stato', 'Differenze €›'], W().inventari.map(function (x) { return [x.numero, IV.TIPI[x.tipo] + (x.selezione ? ' · ' + e(x.selezione) : ''), fd(x.data), x.righe.length, STATI[x.stato], x.valoreDiff != null ? eur(x.valoreDiff) : '']; }), 'Nessun documento.'));
       radice.insertAdjacentHTML('beforeend','<div id="msa-inv-feedback" role="status" aria-live="polite"></div>');
@@ -51,8 +51,8 @@
       L.collega(radice, 'in', {in: function (v) { var r = IV.crea(v); radice.dataset.doc = W().inventari.slice(-1)[0].numero; return r; }}, rendi);
       if (d) { L.collega(radice, 'ia', {ia: function (v) { return IV.attiva({numero: d.numero, data: v.data}); }}, rendi);
         var bottoneIc = radice.querySelector('[data-prefisso="ic"] [data-azione="ic"]'); if (bottoneIc) bottoneIc.id = 'msa-inv-submit';
-        if (d.stato === 'attivo') d.righe.forEach(function (row, k) {
-          var inp = radice.querySelector('#ic-r' + k); if (!inp || row.mat) return;
+        if (d.stato === 'attivo' || d.stato === 'riconta') d.righe.forEach(function (row, k) {
+          var inp = radice.querySelector('#ic-r' + k); if (!inp || row.quant || row.libro !== 0) return;
           inp.parentNode.insertAdjacentHTML('beforeend', '<button type="button" class="lab-btn sec" data-inv-zero="' + k + '">Confermo ubicazione vuota (0)</button>');
         });
         radice.querySelectorAll('[data-inv-zero]').forEach(function(btn){btn.onclick=function(){var k=btn.dataset.invZero;radice.querySelector('#ic-r'+k).value='0';var m=radice.querySelector('#ic-m'+k);if(m)m.value='';btn.textContent='✓ Ubicazione confermata vuota';};});
@@ -62,14 +62,14 @@
           radice.querySelectorAll('[data-prefisso="ic"] [id^="ic-"]').forEach(function(el){if(!/-esito$/.test(el.id))v[el.id.slice(3)]=el.value;});
           try {
             if (!String(v.contatore || '').trim()) { var campoNome=radice.querySelector('#ic-contatore'); if(campoNome)campoNome.focus(); throw Error('Scrivi il nome nella casella Contato da (per LI14 indica il secondo contatore), poi premi nuovamente il pulsante.'); }
-            d.righe.forEach(function(row,k){if(!row.mat && Number(v['r'+k])>0 && (!v['m'+k] || v['m'+k]==='0')) throw Error('Ubicazione '+row.ubic+': hai inserito una quantità positiva in una posizione vuota. Se è vuota premi Confermo ubicazione vuota (0); altrimenti indica il codice del materiale realmente trovato.');});
+            // Tutte le validazioni delle quantità, del materiale trovato e delle date sono centralizzate in IV.conta.
             contaBtn.disabled=true;
             var risultato=IV.conta(v);
             radice.dataset.doc=String(d.numero);
             rendi();
             var out=radice.querySelector('#ic-esito') || radice.querySelector('#msa-inv-feedback');
             if(out){out.className='lab-esito ok';out.innerHTML='✓ Registrato. '+(typeof risultato==='string'?risultato:'');if (typeof out.scrollIntoView === 'function') out.scrollIntoView({block:'nearest'});}
-          } catch(err){esito.textContent=err.message || String(err);esito.className='lab-esito ko';contaBtn.disabled=false; if(typeof esito.scrollIntoView==='function')esito.scrollIntoView({block:'nearest'});}
+          } catch(err){if(esito){esito.textContent=err.message || String(err);esito.className='lab-esito ko';if(typeof esito.scrollIntoView==='function')esito.scrollIntoView({block:'nearest'});}contaBtn.disabled=false;}
         };
         L.collega(radice, 'ix', {ix: function (v) { return IV.chiudi({numero: d.numero, data: v.data}); }}, rendi); }
     },
@@ -91,10 +91,10 @@
       if (!WM.attivo()) { radice.innerHTML = nonAttivo(); return; }
       var diff = WM.inUbic('DIFF'), w = W();
       radice.innerHTML = '<div class="lab-griglia">' +
-        L.scheda('🧾', 'Differenze nella zona 999', 'LX18 · /SCWM/DIFF_ANALYZER', L.tabella(['Materiale', 'Quantità›', 'Valore a standard›', 'Origine', 'Data'], diff.map(function (q) { return [q.mat, n0(q.qta) + ' ' + um(q.mat) + (q.qta > 0 ? ' mancanti' : ' in più'), eur(Math.abs(q.qta) * S().materiali[q.mat].std), e(q.rif), fd(q.data)]; }), 'Nessuna differenza in attesa.')) +
+        L.scheda('🧾', 'Differenze nella zona 999', 'LX18 · /SCWM/DIFF_ANALYZER', L.tabella(['Materiale', 'Quantità›', 'Lotto', 'Valore a standard›', 'Origine', 'Data'], diff.map(function (q) { return [q.mat, n0(q.qta) + ' ' + um(q.mat) + (q.qta > 0 ? ' mancanti' : ' in più'), e(q.lotto || '—'), eur(Math.abs(q.qta) * S().materiali[q.mat].std), e(q.rif), fd(q.data)]; }), 'Nessuna differenza in attesa.')) +
         L.scheda('📤', 'Registra in contabilità di magazzino', 'LI21 · movimento 711/712', L.modulo('rg', [['data', 'Data', 'date']], [['rg', 'Registra le differenze']]) +
-          '<p class="lab-nota">Mancanza: movimento 711, D 65 Differenze inventariali / A 13 (o 12 per il ferro). Eccedenza: 712, D 13 / A 65. Al costo standard.</p>') + '</div>' +
-        L.scheda('📚', 'Differenze registrate', 'MB51 · 711/712', L.tabella(['Data', 'Materiale', 'Quantità›', 'Valore›', 'Documento contabile'], w.registrazioni.map(function (r) { return [fd(r.data), r.mat, n0(r.qta), eur(r.valore), r.contabile]; }), 'Nessuna.') + '<p class="lab-nota">Saldo conto 65 Differenze inventariali: <b>' + eur(N.saldo('65')) + ' €</b>.</p>') +
+          '<p class="lab-nota">Mancanza: movimento 711, D 65 Differenze inventariali / A 12 materie prime, 07 semilavorati o 13 prodotti finiti. Eccedenza: 712, D magazzino / A 65. Le mancanze e le eccedenze si registrano separatamente, al costo standard.</p>') + '</div>' +
+        L.scheda('📚', 'Differenze registrate', 'MB51 · 711/712', L.tabella(['Data', 'Materiale', 'Movimento', 'Quantità›', 'Valore›', 'Documento contabile', 'Origini'], (w.registrazioni || []).map(function (r) { return [fd(r.data), r.mat, r.movimento || (r.qta < 0 ? '711' : '712'), n0(r.qta), eur(r.valore), r.contabile, e((r.origini || []).join(' · '))]; }), 'Nessuna.') + '<p class="lab-nota">Saldo conto 65 Differenze inventariali: <b>' + eur(N.saldo('65')) + ' €</b>.</p>') +
         L.scheda('⚖️', 'Quadratura IM – WMS', 'LX23', L.tabella(['Materiale', 'IM›', 'WMS›', 'di cui 999›', 'Esito'], WM.quadratura().map(function (q) { return [q.mat, n0(q.im), n0(q.wm), n0(q.diff999), q.ok ? '✓' : '⚠']; })));
       L.collega(radice, 'rg', {rg: IV.registra}, rendi);
     },
