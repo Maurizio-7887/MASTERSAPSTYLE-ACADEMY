@@ -327,6 +327,14 @@ window.MM4 = (function () {
     a.stato='spedito';if(fattura) a.fatturaReso=fattura.numero;a.dataUscita=data;a.docUscita=doc;a.stdRegistrato=std;a.ordRegistrato=ord;
     n.salva();return r;
   }
+  // Ordine di reso dedicato: riferimento al ricevimento, senza creare un nuovo acquisto positivo.
+  function ordineReso(i){
+    var a=anteprimaReso(i), n=N(), reg=S().ordiniResoFornitore||[];
+    if(reg.some(function(x){return x.ordine===a.ordine && String(x.documento)===String(a.documento) && x.stato==='aperto';})) throw Error('Esiste già un ordine di reso aperto per questo ricevimento.');
+    a.numero='OR-'+String(reg.length+1);a.stato='aperto';a.tipo='161';
+    S().ordiniResoFornitore=reg;reg.push(a);n.salva();
+    return '<p class="lab-nota">Ordine di reso '+L.esc(a.numero)+' creato. Nessun movimento di magazzino o FI.</p>';
+  }
   function notaCreditoReso(i){
     var n=N(), a=(S().resiFornitore||[]).find(function(x){return x.riferimento===String(i.reso);});
     if(!a || a.stato!=='spedito' || !a.fatturaReso || a.notaCredito) throw Error('Seleziona un reso fatturato spedito senza nota di credito.');
@@ -458,7 +466,7 @@ window.MM4 = (function () {
   }
   return {ordineLavoro: ordineLavoro, invioTerzista: invioTerzista, CL: CL, compDi: compDi,
     contratto: contratto, residuo: residuo, KA: KA, obyc: obyc, chiaveDelConto: chiaveDelConto, simula: simula, CLASSI: CLASSI,
-    richiesta: richiesta, approva: approva, ordine: ordine, rilascia: rilascia, parametri: parametri, entrata: entrata, fattura: fattura, anteprimaReso: anteprimaReso, preparaReso: preparaReso, ddtReso: ddtReso, uscitaReso: uscitaReso, notaCreditoReso: notaCreditoReso,
+    richiesta: richiesta, approva: approva, ordine: ordine, rilascia: rilascia, parametri: parametri, entrata: entrata, fattura: fattura, anteprimaReso: anteprimaReso, preparaReso: preparaReso, ddtReso: ddtReso, uscitaReso: uscitaReso, notaCreditoReso: notaCreditoReso, ordineReso: ordineReso,
     confermaFornitore: confermaFornitore, revocaConferma: revocaConferma, confermato: confermato,
     rfq: rfq, offerta: offerta, confronto: confronto, assegna: assegna, R: R, IVA: IVA, P: P};
 })();
