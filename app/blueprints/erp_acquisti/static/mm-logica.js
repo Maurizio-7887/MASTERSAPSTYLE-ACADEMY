@@ -387,6 +387,21 @@ window.MM4 = (function () {
     if(Math.abs(diff)>0.004) S().mlPD.push({data:data,mat:a.materiale,pd:-diff,tipo:'nota credito acquisto',rif:rif,qta:0});
     n.salva();return r;
   }
+  function stornoNotaCreditoReso(i){
+    var n=N(), a=(S().resiFornitore||[]).find(function(x){return x.riferimento===String(i.reso);});
+    if(!a || a.stato!=='spedito' || !a.notaCredito) throw Error('Seleziona un reso con nota di credito attiva.');
+    var c=a.notaCredito, o=oda(a.ordine), data=n.data(i.data), motivo=String(i.motivo||'').trim();
+    if(!motivo || data<c.data) throw Error('Indica motivo e data non anteriore alla nota di credito.');
+    var diff=r2(c.imponibile-c.wer);
+    var righe=[{conto:'20',dareAvere:'AVERE',importo:r2(c.imponibile+c.iva),partner:o.fornitore},{conto:'22',dareAvere:'DARE',importo:c.wer,partner:o.fornitore},{conto:'14',dareAvere:'DARE',importo:c.iva},{conto:'63',dareAvere:'DARE',importo:diff}];
+    n.validaPost({data:data,tipo:'STORNO_NOTA_CREDITO_FORNITORE',righe:righe});
+    var r=n.post({data:data,tipo:'STORNO_NOTA_CREDITO_FORNITORE',rif:c.rif,descrizione:'Storno nota credito '+c.rif+' · '+motivo,righe:righe});
+    o.fatturato=r2(o.fatturato+a.qta);
+    (a.noteCreditoStornate=a.noteCreditoStornate||[]).push(Object.assign({},c,{dataStorno:data,motivoStorno:motivo,contabileStorno:r.numero}));
+    delete a.notaCredito;
+    if(Math.abs(diff)>0.004) S().mlPD.push({data:data,mat:a.materiale,pd:diff,tipo:'storno nota credito acquisto',rif:c.rif,qta:0});
+    n.salva();return r;
+  }
   function fattura(i) {
     var n = N(), o = oda(i.ordine), data = n.data(i.data);
     var q = L.num(i.qta == null || i.qta === '' ? o.entrato - o.fatturato : i.qta, 'Quantità fatturata', 0.001), p = L.num(i.prezzo == null || i.prezzo === '' ? o.prezzo : i.prezzo, 'Prezzo fatturato', 0.0001);
@@ -497,7 +512,7 @@ window.MM4 = (function () {
   }
   return {ordineLavoro: ordineLavoro, invioTerzista: invioTerzista, CL: CL, compDi: compDi,
     contratto: contratto, residuo: residuo, KA: KA, obyc: obyc, chiaveDelConto: chiaveDelConto, simula: simula, CLASSI: CLASSI,
-    richiesta: richiesta, approva: approva, ordine: ordine, rilascia: rilascia, parametri: parametri, entrata: entrata, fattura: fattura, anteprimaReso: anteprimaReso, preparaReso: preparaReso, ddtReso: ddtReso, uscitaReso: uscitaReso, notaCreditoReso: notaCreditoReso, ordineReso: ordineReso, stornoReso: stornoReso,
+    richiesta: richiesta, approva: approva, ordine: ordine, rilascia: rilascia, parametri: parametri, entrata: entrata, fattura: fattura, anteprimaReso: anteprimaReso, preparaReso: preparaReso, ddtReso: ddtReso, uscitaReso: uscitaReso, notaCreditoReso: notaCreditoReso, ordineReso: ordineReso, stornoReso: stornoReso, stornoNotaCreditoReso: stornoNotaCreditoReso,
     confermaFornitore: confermaFornitore, revocaConferma: revocaConferma, confermato: confermato,
     rfq: rfq, offerta: offerta, confronto: confronto, assegna: assegna, R: R, IVA: IVA, P: P};
 })();
