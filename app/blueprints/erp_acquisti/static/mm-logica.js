@@ -298,7 +298,14 @@ window.MM4 = (function () {
     if(!a || a.stato!=='ddt') throw Error('Seleziona un reso con DDT registrato e non ancora spedito.');
     var o=oda(a.ordine), data=n.data(i.data);
     if(data<a.dataDdt) throw Error('Uscita anteriore al DDT.');
-    if(o.fatturato>0) throw Error('Ordine già fatturato: attendere il flusso nota di credito. Nessuna uscita registrata.');
+    var fatture=S().fattureFornitore.filter(function(f){return f.ordine===o.numero;});
+    var fattura=null;
+    if(o.fatturato>0){
+      if(fatture.length!==1 || Math.abs(o.fatturato-o.entrato)>1e-6) throw Error('Per ora il reso fatturato richiede un ordine interamente fatturato con una sola fattura.');
+      fattura=fatture[0];
+      if(data<fattura.data || !Number.isFinite(fattura.wer) || !Number.isFinite(fattura.prezzo)) throw Error('Fattura non compatibile con il reso.');
+      if((S().resiFornitore||[]).some(function(x){return x.ordine===o.numero && x.fatturaReso && !x.notaCredito;})) throw Error('Completa prima la nota di credito del reso precedente.');
+    }
     if(!window.WM4.attivo(data)) throw Error('WMS non attivo.');
     var w=S().wm, q=w.quant.filter(function(x){return x.ubic==='GI-ZONE' && x.rif===a.riferimento && x.mat===a.materiale && x.lotto===a.lotto && x.qta>0;});
     if(w.ubicazioni['GI-ZONE'].blocco || Math.abs(q.reduce(function(z,x){return z+x.qta;},0)-a.qta)>1e-6 || o.entrato<a.qta || (S().giacenze[a.materiale]||0)<a.qta) throw Error('Giacenza o zona spedizione non coerente.');
@@ -317,7 +324,28 @@ window.MM4 = (function () {
     var doc=n.numero('materiale');
     var r=n.post({data:data,tipo:'RESO_FORNITORE',rif:doc,descrizione:'MIGO 122 · '+a.riferimento+' · DDT '+a.ddt,righe:righe});
     if(Math.abs(pd)>0.004) S().mlPD.push({data:data,mat:a.materiale,pd:-pd,tipo:'reso acquisto',rif:doc,qta:-a.qta});
-    a.stato='spedito';a.dataUscita=data;a.docUscita=doc;a.stdRegistrato=std;a.ordRegistrato=ord;
+    a.stato='spedito';if(fattura) a.fatturaReso=fattura.numero;a.dataUscita=data;a.docUscita=doc;a.stdRegistrato=std;a.ordRegistrato=ord;
+    n.salva();return r;
+  }
+  function notaCreditoReso(i){
+    var n=N(), a=(S().resiFornitore||[]).find(function(x){return x.riferimento===String(i.reso);});
+    if(!a || a.stato!=='spedito' || !a.fatturaReso || a.notaCredito) throw Error('Seleziona un reso fatturato spedito senza nota di credito.');
+    var o=oda(a.ordine), f=S().fattureFornitore.find(function(x){return x.numero===a.fatturaReso;}), data=n.data(i.data), rif=String(i.rif||'').trim();
+    if(!f || !rif || data<a.dataUscita || data<f.data) throw Error('Indica riferimento e data validi della nota di credito.');
+    var reg=S().resiFornitore||[];
+    if(reg.some(function(x){return x.fornitore===a.fornitore && x.notaCredito && x.notaCredito.rif.toUpperCase()===rif.toUpperCase() && x.notaCredito.data.slice(0,4)===data.slice(0,4);})) throw Error('Nota di credito già registrata.');
+    var prec=reg.filter(function(x){return x.fatturaReso===f.numero && x.notaCredito;});
+    var residuo=r2(f.qta-prec.reduce(function(t,x){return t+x.qta;},0));
+    if(a.qta>residuo || a.qta>o.fatturato) throw Error('Quantità superiore alla fattura residua.');
+    var imponibile=r2(a.qta===residuo?f.imponibile-prec.reduce(function(t,x){return t+x.notaCredito.imponibile;},0):a.qta*f.prezzo);
+    var iva=r2(a.qta===residuo?f.iva-prec.reduce(function(t,x){return t+x.notaCredito.iva;},0):imponibile*IVA/100);
+    var wer=a.ordRegistrato, diff=r2(imponibile-wer);
+    var righe=[{conto:'20',dareAvere:'DARE',importo:r2(imponibile+iva),partner:o.fornitore},{conto:'22',dareAvere:'AVERE',importo:wer,partner:o.fornitore},{conto:'14',dareAvere:'AVERE',importo:iva},{conto:'63',dareAvere:'AVERE',importo:diff}];
+    n.validaPost({data:data,tipo:'NOTA_CREDITO_FORNITORE',righe:righe});
+    var r=n.post({data:data,tipo:'NOTA_CREDITO_FORNITORE',rif:rif,descrizione:'MIRO nota credito '+rif+' · '+a.riferimento,righe:righe});
+    o.fatturato=r2(o.fatturato-a.qta);
+    a.notaCredito={rif:rif,data:data,imponibile:imponibile,iva:iva,wer:wer,contabile:r.numero};
+    if(Math.abs(diff)>0.004) S().mlPD.push({data:data,mat:a.materiale,pd:-diff,tipo:'nota credito acquisto',rif:rif,qta:0});
     n.salva();return r;
   }
   function fattura(i) {
@@ -430,7 +458,7 @@ window.MM4 = (function () {
   }
   return {ordineLavoro: ordineLavoro, invioTerzista: invioTerzista, CL: CL, compDi: compDi,
     contratto: contratto, residuo: residuo, KA: KA, obyc: obyc, chiaveDelConto: chiaveDelConto, simula: simula, CLASSI: CLASSI,
-    richiesta: richiesta, approva: approva, ordine: ordine, rilascia: rilascia, parametri: parametri, entrata: entrata, fattura: fattura, anteprimaReso: anteprimaReso, preparaReso: preparaReso, ddtReso: ddtReso, uscitaReso: uscitaReso,
+    richiesta: richiesta, approva: approva, ordine: ordine, rilascia: rilascia, parametri: parametri, entrata: entrata, fattura: fattura, anteprimaReso: anteprimaReso, preparaReso: preparaReso, ddtReso: ddtReso, uscitaReso: uscitaReso, notaCreditoReso: notaCreditoReso,
     confermaFornitore: confermaFornitore, revocaConferma: revocaConferma, confermato: confermato,
     rfq: rfq, offerta: offerta, confronto: confronto, assegna: assegna, R: R, IVA: IVA, P: P};
 })();
