@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block titolo %}{% endblock %} · Testo da studiare · Magazzino 5.0</title>
+<style>
+body{margin:0;background:#eef2f6;font-family:"72","Segoe UI",system-ui,Arial,sans-serif;color:#1b3045;line-height:1.65;font-size:17px}
+.st{max-width:900px;margin:0 auto;padding:18px 16px 70px}
+.st-head{background:#18354b;color:#fff;border-radius:14px;padding:22px}.st-head h1{margin:4px 0;font-size:1.6rem;line-height:1.25}.st-head p{margin:6px 0;color:#dce8f2}
+.st-bar{position:sticky;top:0;z-index:5;background:#eef2f6;padding:10px 0;display:flex;gap:8px;flex-wrap:wrap}
+.st-bar a,.st-bar button{font:inherit;font-size:.9rem;padding:8px 13px;border-radius:8px;border:1px solid #8fbbd1;background:#fff;color:#174868;text-decoration:none;font-weight:700;cursor:pointer}
+.st-bar a.vai{background:#0c5e91;color:#fff;border-color:#0c5e91}
+.st section{background:#fff;border:1px solid #cbd5df;border-radius:12px;padding:18px 22px;margin:14px 0}
+.st h2{color:#18354b;font-size:1.25rem;margin:0 0 10px}.st h3{color:#194b70;font-size:1.05rem;margin:16px 0 6px}
+.st .idx{background:#fff;border-left:5px solid #24658f;border-radius:8px;padding:12px 18px}.st .idx ol{margin:6px 0;padding-left:22px}
+.box{border-radius:9px;padding:10px 14px;margin:10px 0}
+.box.reale{background:#fff7dc;border-left:5px solid #e5a319}.box.ricorda{background:#e8f6ee;border-left:5px solid #107E3E}.box.attenzione{background:#fdecec;border-left:5px solid #BB0000}.box.esempio{background:#eef6fc;border-left:5px solid #3480ac}
+table{border-collapse:collapse;width:100%;font-size:.95rem;margin:8px 0}th,td{border:1px solid #cfdae4;padding:7px 9px;text-align:left;vertical-align:top}th{background:#eaf2f8}
+figure{margin:12px 0;text-align:center}figure svg{max-width:100%;height:auto}figcaption{font-size:.88rem;color:#55697a}
+.q{border:1px solid #d6e3ee;border-radius:9px;padding:10px 14px;margin:10px 0}.q p{margin:0 0 6px;font-weight:700}.q label{display:block;margin:3px 0;cursor:pointer}
+.q .sp{display:none;margin-top:6px;padding:8px 10px;border-radius:7px;font-size:.94rem}.q.ok .sp{display:block;background:#e8f6ee}.q.ko .sp{display:block;background:#fdecec}
+.gl dt{font-weight:700;color:#18354b;margin-top:8px}.gl dd{margin:0 0 0 14px}
+.fine{background:#18354b;color:#fff;border-radius:12px;padding:18px 22px;margin:18px 0}.fine a{display:inline-block;background:#e5a319;color:#1b1b1b;font-weight:800;padding:12px 18px;border-radius:9px;text-decoration:none;margin-top:6px}
+@media print{.st-bar,.fine a{display:none}.st section{break-inside:avoid;border:0}body{background:#fff;font-size:11pt}}
+</style></head><body>
+<main class="st">
+<div class="st-head"><div>Ferro &amp; Transenne Srl · Magazzino 5.0 · Testo da studiare prima del simulatore</div><h1>{% block h1 %}{% endblock %}</h1><p>{% block sotto %}{% endblock %}</p></div>
+<div class="st-bar"><a href="{{ url_for('warehouse5.indice', versione=versione) }}">← Magazzino 5.0</a><button onclick="window.print()">🖨 Stampa / salva PDF</button><a href="#verifica">✔ Vai alla verifica</a><a class="vai" href="{{ url_for('warehouse5.simulatore', versione=versione, nome=nome) }}" target="_blank" rel="noopener">Apri il simulatore ↗</a></div>
+{% block corpo %}{% endblock %}
+<section id="verifica"><h2>✔ Verifica di comprensione</h2><p>Rispondi a tutte le domande e premi «Correggi». Ogni risposta mostra la spiegazione. Non conta per il voto: serve a capire se sei pronto per il simulatore.</p>
+<div id="domande"></div><p><button class="st-bar" style="all:unset;background:#0c5e91;color:#fff;padding:10px 16px;border-radius:8px;cursor:pointer;font-weight:700" id="correggi">Correggi</button> <b id="esito"></b></p></section>
+<div class="fine"><b>Hai studiato il testo?</b> Ora mettilo in pratica: nel simulatore Virgilio, a destra, ti ricorderà passo per passo che cosa stai facendo e perché.<br><a href="{{ url_for('warehouse5.simulatore', versione=versione, nome=nome) }}" target="_blank" rel="noopener">▶ Apri il simulatore</a></div>
+</main>
+<script>
+const DOMANDE={% block domande %}[]{% endblock %};
+const box=document.getElementById('domande');
+box.innerHTML=DOMANDE.map((d,i)=>`<div class="q" id="q${i}"><p>${i+1}. ${d.d}</p>${d.r.map((r,j)=>`<label><input type="radio" name="q${i}" value="${j}"> ${r}</label>`).join('')}<div class="sp">${d.s}</div></div>`).join('');
+document.getElementById('correggi').onclick=()=>{let ok=0,risp=0;DOMANDE.forEach((d,i)=>{const s=document.querySelector(`input[name=q${i}]:checked`);const q=document.getElementById('q'+i);q.classList.remove('ok','ko');if(!s)return;risp++;const g=+s.value===d.c;if(g)ok++;q.classList.add(g?'ok':'ko');});
+ document.getElementById('esito').textContent=risp<DOMANDE.length?`Hai risposto a ${risp} domande su ${DOMANDE.length}: completa le altre.`:`${ok} risposte corrette su ${DOMANDE.length}. `+(ok>=DOMANDE.length-1?'Sei pronto per il simulatore.':'Rileggi i capitoli delle domande sbagliate prima di iniziare.');};
+</script></body></html>

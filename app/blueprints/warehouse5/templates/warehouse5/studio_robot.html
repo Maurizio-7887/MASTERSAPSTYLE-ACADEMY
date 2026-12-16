@@ -1,0 +1,114 @@
+{% extends "warehouse5/_studio_base.html" %}
+{% block titolo %}Robot mobili AMR e AGV{% endblock %}
+{% block h1 %}🤖 Robot mobili AMR e AGV: come funzionano{% endblock %}
+{% block sotto %}Tempo di studio: circa 40 minuti. Leggi in ordine: ogni capitolo prepara una schermata del simulatore MASTER ROBOT WMS.{% endblock %}
+{% block corpo %}
+<section class="idx"><b>Indice</b><ol>
+<li><a href="#c1">Perché i robot nei trasporti interni</a></li><li><a href="#c2">Il magazzino del simulatore</a></li><li><a href="#c3">L'AGV: il carrello che segue il nastro</a></li>
+<li><a href="#c4">L'AMR: il robot che trova la strada da solo</a></li><li><a href="#c5">AGV e AMR a confronto</a></li><li><a href="#c6">Missioni, code e priorità: il lavoro del capoturno</a></li>
+<li><a href="#c7">Come si sceglie il robot giusto</a></li><li><a href="#c8">Batterie e ricariche</a></li><li><a href="#c9">Sicurezza: persone, ostacoli, congestione</a></li>
+<li><a href="#c10">Guasti e robot di riserva</a></li><li><a href="#c11">Gli indicatori (KPI)</a></li><li><a href="#c12">Dal testo al simulatore</a></li><li><a href="#c13">Parole da sapere</a></li></ol></section>
+
+<section id="c1"><h2>1. Perché i robot nei trasporti interni</h2>
+<p>Gran parte della giornata di un magazzino è fatta di <b>trasporti ripetitivi</b>: dal ricevimento allo scaffale, dallo scaffale alla spedizione, dal magazzino alle linee di produzione. Sono percorsi sempre uguali, spesso lunghi, che occupano carrellisti e mezzi.</p>
+<p>I robot mobili fanno questi trasporti da soli. Il magazziniere non sparisce: diventa chi <b>organizza</b> il lavoro dei robot, li sorveglia e interviene quando qualcosa non va.</p>
+<div class="box reale"><b>Nel lavoro reale:</b> alla Ferro &amp; Transenne i robot portano lamiere e tubolari agli scaffali, riforniscono le linee di taglio, saldatura e verniciatura e portano le transenne finite alle rampe di spedizione.</div></section>
+
+<section id="c2"><h2>2. Il magazzino del simulatore</h2>
+<figure><svg viewBox="0 0 640 330" xmlns="http://www.w3.org/2000/svg" font-family="Arial" font-size="12">
+<rect x="5" y="5" width="630" height="320" fill="#f8fafc" stroke="#9fb0c0" rx="6"/>
+<rect x="190" y="40" width="120" height="70" fill="#fff4e8" stroke="#e07a1f" stroke-width="2"/><text x="250" y="80" text-anchor="middle" font-weight="bold" fill="#7a4a12">Scaff. A</text>
+<rect x="190" y="130" width="120" height="70" fill="#fff4e8" stroke="#e07a1f" stroke-width="2"/><text x="250" y="170" text-anchor="middle" font-weight="bold" fill="#7a4a12">Scaff. B</text>
+<rect x="330" y="40" width="120" height="70" fill="#fff4e8" stroke="#e07a1f" stroke-width="2"/><text x="390" y="80" text-anchor="middle" font-weight="bold" fill="#7a4a12">Scaff. C</text>
+<rect x="330" y="220" width="120" height="70" fill="#eef6ee" stroke="#107E3E" stroke-width="2"/><text x="390" y="250" text-anchor="middle" font-weight="bold" fill="#0b5e2e">Linea 1</text><text x="390" y="266" text-anchor="middle" font-size="10" fill="#0b5e2e">Taglio</text>
+<g stroke="#f2c94c" stroke-width="5" fill="none"><path d="M120 30 H520 M120 120 H520 M120 300 H520 M120 30 V300 M520 30 V300"/></g>
+<g stroke="#b9c6d3" stroke-width="2" stroke-dasharray="5 4" fill="none"><path d="M120 210 H520 M320 30 V300 M180 30 V300 M460 30 V300"/></g>
+<text x="30" y="34">Ricev. 1</text><text x="30" y="124">Ricev. 2</text><text x="530" y="34">Sped. 1</text><text x="530" y="124">Sped. 2</text><text x="530" y="214">Linea 2</text><text x="530" y="304">Linea 3</text><text x="120" y="318">Ricarica 1 · Ricarica 2</text><text x="22" y="214">Sosta AMR</text>
+</svg><figcaption>In giallo il <b>nastro magnetico</b> degli AGV (anello esterno e corsia centrale). Tratteggiate le altre corsie: le usano solo gli AMR. La Linea 1 Taglio è raggiungibile solo dagli AMR.</figcaption></figure>
+<p>Distanze: 20 m tra le corsie verticali, 14 m tra quelle orizzontali. Ci sono 3 scaffalature, 2 baie di ricevimento, 2 rampe di spedizione, 3 linee di produzione, 2 stazioni di ricarica (un robot per stazione) e un'area di sosta.</p></section>
+
+<section id="c3"><h2>3. L'AGV: il carrello che segue il nastro</h2>
+<p><b>AGV</b> significa <i>Automated Guided Vehicle</i>, veicolo a guida automatica. Segue un percorso fisso: un nastro magnetico a terra, un filo sotto il pavimento o dei riflettori. Nel simulatore l'AGV è un <b>carrello a forche</b> che segue un nastro magnetico.</p>
+<ul><li><b>Forte:</b> porta fino a <b>1.200 kg</b>.</li><li><b>Alto:</b> con le forche stocca e preleva <b>in quota</b>, ai livelli alti dello scaffale (8 secondi in più per ogni livello).</li>
+<li><b>Prevedibile:</b> fa sempre la stessa strada, e i colleghi sanno dove passa.</li><li><b>Rigido:</b> se un ostacolo blocca il nastro, <b>si ferma e aspetta</b>. Non può cambiare strada.</li>
+<li>Velocità 1,0 m/s; consumo 0,05% di batteria per metro a vuoto, 0,07% a carico.</li></ul></section>
+
+<section id="c4"><h2>4. L'AMR: il robot che trova la strada da solo</h2>
+<p><b>AMR</b> significa <i>Autonomous Mobile Robot</i>, robot mobile autonomo. Ha una mappa del magazzino e sensori (scanner laser, telecamere) con cui capisce dove si trova e che cosa ha davanti.</p>
+<ul><li><b>Flessibile:</b> va ovunque ci sia una corsia libera, anche dove il nastro non arriva.</li><li><b>Davanti a un blocco ricalcola il percorso</b> e passa da un'altra parte.</li>
+<li><b>Più leggero:</b> nel simulatore porta fino a <b>600 kg</b> e solo carichi <b>a terra</b> (contenitori, carrelli, pallet leggeri). Non stocca in quota.</li><li>Velocità 1,5 m/s; consumo 0,035% per metro a vuoto, 0,045% a carico.</li></ul>
+<div class="box ricorda"><b>Ricorda in una frase:</b> l'AGV è forte ma segue i binari; l'AMR è agile ma porta carichi più leggeri e solo a terra.</div></section>
+
+<section id="c5"><h2>5. AGV e AMR a confronto</h2>
+<table><tr><th></th><th>AGV (nel simulatore)</th><th>AMR (nel simulatore)</th></tr>
+<tr><td>Come si muove</td><td>solo sul nastro magnetico</td><td>liberamente, con mappa e sensori</td></tr><tr><td>Davanti a un ostacolo</td><td>si ferma e aspetta</td><td>cerca un altro percorso</td></tr>
+<tr><td>Portata</td><td>1.200 kg</td><td>600 kg</td></tr><tr><td>Stoccaggio in quota</td><td>sì</td><td>no, solo a terra</td></tr><tr><td>Velocità</td><td>1,0 m/s</td><td>1,5 m/s</td></tr>
+<tr><td>Consumo a carico</td><td>0,07% al metro</td><td>0,045% al metro</td></tr><tr><td>Dove non arriva</td><td>Linea 1 Taglio, area sosta</td><td>arriva ovunque</td></tr></table>
+<div class="box esempio"><b>Esempio di tempi.</b> Trasportare un carico per 60 m: l'AMR impiega 60 ÷ 1,5 = <b>40 s</b>, l'AGV 60 ÷ 1,0 = <b>60 s</b>. Prelievo e deposito costano 15 s ciascuno; un deposito dell'AGV al 3° livello costa 15 + 3 × 8 = <b>39 s</b>.</div></section>
+
+<section id="c6"><h2>6. Missioni, code e priorità: il lavoro del capoturno</h2>
+<p>Una <b>missione</b> è un trasporto: da dove, a dove, che carico (peso, tipo, livello dello scaffale), con quale priorità e entro quando (<b>scadenza</b>). Il programma che coordina i robot si chiama <b>fleet manager</b> (gestore della flotta): nel simulatore il fleet manager sei tu.</p>
+<ul><li>Ogni robot ha una <b>coda</b>: esegue le missioni nell'ordine in cui le trova. Con i pulsanti ▲▼ cambi l'ordine.</li>
+<li>Le priorità sono quattro: <b>Bassa, Media, Alta, Urgente</b>. Prima si sistemano Urgente e Alta, poi le altre.</li>
+<li>Durante il turno possono arrivare missioni nuove. Un'<b>urgenza</b> (per esempio «Linea 2 ferma: manca il filo di saldatura») va messa <b>in testa alla coda</b>: una linea ferma costa più di qualunque attesa.</li>
+<li>Le missioni non ancora iniziate si possono riassegnare in ogni momento.</li></ul></section>
+
+<section id="c7"><h2>7. Come si sceglie il robot giusto</h2>
+<p>Si ragiona in due passaggi. Prima si guarda chi <b>può</b> fare la missione, poi tra questi chi la fa <b>meglio</b>.</p>
+<h3>Primo passaggio: compatibilità (domande sì/no)</h3>
+<ol><li><b>Peso:</b> il carico supera la portata del robot? (oltre 600 kg → solo AGV)</li><li><b>Altezza:</b> c'è da stoccare o prelevare in quota? (livello 1, 2 o 3 → solo AGV)</li>
+<li><b>Strada:</b> partenza e arrivo sono sul nastro? (Linea 1 Taglio → solo AMR)</li><li><b>Disponibilità:</b> il robot è in servizio? (non guasto, non in riserva)</li></ol>
+<h3>Secondo passaggio: convenienza</h3><p>Tra i robot compatibili si preferisce quello <b>più vicino</b> al punto di prelievo, con <b>meno lavoro in coda</b> e con <b>batteria sufficiente</b>. Così si riducono tempi, distanze e consumi.</p>
+<div class="box esempio"><b>Esempi dal turno.</b><br>• <b>M01</b>: 950 kg di lamiere da stoccare al <b>3° livello</b> della scaffalatura A → solo un <b>AGV</b> (peso e quota).<br>
+• <b>M02</b>: 180 kg di tubolari per la <b>Linea 1 Taglio</b> → solo un <b>AMR</b> (fuori dal nastro).<br>• <b>M08</b>: 560 kg, pallet a terra, verso la rampa 2 → vanno bene entrambi: si sceglie il più vicino e libero.</div>
+<div class="box attenzione">Assegnare una missione a un robot incompatibile è un errore: il simulatore la rifiuta, spiega il motivo e toglie 3 punti.</div></section>
+
+<section id="c8"><h2>8. Batterie e ricariche</h2>
+<p>I robot vanno a batteria come i muletti elettrici. Regole del simulatore:</p>
+<ul><li>Alla partenza di ogni missione il robot deve avere l'energia della missione <b>più una riserva del 15%</b>. Altrimenti non parte (<i>attesa batteria</i>) e perdi punti.</li>
+<li>Si ricarica a 0,5% al secondo fino al 90%, in una delle 2 stazioni (un robot per stazione).</li><li>La <b>ricarica di opportunità</b>: si manda in ricarica un robot nei momenti liberi, prima che sia troppo scarico.</li>
+<li>Sotto il 20% conviene pianificare la ricarica; sotto il 5% il robot si ferma e va <b>trainato</b> a mano.</li></ul>
+<div class="box esempio"><b>Esempio di calcolo.</b> Un AMR deve fare 40 m a vuoto per arrivare al prelievo e 60 m a carico: 40 × 0,035 = 1,4% · 60 × 0,045 = 2,7% · prelievo + deposito 2 × 0,3 = 0,6%. Totale <b>4,7%</b>, più riserva 15% = <b>19,7%</b>. L'AMR-03 parte il turno al <b>18%</b>: va messo in ricarica <b>prima</b> di dargli lavoro.</div></section>
+
+<section id="c9"><h2>9. Sicurezza: persone, ostacoli, congestione</h2>
+<p>Ogni robot ha uno <b>scanner di sicurezza</b>: se rileva una persona o un oggetto troppo vicino si ferma da solo (<b>arresto di sicurezza</b>). Per ripartire serve il <b>riarmo</b>, che si fa solo dopo aver controllato con gli occhi che l'area è libera.</p>
+<table><tr><th>Situazione</th><th>Risposta corretta</th><th>Risposta vietata</th></tr>
+<tr><td>Operatore a piedi in un incrocio</td><td>attendere che esca, controllare, poi riarmare</td><td>riarmare subito o escludere lo scanner</td></tr>
+<tr><td>Corsia congestionata (carrelli con operatori al lavoro)</td><td>AMR su percorsi alternativi; gli AGV aspettano e le loro missioni urgenti si riassegnano</td><td>far passare comunque i robot</td></tr>
+<tr><td>Pallet caduto sul nastro AGV</td><td>chiedere la rimozione al carrellista</td><td>«far deviare» l'AGV: non può uscire dal nastro</td></tr></table>
+<div class="box ricorda"><b>Ricorda:</b> lo scanner di sicurezza non si esclude mai. Fermare tutta la flotta per una congestione è sicuro ma spreca produttività: nel simulatore vale mezzo punto invece di uno.</div>
+<div class="box reale"><b>Nel lavoro reale:</b> esistono norme specifiche per la sicurezza dei carrelli industriali senza conducente (per esempio la ISO 3691-4). Le regole del simulatore ne riprendono lo spirito: persone sempre prima, protezioni sempre attive.</div></section>
+
+<section id="c10"><h2>10. Guasti e robot di riserva</h2>
+<p>Un robot può guastarsi (nel simulatore: allarme al motore di una ruota). Le sue missioni vengono <b>sospese</b> e l'eventuale carico è riportato al punto di prelievo.</p><ol>
+<li>Si mette il robot <b>fuori servizio</b> per la manutenzione (non si «riavvia per vedere se va»).</li><li>Si attiva il <b>robot di riserva</b> (AMR-R, carico al 100%).</li>
+<li>Si <b>riassegnano subito</b> le missioni sospese: entro 90 secondi per avere il punteggio pieno.</li></ol></section>
+
+<section id="c11"><h2>11. Gli indicatori (KPI)</h2><table><tr><th>Indicatore</th><th>Che cosa dice</th></tr>
+<tr><td>Missioni completate all'ora</td><td>la produttività della flotta</td></tr><tr><td>Distanza percorsa</td><td>quanto bene hai assegnato: il simulatore la confronta con un piano di riferimento</td></tr>
+<tr><td>Energia consumata</td><td>il costo energetico del turno</td></tr><tr><td>Saturazione</td><td>quanto tempo i robot hanno lavorato rispetto alla durata del turno</td></tr>
+<tr><td>Attese per blocchi</td><td>il tempo perso per persone, congestioni e ostacoli</td></tr><tr><td>Ritardi</td><td>le missioni finite oltre la scadenza</td></tr>
+<tr><td>Confronto AGV / AMR</td><td>tempo medio, distanza ed energia per missione dei due tipi di robot</td></tr></table></section>
+
+<section id="c12"><h2>12. Dal testo al simulatore</h2><table><tr><th>Capitolo</th><th>Schermata</th></tr>
+<tr><td>2–5 Magazzino, AGV, AMR</td><td>📋 Incarico · 🗺 Centrale operativa</td></tr><tr><td>6–7 Missioni e scelta del robot</td><td>📦 Missioni</td></tr><tr><td>8 e 10 Batterie, guasti, riserva</td><td>🤖 Flotta</td></tr>
+<tr><td>9 Sicurezza ed eventi</td><td>🗺 Centrale operativa (riquadro rosso degli eventi)</td></tr><tr><td>11 KPI</td><td>📈 Produttività · 📊 Report di turno</td></tr></table>
+<p>Il punteggio è su 100: assegnazione 25 (compatibilità, priorità in tempo, distanza), sicurezza 25 (decisioni sicure, batterie), eventi 20, flotta 10 (guasto e riassegnazioni), completamento e puntualità 15, autonomia 5.</p></section>
+
+<section id="c13"><h2>13. Parole da sapere</h2><dl class="gl">
+<dt>AGV</dt><dd>veicolo a guida automatica che segue un percorso fisso (nastro, filo, riflettori).</dd><dt>AMR</dt><dd>robot mobile autonomo che naviga con mappa e sensori e ricalcola il percorso.</dd>
+<dt>Fleet manager</dt><dd>chi (o il programma che) assegna le missioni e coordina la flotta.</dd><dt>Missione</dt><dd>un trasporto da un punto a un altro con un carico preciso.</dd>
+<dt>Coda</dt><dd>l'ordine delle missioni di un robot.</dd><dt>Portata</dt><dd>peso massimo trasportabile.</dd><dt>Stoccaggio in quota</dt><dd>deposito ai livelli alti dello scaffale: serve un carrello a forche.</dd>
+<dt>Riserva</dt><dd>carica minima (15%) da conservare a ogni partenza.</dd><dt>Ricarica di opportunità</dt><dd>ricaricare nei momenti liberi del turno.</dd>
+<dt>Scanner di sicurezza</dt><dd>sensore che ferma il robot se una persona è troppo vicina.</dd><dt>Arresto di sicurezza / riarmo</dt><dd>fermata automatica / ripartenza dopo controllo umano.</dd>
+<dt>Congestione</dt><dd>corsia occupata o troppo trafficata.</dd><dt>Robot di riserva</dt><dd>robot tenuto pronto per sostituire quello guasto.</dd><dt>Saturazione</dt><dd>percentuale di tempo in cui i robot lavorano.</dd></dl></section>
+{% endblock %}
+{% block domande %}[
+{d:"Missione M01: 950 kg di lamiere da stoccare al 3° livello. Quale robot?",r:["Un AMR","Un AGV","Indifferente"],c:1,s:"Oltre 600 kg e in quota: solo l'AGV a forche."},
+{d:"Missione M02: 180 kg di tubolari alla Linea 1 Taglio. Quale robot?",r:["Un AGV, perché è più forte","Un AMR, perché la Linea 1 è fuori dal nastro","Nessuno dei due"],c:1,s:"Gli AGV non possono uscire dal nastro magnetico: la Linea 1 la raggiungono solo gli AMR."},
+{d:"Un AMR al 18% deve fare una missione che consuma il 4,7%. Può partire?",r:["Sì, 18 è più di 4,7","No: servono 4,7 + 15 di riserva = 19,7%, va ricaricato","Sì, ma con velocità ridotta"],c:1,s:"Alla partenza servono energia della missione più riserva del 15%."},
+{d:"Un pallet caduto blocca il nastro magnetico. Che cosa fa l'AGV?",r:["Cambia strada","Si ferma e aspetta","Spinge via il pallet"],c:1,s:"L'AGV non può uscire dal nastro: si chiede la rimozione dell'ostacolo."},
+{d:"Un operatore attraversa un incrocio e due robot si fermano. Come si riarmano?",r:["Subito, l'operatore si sposterà","Dopo che l'operatore è uscito, con un controllo visivo","Escludendo lo scanner per qualche secondo"],c:1,s:"Il riarmo è un atto umano dopo aver verificato che l'area è libera; lo scanner non si esclude mai."},
+{d:"Un AMR si guasta con 2 missioni in coda. Procedura corretta?",r:["Riavviarlo e vedere se riparte","Lasciare le missioni in coda finché non riparte","Metterlo fuori servizio, attivare la riserva e riassegnare subito le missioni"],c:2,s:"Il robot guasto si isola; le missioni sospese vanno riassegnate subito (entro 90 s)."},
+{d:"A metà turno arriva l'urgenza «Linea 2 ferma». L'hai assegnata a un AMR che ha già 2 missioni in coda. Che cosa fai?",r:["Niente, la farà dopo le altre","La porto in testa alla coda con ▲","La tolgo e la rimetto domani"],c:1,s:"Una linea ferma costa più di qualunque attesa: l'urgenza passa davanti."},
+{d:"Una corsia è congestionata da carrelli con operatori. Qual è la risposta migliore?",r:["Far passare comunque i robot","AMR su percorsi alternativi, AGV in attesa e missioni urgenti riassegnate","Fermare tutta la flotta"],c:1,s:"Sicura ed efficiente. Fermare tutto è sicuro ma spreca produttività."}]{% endblock %}
