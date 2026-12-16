@@ -219,7 +219,12 @@
           if (r.ubic !== v || (sec && !r.riconta)) return '';
           return '<div class="rf-campo"><label>' + (r.mat ? r.mat + (r.udc ? ' · UdC ' + r.udc : '') : 'Ubicazione vuota: se trovi merce, scrivi il materiale') + (r.mat ? '' : '<input id="rf-m' + k + '" placeholder="MATERIALE">') + '<input id="rf-c' + k + '" inputmode="decimal" placeholder="quantità contata"></label></div>';
         }).join('') + '<button type="button" class="rf-btn" id="rf-conta">Registra la conta</button><div class="lab-esito" id="rf-ce"></div></div>';
-        window.WMGuida.rfCampi(radice);
+        if(C.pagina==='etichette' && WM.attivo()){
+      var qs=W().quant.filter(function(q){var u=W().ubicazioni[q.ubic];return q.qta>0&&q.udc&&u&&['001','002'].indexOf(u.tipo)>=0&&!u.blocco;});
+      radice.insertAdjacentHTML('beforeend',L.scheda('📦','Frazionamento unità di carico','WMS · riconfezionamento',L.modulo('fu',[['udc','UdC originale','select','',U.lista(qs,function(q){return q.udc+' · '+q.mat+' · '+n0(q.qta)+' '+um(q.mat);},'— seleziona —',function(q){return q.udc;})],['qta','Quantità nella nuova UdC','num'],['data','Data operazione','date']],[['fu','Fraziona UdC']])+'<p class="lab-nota">La quantità residua resta nella UdC originale. La nuova UdC mantiene materiale e lotto. Stampa la nuova etichetta prima di movimentarla. Nessuna scrittura FI.</p>'+L.tabella(['Data','Operazione','Origine','Destinazione','Materiale','Lotto','Quantità'],(W().riconfezionamenti||[]).map(function(x){return [fd(x.data),e(x.tipo),e(x.origine),e(x.destinazione),e(x.mat),e(x.lotto),n0(x.qta)];}),'Nessuna operazione.')));
+      L.collega(radice,'fu',{fu:WM.frazionaUdc},rendi);
+    }
+    window.WMGuida.rfCampi(radice);
         radice.querySelector('#rf-conta').onclick = function () {
           var val = {numero: d.numero, parziale: true, contatore: radice.querySelector('#rf-ris').value};
           d.righe.forEach(function (r, k) { var c = radice.querySelector('#rf-c' + k); if (c && c.value !== '') { val['r' + k] = c.value; var m = radice.querySelector('#rf-m' + k); if (m) val['m' + k] = m.value; } });
