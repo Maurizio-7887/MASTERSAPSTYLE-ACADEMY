@@ -116,6 +116,21 @@ window.WM4 = (function () {
     return f.righe.map(function (x) { return compito({tipo: 'PICK', mat: c.materiale, qta: x.qta, quant: x.q.id, udc: x.q.udc, da: x.q.ubic, a: 'GI-ZONE', creato: data, rif: c.numero, consegna: c.numero, ondata: ondata || ''}); });
   }
   // Reso fornitore: riserva esclusivamente il lotto/documento originale.
+  function frazionaUdc(i){
+    richiesto();var n=N(),data=n.data(i.data),w=W(),id=String(i.udc||'').trim();
+    var qs=quanti(function(q){return q.udc===id && q.qta>0;});
+    if(qs.length!==1)throw Error('Seleziona una UdC monomateriale esistente.');
+    var q=qs[0],u=w.ubicazioni[q.ubic],m=n.materiale(q.mat),v=L.num(i.qta,'Quantità nuova UdC',0.01);
+    if(!u||u.blocco||['001','002'].indexOf(u.tipo)<0||riservato(q.id)>0)throw Error('UdC non libera a scaffale.');
+    if(data<q.data||v>=q.qta||r2(v)!==v||(String(m.um).toLowerCase()==='pz'&&!Number.isInteger(v)))throw Error('Data o quantità di frazionamento non valida.');
+    if(q.seriali&&q.seriali.length)throw Error('UdC serializzata: occorre selezionare i singoli seriali.');
+    var nuova=nuovoQuant(q.ubic,q.mat,v,numUdc(),q.data,q.rif);
+    if(q.lotto)nuova.lotto=q.lotto;
+    if(q.docOrigine)nuova.docOrigine=q.docOrigine;
+    q.qta=r2(q.qta-v);
+    (w.riconfezionamenti=w.riconfezionamenti||[]).push({tipo:'FRAZIONAMENTO',data:data,origine:q.udc,destinazione:nuova.udc,mat:q.mat,lotto:q.lotto||'',qta:v,ubic:q.ubic});
+    n.salva();return '<p class="lab-nota">Nuova UdC '+L.esc(nuova.udc)+' creata. Giacenza IM invariata.</p>';
+  }
   function creaPrelievoReso(a) {
     richiesto(); var n=N(), u=W().ubicazioni, resto=a.qta, piano=[];
     if (!a.lotto || !a.riferimento || compitiDi(a.riferimento).length) throw Error('Riferimento reso o lotto non valido o già utilizzato.');
@@ -529,7 +544,7 @@ window.WM4 = (function () {
     });
   }
   return {TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
-    inviaTerzista: inviaTerzista, consumaTerzista: consumaTerzista, spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, creaPrelievoReso: creaPrelievoReso, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
+    inviaTerzista: inviaTerzista, consumaTerzista: consumaTerzista, spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, creaPrelievoReso: creaPrelievoReso, frazionaUdc: frazionaUdc, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
     uscitaSpedizione: uscitaSpedizione, approvvigiona: approvvigiona, consumaPSA: consumaPSA, trasferisci: trasferisci, conferma: conferma, annulla: annulla, quadratura: quadratura,
     entrataBloccata: entrataBloccata, blocca: blocca, annullaBlocco: annullaBlocco, sblocca: sblocca, rottama: rottama, bloccati: bloccati, bloccato: bloccato,
     oggi: oggi, dove: dove, daAllocare: daAllocare, arretrato: arretrato, semaforo: semaforo, scorte: scorte, sottoScorta: sottoScorta, impostaScorta: impostaScorta,
