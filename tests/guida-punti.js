@@ -95,7 +95,8 @@ for (const c of ['4210','4220','4230','4200']) {
   const expected = c === '4200' ? {'86':12000,'50':2900,'54':3100} : {'80':36000};
   for (const [k,v] of Object.entries(expected)) ok(r[k] === v, 'KP06 ' + c + '/' + k + ': ' + JSON.stringify(r));
 }
-ok(passo.fatto({S:n.S}), 'CPM: salvataggi verificati nel modello — ' + JSON.stringify({piano:cp.modello().piano['0'],conferme:cp.modello().fattiPerCentro}));
+// co-pagine.js reinitializes SD4.N on each simulated page load; use the live engine.
+ok(passo.fatto({S:w.SD4.N.S}), 'CPM: salvataggi verificati nel modello — ' + JSON.stringify({piano:cp.modello().piano['0'],conferme:cp.modello().fattiPerCentro}));
 ok(w.document.querySelector('.msa-g-corpo').textContent.includes('Passo successivo'), 'CPM: dopo il salvataggio valido il tutor guidato avanza automaticamente');
 ok(brilla().length === 0, 'nessun bordo residuo del budget dopo avanzamento');
 // ogni passo del budget ha i punti e i selettori dei campi esistono nelle pagine
