@@ -529,7 +529,7 @@
     var diagHtml = '';
     if (!st && typeof p.diagnosi === 'function') {
       var diag = [];
-      try { diag = p.diagnosi(aiutanti(stato())) || []; } catch (e) { diag = []; }
+      try { diag = p.diagnosi(aiutanti(stato())) || []; if (!Array.isArray(diag)) throw Error('Diagnosi non valida'); } catch (e) { diag = []; h += '<div class="msa-g-diagnosi" role="status"><b>Controllo temporaneamente non disponibile.</b><p>Non ripetere operazioni già registrate. Verifica il documento nei dati salvati e riprova il controllo; se il problema persiste, contatta il docente indicando il numero del passo.</p></div>'; }
       if (diag.length) h += diagHtml = '<div class="msa-g-diagnosi"><b>🔎 Che cosa manca per la spunta (controllo sui tuoi dati)</b><ul>' + diag.map(function (d) {
         return '<li class="' + (d[0] ? 'ok' : 'no') + '">' + (d[0] ? '✅ ' : '❌ ') + esc(d[1]) + '</li>'; }).join('') + '</ul><small>Si aggiorna da solo appena salvi.</small></div>';
     }
