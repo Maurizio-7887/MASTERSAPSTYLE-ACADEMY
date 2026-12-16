@@ -227,7 +227,7 @@ window.MM4 = (function () {
   var confermato = function (o) { return !!(o.conferma && o.conferma.stato !== 'revocata'); };
   function parametri(i) { var x = L.num(i.soglia, 'Soglia di rilascio', 0); P().acqParam.soglia = x; if (i.confermaObbligatoria === 'si' || i.confermaObbligatoria === 'no') P().acqParam.confermaObbligatoria = i.confermaObbligatoria === 'si'; N().salva(); return '<p class="lab-nota">Strategia di rilascio: gli ordini oltre ' + L.eur(x) + ' € vanno rilasciati dal responsabile acquisti.</p>'; }
   function entrata(i) {
-    if (oda(i.ordine).categoria === 'L') return entrataLavoro(i, oda(i.ordine));
+    if (oda(i.ordine).categoria === 'L') {if(i.visita)throw Error('Visita Yard non prevista per il conto lavoro.');return entrataLavoro(i, oda(i.ordine));}
     var n = N(), o = oda(i.ordine), data = n.data(i.data), q = L.num(i.qta == null || i.qta === '' ? o.qta - o.entrato : i.qta, 'Quantità', 0.001);
     if (data < o.data) throw Error('Entrata anteriore all\'ordine.');
     if (o.rilascio && o.rilascio.stato !== 'rilasciato') throw Error('Ordine ' + o.numero + ' bloccato dalla strategia di rilascio (' + o.rilascio.stato + '): prima il rilascio ME29N.');
@@ -241,6 +241,10 @@ window.MM4 = (function () {
     var righe = [{conto: n.contoMag(o.materiale), dareAvere: 'DARE', importo: std, testo: 'a standard ' + L.eur(m.std)}, {conto: '63', dareAvere: 'DARE', importo: pd, testo: 'differenza prezzo ' + o.materiale},
               {conto: '22', dareAvere: 'AVERE', importo: ord, partner: o.fornitore, testo: 'WE/RE al prezzo d\'ordine'}];
     n.validaPost({data: data, tipo: 'ENTRATA_ACQUISTO', righe: righe});
+    var yard=window.WM4&&window.WM4.verificaMigoYard?window.WM4.verificaMigoYard(i,o,q,data):null;
+    if(i.visita&&!yard)throw Error('Visita Yard non disponibile.');
+    var snapshot=JSON.parse(JSON.stringify(S()));
+    try {
     var doc = n.numero('materiale');
     var mv = n.movimento(o.materiale, q, data, '101', o.numero, {lotto: i.lotto ? String(i.lotto).trim().toUpperCase() : '', fornitore: o.fornitore, colata: String(i.lotto || '').trim()});
     if (window.WM4 && window.WM4.attivo(data)) { if (q - dann > 1e-9) window.WM4.entrata(o.materiale, r2(q - dann), data, doc, '101 acquisto', mv.lotti[0].lotto); if (dann > 0) window.WM4.entrataBloccata(o.materiale, dann, data, doc, String(i.danno || 'merce danneggiata al ricevimento'), mv.lotti[0].lotto); }
@@ -249,7 +253,9 @@ window.MM4 = (function () {
     var r = n.post({data: data, tipo: 'ENTRATA_ACQUISTO', rif: doc, descrizione: 'MIGO 101 doc. ' + doc + ' — entrata ' + L.n0(q) + ' ' + m.um + ' ' + o.materiale + ' lotto ' + mv.lotti[0].lotto + ' da ordine ' + o.numero,
       righe: righe});
     if (Math.abs(pd) > 0.004) S().mlPD.push({data: data, mat: o.materiale, pd: pd, tipo: 'acquisto', rif: doc, qta: q});
+    if(yard)window.WM4.registraMigoYard(yard,doc,q,dann);
     n.salva(); return r;
+    } catch(err){var st=S();Object.keys(st).forEach(function(k){delete st[k];});Object.assign(st,snapshot);throw err;}
   }
   // Anteprima non dispositiva del reso 122: nessuna modifica a IM, WMS o FI.
   function anteprimaReso(i) {

@@ -163,6 +163,7 @@ window.SP4 = (function () {
     if(!t.veicolo||!compatibile(baia,t.veicolo))throw Error('Scegli un veicolo compatibile con la baia nel trasporto o nel piano di carico.');
     if(data<t.data||da<TURNO[0]||a>TURNO[1]||minuti(a)-minuti(da)<15)throw Error('Finestra non valida: almeno 15 minuti nel turno 06:00–22:00, dalla data del trasporto.');
     if(t.baia&&t.baia.uscita&&stamp(data,da)<t.baia.uscita)throw Error('Nuovo appuntamento anteriore all’ultima uscita dalla baia.');
+    if(WM()&&WM().verificaFinestraUscita)WM().verificaFinestraUscita(t,data,da,a);
     var conflitto=conflittoFinestra(t,baia,data,da,a);
     if(conflitto)throw Error('Finestra sovrapposta alla prenotazione del trasporto '+conflitto.numero+' (baia o targa). Nessuna modifica.');
     if(t.baia){(SP().storicoBaie=archivioBaie()).push(Object.assign({trasporto:t.numero,targa:t.targa},t.baia,{sostituita:true}));}
@@ -198,6 +199,7 @@ window.SP4 = (function () {
   }
   function annullaBaia(i){
     var t=tr(i.trasporto),b=t.baia,motivo=String(i.motivo||'').trim();
+    if(WM()&&WM().visitaTrasporto&&WM().visitaTrasporto(t))throw Error('Annulla prima la visita Yard prenotata.');
     if(!prenAttiva(t)||b.arrivo||t.partenza||!motivo)throw Error('Annullabile solo una prenotazione non ancora utilizzata, con motivo.');
     b.annullata=true;b.motivo=motivo;N().salva();
     return '<p>Prenotazione annullata. Per caricare il trasporto occorre una nuova prenotazione.</p>';
@@ -216,7 +218,8 @@ window.SP4 = (function () {
     // Controllo puntuale separato per evitare arrotondamenti ai cambi d’ora.
     var altro=SP().trasporti.find(function(x){var z=x.baia;return x!==t&&prenAttiva(x)&&!x.partenza&&z.data===data&&z.inizio<=ora&&ora<z.fine&&(z.codice===b.codice||x.targa===t.targa);});
     if(altro)throw Error('Orario ora riservato al trasporto '+altro.numero+'. Riprogramma.');
-    b.arrivo=ts;b.ultimoMovimento=ts;n.salva();
+    if(WM()&&WM().verificaAttraccoOut)WM().verificaAttraccoOut(t,ts);
+    b.arrivo=ts;b.ultimoMovimento=ts;if(WM()&&WM().attraccoOut)WM().attraccoOut(t,ts);n.salva();
     return '<p>Camion in baia '+b.codice+' dalle '+ora+(ora>b.inizio?' (ritardo '+(minuti(ora)-minuti(b.inizio))+' min)':'')+'.</p>';
   }
   function eventoBaia(t,data,ora){
@@ -229,7 +232,7 @@ window.SP4 = (function () {
   function liberaBaia(i){
     var n=N(),t=tr(i.trasporto),data=n.data(i.data),motivo=String(i.motivo||'').trim();
     if(!attualeBaia(t)||!motivo||t.partenza||colliDelTrasporto(t).some(function(x){return x.caricato;}))throw Error('Scarica tutti i colli e indica il motivo prima di liberare la baia senza partenza.');
-    var ts=eventoBaia(t,data,i.ora);t.baia.uscita=ts;t.baia.rinuncia=true;t.baia.motivo=motivo;n.salva();
+    var ts=eventoBaia(t,data,i.ora);t.baia.uscita=ts;t.baia.rinuncia=true;t.baia.motivo=motivo;if(WM()&&WM().rilascioOut)WM().rilascioOut(t,ts,motivo);n.salva();
     return '<p>Baia liberata senza uscita merci. Riprogramma il camion.</p>';
   }
   function statoConsegna(k){return stato(cons(k));}
@@ -315,6 +318,7 @@ window.SP4 = (function () {
   }
   function annullaTrasporto(i){
     var n=N(),sp=SP(),t=tr(i.trasporto),data=n.data(i.data),motivo=String(i.motivo||'').trim();
+    if(WM()&&WM().visitaTrasporto&&WM().visitaTrasporto(t))throw Error('Prima chiudi o annulla la visita Yard.');
     if(t.partenza||attualeBaia(t)||!motivo||data<t.data||colliDelTrasporto(t).some(function(x){return x.caricato;})||t.consegne.some(function(k){return cons(k).pgi!==false;}))
       throw Error('Trasporto non annullabile: deve essere non partito, con tutti i colli scaricati e motivo/data validi.');
     if(t.baia&&prenAttiva(t)){t.baia.annullata=true;t.baia.motivo=motivo;}
@@ -341,7 +345,7 @@ window.SP4 = (function () {
     try{
       t.consegne.forEach(function(k){regs.push(window.SD4.uscitaMerci({consegna:k,data:data},{trasporto:t.numero,differisciSalvataggio:true}));});
       t.consegne.forEach(function(k){var c=cons(k);c.ddt=String(n.numero('ddt'));c.trasporto=t.numero;});
-      if(ts){t.baia.uscita=ts;t.baia.ultimoMovimento=ts;}
+      if(ts){t.baia.uscita=ts;t.baia.ultimoMovimento=ts;if(WM()&&WM().rilascioOut)WM().rilascioOut(t,ts);}
       t.partenza=data;t.stato='partito';n.salva();
     }catch(err){
       Object.keys(s).forEach(function(k){delete s[k];});Object.assign(s,prima);throw err;
