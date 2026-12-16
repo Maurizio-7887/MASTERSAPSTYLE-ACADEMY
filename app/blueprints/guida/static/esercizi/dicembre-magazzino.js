@@ -200,7 +200,7 @@
     'MIGO 101: ricevi il ferro, 200 kg sono schiacciati': {attesa: 'Movimento 101: entrano 3.000 kg. 2.800 kg buoni in 3 fasci nella zona di arrivo GR-ZONE, con 3 compiti per metterli a scaffale; 200 kg BLOCCATI nella zona quarantena Q-ZONE.', vedi: ['2.800 kg buoni in 3 fasci nella zona di arrivo GR-ZONE, con 3 compiti per metterli a scaffale', '200 kg BLOCCATI nella zona quarantena Q-ZONE']},
     'RF: metti a dimora i 3 fasci buoni in catasta': {attesa: 'F-01 con due fasci, F-02 con quello da 800 kg. GR-ZONE vuota; i 200 kg restano in Q-ZONE.'},
     'Quarantena: decidi sui 200 kg schiacciati': {attesa: 'Movimento 555: i 200 kg schiacciati escono dal magazzino come rottame. Se il controllo avesse detto «buona», si sbloccava (343) e tornava a scaffale.', vedi: ['I 200 kg escono dalla quarantena: Q-ZONE vuota', 'Ferro in magazzino: 2.800 kg']},
-    'ME21N: riordino urgente di 500 kg': {attesa: 'Ordine 4500000002 per 500 kg. Con 2.800 kg buoni, dopo i due ordini di produzione ne resterebbero solo 240: si ricostituisce la scorta di sicurezza.'},
+    'ME21N: riordino urgente di 500 kg': {attesa: 'Ordine 4500000002 per 500 kg. Con 2.800 kg buoni, dopo i due ordini di produzione ne resterebbero solo 240: si riduce il rischio di sottoscorta.', grande: 'MI RACCOMANDO: COMPRA I 500 KG DI FERRO! Senza questo acquisto resteranno solo 240 kg dopo la produzione. Non saltare il riordino.'},
     'MIGO 101: ricevi i 500 kg urgenti': {attesa: 'Movimento 101: un fascio da 500 kg (colata COL-1206) nella zona di arrivo GR-ZONE, con un compito per metterlo a scaffale.', vedi: ['Un fascio da 500 kg in GR-ZONE', 'Un compito PUTAWAY aperto']},
     'CO01: un ordine per 300 transenne': {attesa: 'Ordine di produzione 1000001: servono 2.400 kg di ferro, Taglio 75 h, Piegatura 60 h, Saldatura 120 h. Non creare un ordine per ogni fase.'},
     'RF: conferma l’approvvigionamento del ferro delle transenne': {attesa: '2.400 kg nella zona di produzione PSA-L1; F-02 conserva 400 kg COL-1204 e 500 kg COL-1206. In magazzino risultano ancora 3.300 kg: il ferro si è solo spostato, non è ancora consumato.'},
@@ -257,6 +257,14 @@
     if (p.punti) p.punti = pulisciPunti(p.punti);
     ['titolo', 'percorso', 'campi', 'nota', 'grande', 'fai', 'vedi', 'punti'].forEach(function (k) { if (n[k]) p[k] = n[k]; });
     if (n.fai && !n.punti) delete p.punti;   // le istruzioni nuove sostituiscono i micro-passi della versione con ragioneria
+    var fase = /^CO11N: dichiara (75|60|120) ore di (Taglio|Piegatura|Saldatura)$/.exec(p.titolo);
+    if (fase) {
+      var data = {'Taglio':'07/12/2026','Piegatura':'09/12/2026','Saldatura':'11/12/2026'}[fase[2]];
+      p.campi = [['Ordine','1000001'],['Fase (solo ordini con ciclo a operazioni)',fase[2]],['Pezzi della fase (vuoto = residuo)','300'],['Ore di attrezzaggio','0'],['Ore di lavorazione',fase[1]],['Data',data],['Pulsante','Conferma']];
+      p.fai = [APRI,R('Conferma delle ore (CO11N)','Scegli Ordine','1000001'),R('Conferma delle ore (CO11N)','Scegli Fase',fase[2]),R('Conferma delle ore (CO11N)','Scrivi Pezzi della fase','300'),R('Conferma delle ore (CO11N)','Scrivi Ore di attrezzaggio','0'),R('Conferma delle ore (CO11N)','Scrivi Ore di lavorazione',fase[1]),R('Conferma delle ore (CO11N)','Scrivi Data',data),R('Conferma delle ore (CO11N)','Premi «Conferma»')];
+      delete p.punti;
+      p.nota = 'Dopo uno storno, ripeti solo la fase annullata. Se la fase è già confermata o parzialmente registrata, non duplicare i pezzi: controlla il residuo e le ore nel riepilogo.';
+    }
     if (!p.nota) delete p.nota;
     if (!p.vedi || !p.vedi.length) p.vedi = p.attesa ? [p.attesa] : p.vedi;
     return p;
@@ -319,14 +327,14 @@
   passi.push(
     {g: '13 · Verifica e consegna', titolo: 'Verifica finale del magazzino', dove: {ep: 'erp_magazzino.monitor'}, percorso: 'WMS → Monitor; WMS → Mappa; MM → Scorte per luogo',
      campi: [['Ferro', '728 kg in F-02 (240 kg COL-1204 + 488 kg COL-1206, dopo l’ammanco di 12 kg)'], ['Kit SL-TAGLIO', '19: 9 in W100 (03-05-2) + 10 al deposito esterno D200'], ['Transenne TR-STD', '0: tutte spedite a Beta (180) e Delta (120)'], ['Colli spediti', '7 con SSCC'], ['Compiti RF aperti', '0'], ['Quadratura', 'IM = WMS su tutte le righe']],
-     attesa: 'Tutto torna: quantità del gestionale = quantità nelle ubicazioni, nessun compito aperto, nessuna merce in quarantena.',
+     attesa: 'Tutto torna: quantità del gestionale = quantità nelle ubicazioni, nessun compito aperto, nessuna merce in quarantena. La sottoscorta di 728 kg è prevista: NON acquistare altro ferro.',
      nota: 'Lettura: spunta a mano dopo il controllo.',
      grande: 'CONTROLLA CHE TUTTO TORNI PRIMA DI CONSEGNARE.',
      fai: [APRI, R('WMS → Monitor', 'Leggi la quadratura IM / WMS e i compiti aperti'), R('WMS → Mappa', 'Cerca FERRO e SL-TAGLIO con «🔎 Dove si trova?»'), FATTO],
      vedi: ['FERRO 728 · SL-TAGLIO 19 (9 + 10 al deposito) · TR-STD 0', '0 compiti aperti · IM = WMS']},
     {g: '13 · Verifica e consegna', titolo: 'Consegna il lavoro al docente', dove: {ep: 'allievo.consegna'}, percorso: 'La mia area → Consegna il lavoro',
      campi: [['Lavoro', 'Sistema integrato'], ['Esercizio', 'Dicembre in magazzino (Pistoia 80 ore)'], ['Nota', 'Spiega perché i 200 kg schiacciati non sono mai andati a scaffale e quale scrittura del libro giornale è nata quando li hai buttati']],
-     grande: 'CONSEGNA IL LAVORO. Il docente vede che cosa hai fatto, quanto tempo hai lavorato e i numeri di controllo.',
+     grande: 'CONSEGNA IL LAVORO. La sottoscorta prevista di 728 kg non impedisce la consegna. Non creare altri ordini di ferro. Il docente vede che cosa hai fatto, quanto tempo hai lavorato e i numeri di controllo.',
      fai: [APRI, R('Menu «Esercizio»', 'Scegli «Dicembre in magazzino … Pistoia 80 ore»'), R('Casella «Nota»', 'Scrivi la tua spiegazione'), R('Sotto', 'Premi «Consegna»')],
      vedi: ['Consegna registrata con i numeri di controllo del magazzino']}
   );

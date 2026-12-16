@@ -113,6 +113,7 @@
       '<button type="button" class="msa-g-chiudi" title="Riduci">—</button></header>' +
       '<div class="msa-g-barra"><span></span></div>' +
       '<label class="msa-g-elenco"><span class="vis">Scegli il PASSO dell’esercizio (non il corso)</span><select aria-label="Scegli il passo della tua esercitazione, non il corso"></select></label>' +
+      '<div style="padding:8px;flex-shrink:0"><a href="/riprendi/" style="display:block;text-align:center;background:#b91c1c;color:white;font-weight:bold;padding:12px;border-radius:6px">↻ RICOMINCIA ESERCITAZIONE DA ZERO</a><small>La schermata successiva richiede conferma. Il lavoro corrente verrà archiviato.</small></div>' +
       '<div class="msa-g-corpo" aria-live="polite"></div>' +
       '<footer><button type="button" class="msa-g-ind">◀</button><span class="msa-g-num"></span><button type="button" class="msa-g-av">Avanti ▶</button></footer>' +
       '<div class="msa-g-salva-bar" style="padding:8px 12px;border-top:1px solid #ddd;display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
@@ -491,6 +492,27 @@
       '<div class="msa-g-dove"><span>📍 ' + esc(p.percorso || '') + '</span>' +
         (urlPasso(p) ? '<button type="button" data-passo="' + pos + '" class="msa-g-vai' + (qui && !p.dove.sd && !p.dove.pp ? ' qui' : '') + '">' + (qui && !p.dove.sd && !p.dove.pp ? 'Sei qui ✓' : (faseGamma(p) === 'sd' ? 'Apri consegna SD ➜' : 'Apri ➜')) + '</button>' : '') + '</div></div>';
     h += avvisoCompleto;
+    if (E.codice === 'dicembre-magazzino' && /^CO11N: dichiara .* (Taglio|Piegatura|Saldatura)$/.test(p.titolo)) {
+      var faseAttesa = p.titolo.match(/(Taglio|Piegatura|Saldatura)$/)[1];
+      var ordineFasi = (stato().produzione || []).find(function(o){return String(o.numero)==='1000001';});
+      var fasi = ['Taglio','Piegatura','Saldatura'];
+      var completate = fasi.map(function(f){return (ordineFasi && ordineFasi.eventi || []).filter(function(ev){return ev.tipo==='CO11N' && ev.fase===f && !ev.stornato;}).reduce(function(t,ev){return t+Number(ev.qta||0);},0);});
+      var idx = fasi.indexOf(faseAttesa), ore = [75,60,120], date = ['07/12/2026','09/12/2026','11/12/2026'];
+      h += '<div class="msa-g-esito"><b>CO11N — ordine 1000001</b><p>'+fasi.map(function(f,k){return f+': '+completate[k]+'/300 pezzi';}).join(' · ')+'</p>' +
+        (completate[idx]>=300 ? '<p>Fase già registrata: non ripeterla. Verifica la spunta del tutor.</p>' : !ordineFasi ? '<p>Ordine non trovato: non crearne un duplicato.</p>' : idx>0 && completate[idx-1]<300 ? '<p>La fase precedente non risulta completa. Controlla le conferme e gli storni prima di procedere.</p>' : completate[idx]>0 ? '<p>Fase parzialmente registrata: restano '+(300-completate[idx])+' pezzi. Verifica le ore già registrate prima di confermare il residuo.</p>' : '<p>Nel riquadro Conferma delle ore (CO11N): Ordine 1000001; Fase '+faseAttesa+'; Pezzi della fase 300; Ore di attrezzaggio 0; Ore di lavorazione '+ore[idx]+'; Data '+date[idx]+'. Premi Conferma una sola volta.</p>')+'</div>';
+    }
+    if (E.codice === 'dicembre-magazzino' && p.titolo === 'RF: porta il pallet in quarantena') {
+      var rfUrl = urlPasso(p);
+      if (rfUrl) {
+        var compitiUrl = new URL(rfUrl);
+        compitiUrl.pathname = compitiUrl.pathname.replace(/\/rf\/?$/, '/compiti');
+        compitiUrl.searchParams.set('passo', p.titolo);
+        h += '<style>@keyframes msaRfPulse{0%,100%{box-shadow:0 0 0 0 #ff9800}50%{box-shadow:0 0 0 5px #ffcf80;background:#ffbd55}}@media(prefers-reduced-motion:reduce){[style*="msaRfPulse"]{animation:none!important}}</style><div class="msa-g-esito"><b>Passo 42 · accesso diretto</b><p>Non cercare WMS nel Launchpad.</p>' +
+          '<button type="button" class="lab-btn" style="display:block;width:100%;box-sizing:border-box;background:#ff9800!important;color:#171717!important;border:2px solid #a34a00!important;border-radius:8px;padding:12px;margin:8px 0;font-weight:800;font-size:16px;text-align:center;animation:msaRfPulse 1.4s ease-in-out 4" data-rf42="rf">Apri direttamente la pistola RF</button> ' +
+          '<a class="lab-btn sec" style="display:block;width:100%;box-sizing:border-box;background:#ff9800!important;color:#171717!important;border:2px solid #a34a00!important;border-radius:8px;padding:12px;margin:8px 0;font-weight:800;font-size:16px;text-align:center;animation:msaRfPulse 1.4s ease-in-out 4" href="' + esc(compitiUrl.href) + '">Visualizza tutti i compiti di magazzino</a> ' +
+          '<button type="button" class="lab-btn sec" style="display:block;width:100%;box-sizing:border-box;background:#ff9800!important;color:#171717!important;border:2px solid #a34a00!important;border-radius:8px;padding:12px;margin:8px 0;font-weight:800;font-size:16px;text-align:center;animation:msaRfPulse 1.4s ease-in-out 4" data-rf42="check">Verifica perché manca il compito</button><div class="msa-rf42-esito" role="status"></div></div>';
+      }
+    }
     // annuncio dell'esercizio (es. «under construction» quando si aggiungono argomenti nuovi)
     if (E.annuncio) h += '<div class="msa-g-annuncio" role="note">' + E.annuncio + '</div>';
     if (p.nuovo) h += '<div class="msa-g-nuovo">🆕 Passo nuovo: aggiunto per la tua preparazione. Se il tutor ti ha riportato qui da più avanti non hai sbagliato niente: fai questi passi e poi torni dov’eri.</div>';
@@ -593,7 +615,17 @@
     }
     corpo.classList.toggle('msa-g-focus', !!focus);
     if (fatti === N || pos === N - 1) h += '<div class="msa-g-esito"><button type="button" class="msa-g-relazione">Relazione professionale del lavoro svolto</button></div>';
+    if (E.codice==='dicembre-magazzino' && pos===23 && !st) {
+      h = '<section style="background:#fff1d6;color:#241500;border:3px solid #ff9800;padding:12px;border-radius:8px"><b>PASSO 24 — SALDATURA (CO11N)</b><p>Se la conferma è stata annullata integralmente, nel riquadro Conferma delle ore inserisci:</p><ol><li>Ordine 1000001</li><li>Fase Saldatura</li><li>Pezzi della fase 300</li><li>Ore di attrezzaggio 0</li><li>Ore di lavorazione 120</li><li>Data 11/12/2026</li><li>Premi Conferma</li></ol><p>Se risultano pezzi già confermati, verifica il residuo prima di registrare. Non ripetere Taglio o Piegatura già validi.</p><button type="button" class="lab-btn" style="background:#ff9800;color:#171717;font-weight:bold" data-reset-co11n>Riattiva suggerimenti del passo 24</button></section>'+h;
+    }
+    if (E.codice==='dicembre-magazzino' && pos===44 && !st) {
+      var storico45=((stato().wm||{}).compiti||[]).filter(function(t){return t.tipo==='PUTAWAY' && t.mat==='TR-STD' && t.da==='Q-ZONE' && Number(t.qta)===50 && t.stato==='confermato';});
+      var t45=storico45.length===1?storico45[0]:null;
+      h='<section style="background:#fff1d6;color:#241500;border:3px solid #ff9800;padding:12px;border-radius:8px"><b>PASSO 45 — TRASFERIMENTO TRA UBICAZIONI</b>'+ (t45?'<p>Nel menu Unità di carico scegli <b>'+esc(String(t45.udc))+'</b> · 50 TR-STD · rientrata da Q-ZONE in '+esc(String(t45.a))+'</p>':'<p>Non riesco a identificare univocamente il pallet rientrato dalla quarantena. Controlla i compiti PUTAWAY confermati da Q-ZONE; non scegliere un pallet a caso.</p>')+'<p>Destinazione: <b>03-04-1</b><br>Motivo: lavori al pavimento davanti alla corsia 01<br>Data: 13/12/2026</p><p>Premi <b>Crea compito</b>.</p></section>'+h;
+    }
     corpo.innerHTML = h + strumenti(false);
+    var resetCo11n=corpo.querySelector('[data-reset-co11n]');
+    if(resetCo11n) resetCo11n.onclick=function(){['ok','clic','letto','salta'].forEach(function(nome){var m=memP(nome),pref=E.codice+'|'+(p.id||p.titolo)+'|';Object.keys(m).forEach(function(k){if(k.indexOf(pref)===0)delete m[k];});ss('msa-g-'+nome,JSON.stringify(m));});disegna();tickPunti(true);};
     var relazione = corpo.querySelector('.msa-g-relazione');
     if (relazione) relazione.addEventListener('click', stampaRelazione);
     radice.querySelector('.msa-g-ind').disabled = pos === 0;
@@ -859,6 +891,15 @@
   });
   corpo.addEventListener('click', function (e) {
     var t = e.target;
+    if (t.dataset.rf42 && E.codice === 'dicembre-magazzino' && PASSI[pos].titolo === 'RF: porta il pallet in quarantena') {
+      if (t.dataset.rf42 === 'rf') { var u = new URL(urlPasso(PASSI[pos])); u.searchParams.set('passo', PASSI[pos].titolo); ss(POS, String(pos)); location.assign(u.href); return; }
+      var out = corpo.querySelector('.msa-rf42-esito');
+      var S = stato(), wm = window.WM;
+      var mov = (S.movimenti || []).filter(function(m){return String(m.tipo)==='344' && m.mat==='TR-STD' && Number(m.stock)===50 && m.data==='2026-12-13';});
+      var ap = wm && typeof wm.aperti === 'function' ? wm.aperti().filter(function(x){return x.tipo==='BLOCCO' && x.mat==='TR-STD' && Number(x.qta)===50 && x.a==='Q-ZONE';}) : null;
+      out.textContent = 'Movimenti 344 corrispondenti: ' + mov.length + '. ' + (ap === null ? 'Apri la pistola RF per controllare i compiti aperti.' : ap.length ? 'Compiti aperti verso Q-ZONE: ' + ap.map(function(x){return x.numero;}).join(', ') + '. Apri RF e seleziona il compito corretto.' : 'Nessun compito corrispondente aperto. Visualizza tutti i compiti per verificare se è confermato o annullato. Non ripetere il 344 e non azzerare.') + ' Nessun dato modificato.';
+      return;
+    }
     if (t.classList.contains('msa-g-vai-mancante')) { vaiAlMancante(t.getAttribute('data-i')); return; }
     if (t.classList.contains('msa-g-torna')) {
       if (!tornaAlRitorno()) avvisoBlocco(pos);
@@ -931,6 +972,8 @@
     if (inQuiz()) { if (pannello.hidden) apri(true); return; }
     var prima = stati[pos], nuovi = esiti();
     var cambiato = nuovi.some(function (x, i) { return x !== stati[i]; });
+    var revocati = PASSI.filter(function(p,i){return stati[i] && !nuovi[i] && E.codice==='dicembre-magazzino' && /^CO11N: dichiara .* (Taglio|Piegatura|Saldatura)$/.test(p.titolo);});
+    revocati.forEach(function(p){['ok','clic','letto','salta'].forEach(function(nome){var m=memP(nome), pref=E.codice+'|'+(p.id||p.titolo)+'|';Object.keys(m).forEach(function(k){if(k.indexOf(pref)===0)delete m[k];});ss('msa-g-'+nome,JSON.stringify(m));});});
     stati = nuovi;
     if (!cambiato) {
       if (!pannello.hidden && faseGamma(PASSI[pos]) !== ultimaFaseGamma) disegna();
@@ -1197,6 +1240,11 @@
   }
   function fattoP(p, d, k, el, h) {
     var key = chiaveP(p, k);
+    // Una conferma CO11N stornata non può conservare i vecchi clic del tutor.
+    if (E.codice === 'dicembre-magazzino' && /^CO11N: dichiara .* (Taglio|Piegatura|Saldatura)$/.test(p.titolo) && !stati[pos]) {
+      if (d.t === 'pulsante') return false;
+      if (d.t === 'campo' || d.t === 'scelta') return !!el && valoreOkP(el,d);
+    }
     if (d.auto) {
       if (stati[pos] || memP('letto')[key]) return true;
       if (d.soloSeManca) { var tb = document.querySelector('select.fi-conto'); tb = tb && tb.closest('tbody'); if (tb && tb.querySelectorAll('tr').length >= d.soloSeManca) return true; }
@@ -1332,7 +1380,7 @@
       // I controlli CPM con esito di stato non si possono scavalcare con
       // un vecchio flag di sessione: se il dato cambia tornano da correggere.
       // d.ripeti: punto che si rifà a ogni giro (pistola RF: un compito dopo l'altro), quindi non resta spuntato
-      return {d:d,k:k,el:el,fatto: (p.cpmVerificato || d.verificaValore || d.ripeti) ? ok : (ok || !!memP('ok')[key])};
+      return {d:d,k:k,el:el,fatto: (p.cpmVerificato || d.verificaValore || d.ripeti || (E.codice==='dicembre-magazzino' && /^CO11N: dichiara .* (Taglio|Piegatura|Saldatura)$/.test(p.titolo) && !stati[pos])) ? ok : (ok || !!memP('ok')[key])};
     });
     // Nei passi CPM la scelta del centro e le caselle valgono finché il loro salvataggio è verificato:
     // senza questo, dopo aver salvato 4210 e scelto 4220 il tutor richiedeva di nuovo 4210 (e così via, all'infinito).
