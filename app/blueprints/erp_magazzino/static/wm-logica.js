@@ -115,22 +115,75 @@ window.WM4 = (function () {
     if (f.mancante > 1e-9) throw Error('A magazzino (scaffali) mancano ' + L.n0(f.mancante) + ' ' + c.materiale + ' disponibili: controlla le messe a posto aperte.');
     return f.righe.map(function (x) { return compito({tipo: 'PICK', mat: c.materiale, qta: x.qta, quant: x.q.id, udc: x.q.udc, da: x.q.ubic, a: 'GI-ZONE', creato: data, rif: c.numero, consegna: c.numero, ondata: ondata || ''}); });
   }
-  // Reso fornitore: riserva esclusivamente il lotto/documento originale.
-  function frazionaUdc(i){
-    richiesto();var n=N(),data=n.data(i.data),w=W(),id=String(i.udc||'').trim();
-    var qs=quanti(function(q){return q.udc===id && q.qta>0;});
-    if(qs.length!==1)throw Error('Seleziona una UdC monomateriale esistente.');
-    var q=qs[0],u=w.ubicazioni[q.ubic],m=n.materiale(q.mat),v=L.num(i.qta,'Quantità nuova UdC',0.01);
-    if(!u||u.blocco||['001','002'].indexOf(u.tipo)<0||riservato(q.id)>0)throw Error('UdC non libera a scaffale.');
-    if(data<q.data||v>=q.qta||r2(v)!==v||(String(m.um).toLowerCase()==='pz'&&!Number.isInteger(v)))throw Error('Data o quantità di frazionamento non valida.');
-    if(q.seriali&&q.seriali.length)throw Error('UdC serializzata: occorre selezionare i singoli seriali.');
-    var nuova=nuovoQuant(q.ubic,q.mat,v,numUdc(),q.data,q.rif);
-    if(q.lotto)nuova.lotto=q.lotto;
-    if(q.docOrigine)nuova.docOrigine=q.docOrigine;
-    q.qta=r2(q.qta-v);
-    (w.riconfezionamenti=w.riconfezionamenti||[]).push({tipo:'FRAZIONAMENTO',data:data,origine:q.udc,destinazione:nuova.udc,mat:q.mat,lotto:q.lotto||'',qta:v,ubic:q.ubic});
-    n.salva();return '<p class="lab-nota">Nuova UdC '+L.esc(nuova.udc)+' creata. Giacenza IM invariata.</p>';
+  // Riconfezionamento: conferma fisica a scaffale, senza movimento IM né scrittura FI.
+  function udcRiconfezionabile(id) {
+    id = String(id || '').trim();
+    var qs = quanti(function (q) { return q.udc === id && q.qta > 0; });
+    if (!id || qs.length !== 1) throw Error('Seleziona una UdC monomateriale esistente.');
+    var q = qs[0], u = W().ubicazioni[q.ubic], m = N().materiale(q.mat);
+    if (!u || u.blocco || ['001','002'].indexOf(u.tipo) < 0 || riservato(q.id) > 0)
+      throw Error('UdC non libera a scaffale: verifica compiti aperti e blocchi di inventario.');
+    // Profilo seriale: non modificare l'associazione seriale/UdC senza una selezione dedicata dei seriali.
+    if (q.mat === 'TR-ALTA' || (q.seriali && q.seriali.length) || m.profiloSeriale || m.profiloSeriali || m.serializzato)
+      throw Error('UdC serializzata: occorre selezionare i singoli seriali (funzione non disponibile).');
+    return q;
   }
+  function udcRiconfezionabili() {
+    richiesto();
+    return quanti(function (q) {
+      if (!q.udc || q.qta <= 0) return false;
+      try { return udcRiconfezionabile(q.udc) === q; } catch (x) { return false; }
+    });
+  }
+  function dataRiconfezionamento(data, q) {
+    var w = W();
+    if (!attivo(data) || data < q.data ||
+        (w.riconfezionamenti || []).some(function (x) {
+          return (x.origine === q.udc || x.destinazione === q.udc) && x.data > data;
+        }) || w.compiti.some(function (t) {
+          return t.udc === q.udc && t.stato === 'confermato' && t.confermato > data;
+        })) throw Error('Data anteriore all’attivazione, all’entrata o all’ultima operazione della UdC.');
+  }
+  function frazionaUdc(i) {
+    richiesto(); var n = N(), data = n.data(i.data), w = W(), q = udcRiconfezionabile(i.udc);
+    var m = n.materiale(q.mat), v = L.num(i.qta, 'Quantità nuova UdC', 0.01);
+    dataRiconfezionamento(data, q);
+    if (!Number.isFinite(v) || v <= 0 || v >= q.qta || r2(v) !== v || (String(m.um).toLowerCase() === 'pz' && !Number.isInteger(v)))
+      throw Error('Quantità non valida: deve essere positiva, inferiore alla UdC e coerente con l’unità di misura.');
+    var a = String(i.a || '').trim().toUpperCase(), u = w.ubicazioni[a];
+    if (!u || u.blocco || u.tipo !== w.ubicazioni[q.ubic].tipo)
+      throw Error('Scegli una ubicazione libera dello stesso tipo magazzino.');
+    if (occupazione(a) >= u.cap) throw Error('Ubicazione di destinazione piena, anche considerando i compiti in arrivo.');
+    if (u.tipo === '002' && (inUbic(a).some(function (x) { return x.mat !== q.mat; }) ||
+        aperti().some(function (t) { return t.a === a && t.mat !== q.mat; })))
+      throw Error('La catasta di destinazione deve essere vuota o contenere lo stesso materiale.');
+    var nuova = nuovoQuant(a, q.mat, v, numUdc(), q.data, q.rif);
+    if (q.lotto) nuova.lotto = q.lotto;
+    if (q.docOrigine) nuova.docOrigine = q.docOrigine;
+    q.qta = r2(q.qta - v);
+    (w.riconfezionamenti = w.riconfezionamenti || []).push({tipo:'FRAZIONAMENTO',data:data,origine:q.udc,destinazione:nuova.udc,mat:q.mat,lotto:q.lotto||'',qta:v,ubic:a,da:q.ubic,a:a,rif:q.rif,docOrigine:q.docOrigine||''});
+    n.salva();
+    return '<p class="lab-nota">Nuova UdC <b>' + L.esc(nuova.udc) + '</b> registrata in ' + L.esc(a) + '. Giacenza IM invariata. Stampa la nuova etichetta.</p>';
+  }
+  function accorpaUdc(i) {
+    richiesto(); var n = N(), data = n.data(i.data), w = W();
+    var q = udcRiconfezionabile(i.udc), dest = udcRiconfezionabile(i.dest);
+    if (q === dest) throw Error('Scegli due UdC differenti.');
+    dataRiconfezionamento(data, q); dataRiconfezionamento(data, dest);
+    if (q.mat !== dest.mat || (q.lotto || '') !== (dest.lotto || '') ||
+        String(q.rif || '') !== String(dest.rif || '') || String(q.docOrigine || '') !== String(dest.docOrigine || '') || q.data !== dest.data)
+      throw Error('Le UdC devono avere lo stesso materiale, lotto, documento e data di entrata (FIFO).');
+    if (w.ubicazioni[q.ubic].tipo !== w.ubicazioni[dest.ubic].tipo)
+      throw Error('Le UdC devono appartenere allo stesso tipo magazzino.');
+    var totale = r2(q.qta + dest.qta), max = UDC[tipoMat(q.mat)] || 50;
+    if (totale > max) throw Error('Capacità UdC superata: massimo ' + max + ' ' + n.materiale(q.mat).um + '.');
+    var v = q.qta;
+    dest.qta = totale; q.qta = 0;
+    (w.riconfezionamenti = w.riconfezionamenti || []).push({tipo:'ACCORPAMENTO',data:data,origine:q.udc,destinazione:dest.udc,mat:q.mat,lotto:q.lotto||'',qta:v,ubic:dest.ubic,da:q.ubic,a:dest.ubic,rif:q.rif,docOrigine:q.docOrigine||''});
+    n.salva();
+    return '<p class="lab-nota">UdC <b>' + L.esc(q.udc) + '</b> svuotata; UdC <b>' + L.esc(dest.udc) + '</b> ora contiene ' + totale + ' ' + L.esc(n.materiale(q.mat).um) + '. Giacenza IM invariata. Ristampa l’etichetta di destinazione.</p>';
+  }
+  // Reso fornitore: riserva esclusivamente il lotto/documento originale.
   function creaPrelievoReso(a) {
     richiesto(); var n=N(), u=W().ubicazioni, resto=a.qta, piano=[];
     if (!a.lotto || !a.riferimento || compitiDi(a.riferimento).length) throw Error('Riferimento reso o lotto non valido o già utilizzato.');
@@ -544,7 +597,7 @@ window.WM4 = (function () {
     });
   }
   return {TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
-    inviaTerzista: inviaTerzista, consumaTerzista: consumaTerzista, spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, creaPrelievoReso: creaPrelievoReso, frazionaUdc: frazionaUdc, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
+    inviaTerzista: inviaTerzista, consumaTerzista: consumaTerzista, spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, creaPrelievoReso: creaPrelievoReso, frazionaUdc: frazionaUdc, accorpaUdc: accorpaUdc, udcRiconfezionabili: udcRiconfezionabili, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
     uscitaSpedizione: uscitaSpedizione, approvvigiona: approvvigiona, consumaPSA: consumaPSA, trasferisci: trasferisci, conferma: conferma, annulla: annulla, quadratura: quadratura,
     entrataBloccata: entrataBloccata, blocca: blocca, annullaBlocco: annullaBlocco, sblocca: sblocca, rottama: rottama, bloccati: bloccati, bloccato: bloccato,
     oggi: oggi, dove: dove, daAllocare: daAllocare, arretrato: arretrato, semaforo: semaforo, scorte: scorte, sottoScorta: sottoScorta, impostaScorta: impostaScorta,
