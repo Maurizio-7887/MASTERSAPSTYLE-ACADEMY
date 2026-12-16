@@ -24,11 +24,11 @@
 <nav class="msa-attivita tabs" aria-label="{{ 'Moduli' if moduli is defined else 'Attività' }}">
   <div class="msa-riga">
     {% if moduli is defined %}
-    <a href="{{ url_for('portale.ingresso', versione=versione) }}" class="{{ 'attivo' if not modulo_attivo }}" title="Tutti i moduli">⊞ Moduli</a>
+    <a href="{{ url_for('portale.ingresso', versione=versione) }}" class="{{ 'attivo' if not modulo_attivo }}" title="Tutti i moduli"{% if not modulo_attivo %} aria-current="page"{% endif %}>⊞ Moduli</a>
     {% set guida_magazzino = request.args.get('esercizio_guida') or session.get('guida_integrata') %}
     {% for m in moduli %}
       {% if guida_magazzino not in ['firenze-30', 'magazziniere-5', 'dicembre-magazzino', 'dicembre-magazzino-30'] or m.codice in ['sd', 'mm', 'pp', 'wms'] %}
-      <a href="{{ url_for('portale.modulo_lp', versione=versione, codice=m.codice) }}" class="{{ 'attivo' if modulo_attivo and modulo_attivo.codice == m.codice }}"><b class="msa-sigla sap">{{ m.sigla }}</b> {{ m.breve }}</a>
+      <a href="{{ url_for('portale.modulo_lp', versione=versione, codice=m.codice) }}" class="{{ 'attivo' if modulo_attivo and modulo_attivo.codice == m.codice }}"{% if modulo_attivo and modulo_attivo.codice == m.codice %} aria-current="page"{% endif %}><b class="msa-sigla sap">{{ m.sigla }}</b> {{ m.breve }}</a>
       {% endif %}
     {% endfor %}
     {% if guida_magazzino in ['firenze-30', 'magazziniere-5', 'dicembre-magazzino', 'dicembre-magazzino-30'] %}
@@ -36,14 +36,14 @@
     {% endif %}
     {% else %}
     {% for a in attivita_tutte %}
-      <a href="{{ url_for(a.blueprint ~ '.' ~ a.pagine[0].endpoint, versione=versione) }}" class="{{ 'attivo' if attivita and a.blueprint == attivita.blueprint }}">{{ a.titolo }}</a>
+      <a href="{{ url_for(a.blueprint ~ '.' ~ a.pagine[0].endpoint, versione=versione) }}" class="{{ 'attivo' if attivita and a.blueprint == attivita.blueprint }}"{% if attivita and a.blueprint == attivita.blueprint %} aria-current="page"{% endif %}>{{ a.titolo }}</a>
     {% endfor %}
     {% endif %}
   </div>
   <div class="msa-riga msa-app-filter" hidden><label for="msa-app-search">Trova modulo</label><input id="msa-app-search" type="search" placeholder="Nome o codice modulo" autocomplete="off"><span id="msa-app-count" role="status"></span></div>
 </nav>
 <script>
-(function(){var q=document.getElementById("msa-app-search");if(!q)return;var panel=q.parentElement, links=Array.from(panel.parentElement.querySelectorAll(".msa-riga:first-child > a"));if(!links.length)return;panel.hidden=false;function norm(s){return s.toLocaleLowerCase("it").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");}q.addEventListener("input",function(){var term=norm(q.value.trim()),n=0;links.forEach(function(a){var match=norm(a.textContent+" "+a.title).includes(term);a.hidden=!match;a.style.display=match?"":"none";if(match)n++;});document.getElementById("msa-app-count").textContent=term?n+" risultati":"";});})();
+(function(){var q=document.getElementById("msa-app-search");if(!q)return;var panel=q.parentElement, links=Array.from(panel.parentElement.querySelectorAll(".msa-riga:first-child > a"));if(!links.length)return;panel.hidden=false;function norm(s){return s.toLocaleLowerCase("it").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");}q.addEventListener("keydown",function(e){if(e.key==="Escape"){q.value="";q.dispatchEvent(new Event("input"));}});q.addEventListener("input",function(){var term=norm(q.value.trim()),n=0;links.forEach(function(a){var match=norm(a.textContent+" "+a.title).includes(term);a.hidden=!match;a.style.display=match?"":"none";if(match)n++;});document.getElementById("msa-app-count").textContent=term?(n?n+" risultati":"Nessun modulo trovato. Premi Esc per azzerare la ricerca."):"";});})();
 </script>
 {% endif %}
 {# Corsi di magazzino: il corso appartiene alla SCHEDA. Se questa pagina è stata aperta con ?esercizio_guida=<corso di magazzino>,
