@@ -59,7 +59,7 @@
       L.collega(radice, 'pg', {pg: TS.eseguiPagamenti}, rendi);
     },
     estratti: function () {
-      var es = TS.T().estratti, sel = es.find(function (x) { return x.numero === radice.dataset.es; }) || es.slice(-1)[0];
+      var es = TS.T().estratti, sel = es.find(function (x) { return String(x.numero) === radice.dataset.es; }) || es.slice(-1)[0];
       var aperti = sel ? sel.righe.filter(function (x) { return x.stato === 'da abbinare'; }) : [];
       var ric = sel ? TS.riconciliazione(sel.numero) : null;
       radice.innerHTML = U.avviso(S()) + '<div class="lab-griglia">' +
@@ -67,11 +67,12 @@
           '<p class="lab-nota">Una riga per movimento. <button type="button" class="lab-btn sec" id="esempio">Usa l\'estratto di esempio di giugno</button></p>') +
         (sel ? L.scheda('🔗', 'Abbinamento automatico', 'regole di ricerca', L.modulo('ab', [], [['ab', 'Abbina e registra l\'estratto n. ' + sel.numero]]) +
           '<ul class="lab-elenco"><li>pagamento F-53 già registrato sullo stesso conto: riferimento contabile oppure data e importo univoci → riconcilia senza doppio addebito</li><li>addebito uguale a una distinta F110 (solo conto 10) → chiude il conto 18</li><li>riferimento di una fattura nella descrizione → chiude quella fattura</li><li>importo uguale a una sola partita aperta → la chiude</li><li>«commissioni / spese» → conto 58 · «interessi» → conto 59</li></ul>') : '') + '</div>' +
-        (sel ? L.scheda('🏦', 'Estratto n. ' + sel.numero + ' del ' + fd(sel.data), 'FEBAN · righe', L.tabella(['Riga', 'Data', 'Descrizione', 'Importo›', 'Stato', 'Regola', 'Contabile'], sel.righe.map(function (x) {
+        (sel ? L.scheda('🏦', 'Estratto n. ' + sel.numero + ' del ' + fd(sel.data), 'FEBAN · righe', '<div class="lab-filtro"><label>Estratto da consultare <select id="tes-estratto">' + es.map(function(x){return '<option value="' + e(String(x.numero)) + '"' + (x.numero === sel.numero ? ' selected' : '') + '>' + e(String(x.numero)) + ' · ' + fd(x.data) + '</option>';}).join('') + '</select></label></div><p class="lab-nota" role="status">Righe totali: ' + sel.righe.length + ' · Da abbinare: ' + aperti.length + '</p>' + L.tabella(['Riga', 'Data', 'Descrizione', 'Importo›', 'Stato', 'Regola', 'Contabile'], sel.righe.map(function (x) {
             return [x.id, fd(x.data), e(x.descrizione), eur(x.importo), x.stato === 'da abbinare' ? '<b>da abbinare</b>' : x.stato, e(x.regola || ''), x.contabile || '']; })) +
           (aperti.length ? '<h3 class="lab-h3">Abbinamento manuale (FEBAN)</h3>' + L.modulo('mn', [['riga', 'Riga', 'select', '', aperti.map(function (x) { return [x.id, x.id + ' · ' + x.descrizione + ' · ' + eur(x.importo)]; })],
             ['giaRegistrato', 'Contabile F-53 già registrato (non crea scritture)', 'text'], ['cliente', 'oppure cliente (incasso)', 'select', '', [['', '—']].concat(U.clienti(S()))], ['doc', 'Fattura da chiudere (vuoto = in conto, le più vecchie)', 'text'], ['fornitore', 'oppure fornitore', 'select', '', [['', '—']].concat(U.fornitori(S()))], ['conto', 'oppure conto', 'text']], [['mn', 'Registra la riga']]) : '') +
           '<p class="lab-nota">Riconciliazione: saldo dell\'estratto ' + eur(ric.saldoBanca) + ' · saldo del conto ' + e(sel.contoBanca || '10') + ' al ' + fd(sel.data) + ' ' + eur(ric.saldoConto) + ' → ' + (ric.ok ? '<b>✓ quadrano</b>' : '<b>⚠ ' + ric.daRegistrare.length + ' righe da registrare / differenza ' + eur(ric.saldoBanca - ric.saldoConto) + ' €</b>') + '</p>') : '');
+      var scelta = radice.querySelector('#tes-estratto'); if (scelta) scelta.onchange = function(){var x = es.find(function(v){return String(v.numero) === scelta.value;}); if(x){radice.dataset.es = x.numero; rendi();}};
       var inp = radice.querySelector('#ec-righe'); if (inp) { var ta = document.createElement('textarea'); ta.id = 'ec-righe'; ta.rows = 7; ta.style.cssText = 'width:100%;font-family:ui-monospace,monospace;font-size:12px'; inp.replaceWith(ta); }
       var b = radice.querySelector('#esempio'); if (b) b.onclick = function () { radice.querySelector('#ec-righe').value = ESEMPIO; };
       L.collega(radice, 'ec', {ec: function (v) { var r = TS.caricaEstratto(v); radice.dataset.es = TS.T().estratti.slice(-1)[0].numero; return r; }}, rendi);
