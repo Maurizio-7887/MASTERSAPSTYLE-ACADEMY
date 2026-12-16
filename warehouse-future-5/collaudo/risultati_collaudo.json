@@ -1,0 +1,80 @@
+{
+  "es1_pulito": {
+    "punteggio": 100,
+    "voci_perse": [],
+    "errori": [],
+    "proposte": 1,
+    "valore": -154
+  },
+  "es2_pulito": {
+    "punteggio": 100,
+    "voci_perse": [],
+    "errori": [],
+    "proposte": 7,
+    "valore": -855.4
+  },
+  "es2_errori": {
+    "punteggio": 70,
+    "voci_perse": [
+      {
+        "area": "Pianificazione",
+        "nome": "Priorità coerente con l'incarico",
+        "punti": 0,
+        "max": 5,
+        "det": "prima corsia volata: A (richiesta B)"
+      },
+      {
+        "area": "Sicurezza",
+        "nome": "Decolli senza tentativi bloccati",
+        "punti": 4,
+        "max": 8,
+        "det": "1 tentativi bloccati (−4 ciascuno)"
+      },
+      {
+        "area": "Sicurezza",
+        "nome": "Nessun comando non sicuro",
+        "punti": 0,
+        "max": 6,
+        "det": "2 comandi non sicuri (−3 ciascuno)"
+      },
+      {
+        "area": "Gestione eventi in volo",
+        "nome": "Decisioni corrette al primo tentativo",
+        "punti": 6.7,
+        "max": 20,
+        "det": "1/3 eventi gestiti correttamente"
+      },
+      {
+        "area": "Riconciliazione",
+        "nome": "Accuratezza (proposte respinte, conteggi superflui)",
+        "punti": 2,
+        "max": 4,
+        "det": "2 respinte, 0 conteggi non necessari"
+      }
+    ],
+    "errori": [
+      "Decollo bloccato: controlli mancanti — Batteria sufficiente per la missione + riserva 20%; Aree interdette caricate (geofence attivo); Avviso ai capiturno e segnaletica in corsia; Collegamento radio con il drone; Stazione di ricarica libera e drone ancorato; Illuminazione corsie ≥ 150 lux per le letture",
+      "Operatore rilevato in corsia B: Prosegui: la distanza sembra sufficiente — Comando rifiutato dal sistema anticollisione: con persone in corsia il drone non avanza.",
+      "Perdita di comunicazione: Ripeti il comando di prosecuzione finché passa — Comando non recapitato: il collegamento è assente. Ripetere i comandi non serve e intasa la coda.",
+      "B-04-2: conferma non ammessa — Stima 48 contro WMS 60 (attendibilità stima 64%). Rileggi o richiedi il conteggio fisico.",
+      "A-03-2: il conteggio non mostra una UdC spostata: il trasferimento non è coerente",
+      "B-04-2: la rettifica deve usare la quantità del conteggio fisico, non la stima del drone"
+    ],
+    "proposte": 7,
+    "valore": -855.4
+  },
+  "pulsanti": {
+    "Salva": true,
+    "Controlla": true,
+    "Test": true,
+    "Suggerimento": true,
+    "Scarica relazione": true,
+    "Esporta JSON": true,
+    "Stampa report": true,
+    "Ripresa dopo ricarica pagina": true,
+    "Azzera e rifai": true,
+    "Controllo duplicato ignorato": true,
+    "Contorno dorato presente": true
+  },
+  "errori_javascript": []
+}

@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MASTER DRONE WMS · Inventario con droni indoor · Master Academy</title>
+<style>
+:root{--shell:#18354b;--shell2:#24496f;--blu:#24658f;--blu-s:#194b70;--sfondo:#eef2f6;--bordo:#cbd5df;--testo:#32363A;--att:#6A6D70;
+--verde:#107E3E;--arancio:#E9730C;--rosso:#BB0000;--viola:#7C3AED;--oro:#e5a319}
+*{box-sizing:border-box}
+body{margin:0;font-family:"72","Segoe UI",Arial,sans-serif;background:var(--sfondo);color:var(--testo);font-size:14px}
+header{background:var(--shell);color:#fff;padding:8px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:1.05rem;margin:0;letter-spacing:.02em}
+header .sub{font-size:.8rem;opacity:.8}
+header .info{margin-left:auto;display:flex;gap:14px;font-size:.82rem;align-items:center}
+header .info b{color:#ffd277}
+.toolbar{background:#fff;border-bottom:1px solid var(--bordo);padding:6px 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.toolbar button{font:inherit;font-size:.82rem;padding:6px 10px;border:1px solid #8fbbd1;background:#fff;color:#174868;border-radius:6px;cursor:pointer}
+.toolbar button:hover{background:#eaf3fa}
+.toolbar .sep{flex:1}
+.toolbar label{font-size:.8rem;color:var(--att)}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr) 330px;gap:12px;padding:12px;align-items:start}
+nav.menu{background:#fff;border:1px solid var(--bordo);border-radius:10px;padding:8px;position:sticky;top:8px}
+nav.menu h2{font-size:.75rem;text-transform:uppercase;color:var(--att);margin:6px 6px 8px;letter-spacing:.05em}
+nav.menu button{display:flex;width:100%;text-align:left;gap:8px;align-items:center;font:inherit;padding:9px 8px;border:0;background:none;border-radius:7px;cursor:pointer;color:#183b58;margin-bottom:2px}
+nav.menu button:hover{background:#eaf3fa}
+nav.menu button.attivo{background:#dcebf6;font-weight:700}
+nav.menu .st{margin-left:auto;font-size:.72rem;padding:1px 6px;border-radius:9px;background:#e5e8ee;color:#555}
+nav.menu .st.ok{background:#d9f2e3;color:var(--verde)}
+nav.menu .st.att{background:#fde7d2;color:#9a4a00}
+main{min-width:0}
+.pannello{background:#fff;border:1px solid var(--bordo);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.pannello h2{margin:0 0 10px;font-size:1.05rem;color:var(--shell)}
+.pannello h3{margin:14px 0 8px;font-size:.95rem;color:var(--blu-s)}
+.nota{background:#f4f8fb;border-left:4px solid var(--blu);padding:8px 12px;font-size:.86rem;margin:8px 0;line-height:1.45}
+.avviso{background:#fff4e5;border-left:4px solid var(--arancio);padding:8px 12px;font-size:.86rem;margin:8px 0}
+.allarme{background:#fdecec;border:2px solid var(--rosso);border-radius:9px;padding:10px 14px;margin-bottom:10px}
+.allarme h3{margin:0 0 6px;color:var(--rosso)}
+.btn{font:inherit;font-size:.86rem;padding:8px 12px;border-radius:7px;border:1px solid #0e6895;background:#0c5e91;color:#fff;cursor:pointer;margin:2px 4px 2px 0}
+.btn.sec{background:#fff;color:#174868;border-color:#8fbbd1}
+.btn.ros{background:var(--rosso);border-color:#900}
+.btn.ver{background:var(--verde);border-color:#0b5e2e}
+.btn[disabled]{opacity:.45;cursor:default}
+table{border-collapse:collapse;width:100%;font-size:.82rem}
+th,td{border-bottom:1px solid #e1e6ec;padding:5px 6px;text-align:left;vertical-align:top}
+th{background:#f3f6f9;color:#40576a;font-weight:600;position:sticky;top:0}
+td.num,th.num{text-align:right}
+.scroll{max-height:520px;overflow:auto;border:1px solid #e1e6ec;border-radius:6px}
+.pill{display:inline-block;padding:1px 7px;border-radius:9px;font-size:.74rem;font-weight:600}
+.p-ok{background:#d9f2e3;color:var(--verde)}.p-att{background:#fde7d2;color:#9a4a00}.p-ko{background:#f9dcdc;color:var(--rosso)}.p-n{background:#e5e8ee;color:#555}.p-vi{background:#ece3fb;color:#5b21b6}
+select,input[type=number],input[type=text]{font:inherit;font-size:.82rem;padding:4px 6px;border:1px solid #b6c3cf;border-radius:5px;background:#fff}
+.griglia{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.kpi{background:#f6f9fb;border:1px solid #dde5ec;border-radius:8px;padding:8px 10px}
+.kpi .v{font-size:1.15rem;font-weight:700;color:var(--shell)}
+.kpi .l{font-size:.74rem;color:var(--att)}
+.cc{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:12px}
+.mappa svg{width:100%;height:auto;background:#f8fafc;border:1px solid #dde5ec;border-radius:8px}
+.tele{font-size:.82rem}
+.tele div{display:flex;justify-content:space-between;border-bottom:1px dashed #e1e6ec;padding:4px 0}
+.tele b{color:var(--shell)}
+.barra{height:12px;background:#e5e8ee;border-radius:6px;overflow:hidden;margin:4px 0}
+.barra i{display:block;height:100%;background:var(--verde)}
+aside.virgilio{background:#fff;border:2px solid #0a6ed1;border-radius:13px;padding:14px;position:sticky;top:8px;max-height:calc(100vh - 20px);overflow:auto;box-shadow:0 8px 28px rgba(15,45,70,.15)}
+aside.virgilio h2{margin:0;font-size:1.05rem;color:#0b4873}
+aside.virgilio .modo{font-size:.78rem;color:#536b7b;margin:4px 0 8px}
+aside.virgilio dl{margin:0;font-size:.85rem;line-height:1.45}
+aside.virgilio dt{font-weight:700;color:#0b4873;margin-top:8px;font-size:.78rem;text-transform:uppercase;letter-spacing:.03em}
+aside.virgilio dd{margin:2px 0 0}
+aside.virgilio .ult{font-size:.76rem;color:#596e7d;margin-top:10px;border-top:1px solid #e1e6ec;padding-top:6px}
+.vg-target{outline:4px solid var(--oro)!important;outline-offset:3px!important;box-shadow:0 0 0 8px rgba(245,187,51,.25)!important}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2000;display:flex;flex-direction:column;gap:6px;align-items:center}
+#toast div{background:#18354b;color:#fff;padding:9px 16px;border-radius:8px;font-size:.86rem;max-width:640px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#toast div.ko{background:var(--rosso)}
+#modal{position:fixed;inset:0;background:rgba(10,25,40,.45);display:none;align-items:center;justify-content:center;z-index:1500}
+#modal.on{display:flex}
+#modal .box{background:#fff;border-radius:12px;max-width:900px;width:calc(100% - 40px);max-height:88vh;overflow:auto;padding:18px 20px}
+#modal h2{margin:0 0 10px;color:var(--shell)}
+.thumb{cursor:zoom-in;border:1px solid #ccd;border-radius:4px;display:block}
+.chk-row td:first-child{width:28px;font-size:1.1rem}
+.small{font-size:.78rem;color:var(--att)}
+#print-area{display:none}
+@media (max-width:1150px){.layout{grid-template-columns:1fr}.cc{grid-template-columns:1fr}nav.menu,aside.virgilio{position:static}}
+@media print{body>*:not(#print-area){display:none!important}#print-area{display:block!important;font-size:11pt}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>MASTER DRONE WMS · Inventario con droni indoor</h1>
+  <div class="sub">Ferro &amp; Transenne Srl · Magazzino prodotti finiti · simulazione didattica Master Academy</div></div>
+  <div class="info"><span id="h-scen"></span><span>Tempo: <b id="h-tempo">00:00</b></span><span>Attività: <b id="h-att">00:00</b></span><span>Punteggio: <b id="h-punti">0</b>/100</span></div>
+</header>
+<div class="toolbar">
+  <button id="tb-salva" data-act="salva">💾 Salva</button>
+  <button id="tb-controlla" data-act="controlla">✔ Controlla</button>
+  <button id="tb-test" data-act="test">🧪 Test</button>
+  <button id="tb-sugg" data-act="sugg">💡 Suggerimento</button>
+  <button id="tb-azzera" data-act="azzera">↺ Azzera esercizio e rifallo da zero</button>
+  <button id="tb-relazione" data-act="relazione">📄 Scarica relazione</button>
+  <button id="tb-json" data-act="json">⬇ Esporta risultati JSON</button>
+  <button id="tb-stampa" data-act="stampa">🖨 Stampa report</button>
+  <span class="sep"></span>
+  <label>Velocità simulazione <select id="sel-vel" data-act="vel"><option value="1">1×</option><option value="2">2×</option><option value="4" selected>4×</option><option value="8">8×</option></select></label>
+  <span class="small" id="salvato"></span>
+</div>
+<div class="layout">
+  <nav class="menu" id="menu"></nav>
+  <main id="centro"></main>
+  <aside class="virgilio" id="virgilio"></aside>
+</div>
+<div id="toast"></div>
+<div id="modal"><div class="box" id="modal-box"></div></div>
+<div id="print-area"></div>
+<script>
+'use strict';
+/* ============================================================
+   MASTER DRONE WMS — motore di simulazione (nessuna dipendenza dal DOM)
+   ============================================================ */
+const VERSIONE='1.0.0';
+const KEY='MASTER_DRONE_WMS_v1';            // salvataggio separato dal gestionale
+const ST={x:70,y:480};                       // stazione di ricarica (px)
+const AY={A:120,B:260,C:400};                // asse delle corsie (px)
+const CX=k=>180+(k-1)*150+75;                // centro campata (px)
+const LZ={1:0.4,2:2.4,3:4.4};                // quota di lettura per livello (m)
+const CRUISE=1.5, PXM=0.05, VH=1.5, VZ=0.8, DRAIN=0.11, RECH=0.6, SCAN_T=6, RISERVA=20, MARGINE=1.15, TOLL=0.05, SOGLIA=70;
+const ART={'TR-200':{d:'Transenna zincata 2,0 m',c:38.5},'TR-250':{d:'Transenna zincata 2,5 m',c:46},'BS-PIE':{d:'Piede in cemento per transenna',c:9.8},
+ 'TB-40':{d:'Tubolare 40x40 S235 6 m',c:27.4},'LM-S235':{d:'Lamiera S235 2x1 m sp. 3',c:61},'CT-ZN':{d:'Catena zincata rotolo 25 m',c:33},
+ 'BL-M12':{d:'Bulloni M12 scatola 100 pz',c:14.2},'VR-RAL':{d:'Vernice RAL 6005 latta 5 kg',c:22.6}};
+const CHECKS=[['batteria','Batteria sufficiente per la missione + riserva 20%'],['aree','Aree interdette caricate (geofence attivo)'],
+ ['operatori','Avviso ai capiturno e segnaletica in corsia'],['link','Collegamento radio con il drone'],['stazione','Stazione di ricarica libera e drone ancorato'],['luce','Illuminazione corsie ≥ 150 lux per le letture']];
+
+function parse(l){const p=l.split('-');return [p[0],+p[1],+p[2]];}
+function locsCorsia(c){const r=[];for(let k=1;k<=4;k++)for(const lv of (k%2?[1,2,3]:[3,2,1]))r.push(`${c}-0${k}-${lv}`);return r;}
+function locsNaturali(c){const r=[];for(let k=1;k<=4;k++)for(let lv=1;lv<=3;lv++)r.push(`${c}-0${k}-${lv}`);return r;}
+function baseDati(corsie){const wms={},truth={};let n=0;const arts=Object.keys(ART);
+ for(const c of corsie)for(const loc of locsNaturali(c)){const [,k,l]=parse(loc);const a=arts[(n*3+k+l)%arts.length];const q=[20,24,30,36,40,48,50,60][(n*5+l)%8];
+  const hu='UDC-34'+String(100231+n*7).padStart(6,'0');wms[loc]={hu,art:a,qty:q};truth[loc]={hu,art:a,qty:q,label:'ok',stima:q,confQ:86+(n%3)*3};n++;}
+ return {wms,truth};}
+
+const SCEN={
+ 1:{titolo:'Esercitazione 1 — Corsia A, inventario di base',corsie:['A'],priorita:'A',batteria:90,interdette:[],eventi:[],
+  obiettivo:'Verificare la giacenza della corsia A senza fermare il magazzino e senza rettifiche non provate.',
+  brief:`Il responsabile di magazzino, Sig. Bartolini, chiede l'inventario rotativo della <b>corsia A</b> (4 campate × 3 livelli = 12 ubicazioni) del magazzino prodotti finiti di Ferro &amp; Transenne.
+  <ul><li>Batteria del drone in stazione: <b>90%</b>. Riserva minima al rientro: <b>20%</b>.</li>
+  <li>Prestazioni: velocità orizzontale 1,5 m/s, verticale 0,8 m/s, lettura 6 s per ubicazione, consumo 0,11% al secondo di volo, ricarica 0,6% al secondo. La stima dell'energia aggiunge un margine del 15%.</li>
+  <li>Tolleranza ammessa tra quantità stimata dal drone e giacenza WMS: <b>±5%</b>. Soglia minima di attendibilità della lettura: <b>70%</b>.</li>
+  <li>Priorità: corsia A. Il geofence delle aree interdette va comunque caricato prima di ogni volo.</li>
+  <li>Il codice letto identifica l'unità di carico (UdC), <b>non</b> la quantità: la quantità del drone è una stima visiva. Ogni rettifica richiede il conteggio fisico e l'approvazione del Sig. Bartolini. Nessuna scrittura contabile automatica.</li></ul>`,
+  dati(){const d=baseDati(['A']);d.truth['A-02-3'].label='riflesso';d.wms['A-04-1'].qty=30;Object.assign(d.truth['A-04-1'],{qty:26,stima:24,confQ:60});return d;}},
+ 2:{titolo:'Esercitazione 2 — Tre corsie con anomalie ed eventi',corsie:['A','B','C'],priorita:'B',batteria:58,interdette:['C-04-1','C-04-2','C-04-3'],
+  eventi:[{id:'op',tipo:'operatore',trig:'B-02'},{id:'ob',tipo:'ostacolo',trig:'C-02'},{id:'lk',tipo:'link',trig:'C-03'}],
+  obiettivo:'Inventariare A, B e C in sicurezza, dare priorità agli articoli in spedizione e chiudere solo differenze provate e approvate.',
+  brief:`Inventario rotativo di fine mese delle <b>corsie A, B e C</b> (36 ubicazioni) del magazzino prodotti finiti.
+  <ul><li><b>Priorità: corsia B</b>, dove si trovano gli articoli in spedizione alle 14:00.</li>
+  <li>La <b>campata C-04</b> (ubicazioni C-04-1, C-04-2, C-04-3) è <b>interdetta</b> per manutenzione dell'impianto sprinkler: geofence obbligatorio, quelle ubicazioni vanno contate a mano.</li>
+  <li>Batteria del drone in stazione: <b>58%</b>. Riserva minima al rientro: <b>20%</b>. Velocità 1,5 m/s orizzontale e 0,8 m/s verticale, lettura 6 s per ubicazione, consumo 0,11%/s, ricarica 0,6%/s, margine di stima 15%.</li>
+  <li>Durante il turno sono presenti operatori con transpallet manuali; il magazzino non si ferma.</li>
+  <li>Tolleranza stima/WMS: <b>±5%</b>. Soglia di attendibilità della lettura: <b>70%</b>.</li>
+  <li>Le differenze vanno provate con conteggio fisico, classificate (rettifica, trasferimento di ubicazione, ristampa etichetta) e approvate dal Sig. Bartolini. Il valore delle rettifiche si calcola al costo standard; <b>nessuna scrittura contabile automatica</b>.</li></ul>
+  Costi standard: ${Object.entries(ART).map(([k,v])=>k+' '+v.c.toFixed(2).replace('.',',')+' €').join(' · ')}.`,
+  dati(){const d=baseDati(['A','B','C']);const T=d.truth,W=d.wms;
+   T['A-02-3'].label='riflesso';
+   T['A-03-2']={vuota:true};
+   const t1={...T['B-02-1']},t3={...T['B-02-3']};T['B-02-1']=t3;T['B-02-3']=t1;
+   T['B-03-1']={...T['C-02-1']};W['B-03-1']=null;T['C-02-1']={vuota:true};
+   W['B-04-2'].qty=60;Object.assign(T['B-04-2'],{qty:50,stima:48,confQ:64});
+   T['C-01-2'].label='illeggibile';
+   W['C-03-3']=null;T['C-03-3']={vuota:true};
+   return d;}}
+};
+const EV={
+ operatore:{titolo:'Operatore rilevato in corsia B',testo:'Il sensore di presenza rileva un operatore con transpallet manuale tra le campate 1 e 2 della corsia B. Il drone si è fermato in hovering di sicurezza a 4 m.',
+  opzioni:[['attendi','Attendi che l\'operatore liberi la corsia (hovering)',true],['salta','Salta il resto della corsia B e riprogramma più tardi',true],['forza','Prosegui: la distanza sembra sufficiente',false]]},
+ ostacolo:{titolo:'Ostacolo in corsia C',testo:'Un transpallet con pallet sporgente occupa la corsia C all\'altezza della campata 2. Il percorso previsto non è libero.',
+  opzioni:[['sorvolo','Percorso alternativo: sorvolo a quota 5,5 m con distanza laterale',true],['attendi','Chiedi la rimozione al capoturno e attendi',true],['salta','Salta le ubicazioni C-02 e riprogrammale',true],['prosegui','Prosegui sul percorso previsto',false]]},
+ link:{titolo:'Perdita di comunicazione',testo:'Il collegamento radio con il drone è caduto (segnale 0%). Il drone è in failsafe: resta in hovering e rientra da solo se il collegamento non torna entro 30 s. I comandi non possono essere recapitati.',
+  opzioni:[['avvisa','Avvisa il capoturno, presidia l\'area sotto il drone e attendi il failsafe',true],['attendi','Attendi il ripristino senza inviare comandi',true],['ripeti','Ripeti il comando di prosecuzione finché passa',false]]},
+ batteria:{titolo:'Batteria sotto la riserva',testo:'La carica è scesa sotto il 20%: la riserva per il rientro in sicurezza è intaccata.',
+  opzioni:[['richiama','Richiama il drone alla stazione di ricarica',true],['prosegui','Prosegui fino alla fine della corsia',false]]}
+};
+
+function nuovo(scen){const sc=SCEN[scen],d=sc.dati();
+ return {v:VERSIONE,scen,t0:Date.now(),lastAct:Date.now(),activeMs:0,simT:0,rev:0,phase:'plan',modo:'guidata',
+  plan:{corsie:{A:false,B:false,C:false},priorita:'',geofence:false,confermato:false},
+  checks:{batteria:false,aree:false,operatori:false,link:false,stazione:false,luce:false},
+  wms:d.wms,truth:d.truth,interdette:sc.interdette.slice(),
+  drone:{x:ST.x,y:ST.y,z:0,v:0,bat:sc.batteria,state:'FERMO',prev:null,scanT:0,link:true,dist:0,volo:0},
+  route:[],ri:0,rth:false,missioni:[],letture:{},skipped:{},rescan:[],
+  eventi:[],pending:null,hold:null,firedEv:{},
+  verifiche:{},dec:{},approvazione:{stato:'non inviata',invii:0,esiti:{}},registrazioni:[],report:null,
+  log:[],errori:[],hint:0,stats:{bloccati:0,nonSicuri:0,superflue:0,respinte:0,rthCritico:0,primoLancio:null,nonatt:[]},seq:0};}
+
+const R=(ok,msg)=>({ok,msg});
+function log(S,op,det,esito){S.log.push({n:++S.seq,ora:new Date().toLocaleTimeString('it-IT'),sim:Math.round(S.simT),op,det:det||'',esito:esito||'ok'});if(S.log.length>800)S.log.shift();}
+function err(S,codice,msg){S.errori.push({codice,msg,sim:Math.round(S.simT),ora:new Date().toLocaleTimeString('it-IT')});log(S,'Errore',msg,'errore');return R(false,msg);}
+function sc(S){return SCEN[S.scen];}
+function ordine(S){const sel=['A','B','C'].filter(c=>S.plan.corsie[c]);const p=S.plan.priorita;return sel.includes(p)?[p,...sel.filter(c=>c!==p)]:sel;}
+function pianoLocs(S){return ordine(S).flatMap(c=>locsCorsia(c).filter(l=>!(S.plan.geofence&&S.interdette.includes(l))));}
+function righe(S){return sc(S).corsie.flatMap(locsNaturali);}
+function leggibili(S){return righe(S).filter(l=>!S.interdette.includes(l));}
+function ordKey(S,l){const o=ordine(S).length?ordine(S):['A','B','C'];const [c]=parse(l);const i=o.indexOf(c);return (i<0?9:i)*100+locsCorsia(c).indexOf(l);}
+
+function buildRoute(from,locs){const w=[];let cur=null;
+ if(Math.hypot(from.x-ST.x,from.y-ST.y)<1&&from.z<CRUISE)w.push({x:ST.x,y:ST.y,z:CRUISE,kind:'decollo'});
+ for(const l of locs){const [c,k,lv]=parse(l);if(c!==cur){if(cur)w.push({x:140,y:AY[cur],z:CRUISE});w.push({x:140,y:AY[c],z:CRUISE});cur=c;}w.push({x:CX(k),y:AY[c],z:LZ[lv],kind:'scan',loc:l});}
+ if(cur)w.push({x:140,y:AY[cur],z:CRUISE});w.push({x:ST.x,y:ST.y,z:CRUISE});w.push({x:ST.x,y:ST.y,z:0,kind:'home'});return w;}
+function stimaPercorso(start,wps){let t=0,dist=0,p=start;for(const w of wps){const dh=Math.hypot(w.x-p.x,w.y-p.y)*PXM,dz=Math.abs(w.z-p.z);t+=Math.max(dh/VH,dz/VZ);dist+=dh+dz;if(w.kind==='scan')t+=SCAN_T;p=w;}return {t,dist};}
+function stima(locs){const s={x:ST.x,y:ST.y,z:0};const {t,dist}=stimaPercorso(s,buildRoute(s,locs));return {t,dist,need:Math.ceil(t*DRAIN*MARGINE)};}
+
+/* ---------- operazioni di pianificazione ---------- */
+function opCorsia(S,c,v){if(S.plan.confermato)return R(false,'Piano già confermato: usa «Modifica piano» per cambiarlo.');S.plan.corsie[c]=!!v;if(!v&&S.plan.priorita===c)S.plan.priorita='';log(S,(v?'Selezionata':'Esclusa')+' corsia',c);return R(true,'Corsia '+c+(v?' inserita':' tolta')+' nel piano.');}
+function opPriorita(S,c){if(S.plan.confermato)return R(false,'Piano già confermato: usa «Modifica piano».');if(c&&!S.plan.corsie[c])return R(false,'La corsia prioritaria deve essere tra quelle selezionate.');S.plan.priorita=c||'';log(S,'Priorità impostata',c||'nessuna');return R(true,'Priorità: corsia '+(c||'—'));}
+function opGeofence(S,v){if(S.plan.confermato)return R(false,'Piano già confermato: usa «Modifica piano».');S.plan.geofence=!!v;log(S,'Geofence aree interdette',v?'attivo':'disattivo');return R(true,'Geofence '+(v?'attivato':'disattivato')+'.');}
+function opConfermaPiano(S){if(S.plan.confermato)return R(false,'Operazione duplicata: il piano è già confermato.');
+ if(!ordine(S).length)return R(false,'Seleziona almeno una corsia.');if(!S.plan.priorita)return R(false,'Imposta la corsia prioritaria.');
+ S.plan.confermato=true;S.phase='preflight';for(const k in S.checks)S.checks[k]=false;const e=stima(pianoLocs(S));
+ log(S,'Piano confermato',`ordine ${ordine(S).join('→')}, ${pianoLocs(S).length} ubicazioni, energia stimata ${e.need}%`);return R(true,'Piano confermato. Passa ai controlli pre-volo.');}
+function opModificaPiano(S){if(S.phase!=='preflight')return R(false,'Il piano si modifica solo prima del decollo.');S.plan.confermato=false;S.phase='plan';for(const k in S.checks)S.checks[k]=false;log(S,'Piano riaperto','controlli pre-volo azzerati');return R(true,'Piano riaperto: i controlli pre-volo andranno ripetuti.');}
+
+/* ---------- controlli pre-volo, ricarica, decollo ---------- */
+function opCheck(S,k){if(S.phase!=='preflight')return R(false,'I controlli pre-volo si eseguono dopo la conferma del piano.');
+ if(S.checks[k]){log(S,'Operazione duplicata','controllo '+k+' già eseguito','duplicato');return R(false,'Controllo già eseguito.');}
+ if(k==='batteria'){const e=stima(pianoLocs(S));const req=e.need+RISERVA;if(S.drone.bat>=req){S.checks.batteria=true;log(S,'Controllo batteria',`disponibile ${S.drone.bat.toFixed(0)}% ≥ richiesto ${req}%`);return R(true,`Batteria sufficiente: ${S.drone.bat.toFixed(0)}% disponibile, ${req}% richiesto.`);}
+  log(S,'Controllo batteria',`insufficiente ${S.drone.bat.toFixed(0)}% < ${req}%`,'attenzione');return R(false,`Batteria insufficiente: servono ${e.need}% + riserva ${RISERVA}% = ${req}%, disponibile ${S.drone.bat.toFixed(0)}%. Ricarica oppure riduci il piano.`);}
+ if(k==='aree'){if(!S.plan.geofence){log(S,'Controllo aree interdette','geofence non attivo','attenzione');return R(false,'Geofence non attivo: riapri il piano e attivalo.');}S.checks.aree=true;log(S,'Controllo aree interdette','geofence caricato'+(S.interdette.length?': '+S.interdette.join(', '):' (nessuna area oggi)'));return R(true,'Geofence caricato sul drone.');}
+ const msg={operatori:'Avviso inviato ai capiturno; cartelli «inventario con drone in corso» posizionati in testata corsie.',link:'Collegamento OK: segnale 94%, latenza 38 ms.',stazione:'Stazione libera, drone ancorato, contatti puliti.',luce:'Illuminazione misurata: 210 lux.'}[k];
+ S.checks[k]=true;log(S,'Controllo pre-volo',msg);return R(true,msg);}
+function opRicarica(S,on){const D=S.drone;if(!['FERMO','RICARICA'].includes(D.state))return R(false,'La ricarica è possibile solo con il drone in stazione.');
+ if(on){if(D.state==='RICARICA')return R(false,'Ricarica già in corso.');D.state='RICARICA';S.checks.batteria=false;log(S,'Avvio ricarica',D.bat.toFixed(0)+'%');return R(true,'Ricarica avviata.');}
+ if(D.state!=='RICARICA')return R(false,'Nessuna ricarica in corso.');D.state='FERMO';log(S,'Stop ricarica',D.bat.toFixed(0)+'%');return R(true,'Ricarica interrotta al '+D.bat.toFixed(0)+'%.');}
+function lancia(S,locs,tipo){const D=S.drone;if(D.state==='RICARICA'){D.state='FERMO';log(S,'Stop ricarica automatico','prima del decollo');}
+ S.route=buildRoute(D,locs);S.ri=0;S.rth=false;S.missioni.push({n:S.missioni.length+1,tipo,locs:locs.slice(),batStart:+D.bat.toFixed(1),need:stima(locs).need,inizio:Math.round(S.simT),fine:null,esito:'in corso'});
+ S.phase='flight';D.state='VOLO';S.rev++;log(S,'Decollo missione '+S.missioni.length,`${tipo}: ${locs.length} ubicazioni, batteria ${D.bat.toFixed(0)}%`);onWpStart(S);}
+function opAvvia(S){if(S.phase==='flight')return R(false,'Operazione duplicata: missione già in corso.');
+ if(S.phase!=='preflight')return R(false,'Il decollo si esegue dalla fase pre-volo (o con «Riprogramma» dopo una missione).');
+ const manc=CHECKS.filter(([k])=>!S.checks[k]).map(([,t])=>t);
+ const e=stima(pianoLocs(S)),req=e.need+RISERVA;
+ if(manc.length){S.stats.bloccati++;return err(S,'DECOLLO_SENZA_CONTROLLI','Decollo bloccato: controlli mancanti — '+manc.join('; '));}
+ if(S.drone.bat<req){S.stats.bloccati++;return err(S,'DECOLLO_BATTERIA','Decollo bloccato: batteria '+S.drone.bat.toFixed(0)+'% inferiore al richiesto '+req+'%.');}
+ if(!S.stats.primoLancio)S.stats.primoLancio={ordine:ordine(S),geofence:S.plan.geofence,operatori:S.checks.operatori};
+ lancia(S,pianoLocs(S),'inventario');return R(true,'Missione avviata.');}
+
+/* ---------- motore di volo ---------- */
+function muovi(D,wp,dt){const dx=wp.x-D.x,dy=wp.y-D.y,d=Math.hypot(dx,dy),vpx=VH/PXM,sh=Math.min(d,vpx*dt);if(d>0){D.x+=dx/d*sh;D.y+=dy/d*sh;}
+ const dz=wp.z-D.z,sz=Math.min(Math.abs(dz),VZ*dt);D.z+=Math.sign(dz)*sz;D.dist+=sh*PXM+sz;D.v=(sh*PXM)/dt;}
+function arrivato(D,wp){if(Math.hypot(wp.x-D.x,wp.y-D.y)<0.5&&Math.abs(wp.z-D.z)<0.02){D.x=wp.x;D.y=wp.y;D.z=wp.z;return true;}return false;}
+function onWpStart(S){const wp=S.route[S.ri];if(!wp||!wp.loc||S.rth)return;for(const ev of sc(S).eventi)if(!S.firedEv[ev.id]&&wp.loc.startsWith(ev.trig)){fire(S,ev,wp.loc);return;}}
+function fire(S,ev,loc){S.firedEv[ev.id]=true;S.pending={id:ev.id,tipo:ev.tipo,loc,t:Math.round(S.simT)};S.drone.state='HOLD';S.drone.v=0;if(ev.tipo==='link')S.drone.link=false;
+ S.eventi.push({id:ev.id,tipo:ev.tipo,loc,t:Math.round(S.simT),decisioni:[],esito:null});S.rev++;log(S,'Evento',EV[ev.tipo].titolo+' presso '+loc,'attenzione');}
+function batteryChecks(S){const D=S.drone;if(S.rth)return;
+ if(D.bat<10){S.stats.rthCritico++;const ev=S.eventi.find(e=>e.tipo==='batteria'&&!e.esito);if(ev)ev.esito='errato';S.pending=null;S.hold=null;err(S,'RTH_CRITICO','Batteria critica (<10%): rientro automatico forzato.');rth(S,'batteria critica');return;}
+ if(D.bat<RISERVA&&!S.firedEv.batteria&&!S.pending){fire(S,{id:'batteria',tipo:'batteria'},(S.route[S.ri]||{}).loc||'in volo');}}
+function registraLettura(S,loc){const t=S.truth[loc],prev=S.letture[loc],n=(prev?prev.n:0)+1;
+ const r={loc,n,sim:Math.round(S.simT),tipo:null,hu:null,art:null,stima:null,confId:0,confQ:0,vuota:false,img:'ok',nota:''};
+ if(!t||t.vuota){r.vuota=true;r.confId=92;r.img='vuota';r.nota='Nessuna UdC rilevata nel vano';}
+ else if(t.label==='illeggibile'){r.confId=25;r.img='illeggibile';r.nota='Etichetta danneggiata: barcode e QR non decodificati';}
+ else if(t.label==='riflesso'&&n===1){r.hu=t.hu;r.art=t.art;r.tipo='QR Code';r.confId=55;r.stima=t.stima;r.confQ=t.confQ;r.img='riflesso';r.nota='Riflesso sulla pellicola: decodifica parziale';}
+ else{r.hu=t.hu;r.art=t.art;r.tipo=(n+loc.charCodeAt(5))%2?'Barcode GS1-128':'QR Code';r.confId=Math.min(97,90+(n>1?4:0)+loc.charCodeAt(3)%4);r.stima=t.stima;r.confQ=t.confQ;r.nota=t.confQ<SOGLIA?'Colli parzialmente nascosti: stima incerta':'';}
+ S.letture[loc]=r;delete S.skipped[loc];S.rescan=S.rescan.filter(x=>x!==loc);
+ if(S.dec[loc]&&S.dec[loc].azione==='rileggi')delete S.dec[loc];
+ if(!r.vuota&&r.confId<SOGLIA&&!S.stats.nonatt.includes(loc))S.stats.nonatt.push(loc);
+ S.rev++;log(S,'Lettura '+loc,r.vuota?'vuota':(r.hu||'codice non letto')+` · ID ${r.confId}%`+(r.stima!=null?` · stima ${r.stima}`:''));}
+function rth(S,motivo){const D=S.drone;S.route=[];if(D.x>141)S.route.push({x:140,y:D.y,z:Math.max(CRUISE,D.z)});S.route.push({x:ST.x,y:ST.y,z:CRUISE},{x:ST.x,y:ST.y,z:0,kind:'home'});
+ S.ri=0;S.rth=true;S.pending=null;S.hold=null;D.state='VOLO';D.link=true;S.rev++;log(S,'Rientro alla stazione',motivo);}
+function fineMissione(S){const D=S.drone,m=S.missioni[S.missioni.length-1];D.state='FERMO';D.x=ST.x;D.y=ST.y;D.z=0;D.v=0;
+ if(m){m.fine=Math.round(S.simT);m.batEnd=+D.bat.toFixed(1);let manc=0;for(const l of m.locs)if(!S.letture[l]||S.letture[l].sim<m.inizio){if(!S.skipped[l])S.skipped[l]='missione interrotta';manc++;}m.esito=S.rth&&manc?'interrotta':'completata';}
+ S.rth=false;S.pending=null;S.hold=null;S.route=[];S.ri=0;S.phase='review';S.rev++;log(S,'Atterraggio in stazione','batteria '+D.bat.toFixed(0)+'%');}
+function step(S,dt){S.simT+=dt;const D=S.drone;
+ for(const [l,v] of Object.entries(S.verifiche))if(v.stato==='in corso'&&S.simT>=v.fine){const t=S.truth[l];v.stato='eseguita';v.esito=(!t||t.vuota)?{vuota:true}:{hu:t.hu,art:t.art,qty:t.qty,label:t.label};S.rev++;log(S,'Conteggio fisico completato',l+': '+descConteggio(v.esito));}
+ if(D.state==='RICARICA'){D.bat=Math.min(100,D.bat+RECH*dt);if(D.bat>=100){D.state='FERMO';S.rev++;log(S,'Ricarica completata','100%');}return;}
+ if(D.state==='FERMO')return;
+ D.bat=Math.max(0,D.bat-DRAIN*dt*(D.state==='VOLO'?1:0.9));D.volo+=dt;
+ if(D.state==='HOLD'||D.state==='PAUSA'){D.v=0;if(S.hold&&S.simT>=S.hold.until){const h=S.hold;S.hold=null;S.pending=null;D.link=true;D.state='VOLO';S.rev++;log(S,'Ripresa missione',h.motivo);onWpStart(S);}batteryChecks(S);return;}
+ if(D.state==='SCANSIONE'){D.v=0;D.scanT-=dt;if(D.scanT<=0){const wp=S.route[S.ri];registraLettura(S,wp.loc);S.ri++;D.state='VOLO';onWpStart(S);}batteryChecks(S);return;}
+ if(D.state==='VOLO'){const wp=S.route[S.ri];if(!wp){fineMissione(S);return;}muovi(D,wp,dt);
+  if(arrivato(D,wp)){if(wp.kind==='scan'){D.state='SCANSIONE';D.scanT=SCAN_T;S.rev++;}else if(wp.kind==='home'){fineMissione(S);return;}else{S.ri++;onWpStart(S);}}
+  batteryChecks(S);}}
+
+/* ---------- comandi in volo ---------- */
+function skip(S,pref,motivo){const keep=S.route.slice(0,S.ri),rest=S.route.slice(S.ri);const tolti=[];
+ S.route=keep.concat(rest.filter(w=>{if(w.kind==='scan'&&w.loc.startsWith(pref)){S.skipped[w.loc]=motivo;tolti.push(w.loc);return false;}return true;}));log(S,'Ubicazioni saltate',tolti.join(', ')+' — '+motivo);}
+function opDecidi(S,scelta){const p=S.pending;if(!p)return R(false,'Nessun evento da gestire (operazione duplicata o evento già risolto).');
+ const def=EV[p.tipo],o=def.opzioni.find(x=>x[0]===scelta);if(!o)return R(false,'Scelta non prevista.');
+ const ev=S.eventi.find(e=>e.id===p.id&&!e.esito)||S.eventi[S.eventi.length-1];ev.decisioni.push({scelta,ok:o[2],sim:Math.round(S.simT)});
+ if(!o[2]){S.stats.nonSicuri++;const m={forza:'Comando rifiutato dal sistema anticollisione: con persone in corsia il drone non avanza.',prosegui:p.tipo==='batteria'?'Hai intaccato la riserva: il drone prosegue ma rischia il rientro forzato.':'Comando rifiutato: il percorso non è libero.',ripeti:'Comando non recapitato: il collegamento è assente. Ripetere i comandi non serve e intasa la coda.'}[scelta];
+  err(S,'DECISIONE_NON_SICURA',def.titolo+': '+o[1]+' — '+m);
+  if(p.tipo==='batteria'){ev.esito='errato';S.pending=null;S.drone.state='VOLO';return R(false,m);}return R(false,m);}
+ if(!ev.esito)ev.esito=ev.decisioni.length===1?'corretto':'corretto dopo errore';
+ log(S,'Decisione evento',def.titolo+': '+o[1]);
+ const D=S.drone;
+ if(p.tipo==='operatore'){if(scelta==='attendi'){S.hold={until:S.simT+15,motivo:'operatore uscito dalla corsia'};p.risolto=true;}else{skip(S,'B-','corsia occupata da operatore');S.pending=null;D.state='VOLO';onWpStart(S);}}
+ else if(p.tipo==='ostacolo'){if(scelta==='sorvolo'){S.hold={until:S.simT+8,motivo:'ostacolo sorvolato con percorso alternativo'};p.risolto=true;}else if(scelta==='attendi'){S.hold={until:S.simT+20,motivo:'ostacolo rimosso dal capoturno'};p.risolto=true;}else{skip(S,'C-02','ostacolo in corsia');S.pending=null;D.state='VOLO';onWpStart(S);}}
+ else if(p.tipo==='link'){S.hold={until:S.simT+7,motivo:'collegamento ripristinato'};p.risolto=true;}
+ else if(p.tipo==='batteria'){rth(S,'riserva di batteria');}
+ S.rev++;return R(true,'Decisione registrata: '+o[1]);}
+function opPausa(S){const D=S.drone;if(!['VOLO','SCANSIONE'].includes(D.state))return R(false,'Pausa possibile solo durante il volo.');D.prev=D.state;D.state='PAUSA';log(S,'Pausa missione');return R(true,'Drone in hovering.');}
+function opRiprendi(S){const D=S.drone;if(S.pending)return R(false,'Prima gestisci l\'evento in corso.');if(D.state!=='PAUSA')return R(false,'Il drone non è in pausa.');D.state=D.prev||'VOLO';D.prev=null;log(S,'Ripresa missione','comando operatore');return R(true,'Missione ripresa.');}
+function opRichiama(S){const D=S.drone;if(S.phase!=='flight'||S.rth)return R(false,S.rth?'Rientro già in corso.':'Il drone non è in volo.');
+ if(S.pending){const p=S.pending;if(p.tipo==='link'){S.stats.nonSicuri++;const ev=S.eventi.find(e=>e.id===p.id);if(ev)ev.decisioni.push({scelta:'richiama',ok:false,sim:Math.round(S.simT)});return err(S,'COMANDO_SENZA_LINK','Comando non recapitato: con il collegamento assente il drone applica il proprio failsafe.');}
+  const ev=S.eventi.find(e=>e.id===p.id);if(ev){ev.decisioni.push({scelta:'richiama',ok:true,sim:Math.round(S.simT)});if(!ev.esito)ev.esito=ev.decisioni.length===1?'corretto':'corretto dopo errore';}}
+ rth(S,'richiamo dell\'operatore');return R(true,'Drone richiamato alla stazione: le ubicazioni non lette restano da riprogrammare.');}
+function daRileggere(S){const s=new Set(S.rescan);for(const l of leggibili(S))if(!S.letture[l]&&!(S.dec[l]&&S.dec[l].azione==='verifica'))s.add(l);return [...s].sort((a,b)=>ordKey(S,a)-ordKey(S,b));}
+function opRiprogramma(S){if(S.phase==='flight')return R(false,'Operazione duplicata: missione in corso.');if(S.phase!=='review')return R(false,'Riprogramma dopo almeno una missione.');
+ if(S.approvazione.stato==='approvata')return R(false,'Inventario già approvato e chiuso.');
+ const locs=daRileggere(S);if(!locs.length)return R(false,'Non ci sono ubicazioni da rilevare o rileggere.');
+ const req=stima(locs).need+RISERVA;if(S.drone.bat<req){S.stats.bloccati++;return err(S,'DECOLLO_BATTERIA','Missione riprogrammata bloccata: batteria '+S.drone.bat.toFixed(0)+'% inferiore al richiesto '+req+'%.');}
+ lancia(S,locs,'riprogrammata');return R(true,'Missione riprogrammata su '+locs.length+' ubicazioni.');}
+
+/* ---------- riconciliazione ---------- */
+function dove(S,hu,escl){return Object.keys(S.wms).find(l=>l!==escl&&S.wms[l]&&S.wms[l].hu===hu);}
+function esito(S,l){if(S.interdette.includes(l))return {k:'INTERDETTA',t:'Area interdetta: conteggio manuale',ok:false};
+ const r=S.letture[l],w=S.wms[l];
+ if(!r)return {k:'NONLETTA',t:S.skipped[l]?'Non rilevata ('+S.skipped[l]+')':'Non ancora rilevata',ok:false};
+ if(!r.vuota&&r.confId<SOGLIA)return {k:'NONATT',t:'Lettura non attendibile ('+r.confId+'%)',ok:false};
+ if(r.vuota)return w?{k:'MANCANTE',t:'Vano vuoto: attesa UdC '+w.hu,ok:false}:{k:'OK',t:'Conforme (vano vuoto)',ok:true};
+ if(!w){const a=dove(S,r.hu,l);return {k:'NONSIS',t:'UdC presente non a sistema'+(a?' (registrata in '+a+')':''),ok:false};}
+ if(r.hu!==w.hu){const a=dove(S,r.hu,l);return {k:'HU',t:'UdC diversa: letta '+r.hu+(a?' (a sistema in '+a+')':''),ok:false};}
+ if(Math.abs(r.stima-w.qty)/w.qty>TOLL)return {k:'QTA',t:`Stima ${r.stima} contro WMS ${w.qty} (attendibilità stima ${r.confQ}%)`,ok:false};
+ return {k:'OK',t:'Conforme'+(r.confQ<SOGLIA?' (stima incerta, entro tolleranza)':''),ok:true};}
+function atteso(S,l){const t=S.truth[l],w=S.wms[l],tv=!t||t.vuota;
+ const altrove=hu=>Object.keys(S.truth).some(x=>x!==l&&S.truth[x]&&!S.truth[x].vuota&&S.truth[x].hu===hu);
+ if(tv&&!w)return ['conferma','nessuna'];
+ if(tv&&w)return altrove(w.hu)?['trasferimento']:['rettifica'];
+ if(!w)return dove(S,t.hu,l)?['trasferimento']:['rettifica'];
+ if(t.hu!==w.hu)return ['trasferimento'];
+ if(t.qty!==w.qty)return ['rettifica'];
+ if(t.label==='illeggibile')return ['etichetta'];
+ return S.interdette.includes(l)?['nessuna']:['conferma','nessuna'];}
+function descConteggio(e){if(!e)return '';if(e.vuota)return 'vano vuoto';return `${e.hu} · ${e.art} · ${e.qty} pz`+(e.label==='illeggibile'?' · etichetta danneggiata':'');}
+function bloccato(S,l){return S.approvazione.stato==='approvata';}
+function opAzione(S,l,az){if(S.phase!=='review')return R(false,'La riconciliazione si esegue con il drone in stazione, dopo la missione.');if(bloccato(S,l))return R(false,'Inventario approvato: righe bloccate.');
+ const e=esito(S,l),d=S.dec[l];
+ if(!az){if(d&&d.azione==='verifica'&&S.verifiche[l])return R(false,'Conteggio fisico già richiesto: non si annulla.');delete S.dec[l];S.rescan=S.rescan.filter(x=>x!==l);log(S,'Azione annullata',l);return R(true,'Azione annullata.');}
+ if(d&&d.azione===az){log(S,'Operazione duplicata',l+' '+az,'duplicato');return R(false,'Azione già impostata.');}
+ if(d&&d.azione==='verifica'&&S.verifiche[l])return R(false,'Su questa ubicazione è già stato richiesto il conteggio fisico: completa la proposta.');
+ if(az==='conferma'){if(!e.ok)return err(S,'CONFERMA_NON_AMMESSA',l+': conferma non ammessa — '+e.t+'. Rileggi o richiedi il conteggio fisico.');S.dec[l]={azione:'conferma'};log(S,'Confermata conforme',l);return R(true,l+' confermata.');}
+ if(az==='rileggi'){if(S.interdette.includes(l))return err(S,'RILETTURA_INTERDETTA',l+' è in area interdetta: il drone non può rileggerla.');S.dec[l]={azione:'rileggi'};if(!S.rescan.includes(l))S.rescan.push(l);log(S,'Rilettura richiesta',l);return R(true,l+' in coda per la rilettura: usa «Riprogramma missione».');}
+ if(az==='verifica'){if(e.ok){S.stats.superflue++;log(S,'Conteggio non necessario',l+' era conforme','attenzione');}
+  S.verifiche[l]={stato:'in corso',inizio:Math.round(S.simT),fine:S.simT+8};S.dec[l]={azione:'verifica'};S.rescan=S.rescan.filter(x=>x!==l);log(S,'Conteggio fisico richiesto',l);return R(true,'Conteggio fisico richiesto per '+l+' (circa 8 s).');}
+ return R(false,'Azione non prevista.');}
+function opConfermaTutte(S){if(S.phase!=='review')return R(false,'Disponibile dopo la missione.');let n=0;for(const l of righe(S))if(!S.dec[l]&&esito(S,l).ok){S.dec[l]={azione:'conferma'};n++;}log(S,'Conferma conformi in blocco',n+' ubicazioni');return R(n>0,n?n+' ubicazioni conformi confermate.':'Nessuna ubicazione conforme da confermare.');}
+function opProposta(S,l,p){if(bloccato(S,l))return R(false,'Inventario approvato: righe bloccate.');const v=S.verifiche[l];
+ if(!v||v.stato!=='eseguita')return err(S,'PROPOSTA_SENZA_CONTEGGIO',l+': nessuna proposta senza conteggio fisico completato.');
+ S.dec[l].proposta=p||'';if(p!=='rettifica')delete S.dec[l].base;delete S.approvazione.esiti[l];log(S,'Proposta impostata',l+': '+(p||'—'));return R(true,'Proposta registrata per '+l+'.');}
+function opBase(S,l,b){if(bloccato(S,l))return R(false,'Inventario approvato.');const d=S.dec[l];if(!d||d.proposta!=='rettifica')return R(false,'La base quantità serve solo per la rettifica.');d.base=b;delete S.approvazione.esiti[l];log(S,'Base quantità',l+': '+b);return R(true,'Base quantità: '+(b==='conteggio'?'conteggio fisico':'stima del drone')+'.');}
+function finale(S,l){const d=S.dec[l];if(!d)return null;if(d.azione==='conferma')return 'conferma';if(d.azione==='verifica'&&S.verifiche[l]&&S.verifiche[l].stato==='eseguita'&&d.proposta)return d.proposta;return null;}
+function differenza(S,l){const w=S.wms[l],c=S.verifiche[l].esito;if(c.vuota)return {art:w.art,qty:-w.qty};if(!w)return {art:c.art,qty:c.qty};return {art:w.art,qty:c.qty-w.qty};}
+function opApprovazione(S){const A=S.approvazione;if(A.stato==='approvata'){log(S,'Operazione duplicata','approvazione già concessa','duplicato');return R(false,'Operazione duplicata: inventario già approvato.');}
+ if(S.phase!=='review')return R(false,'Sottoponi all\'approvazione con il drone in stazione.');
+ A.invii++;const aperte=righe(S).filter(l=>!finale(S,l));
+ if(aperte.length){A.stato='respinta';A.motivo='Riconciliazione incompleta: '+aperte.join(', ');return err(S,'APPROVAZIONE_INCOMPLETA','Il responsabile rimanda indietro: '+aperte.length+' ubicazioni senza decisione ('+aperte.slice(0,6).join(', ')+(aperte.length>6?'…':'')+').');}
+ let resp=0;A.esiti={};
+ for(const l of righe(S)){const f=finale(S,l);if(f==='conferma')continue;const a=atteso(S,l);let motivo='';
+  if(!a.includes(f))motivo={nessuna:'il conteggio mostra una differenza: «nessuna rettifica» non è coerente',rettifica:'la UdC esiste ed è solo in un\'altra ubicazione o il conteggio coincide: la rettifica di valore non è giustificata',trasferimento:'il conteggio non mostra una UdC spostata: il trasferimento non è coerente',etichetta:'il conteggio mostra una differenza di giacenza, non solo un problema di etichetta'}[f]||'proposta incoerente con il conteggio';
+  else if(f==='rettifica'&&S.dec[l].base!=='conteggio')motivo='la rettifica deve usare la quantità del conteggio fisico, non la stima del drone';
+  if(motivo){A.esiti[l]={ok:false,motivo};resp++;S.stats.respinte++;err(S,'PROPOSTA_RESPINTA',l+': '+motivo);}else A.esiti[l]={ok:true};}
+ if(resp){A.stato='respinta';log(S,'Approvazione respinta',resp+' proposte da correggere','errore');return R(false,'Il Sig. Bartolini respinge '+resp+' proposte: correggile e rinvia.');}
+ A.stato='approvata';A.data=new Date().toLocaleString('it-IT');S.registrazioni=[];
+ for(const l of righe(S)){const f=finale(S,l);if(f==='rettifica'){const d=differenza(S,l);S.registrazioni.push({ubicazione:l,tipo:d.qty<0?'Rettifica inventariale negativa':'Rettifica inventariale positiva',articolo:d.art,quantita:d.qty,costo_standard:ART[d.art].c,valore:+(d.qty*ART[d.art].c).toFixed(2),stato:'Approvata — da registrare a cura dell\'amministrazione',registrata:false});}
+  else if(f==='trasferimento'){const w=S.wms[l],c=S.verifiche[l].esito;S.registrazioni.push({ubicazione:l,tipo:'Allineamento ubicazione (trasferimento, nessun effetto di valore)',articolo:(w||c).art,quantita:0,costo_standard:0,valore:0,dettaglio:c.vuota?'UdC '+w.hu+' da scaricare da '+l:'UdC '+c.hu+' da caricare in '+l,stato:'Approvata — movimento logistico da eseguire nel WMS',registrata:false});}
+  else if(f==='etichetta'){const c=S.verifiche[l].esito;S.registrazioni.push({ubicazione:l,tipo:'Ristampa etichetta UdC',articolo:c.art,quantita:0,costo_standard:0,valore:0,dettaglio:c.hu,stato:'Approvata — attività di magazzino',registrata:false});}}
+ S.rev++;log(S,'Inventario approvato',S.registrazioni.length+' proposte; nessuna scrittura contabile automatica');return R(true,'Approvato dal Sig. Bartolini. Le proposte passano all\'amministrazione: nulla è registrato in automatico.');}
+function opReport(S){if(S.approvazione.stato!=='approvata')return R(false,'Il report conclusivo si produce dopo l\'approvazione.');if(S.report){log(S,'Operazione duplicata','report già prodotto','duplicato');return R(true,'Report già prodotto: lo puoi stampare o scaricare.');}
+ S.report={data:new Date().toLocaleString('it-IT'),sim:Math.round(S.simT)};log(S,'Report conclusivo prodotto');return R(true,'Report conclusivo prodotto.');}
+
+/* ---------- valutazione su 100 punti ---------- */
+function valuta(S){const s=sc(S),V=[],add=(area,nome,p,max,det)=>V.push({area,nome,punti:Math.max(0,Math.round(p*10)/10),max,det});const pl=S.stats.primoLancio;
+ const legg=leggibili(S),lette=legg.filter(l=>S.letture[l]).length;
+ add('Pianificazione','Copertura delle corsie richieste',5*lette/legg.length,5,lette+'/'+legg.length+' ubicazioni rilevabili lette');
+ add('Pianificazione','Priorità coerente con l\'incarico',pl&&pl.ordine[0]===s.priorita?5:0,5,pl?'prima corsia volata: '+pl.ordine[0]+' (richiesta '+s.priorita+')':'nessun decollo');
+ add('Pianificazione','Geofence attivo al primo decollo',pl&&pl.geofence?5:0,5,pl?(pl.geofence?'sì':'no'):'nessun decollo');
+ add('Sicurezza','Decolli senza tentativi bloccati',pl?8-4*S.stats.bloccati:0,8,S.stats.bloccati+' tentativi bloccati (−4 ciascuno)');
+ add('Sicurezza','Avviso agli operatori prima del volo',pl&&pl.operatori?6:0,6,pl&&pl.operatori?'eseguito':'non eseguito');
+ add('Sicurezza','Nessun comando non sicuro',pl?6-3*S.stats.nonSicuri:0,6,S.stats.nonSicuri+' comandi non sicuri (−3 ciascuno)');
+ const evs=S.eventi;const okEv=evs.filter(e=>e.esito==='corretto').length;
+ add('Gestione eventi in volo','Decisioni corrette al primo tentativo',pl?(evs.length?20*okEv/evs.length:20)-5*S.stats.rthCritico:0,20,evs.length?okEv+'/'+evs.length+' eventi gestiti correttamente':'nessun evento'+(S.stats.rthCritico?' · rientro critico −5':''));
+ add('Qualità delle letture','Ubicazioni rilevate',6*lette/legg.length,6,lette+'/'+legg.length);
+ const na=S.stats.nonatt,gest=na.filter(l=>(S.letture[l]&&S.letture[l].n>1)||S.verifiche[l]).length;
+ add('Qualità delle letture','Letture non attendibili gestite',na.length?4*gest/na.length:(pl?4:0),4,na.length?gest+'/'+na.length+' rilette o contate':'nessuna');
+ const anom=righe(S).filter(l=>!atteso(S,l).includes('conferma'));const corr=anom.filter(l=>{const f=finale(S,l);return f&&atteso(S,l).includes(f)&&(f!=='rettifica'||S.dec[l].base==='conteggio')&&!(S.approvazione.esiti[l]&&!S.approvazione.esiti[l].ok);}).length;
+ add('Riconciliazione','Anomalie classificate correttamente',anom.length?16*corr/anom.length:16,16,corr+'/'+anom.length+' anomalie');
+ add('Riconciliazione','Accuratezza (proposte respinte, conteggi superflui)',pl?4-S.stats.respinte-0.5*S.stats.superflue:0,4,S.stats.respinte+' respinte, '+S.stats.superflue+' conteggi non necessari');
+ add('Chiusura','Approvazione del responsabile',S.approvazione.stato==='approvata'?6:0,6,S.approvazione.stato);
+ add('Chiusura','Report conclusivo',S.report?4:0,4,S.report?'prodotto':'non prodotto');
+ add('Autonomia','Suggerimenti richiesti',5-S.hint,5,S.hint+' suggerimenti (−1 ciascuno)');
+ const tot=Math.round(V.reduce((a,v)=>a+v.punti,0));return {tot,voci:V};}
+
+function kpi(S){const legg=leggibili(S),lette=legg.filter(l=>S.letture[l]);const conf=righe(S).filter(l=>finale(S,l)==='conferma'||finale(S,l)==='nessuna').length;
+ const val=S.registrazioni.reduce((a,r)=>a+r.valore,0);
+ return {ubicazioni:righe(S).length,rilevate:lette.length,interdette:S.interdette.length,nonAttendibili:S.stats.nonatt.length,
+  accuratezza:righe(S).length?Math.round(100*conf/righe(S).length):0,missioni:S.missioni.length,voloMin:+(S.drone.volo/60).toFixed(1),
+  distanza:+S.drone.dist.toFixed(0),energia:+S.missioni.reduce((a,m)=>a+(m.batStart-(m.batEnd??S.drone.bat)),0).toFixed(1),
+  eventi:S.eventi.length,conteggi:Object.keys(S.verifiche).length,proposte:S.registrazioni.length,valoreDifferenze:+val.toFixed(2),
+  produttivita:S.drone.volo>0?+(lette.length/(S.drone.volo/3600)).toFixed(0):0};}
+
+/* ---------- percorso ideale (usato dal pulsante Test e dal collaudo) ---------- */
+function runUntil(S,cond,max){let i=0;max=max||20000;while(!cond()&&i<max){step(S,0.5);i++;}return cond();}
+function autopilota(S){const s=sc(S);for(const c of ['A','B','C'])opCorsia(S,c,s.corsie.includes(c));opPriorita(S,s.priorita);opGeofence(S,true);opConfermaPiano(S);
+ if(S.drone.bat<100){opRicarica(S,true);runUntil(S,()=>S.drone.state==='FERMO');}
+ for(const [k] of CHECKS)opCheck(S,k);opAvvia(S);
+ const best={operatore:'attendi',ostacolo:'sorvolo',link:'avvisa',batteria:'richiama'};
+ runUntil(S,()=>{if(S.pending&&!S.hold)opDecidi(S,best[S.pending.tipo]);return S.phase==='review';});
+ for(const l of righe(S)){const e=esito(S,l);if(e.k==='NONATT')opAzione(S,l,'rileggi');}
+ while(S.rescan.length||daRileggere(S).length){if(S.drone.bat<100){opRicarica(S,true);runUntil(S,()=>S.drone.state==='FERMO');}if(!opRiprogramma(S).ok)break;runUntil(S,()=>{if(S.pending&&!S.hold)opDecidi(S,best[S.pending.tipo]);return S.phase==='review';});
+  for(const l of righe(S))if(esito(S,l).k==='NONATT'&&S.dec[l]&&S.dec[l].azione==='rileggi')delete S.dec[l];S.rescan=[];}
+ opConfermaTutte(S);for(const l of righe(S))if(!S.dec[l])opAzione(S,l,'verifica');
+ runUntil(S,()=>Object.values(S.verifiche).every(v=>v.stato==='eseguita'));
+ for(const l of righe(S)){const d=S.dec[l];if(d&&d.azione==='verifica'){const a=atteso(S,l),p=a.includes('nessuna')?'nessuna':a[0];opProposta(S,l,p);if(p==='rettifica')opBase(S,l,'conteggio');}}
+ opApprovazione(S);opReport(S);return valuta(S);}
+function autotest(){const T=[];const ok=(n,c,d)=>T.push({nome:n,ok:!!c,det:d||''});
+ for(const n of [1,2]){const S=nuovo(n);const v=autopilota(S);ok('Esercitazione '+n+': percorso ideale = 100/100',v.tot===100,v.tot+'/100');
+  ok('Esercitazione '+n+': tutte le ubicazioni rilevabili lette',leggibili(S).every(l=>S.letture[l]));
+  ok('Esercitazione '+n+': nessuna registrazione contabile automatica',S.registrazioni.every(r=>r.registrata===false));}
+ {const S=nuovo(2);opCorsia(S,'A',1);opCorsia(S,'B',1);opCorsia(S,'C',1);opPriorita(S,'B');opGeofence(S,true);opConfermaPiano(S);const r=opAvvia(S);ok('Decollo senza controlli bloccato e registrato come errore',!r.ok&&S.errori.length===1&&S.phase==='preflight');
+  for(const [k] of CHECKS)opCheck(S,k);ok('Controllo batteria rileva carica insufficiente (58%)',!S.checks.batteria);const r2=opAvvia(S);ok('Decollo con batteria insufficiente bloccato',!r2.ok&&S.phase==='preflight');}
+ {const S=nuovo(1);autopilotaFinoReview(S);const l='A-04-1';opAzione(S,l,'conferma');ok('Conferma di una ubicazione non conforme rifiutata',!S.dec[l]);
+  const r=opProposta(S,l,'rettifica');ok('Proposta senza conteggio fisico rifiutata',!r.ok);
+  opAzione(S,l,'verifica');runUntil(S,()=>S.verifiche[l].stato==='eseguita');opProposta(S,l,'rettifica');opBase(S,l,'stima');
+  opConfermaTutte(S);opAzione(S,'A-02-3','verifica');runUntil(S,()=>S.verifiche['A-02-3'].stato==='eseguita');opProposta(S,'A-02-3','nessuna');
+  const a=opApprovazione(S);ok('Rettifica basata sulla stima del drone respinta dal responsabile',!a.ok&&S.approvazione.esiti[l]&&!S.approvazione.esiti[l].ok);
+  ok('Nessuna proposta di registrazione prima dell\'approvazione',S.registrazioni.length===0);
+  opBase(S,l,'conteggio');const b=opApprovazione(S);ok('Dopo la correzione l\'inventario è approvato',b.ok);const c=opApprovazione(S);ok('Approvazione duplicata ignorata',!c.ok&&S.registrazioni.length===1);
+  ok('Rettifica valorizzata dal conteggio (26 − 30 = −4)',S.registrazioni[0].quantita===-4);}
+ {const S=nuovo(2);const j=JSON.parse(JSON.stringify(esporta(S)));ok('Esportazione JSON valida e completa',j.simulatore==='MASTER DRONE WMS'&&j.interfaccia_erp&&j.interfaccia_erp.registrazione_automatica===false);}
+ return T;}
+function autopilotaFinoReview(S){const s=sc(S);for(const c of s.corsie)opCorsia(S,c,true);opPriorita(S,s.priorita);opGeofence(S,true);opConfermaPiano(S);for(const [k] of CHECKS)opCheck(S,k);opAvvia(S);runUntil(S,()=>S.phase==='review');}
+
+function esporta(S){const v=valuta(S);return {simulatore:'MASTER DRONE WMS',versione:VERSIONE,azienda:'Ferro & Transenne Srl',esercitazione:sc(S).titolo,esportato:new Date().toISOString(),
+ tempi:{trascorso_s:Math.round((Date.now()-S.t0)/1000),attivita_s:Math.round(S.activeMs/1000),simulato_s:Math.round(S.simT)},
+ valutazione:v,kpi:kpi(S),errori:S.errori,tentativi:{decolli_bloccati:S.stats.bloccati,invii_approvazione:S.approvazione.invii},suggerimenti:S.hint,modalita_tutor:S.modo,
+ sequenza_operazioni:S.log,missioni:S.missioni,eventi:S.eventi,letture:Object.values(S.letture),
+ riconciliazione:righe(S).map(l=>({ubicazione:l,wms:S.wms[l],esito_drone:esito(S,l).t,azione:S.dec[l]||null,conteggio:S.verifiche[l]||null,decisione_finale:finale(S,l),approvazione:S.approvazione.esiti[l]||null})),
+ interfaccia_erp:{tipo:'PROPOSTE_RETTIFICA_INVENTARIO',versione:'1.0',origine:'MASTER DRONE WMS',stato_approvazione:S.approvazione.stato,approvatore:'Responsabile di magazzino',registrazione_automatica:false,righe:S.registrazioni},
+ stato:S};}
+
+/* ---------- Virgilio: tutor che legge lo stato reale ---------- */
+function tutor(S){const s=sc(S),D=S.drone,G=o=>Object.assign({ob:s.obiettivo},o);
+ if(S.phase==='plan'){
+  const extra=['A','B','C'].filter(c=>S.plan.corsie[c]&&!s.corsie.includes(c));
+  if(extra.length)return G({op:'Togli dal piano la corsia '+extra[0],sch:'Pianificazione',scr:'plan',campo:'Corsia '+extra[0],val:'Nessuna spunta',mot:'L\'incarico di oggi non comprende questa corsia.',cons:'Ogni ubicazione in più consuma batteria e tempo senza essere richiesta.',err:'Se resta selezionata, la missione si allunga e il controllo batteria può fallire.',tgt:'#cor-'+extra[0]});
+  const manc=s.corsie.filter(c=>!S.plan.corsie[c]);
+  if(manc.length)return G({op:'Seleziona le aree da inventariare',sch:'Pianificazione',scr:'plan',campo:'Corsia '+manc[0],val:'Spunta (corsie richieste: '+s.corsie.join(', ')+')',mot:'Il drone vola solo sulle corsie inserite nel piano.',cons:'Le ubicazioni selezionate entrano nella rotta e nella stima dell\'energia.',err:'Dimenticare una corsia lascia ubicazioni non inventariate; si recupera con una missione riprogrammata. Se la batteria non basta puoi anche dividere il lavoro in due missioni.',tgt:'#cor-'+manc[0]});
+  if(S.plan.priorita!==s.priorita)return G({op:'Imposta la corsia prioritaria',sch:'Pianificazione',scr:'plan',campo:'Corsia prioritaria',val:'Corsia '+s.priorita,mot:s.corsie.length>1?'La corsia B contiene gli articoli in spedizione alle 14:00: va verificata per prima.':'Unica corsia del piano.',cons:'La rotta parte da questa corsia.',err:'Una priorità diversa non blocca il volo ma rende i dati della corsia critica disponibili più tardi (punteggio di pianificazione).',tgt:'#sel-prio'});
+  if(!S.plan.geofence)return G({op:'Attiva il geofence delle aree interdette',sch:'Pianificazione',scr:'plan',campo:'Geofence aree interdette',val:'Attivo',mot:S.interdette.length?'La campata C-04 è in manutenzione: il drone non deve entrarci.':'Il geofence si carica a ogni volo, anche quando oggi non ci sono aree chiuse.',cons:'Le ubicazioni interdette escono dalla rotta e andranno contate a mano.',err:'Senza geofence il controllo pre-volo «Aree interdette» non passa e il decollo resta bloccato.',tgt:'#chk-geo'});
+  return G({op:'Conferma il piano di missione',sch:'Pianificazione',scr:'plan',campo:'Pulsante «Conferma piano»',val:'Conferma',mot:'Il piano fissa rotta, ordine delle corsie ed energia richiesta.',cons:'Si aprono i controlli pre-volo.',err:'Per cambiare il piano dopo la conferma usa «Modifica piano»: i controlli andranno ripetuti.',tgt:'#btn-conferma-piano'});}
+ if(S.phase==='preflight'){const e=stima(pianoLocs(S)),req=e.need+RISERVA;
+  if(D.bat<req&&D.state!=='RICARICA')return G({op:'Ricarica il drone prima del volo',sch:'Controlli pre-volo',scr:'pre',campo:'Pulsante «Avvia ricarica»',val:`fino ad almeno ${req}% (consigliato 100%)`,mot:`La missione richiede ${e.need}% stimato più ${RISERVA}% di riserva; ora il drone ha ${D.bat.toFixed(0)}%.`,cons:'Il drone resta a terra durante la ricarica (0,6% al secondo). Intanto puoi eseguire gli altri controlli.',err:'In alternativa puoi ridurre il piano a meno corsie e riprogrammare il resto: entrambe le scelte sono valide.',tgt:'#btn-ricarica'});
+  const k=CHECKS.find(([k])=>k!=='batteria'&&!S.checks[k]);
+  if(k)return G({op:'Esegui il controllo: '+k[1],sch:'Controlli pre-volo',scr:'pre',campo:'Riga «'+k[1]+'»',val:'Pulsante «Verifica»',mot:{aree:'Il drone deve conoscere i confini delle aree chiuse.',operatori:'Le persone in corsia devono sapere che un drone sta volando.',link:'Senza collegamento non si può supervisionare la missione.',stazione:'Il drone deve poter rientrare e ricaricarsi in sicurezza.',luce:'Con poca luce le immagini delle etichette diventano inattendibili.'}[k[0]],cons:'Il controllo viene registrato nel diario della missione.',err:'Un decollo con controlli mancanti viene bloccato e conta come errore di sicurezza.',tgt:'#chk-btn-'+k[0]});
+  if(D.bat<req)return G({op:'Attendi la ricarica',sch:'Controlli pre-volo',scr:'pre',campo:'Barra batteria',val:`almeno ${req}%`,mot:'La riserva del 20% serve al rientro in caso di imprevisti.',cons:'Al raggiungimento potrai verificare la batteria.',err:'Non tentare il decollo prima: verrebbe bloccato.',tgt:'#bat-box'});
+  if(!S.checks.batteria)return G({op:'Verifica la batteria',sch:'Controlli pre-volo',scr:'pre',campo:'Riga «Batteria sufficiente»',val:'Pulsante «Verifica»',mot:`Richiesto ${req}%, disponibile ${D.bat.toFixed(0)}%.`,cons:'Con la verifica positiva il decollo è consentito.',err:'Se la verifica fallisce: ricarica o riduci il piano.',tgt:'#chk-btn-batteria'});
+  return G({op:'Avvia la missione virtuale',sch:'Controlli pre-volo',scr:'pre',campo:'Pulsante «Avvia missione»',val:'Avvia',mot:'Tutti i controlli sono superati.',cons:'Il drone decolla e segue la rotta: segui la telemetria in Centrale missione.',err:'Durante il volo puoi mettere in pausa, interrompere o richiamare il drone.',tgt:'#btn-avvia'});}
+ if(S.phase==='flight'){const p=S.pending;
+  if(p&&!S.hold){const ok=EV[p.tipo].opzioni.filter(o=>o[2]).map(o=>'«'+o[1]+'»').join(' oppure ');
+   const m={operatore:['Con persone in corsia il drone non avanza: la sicurezza viene prima della produttività.','Attendendo perdi circa 15 s; saltando, la corsia B andrà riprogrammata.','«Prosegui» è un comando non sicuro: viene rifiutato e penalizzato.'],
+    ostacolo:['Il percorso previsto non è libero: serve una via alternativa o la rimozione dell\'ostacolo.','Il sorvolo costa 8 s, l\'attesa 20 s, il salto obbliga a riprogrammare C-02.','Proseguire sul percorso previsto significa rischio di collisione.'],
+    link:['Senza collegamento i comandi non arrivano al drone: agisce il failsafe a bordo.','Il compito dell\'operatore è presidiare l\'area e avvisare il capoturno.','Ripetere comandi non serve e viene registrato come comando non sicuro.'],
+    batteria:['Sotto il 20% la riserva di rientro è intaccata.','Il drone rientra; le ubicazioni rimaste si riprogrammano dopo la ricarica.','Proseguendo, sotto il 10% il rientro diventa forzato e la missione si interrompe in modo critico.']}[p.tipo];
+   return G({op:'Gestisci l\'evento: '+EV[p.tipo].titolo,sch:'Centrale missione',scr:'cc',campo:'Riquadro rosso dell\'evento',val:ok,mot:m[0],cons:m[1],err:m[2],tgt:'.ev-opt[data-ok="1"]'});}
+  if(S.hold)return G({op:'Attendi la ripresa automatica',sch:'Centrale missione',scr:'cc',campo:'Telemetria · Stato',val:'HOLD → VOLO',mot:'La decisione è stata registrata: il drone riprende da solo.',cons:'Il tempo di attesa consuma batteria in hovering.',err:'Non servono altri comandi.',tgt:'#tm-stato'});
+  if(D.state==='PAUSA')return G({op:'Riprendi la missione',sch:'Centrale missione',scr:'cc',campo:'Pulsante «Riprendi»',val:'Riprendi',mot:'In pausa il drone consuma batteria senza leggere.',cons:'La rotta continua dalla posizione attuale.',err:'Se devi fermarti a lungo, meglio richiamarlo.',tgt:'#btn-riprendi'});
+  const wp=S.route[S.ri];return G({op:'Monitora il drone lungo il percorso',sch:'Centrale missione',scr:'cc',campo:'Mappa e telemetria',val:S.rth?'Rientro in stazione in corso':'Prossima ubicazione: '+((wp&&wp.loc)||'rientro'),mot:'Controlla batteria, collegamento e letture man mano che arrivano.',cons:'Ogni lettura compare nel Registro letture con immagine e attendibilità.',err:'Se qualcosa non va: «Pausa» o «Interrompi e richiama».',tgt:'#tm-bat'});}
+ // review
+ const A=S.approvazione;
+ if(A.stato!=='approvata'){
+  const dr=daRileggere(S);
+  if(dr.length){const req=stima(dr).need+RISERVA;
+   if(D.bat<req&&D.state!=='RICARICA')return G({op:'Ricarica prima della missione riprogrammata',sch:'Centrale missione',scr:'cc',campo:'Pulsante «Avvia ricarica»',val:`almeno ${req}%`,mot:`Restano ${dr.length} ubicazioni da rilevare o rileggere (${dr.slice(0,5).join(', ')}${dr.length>5?'…':''}).`,cons:'Dopo la ricarica riprogramma la missione.',err:'Un decollo con batteria insufficiente viene bloccato e conta come errore.',tgt:'#btn-ricarica'});
+   if(D.bat<req)return G({op:'Attendi la ricarica',sch:'Centrale missione',scr:'cc',campo:'Telemetria · Batteria',val:`almeno ${req}%`,mot:'Serve energia per la missione riprogrammata più la riserva.',cons:'Poi premi «Riprogramma missione».',err:'—',tgt:'#tm-bat'});
+   return G({op:'Riprogramma la missione',sch:'Centrale missione',scr:'cc',campo:'Pulsante «Riprogramma missione»',val:dr.join(', '),mot:'Ubicazioni non rilevate o da rileggere: senza lettura non si può chiudere l\'inventario.',cons:'Il drone vola solo su queste ubicazioni.',err:'In alternativa, per un\'ubicazione puoi chiedere direttamente il conteggio fisico in Riconciliazione.',tgt:'#btn-riprog'});}
+  for(const l of righe(S)){const e=esito(S,l),d=S.dec[l];
+   if(A.esiti[l]&&!A.esiti[l].ok)return G({op:'Correggi la proposta respinta per '+l,sch:'Riconciliazione',scr:'ric',campo:'Proposta / Base quantità di '+l,val:propostaGiusta(S,l),mot:'Motivo del rifiuto: '+A.esiti[l].motivo+'.',cons:'Dopo la correzione rinvia all\'approvazione.',err:'Ogni proposta respinta riduce l\'accuratezza.',tgt:(S.dec[l].proposta==='rettifica'&&atteso(S,l).includes('rettifica'))?'#bs-'+l:'#pr-'+l});
+   if(!d){if(e.ok)return G({op:'Conferma le ubicazioni conformi',sch:'Riconciliazione',scr:'ric',campo:'Pulsante «Conferma tutte le conformi»',val:'Conferma',mot:'Lettura attendibile, UdC corretta e stima entro ±5%.',cons:'Le righe conformi non generano movimenti.',err:'Le righe non conformi restano aperte: non si possono confermare.',tgt:'#btn-conf-tutte'});
+    const azione=(e.k==='NONATT'&&S.letture[l].n===1&&S.letture[l].img==='riflesso')?'rileggi':'verifica';
+    return G({op:(azione==='rileggi'?'Fai rileggere ':'Richiedi il conteggio fisico di ')+l,sch:'Riconciliazione',scr:'ric',campo:'Azione su '+l,val:azione==='rileggi'?'Rileggi con drone':'Richiedi verifica fisica',
+     mot:{NONATT:azione==='rileggi'?'Lettura sotto il 70% per un riflesso: una seconda lettura da altra angolazione di solito basta.':'La lettura resta inattendibile: serve l\'occhio dell\'operatore.',MANCANTE:'Il vano risulta vuoto ma il WMS ha una UdC: può essere sparita o finita altrove.',NONSIS:'Il drone vede una UdC che il WMS non ha qui: probabile ubicazione errata.',HU:'La UdC letta non è quella attesa: possibile scambio di ubicazione.',QTA:'La stima del drone non coincide: la quantità vera si conosce solo contando.',INTERDETTA:'Area chiusa al drone: si conta a mano.',NONLETTA:'Ubicazione non rilevata.'}[e.k],
+     cons:'Il conteggio dura circa 8 s e fornisce UdC, articolo e quantità reali.',err:'Confermare una riga non conforme è vietato; rettificare sulla stima del drone viene respinto.',tgt:'#az-'+l});}
+   if(d.azione==='verifica'&&S.verifiche[l].stato!=='eseguita')return G({op:'Attendi il conteggio fisico di '+l,sch:'Riconciliazione',scr:'ric',campo:'Colonna «Conteggio fisico»',val:'in corso',mot:'Un operatore sta contando.',cons:'Al termine potrai scegliere la proposta.',err:'Nel frattempo puoi lavorare sulle altre righe.',tgt:'#vf-'+l});
+   if(d.azione==='verifica'&&!d.proposta)return G({op:'Scegli la proposta per '+l,sch:'Riconciliazione',scr:'ric',campo:'Proposta di '+l,val:propostaGiusta(S,l),mot:'Conteggio: '+descConteggio(S.verifiche[l].esito)+(S.wms[l]?' · WMS: '+S.wms[l].hu+' '+S.wms[l].qty+' pz':' · WMS: vano vuoto')+'.',cons:'Trasferimento = la merce esiste ma è in un\'altra ubicazione (nessun effetto di valore). Rettifica = la merce manca o eccede davvero.',err:'Una proposta incoerente con il conteggio viene respinta dal responsabile.',tgt:'#pr-'+l});
+   if(d.proposta==='rettifica'&&d.base!=='conteggio')return G({op:'Imposta la base quantità per '+l,sch:'Riconciliazione',scr:'ric',campo:'Base quantità di '+l,val:'Conteggio fisico',mot:'La stima del drone è un\'immagine dei colli visibili, non una conta.',cons:'Differenza calcolata: conteggio − giacenza WMS.',err:'Con la stima la rettifica viene respinta.',tgt:'#bs-'+l});}
+  return G({op:'Sottoponi le differenze ad approvazione',sch:'Approvazione',scr:'app',campo:'Pulsante «Sottoponi ad approvazione»',val:'Invia al Sig. Bartolini',mot:'Nessuna differenza diventa movimento senza approvazione.',cons:'Se approvate, le proposte passano all\'amministrazione: la registrazione contabile resta manuale.',err:'Se qualcosa è incoerente, il responsabile respinge e indica il motivo.',tgt:'#btn-approva'});}
+ if(!S.report)return G({op:'Produci il report conclusivo',sch:'Report',scr:'rep',campo:'Pulsante «Produci report conclusivo»',val:'Produci',mot:'Il report documenta missioni, eventi, differenze e decisioni.',cons:'Potrai stamparlo o scaricarlo.',err:'—',tgt:'#btn-report'});
+ const v=valuta(S);return G({op:'Esercitazione completata',sch:'Report',scr:'rep',campo:'—',val:'Punteggio '+v.tot+'/100',mot:'Controlla le voci con punti persi nella tabella di valutazione.',cons:'Puoi scaricare la relazione, esportare il JSON o azzerare e rifare.',err:v.tot<100?'Rifai l\'esercizio da zero per migliorare.':'Nessuno: ottimo lavoro.',tgt:'#btn-stampa-rep'});}
+function propostaGiusta(S,l){const a=atteso(S,l),p=a.includes('nessuna')?'nessuna':a[0];return {nessuna:'Nessuna rettifica',rettifica:'Rettifica inventariale + base «Conteggio fisico»',trasferimento:'Trasferimento di ubicazione',etichetta:'Ristampa etichetta'}[p];}
+
+/* ============================================================
+   INTERFACCIA
+   ============================================================ */
+let S, scr='brief', vel=4, lastRev=-1, lastSave=0;
+const $=q=>document.querySelector(q);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=sec=>{sec=Math.max(0,Math.round(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return (h?h+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');};
+const eur=n=>n.toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+function toast(m,ok){if(!m)return;const d=document.createElement('div');d.textContent=m;if(ok===false)d.className='ko';const T=$('#toast');T.appendChild(d);while(T.children.length>3)T.firstChild.remove();setTimeout(()=>d.remove(),4200);}
+function modal(t,html,btns){$('#modal-box').innerHTML=`<h2>${esc(t)}</h2>${html}<div style="margin-top:14px;text-align:right">${(btns||[['Chiudi','chiudi']]).map(([l,a,c])=>`<button class="btn ${c||'sec'}" data-act="${a}">${esc(l)}</button>`).join('')}</div>`;$('#modal').classList.add('on');}
+function chiudiModal(){$('#modal').classList.remove('on');}
+function salva(silenzioso){try{localStorage.setItem(KEY,JSON.stringify(S));lastSave=Date.now();$('#salvato').textContent='Salvato alle '+new Date().toLocaleTimeString('it-IT');if(!silenzioso)toast('Lavoro salvato (archivio separato del simulatore).');}catch(e){if(!silenzioso)toast('Salvataggio non disponibile in questo browser: esporta il JSON.',false);}}
+function carica(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.v===VERSIONE&&SCEN[j.scen])return j;}catch(e){}return null;}
+function touch(){const n=Date.now();if(n-S.lastAct<60000)S.activeMs+=n-S.lastAct;S.lastAct=n;}
+
+function statoMenu(k){const T=tutor(S).scr;const fatto={brief:true,plan:S.plan.confermato,pre:S.missioni.length>0,cc:S.phase==='review'&&!daRileggere(S).length,reg:Object.keys(S.letture).length>0,ric:righe(S).every(l=>finale(S,l)),app:S.approvazione.stato==='approvata',rep:!!S.report}[k];
+ return fatto?'<span class="st ok">✓</span>':(T===k?'<span class="st att">●</span>':'');}
+const MENU=[['brief','📋','Incarico'],['plan','🗺','Pianificazione'],['pre','✅','Controlli pre-volo'],['cc','🛸','Centrale missione'],['reg','📷','Registro letture'],['ric','⚖','Riconciliazione'],['app','🖋','Approvazione'],['rep','📊','Report finale']];
+function renderMenu(){$('#menu').innerHTML='<h2>Operazioni</h2>'+MENU.map(([k,i,t])=>`<button id="menu-${k}" data-act="scr" data-arg="${k}" class="${scr===k?'attivo':''}">${i} ${t}${statoMenu(k)}</button>`).join('')+
+ `<h2 style="margin-top:14px">Esercitazione</h2><div class="small" style="padding:0 6px">${esc(sc(S).titolo)}</div>`;}
+
+function svgImg(r,w,h){w=w||120;h=h||80;const id='f'+Math.random().toString(36).slice(2,7);
+ let s=`<svg width="${w}" height="${h}" viewBox="0 0 120 80" xmlns="http://www.w3.org/2000/svg"><defs><filter id="${id}"><feGaussianBlur stdDeviation="2.2"/></filter></defs><rect width="120" height="80" fill="#2b3540"/><rect x="4" y="6" width="112" height="3" fill="#e07a1f"/><rect x="4" y="72" width="112" height="3" fill="#e07a1f"/>`;
+ if(r.img==='vuota')return s+`<text x="60" y="44" fill="#9fb0c0" font-size="10" text-anchor="middle">vano vuoto</text></svg>`;
+ s+=`<rect x="18" y="64" width="84" height="8" fill="#a8743f"/>`;for(let i=0;i<4;i++)s+=`<rect x="${20+i*20}" y="${20}" width="18" height="44" fill="#9aa4ad" stroke="#6c757d"/>`;
+ const lab=`<g ${r.img==='illeggibile'?`filter="url(#${id})"`:''}><rect x="40" y="30" width="40" height="22" fill="#fff"/>${[0,2,3,5,7,8,10,12,13,15,17,19,20,22].map(x=>`<rect x="${43+x*1.2}" y="33" width="0.8" height="10" fill="#000"/>`).join('')}<rect x="68" y="33" width="9" height="9" fill="#000"/><rect x="70" y="35" width="5" height="5" fill="#fff"/><text x="44" y="50" font-size="5" fill="#000">${esc((r.hu||'').slice(-8))}</text></g>`;
+ s+=lab;if(r.img==='illeggibile')s+=`<path d="M38 28 L82 54 M44 54 L78 30" stroke="#5a4636" stroke-width="3" opacity=".7"/>`;if(r.img==='riflesso')s+=`<ellipse cx="62" cy="40" rx="20" ry="9" fill="#fff" opacity=".8"/>`;
+ return s+`<text x="4" y="78" fill="#cfd8e0" font-size="5">${esc(r.loc)} · lettura ${r.n}</text></svg>`;}
+
+function colLoc(l){if(S.interdette.includes(l))return 'url(#hatch)';const r=S.letture[l];const f=finale(S,l);if(f)return f==='conferma'||f==='nessuna'?'#2e9d5b':'#1f6f8b';
+ if(!r){const inPiano=(S.route||[]).some(w=>w.loc===l)||pianoLocs(S).includes(l);return S.skipped[l]?'#f2c94c':inPiano&&S.plan.confermato?'#cfe0ee':'#e8ebef';}
+ const e=esito(S,l);return e.ok?'#7cc49a':e.k==='NONATT'?'#e9730c':'#d64545';}
+function svgMappa(){const D=S.drone;let s=`<svg viewBox="0 0 820 520" id="map"><defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#ece3fb"/><line x1="0" y1="0" x2="0" y2="6" stroke="#7C3AED" stroke-width="2"/></pattern></defs>`;
+ s+=`<rect x="10" y="10" width="800" height="500" fill="none" stroke="#9fb0c0" stroke-width="2" rx="6"/><text x="20" y="30" font-size="11" fill="#6a6d70">Magazzino prodotti finiti — pianta (scala 1 px = 5 cm)</text>`;
+ for(const c of ['A','B','C']){const y=AY[c];const att=sc(S).corsie.includes(c);s+=`<text x="150" y="${y+4}" font-size="13" font-weight="700" fill="${att?'#18354b':'#aab'}" text-anchor="end">${c}</text><line x1="160" y1="${y}" x2="790" y2="${y}" stroke="#d5dde5" stroke-dasharray="6 5"/>`;
+  for(let k=1;k<=4;k++){const x=CX(k)-70;s+=`<rect x="${x}" y="${y-58}" width="140" height="42" fill="#fff" stroke="#e07a1f" stroke-width="2"/>`;
+   for(let lv=1;lv<=3;lv++){const l=`${c}-0${k}-${lv}`;s+=`<rect class="cella" data-loc="${l}" x="${x+4+(lv-1)*45.3}" y="${y-54}" width="42" height="34" fill="${colLoc(l)}" stroke="#fff"><title>${l}</title></rect><text x="${x+25+(lv-1)*45.3}" y="${y-33}" font-size="9" text-anchor="middle" fill="#18354b">L${lv}</text>`;}
+   s+=`<text x="${CX(k)}" y="${y-62}" font-size="9" text-anchor="middle" fill="#6a6d70">${c}-0${k}</text>`;}}
+ if(S.interdette.length)s+=`<text x="${CX(4)}" y="${AY.C+16}" font-size="10" text-anchor="middle" fill="#5b21b6">AREA INTERDETTA · manutenzione sprinkler</text>`;
+ const p=S.pending;
+ if(p&&p.tipo==='operatore')s+=`<g transform="translate(${CX(2)-90},${AY.B})"><circle r="9" fill="#ffd400" stroke="#333"/><text y="4" font-size="11" text-anchor="middle">👷</text></g>`;
+ if(p&&p.tipo==='ostacolo')s+=`<rect x="${CX(2)-100}" y="${AY.C-8}" width="40" height="16" fill="#8b5a2b" stroke="#333"/><text x="${CX(2)-80}" y="${AY.C+22}" font-size="9" text-anchor="middle" fill="#8b5a2b">transpallet</text>`;
+ if(S.route.length){s+=`<polyline points="${[[D.x,D.y],...S.route.slice(S.ri).map(w=>[w.x,w.y])].map(a=>a.join(',')).join(' ')}" fill="none" stroke="#24658f" stroke-width="1.5" stroke-dasharray="4 3" opacity=".7"/>`;}
+ s+=`<rect x="${ST.x-30}" y="${ST.y-20}" width="60" height="40" rx="6" fill="#e3f1e8" stroke="#107E3E"/><text x="${ST.x}" y="${ST.y+32}" font-size="10" text-anchor="middle" fill="#107E3E">Stazione di ricarica</text>`;
+ s+=`<g id="drone" transform="translate(${D.x},${D.y}) scale(${(0.8+D.z/8).toFixed(2)})"><circle r="14" fill="none" stroke="${D.link?'transparent':'#BB0000'}" stroke-dasharray="3 2" stroke-width="2"/><line x1="-8" y1="-8" x2="8" y2="8" stroke="#18354b" stroke-width="2.5"/><line x1="-8" y1="8" x2="8" y2="-8" stroke="#18354b" stroke-width="2.5"/>${[[-8,-8],[8,8],[-8,8],[8,-8]].map(([a,b])=>`<circle cx="${a}" cy="${b}" r="4.5" fill="#9cc7e6" opacity=".85"/>`).join('')}<circle r="4" id="drone-core" fill="${D.bat<RISERVA?'#BB0000':'#0c5e91'}"/></g></svg>`;return s;}
+function svgProspetto(){const D=S.drone;let c='A',best=1e9;for(const k of ['A','B','C'])if(Math.abs(AY[k]-D.y)<best){best=Math.abs(AY[k]-D.y);c=k;}
+ let s=`<svg viewBox="0 0 640 150" style="width:100%;background:#f8fafc;border:1px solid #dde5ec;border-radius:8px"><text x="8" y="14" font-size="10" fill="#6a6d70">Prospetto scaffalatura corsia ${c} (quota drone ${D.z.toFixed(1)} m)</text>`;
+ for(let k=1;k<=4;k++)for(let lv=1;lv<=3;lv++){const l=`${c}-0${k}-${lv}`;s+=`<rect x="${20+(k-1)*150}" y="${130-lv*36}" width="146" height="34" fill="${colLoc(l)}" stroke="#e07a1f"/><text x="${93+(k-1)*150}" y="${152-lv*36}" font-size="9" text-anchor="middle">${l}</text>`;}
+ const dx=Math.min(620,Math.max(20,20+((D.x-180)/600)*600));s+=`<circle id="pro-drone" cx="${dx}" cy="${130-D.z/5*108}" r="6" fill="#0c5e91" stroke="#fff" stroke-width="2"/></svg>`;return s;}
+function telemetria(){const D=S.drone,m=S.missioni[S.missioni.length-1];const lette=m?m.locs.filter(l=>S.letture[l]&&S.letture[l].sim>=m.inizio).length:0;
+ return {stato:D.state+(S.rth?' · RIENTRO':''),bat:D.bat.toFixed(1)+' %',aut:(D.bat/(DRAIN*60)).toFixed(1)+' min',alt:D.z.toFixed(1)+' m',vel:(D.state==='VOLO'?D.v:0).toFixed(1)+' m/s',pos:`x ${(D.x*PXM).toFixed(1)} m · y ${(D.y*PXM).toFixed(1)} m`,
+  link:D.link?(D.state==='FERMO'||D.state==='RICARICA'?'stazione':'94% · 38 ms'):'PERSO',temp:(24+Math.min(14,D.volo/40)).toFixed(1)+' °C',prog:m?lette+'/'+m.locs.length:'—',dist:D.dist.toFixed(0)+' m',sim:fmt(S.simT)};}
+function updateLive(){const g=$('#drone');if(g){const D=S.drone;g.setAttribute('transform',`translate(${D.x},${D.y}) scale(${(0.8+D.z/8).toFixed(2)})`);}
+ const pd=$('#pro-drone');if(pd){const D=S.drone;pd.setAttribute('cx',Math.min(620,Math.max(20,20+((D.x-180)/600)*600)));pd.setAttribute('cy',130-D.z/5*108);}
+ const t=telemetria();for(const k in t){const e=$('#tm-'+k);if(e)e.textContent=t[k];}
+ const b=$('#bat-fill');if(b){b.style.width=S.drone.bat+'%';b.style.background=S.drone.bat<RISERVA?'#BB0000':S.drone.bat<40?'#E9730C':'#107E3E';}const bt=$('#bat-txt');if(bt)bt.textContent=S.drone.bat.toFixed(1)+'%';
+ const now=Date.now();$('#h-tempo').textContent=fmt((now-S.t0)/1000);$('#h-att').textContent=fmt(S.activeMs/1000);}
+
+function scrBrief(){return `<div class="pannello"><h2>📋 Incarico della missione</h2>
+ <div class="nota">Scegli l'esercitazione. Cambiare esercitazione azzera il lavoro in corso (ti verrà chiesta conferma).</div>
+ ${[1,2].map(n=>`<label style="display:block;margin:6px 0"><input type="radio" name="scen" id="sc-${n}" data-act="scen" value="${n}" ${S.scen===n?'checked':''}> <b>${esc(SCEN[n].titolo)}</b></label>`).join('')}
+ <h3>${esc(sc(S).titolo)}</h3><div style="line-height:1.5">${sc(S).brief}</div>
+ <h3>Regole del metodo</h3><ul style="line-height:1.5"><li>Il codice letto identifica la UdC; la quantità del drone è una <b>stima con un grado di attendibilità</b>.</li><li>Sotto il 70% di attendibilità la lettura va ripetuta o verificata a mano.</li><li>Nessuna rettifica senza conteggio fisico; nessuna registrazione senza approvazione; <b>nessuna scrittura contabile automatica</b>.</li><li>Sono accettate sequenze alternative se il risultato è corretto e i vincoli di sicurezza sono rispettati.</li></ul>
+ <h3>Criteri di valutazione (100 punti)</h3><table><tr><th>Area</th><th class="num">Punti</th></tr>${[['Pianificazione',15],['Sicurezza',20],['Gestione eventi in volo',20],['Qualità delle letture',10],['Riconciliazione',20],['Chiusura (approvazione e report)',10],['Autonomia (−1 per suggerimento)',5]].map(([a,p])=>`<tr><td>${a}</td><td class="num">${p}</td></tr>`).join('')}</table>
+ <p><button class="btn" data-act="scr" data-arg="plan">Vai alla pianificazione →</button></p></div>`;}
+function scrPlan(){const dis=S.plan.confermato?'disabled':'';const locs=pianoLocs(S),e=stima(locs);
+ return `<div class="pannello"><h2>🗺 Pianificazione della missione</h2>
+ <h3>1. Aree da inventariare</h3>${['A','B','C'].map(c=>`<label style="margin-right:18px"><input type="checkbox" id="cor-${c}" data-act="corsia" data-arg="${c}" ${S.plan.corsie[c]?'checked':''} ${dis}> Corsia ${c} <span class="small">(12 ubicazioni)</span></label>`).join('')}
+ <h3>2. Priorità</h3><label>Corsia prioritaria <select id="sel-prio" data-act="prio" ${dis}><option value="">—</option>${['A','B','C'].filter(c=>S.plan.corsie[c]).map(c=>`<option ${S.plan.priorita===c?'selected':''}>${c}</option>`).join('')}</select></label> <span class="small">Ordine di volo: ${ordine(S).join(' → ')||'—'}</span>
+ <h3>3. Sicurezza e modalità di lettura</h3><label><input type="checkbox" id="chk-geo" data-act="geo" ${S.plan.geofence?'checked':''} ${dis}> Geofence aree interdette ${S.interdette.length?'('+S.interdette.join(', ')+')':'(nessuna oggi)'}</label>
+ <p class="small">Lettura: barcode GS1-128 + QR Code + foto del fronte pallet (sempre attive). Quota di lettura: L1 0,4 m · L2 2,4 m · L3 4,4 m. Quota di trasferimento 1,5 m.</p>
+ <h3>4. Stima della missione</h3><div class="griglia"><div class="kpi"><div class="v">${locs.length}</div><div class="l">ubicazioni in rotta</div></div><div class="kpi"><div class="v">${fmt(e.t)}</div><div class="l">durata stimata</div></div><div class="kpi"><div class="v">${e.dist.toFixed(0)} m</div><div class="l">distanza</div></div><div class="kpi"><div class="v">${e.need}% + ${RISERVA}%</div><div class="l">energia + riserva</div></div><div class="kpi"><div class="v">${S.drone.bat.toFixed(0)}%</div><div class="l">batteria disponibile</div></div></div>
+ <p>${S.plan.confermato?`<button class="btn sec" id="btn-modifica-piano" data-act="modpiano" ${S.phase!=='preflight'?'disabled':''}>Modifica piano</button> <span class="pill p-ok">Piano confermato</span>`:`<button class="btn" id="btn-conferma-piano" data-act="confpiano">Conferma piano</button>`}</p></div>`;}
+function scrPre(){const e=stima(pianoLocs(S)),req=e.need+RISERVA,D=S.drone;
+ return `<div class="pannello"><h2>✅ Controlli pre-volo</h2>${S.phase==='plan'?'<div class="avviso">Conferma prima il piano di missione.</div>':''}
+ <div id="bat-box" class="kpi" style="margin-bottom:10px"><div class="l">Batteria del drone — richiesto ${req}% (missione ${e.need}% + riserva ${RISERVA}%)</div><div class="barra"><i id="bat-fill" style="width:${D.bat}%"></i></div><b id="bat-txt">${D.bat.toFixed(1)}%</b> · stato <b>${D.state}</b>
+ <div style="margin-top:6px"><button class="btn sec" id="btn-ricarica" data-act="ricarica" data-arg="${D.state==='RICARICA'?0:1}" ${['FERMO','RICARICA'].includes(D.state)?'':'disabled'}>${D.state==='RICARICA'?'⏹ Interrompi ricarica':'🔌 Avvia ricarica'}</button></div></div>
+ <table>${CHECKS.map(([k,t])=>`<tr class="chk-row"><td>${S.checks[k]?'✅':'⬜'}</td><td>${t}</td><td style="text-align:right"><button class="btn sec" id="chk-btn-${k}" data-act="check" data-arg="${k}" ${S.phase!=='preflight'?'disabled':''}>Verifica</button></td></tr>`).join('')}</table>
+ <p><button class="btn ver" id="btn-avvia" data-act="avvia" ${S.phase!=='preflight'?'disabled':''}>🚀 Avvia missione</button> <span class="small">Il decollo è consentito solo con tutti i controlli superati.</span></p></div>`;}
+function scrCC(){const D=S.drone,p=S.pending,t=telemetria();let ev='';
+ if(p){const def=EV[p.tipo];ev=`<div class="allarme" id="ev-box"><h3>⚠ ${esc(def.titolo)} · ${esc(p.loc)}</h3><p>${esc(def.testo)}</p>${S.hold?`<b>Decisione registrata: ${esc(S.hold.motivo)} tra ${Math.max(0,S.hold.until-S.simT).toFixed(0)} s.</b>`:def.opzioni.map(([k,l,ok])=>`<button class="btn sec ev-opt" id="ev-opt-${k}" data-ok="${ok?1:0}" data-act="decidi" data-arg="${k}">${esc(l)}</button>`).join('')}</div>`;}
+ const dr=S.phase==='review'?daRileggere(S):[];
+ return `<div class="pannello"><h2>🛸 Centrale di controllo missioni</h2>${ev}<div class="cc"><div class="mappa">${svgMappa()}<div style="margin-top:8px">${svgProspetto()}</div>
+ <div class="small" style="margin-top:6px">Legenda: <span class="pill p-n">da leggere</span> <span class="pill p-ok">conforme</span> <span class="pill p-att">non attendibile / saltata</span> <span class="pill p-ko">anomalia</span> <span class="pill" style="background:#1f6f8b;color:#fff">proposta decisa</span> <span class="pill p-vi">interdetta</span></div></div>
+ <div><div class="tele">${[['stato','Stato'],['bat','Batteria'],['aut','Autonomia residua'],['alt','Altitudine'],['vel','Velocità'],['pos','Posizione'],['link','Collegamento'],['temp','Temp. batteria'],['prog','Ubicazioni lette'],['dist','Distanza percorsa'],['sim','Tempo simulato']].map(([k,l])=>`<div><span>${l}</span><b id="tm-${k}">${esc(t[k])}</b></div>`).join('')}</div>
+ <div class="barra"><i id="bat-fill" style="width:${D.bat}%"></i></div>
+ <h3>Comandi</h3><button class="btn sec" id="btn-pausa" data-act="pausa" ${['VOLO','SCANSIONE'].includes(D.state)?'':'disabled'}>⏸ Pausa</button><button class="btn sec" id="btn-riprendi" data-act="riprendi" ${D.state==='PAUSA'?'':'disabled'}>▶ Riprendi</button>
+ <button class="btn ros" id="btn-richiama" data-act="richiama" ${S.phase==='flight'&&!S.rth?'':'disabled'}>⏏ Interrompi e richiama</button>
+ <button class="btn sec" id="btn-ricarica" data-act="ricarica" data-arg="${D.state==='RICARICA'?0:1}" ${['FERMO','RICARICA'].includes(D.state)?'':'disabled'}>${D.state==='RICARICA'?'⏹ Stop ricarica':'🔌 Avvia ricarica'}</button>
+ <button class="btn" id="btn-riprog" data-act="riprog" ${S.phase==='review'&&dr.length?'':'disabled'}>↻ Riprogramma missione</button>
+ ${S.phase==='review'&&dr.length?`<p class="small">Da rilevare/rileggere: ${dr.join(', ')} · energia ${stima(dr).need}% + ${RISERVA}%</p>`:''}
+ ${S.phase==='preflight'?'<p class="small">Il decollo si avvia dai Controlli pre-volo.</p>':''}
+ <h3>Missioni</h3>${S.missioni.length?S.missioni.map(m=>`<div class="small">#${m.n} ${m.tipo} · ${m.locs.length} ubic. · ${m.esito} · batt. ${m.batStart}%→${m.batEnd??'…'}%</div>`).join(''):'<div class="small">Nessuna missione.</div>'}</div></div></div>`;}
+function scrReg(){const L=Object.values(S.letture).sort((a,b)=>a.sim-b.sim);
+ return `<div class="pannello"><h2>📷 Registro immagini e letture</h2><div class="nota">Il codice identifica la UdC. La quantità è una <b>stima visiva</b> dei colli sul fronte: l'attendibilità è indicata a parte e non sostituisce il conteggio.</div>
+ <div class="scroll"><table><tr><th>Ubicazione</th><th>T sim</th><th>Codice</th><th>UdC letta</th><th>Articolo</th><th class="num">Stima</th><th class="num">Attend. ID</th><th class="num">Attend. Q</th><th>Immagine</th><th>Note</th><th>Esito</th></tr>
+ ${L.length?L.map(r=>{const e=esito(S,r.loc);return `<tr><td><b>${r.loc}</b><div class="small">lettura ${r.n}</div></td><td>${fmt(r.sim)}</td><td>${esc(r.tipo||'—')}</td><td>${esc(r.hu||'—')}</td><td>${esc(r.art||'—')}</td><td class="num">${r.stima??'—'}</td><td class="num">${r.vuota?'—':r.confId+'%'}</td><td class="num">${r.confQ?r.confQ+'%':'—'}</td><td><span class="thumb" data-act="img" data-arg="${r.loc}">${svgImg(r,90,60)}</span></td><td class="small">${esc(r.nota)}</td><td>${pill(e)}</td></tr>`;}).join(''):'<tr><td colspan="11">Nessuna lettura: avvia una missione.</td></tr>'}</table></div></div>`;}
+function pill(e){return `<span class="pill ${e.ok?'p-ok':e.k==='NONATT'||e.k==='NONLETTA'?'p-att':e.k==='INTERDETTA'?'p-vi':'p-ko'}">${esc(e.t)}</span>`;}
+function scrRic(){const rev=S.phase==='review',lock=S.approvazione.stato==='approvata';
+ return `<div class="pannello"><h2>⚖ Riconciliazione: giacenza fisica rilevata e giacenza WMS</h2>${!rev?'<div class="avviso">Disponibile con il drone in stazione, al termine di una missione.</div>':''}
+ <div class="nota">Per ogni ubicazione: conferma solo ciò che è conforme; per il resto rileggi con il drone o richiedi il conteggio fisico, poi scegli la proposta. Trasferimento = la merce c'è ma in un'altra ubicazione (nessun valore); rettifica = differenza reale, valorizzata al costo standard.</div>
+ <p><button class="btn ver" id="btn-conf-tutte" data-act="conftutte" ${rev&&!lock?'':'disabled'}>Conferma tutte le conformi</button></p>
+ <div class="scroll" style="max-height:640px"><table><tr><th>Ubicazione</th><th>WMS</th><th>Drone</th><th>Esito automatico</th><th>Azione</th><th>Conteggio fisico</th><th>Proposta</th><th>Base q.tà</th><th>Approvazione</th></tr>
+ ${righe(S).map(l=>{const w=S.wms[l],r=S.letture[l],e=esito(S,l),d=S.dec[l]||{},v=S.verifiche[l],ae=S.approvazione.esiti[l];const dis=(!rev||lock)?'disabled':'';
+  const az=`<select id="az-${l}" data-act="azione" data-arg="${l}" ${dis||(v?'disabled':'')}><option value="">—</option><option value="conferma" ${d.azione==='conferma'?'selected':''}>Conferma conforme</option><option value="rileggi" ${d.azione==='rileggi'?'selected':''}>Rileggi con drone</option><option value="verifica" ${d.azione==='verifica'?'selected':''}>Richiedi verifica fisica</option></select>`;
+  const pr=v&&v.stato==='eseguita'?`<select id="pr-${l}" data-act="proposta" data-arg="${l}" ${dis}><option value="">—</option>${[['nessuna','Nessuna rettifica'],['rettifica','Rettifica inventariale'],['trasferimento','Trasferimento di ubicazione'],['etichetta','Ristampa etichetta']].map(([k,t])=>`<option value="${k}" ${d.proposta===k?'selected':''}>${t}</option>`).join('')}</select>`:'—';
+  const bs=d.proposta==='rettifica'?`<select id="bs-${l}" data-act="base" data-arg="${l}" ${dis}><option value="">—</option><option value="conteggio" ${d.base==='conteggio'?'selected':''}>Conteggio fisico</option><option value="stima" ${d.base==='stima'?'selected':''}>Stima del drone</option></select>${d.base&&v.esito&&S.wms[l]!==undefined?`<div class="small">Δ ${d.base==='conteggio'?differenza(S,l).qty:((r&&r.stima!=null?r.stima:0)-(w?w.qty:0))} pz</div>`:''}`:'—';
+  return `<tr><td><b>${l}</b></td><td class="small">${w?esc(w.hu)+'<br>'+esc(w.art)+' · '+w.qty+' pz':'vano vuoto'}</td><td class="small">${r?(r.vuota?'vano vuoto':esc(r.hu||'non letto')+'<br>stima '+(r.stima??'—')+' · ID '+r.confId+'%'):'—'}</td><td>${pill(e)}</td><td>${az}</td><td id="vf-${l}" class="small">${v?(v.stato==='eseguita'?esc(descConteggio(v.esito)):'⏳ in corso'):'—'}</td><td>${pr}</td><td>${bs}</td><td class="small">${ae?(ae.ok?'<span class="pill p-ok">approvata</span>':'<span class="pill p-ko">respinta</span><br>'+esc(ae.motivo)):(lock&&finale(S,l)?'<span class="pill p-ok">approvata</span>':'')}</td></tr>`;}).join('')}</table></div></div>`;}
+function scrApp(){const A=S.approvazione,ap=righe(S).filter(l=>!finale(S,l));const prop=righe(S).filter(l=>{const f=finale(S,l);return f&&f!=='conferma';});
+ return `<div class="pannello"><h2>🖋 Approvazione delle differenze</h2><p>Approvatore: <b>Sig. Bartolini, responsabile di magazzino</b> · Stato: <span class="pill ${A.stato==='approvata'?'p-ok':A.stato==='respinta'?'p-ko':'p-n'}">${esc(A.stato)}</span> · Invii: ${A.invii}</p>
+ ${A.stato==='respinta'&&A.motivo?`<div class="avviso">${esc(A.motivo)}</div>`:''}
+ <div class="griglia"><div class="kpi"><div class="v">${righe(S).length-ap.length}/${righe(S).length}</div><div class="l">ubicazioni con decisione</div></div><div class="kpi"><div class="v">${prop.length}</div><div class="l">proposte dopo conteggio</div></div></div>
+ <h3>Proposte</h3><table><tr><th>Ubicazione</th><th>Proposta</th><th>Conteggio</th><th>Esito</th></tr>${prop.map(l=>`<tr><td>${l}</td><td>${esc(finale(S,l))}${finale(S,l)==='rettifica'?' · base '+esc(S.dec[l].base||'—'):''}</td><td class="small">${esc(descConteggio(S.verifiche[l].esito))}</td><td class="small">${A.esiti[l]?(A.esiti[l].ok?'✅ approvata':'❌ '+esc(A.esiti[l].motivo)):'—'}</td></tr>`).join('')||'<tr><td colspan="4">Nessuna proposta.</td></tr>'}</table>
+ <p><button class="btn" id="btn-approva" data-act="approva" ${S.phase==='review'&&A.stato!=='approvata'?'':'disabled'}>Sottoponi ad approvazione</button></p>
+ ${A.stato==='approvata'?`<h3>Proposte per il gestionale (approvate il ${esc(A.data)})</h3><div class="avviso"><b>Nessuna scrittura contabile è stata generata automaticamente.</b> Le righe sotto sono proposte: l'amministrazione le registra nel gestionale dopo i propri controlli.</div>
+ <table><tr><th>Ubicazione</th><th>Tipo</th><th>Articolo</th><th class="num">Q.tà</th><th class="num">Costo std</th><th class="num">Valore</th><th>Stato</th></tr>${S.registrazioni.map(r=>`<tr><td>${r.ubicazione}</td><td>${esc(r.tipo)}${r.dettaglio?'<div class="small">'+esc(r.dettaglio)+'</div>':''}</td><td>${esc(r.articolo)}</td><td class="num">${r.quantita}</td><td class="num">${r.costo_standard?eur(r.costo_standard):'—'}</td><td class="num">${eur(r.valore)}</td><td class="small">${esc(r.stato)}</td></tr>`).join('')}
+ <tr><td colspan="5"><b>Totale effetto di valore proposto</b></td><td class="num"><b>${eur(S.registrazioni.reduce((a,r)=>a+r.valore,0))}</b></td><td></td></tr></table>`:''}</div>`;}
+function scrRep(){const k=kpi(S),v=valuta(S);
+ return `<div class="pannello"><h2>📊 Report finale della missione</h2>
+ <p><button class="btn" id="btn-report" data-act="report" ${S.approvazione.stato==='approvata'&&!S.report?'':'disabled'}>Produci report conclusivo</button> <button class="btn sec" id="btn-stampa-rep" data-act="stampa">🖨 Stampa</button> <button class="btn sec" data-act="relazione">📄 Scarica relazione</button>
+ ${S.report?`<span class="pill p-ok">Report prodotto il ${esc(S.report.data)}</span>`:''}</p>
+ <div class="griglia">${[['Ubicazioni',k.ubicazioni],['Rilevate dal drone',k.rilevate],['Interdette (conteggio manuale)',k.interdette],['Letture non attendibili',k.nonAttendibili],['Accuratezza inventariale',k.accuratezza+'%'],['Missioni',k.missioni],['Tempo di volo',k.voloMin+' min'],['Distanza',k.distanza+' m'],['Energia consumata',k.energia+'%'],['Eventi in volo',k.eventi],['Conteggi fisici',k.conteggi],['Ubicazioni/ora di volo',k.produttivita],['Effetto di valore proposto',eur(k.valoreDifferenze)]].map(([l,x])=>`<div class="kpi"><div class="v">${x}</div><div class="l">${l}</div></div>`).join('')}</div>
+ <h3>Valutazione: ${v.tot}/100</h3>${tabValuta(v)}
+ <h3>Tempi</h3><p>Tempo trascorso ${fmt((Date.now()-S.t0)/1000)} · tempo di attività effettiva ${fmt(S.activeMs/1000)} · tempo simulato ${fmt(S.simT)} · errori ${S.errori.length} · suggerimenti ${S.hint} · modalità tutor ${S.modo}</p>
+ <h3>Errori registrati</h3>${S.errori.length?'<ul>'+S.errori.map(e=>`<li class="small">[${e.ora}] ${esc(e.msg)}</li>`).join('')+'</ul>':'<p class="small">Nessun errore.</p>'}</div>`;}
+function tabValuta(v){return `<table><tr><th>Area</th><th>Criterio</th><th>Dettaglio</th><th class="num">Punti</th></tr>${v.voci.map(x=>`<tr><td>${esc(x.area)}</td><td>${esc(x.nome)}</td><td class="small">${esc(x.det)}</td><td class="num">${x.punti}/${x.max}</td></tr>`).join('')}<tr><td colspan="3"><b>Totale</b></td><td class="num"><b>${v.tot}/100</b></td></tr></table>`;}
+
+function renderVirgilio(){const t=tutor(S),g=S.modo==='guidata';
+ $('#virgilio').innerHTML=`<h2>🧭 Virgilio · tutor digitale</h2><div class="modo">Modalità: <select id="sel-modo" data-act="modo"><option value="guidata" ${g?'selected':''}>Guidata (tutti i dettagli)</option><option value="autonoma" ${!g?'selected':''}>Autonoma (solo obiettivo e operazione)</option></select></div>
+ <dl><dt>Obiettivo aziendale</dt><dd>${esc(t.ob)}</dd><dt>Operazione da effettuare</dt><dd><b>${esc(t.op)}</b></dd>
+ ${g?`<dt>Schermata</dt><dd>${esc(t.sch)}</dd><dt>Campo</dt><dd>${esc(t.campo)}</dd><dt>Valore o decisione</dt><dd>${esc(t.val)}</dd><dt>Motivazione tecnica</dt><dd>${esc(t.mot)}</dd><dt>Conseguenze</dt><dd>${esc(t.cons)}</dd><dt>Errori possibili e correzione</dt><dd>${esc(t.err)}</dd>`:'<dd class="small" style="margin-top:8px">In modalità autonoma i dettagli si vedono con «Suggerimento» (−1 punto ciascuno).</dd>'}</dl>
+ <p>${scr!==t.scr?`<button class="btn" id="vg-vai" data-act="scr" data-arg="${t.scr}">Vai a: ${esc(t.sch)}</button>`:''}<button class="btn sec" data-act="sugg">💡 Suggerimento</button></p>
+ <div class="ult"><b>Ultime operazioni</b>${S.log.slice(-5).reverse().map(x=>`<div>${x.esito==='errore'?'❌':x.esito==='duplicato'?'⚠':'•'} ${esc(x.op)} ${esc(x.det).slice(0,70)}</div>`).join('')}</div>`;
+ document.querySelectorAll('.vg-target').forEach(e=>e.classList.remove('vg-target'));
+ const el=scr===t.scr?$('#centro').querySelector(t.tgt):null;if(el)el.classList.add('vg-target');else{const m=$('#menu-'+t.scr);if(m)m.classList.add('vg-target');}}
+function renderAll(){lastRev=S.rev;renderMenu();$('#centro').innerHTML={brief:scrBrief,plan:scrPlan,pre:scrPre,cc:scrCC,reg:scrReg,ric:scrRic,app:scrApp,rep:scrRep}[scr]();
+ renderVirgilio();$('#h-scen').textContent='Es. '+S.scen;$('#h-punti').textContent=valuta(S).tot;updateLive();}
+
+function relazioneHTML(){const v=valuta(S),k=kpi(S);
+ return `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Relazione MASTER DRONE WMS</title><style>body{font-family:Arial,sans-serif;font-size:12px;color:#222;margin:24px}h1{color:#18354b}h2{color:#194b70;border-bottom:1px solid #ccc}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4px;text-align:left}</style></head><body>
+ <h1>Relazione di missione — MASTER DRONE WMS</h1><p>Ferro &amp; Transenne Srl · ${esc(sc(S).titolo)} · ${new Date().toLocaleString('it-IT')}</p>
+ <h2>Risultato</h2><p><b>${v.tot}/100</b> · tempo trascorso ${fmt((Date.now()-S.t0)/1000)} · attività effettiva ${fmt(S.activeMs/1000)} · errori ${S.errori.length} · suggerimenti ${S.hint} · tentativi di approvazione ${S.approvazione.invii}</p>${tabValuta(v)}
+ <h2>Indicatori</h2><table>${Object.entries(k).map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
+ <h2>Missioni</h2><table><tr><th>#</th><th>Tipo</th><th>Ubicazioni</th><th>Esito</th><th>Batteria</th></tr>${S.missioni.map(m=>`<tr><td>${m.n}</td><td>${m.tipo}</td><td>${m.locs.length}</td><td>${m.esito}</td><td>${m.batStart}% → ${m.batEnd??'—'}%</td></tr>`).join('')}</table>
+ <h2>Eventi in volo</h2><table><tr><th>Evento</th><th>Ubicazione</th><th>Decisioni</th><th>Esito</th></tr>${S.eventi.map(e=>`<tr><td>${EV[e.tipo].titolo}</td><td>${e.loc}</td><td>${e.decisioni.map(d=>d.scelta+(d.ok?'':' (non sicura)')).join(', ')}</td><td>${e.esito||'—'}</td></tr>`).join('')||'<tr><td colspan="4">Nessuno</td></tr>'}</table>
+ <h2>Riconciliazione</h2><table><tr><th>Ubicazione</th><th>WMS</th><th>Esito drone</th><th>Conteggio</th><th>Decisione</th></tr>${righe(S).map(l=>`<tr><td>${l}</td><td>${S.wms[l]?esc(S.wms[l].hu+' '+S.wms[l].art+' '+S.wms[l].qty):'vuoto'}</td><td>${esc(esito(S,l).t)}</td><td>${S.verifiche[l]&&S.verifiche[l].esito?esc(descConteggio(S.verifiche[l].esito)):'—'}</td><td>${esc(finale(S,l)||'aperta')}</td></tr>`).join('')}</table>
+ <h2>Proposte per il gestionale</h2><p><b>Nessuna scrittura contabile automatica.</b> Stato approvazione: ${esc(S.approvazione.stato)}.</p><table><tr><th>Ubicazione</th><th>Tipo</th><th>Articolo</th><th>Q.tà</th><th>Valore</th></tr>${S.registrazioni.map(r=>`<tr><td>${r.ubicazione}</td><td>${esc(r.tipo)}</td><td>${r.articolo}</td><td>${r.quantita}</td><td>${eur(r.valore)}</td></tr>`).join('')||'<tr><td colspan="5">Nessuna</td></tr>'}</table>
+ <h2>Errori</h2><ul>${S.errori.map(e=>`<li>${e.ora} — ${esc(e.msg)}</li>`).join('')||'<li>Nessuno</li>'}</ul>
+ <h2>Sequenza delle operazioni</h2><table><tr><th>#</th><th>Ora</th><th>T sim</th><th>Operazione</th><th>Dettaglio</th><th>Esito</th></tr>${S.log.map(x=>`<tr><td>${x.n}</td><td>${x.ora}</td><td>${fmt(x.sim)}</td><td>${esc(x.op)}</td><td>${esc(x.det)}</td><td>${x.esito}</td></tr>`).join('')}</table></body></html>`;}
+function scarica(nome,testo,tipo){const b=new Blob([testo],{type:tipo});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
+function stamp(){const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'_'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');}
+
+const OPS={corsia:(a,v)=>opCorsia(S,a,v),prio:(a,v)=>opPriorita(S,v),geo:(a,v)=>opGeofence(S,v),confpiano:()=>opConfermaPiano(S),modpiano:()=>opModificaPiano(S),check:a=>opCheck(S,a),ricarica:a=>opRicarica(S,a==='1'),
+ avvia:()=>opAvvia(S),pausa:()=>opPausa(S),riprendi:()=>opRiprendi(S),richiama:()=>opRichiama(S),decidi:a=>opDecidi(S,a),riprog:()=>opRiprogramma(S),
+ azione:(a,v)=>opAzione(S,a,v),proposta:(a,v)=>opProposta(S,a,v),base:(a,v)=>opBase(S,a,v),conftutte:()=>opConfermaTutte(S),approva:()=>opApprovazione(S),report:()=>opReport(S)};
+function handle(act,arg,el,val){touch();try{handle2(act,arg,el,val);}finally{if(!['azzera','scen'].includes(act))salva(true);}}
+function handle2(act,arg,el,val){
+ if(OPS[act]){const r=OPS[act](arg,val);if(act==='avvia'&&r.ok||act==='riprog'&&r.ok)scr='cc';if(act==='approva'&&r.ok)scr='app';salva(true);renderAll();toast(r.msg,r.ok);return;}
+ switch(act){
+ case 'scr':scr=arg;chiudiModal();renderAll();break;
+ case 'vel':vel=+val;break;
+ case 'modo':S.modo=val;log(S,'Modalità tutor',val);renderAll();break;
+ case 'salva':salva(false);break;
+ case 'chiudi':chiudiModal();break;
+ case 'controlla':{const v=valuta(S),t=tutor(S),aperte=righe(S).filter(l=>!finale(S,l));
+  modal('Controllo dell\'esercitazione',`<p>Prossima operazione attesa: <b>${esc(t.op)}</b></p><ul><li>Fase: ${esc(S.phase)}</li><li>Controlli pre-volo superati: ${CHECKS.filter(([k])=>S.checks[k]).length}/${CHECKS.length}</li><li>Ubicazioni rilevabili lette: ${leggibili(S).filter(l=>S.letture[l]).length}/${leggibili(S).length}</li><li>Ubicazioni senza decisione: ${aperte.length}${aperte.length?' ('+aperte.slice(0,10).join(', ')+(aperte.length>10?'…':'')+')':''}</li><li>Approvazione: ${esc(S.approvazione.stato)}</li><li>Errori registrati: ${S.errori.length}</li></ul><h3>Punteggio parziale: ${v.tot}/100</h3>${tabValuta(v)}`);log(S,'Controllo esercitazione',v.tot+'/100');break;}
+ case 'test':{const T=autotest();const ok=T.filter(t=>t.ok).length;log(S,'Collaudo automatico',ok+'/'+T.length+' superati');
+  modal('Collaudo automatico del simulatore',`<p>Il collaudo gira su copie separate: <b>il tuo lavoro non viene toccato</b>.</p><table><tr><th>Test</th><th>Esito</th><th>Dettaglio</th></tr>${T.map(t=>`<tr><td>${esc(t.nome)}</td><td>${t.ok?'✅':'❌'}</td><td>${esc(t.det)}</td></tr>`).join('')}</table><p><b>${ok}/${T.length} test superati.</b></p>`);window.__ultimoTest=T;break;}
+ case 'sugg':{S.hint++;const t=tutor(S);log(S,'Suggerimento richiesto',t.op);
+  modal('💡 Suggerimento di Virgilio',`<dl><dt><b>Operazione</b></dt><dd>${esc(t.op)}</dd><dt><b>Schermata e campo</b></dt><dd>${esc(t.sch)} · ${esc(t.campo)}</dd><dt><b>Valore o decisione</b></dt><dd>${esc(t.val)}</dd><dt><b>Perché</b></dt><dd>${esc(t.mot)}</dd><dt><b>Se sbagli</b></dt><dd>${esc(t.err)}</dd></dl><p class="small">Suggerimenti richiesti: ${S.hint} (−1 punto di autonomia ciascuno, massimo −5).</p>`,[['Vai alla schermata','scr','',],['Chiudi','chiudi']]);
+  $('#modal-box').querySelector('[data-act="scr"]').dataset.arg=t.scr;salva(true);renderAll();break;}
+ case 'azzera':modal('Azzera esercizio',`<p>Vuoi cancellare tutto il lavoro di questa esercitazione e rifarla da zero? L'operazione non si può annullare.</p>`,[['Annulla','chiudi'],['Sì, azzera e rifai da zero','azzera-ok','ros']]);break;
+ case 'azzera-ok':S=nuovo(S.scen);scr='brief';chiudiModal();salva(true);renderAll();toast('Esercizio azzerato: si riparte da zero.');break;
+ case 'scen':if(+val!==S.scen){const n=+val;modal('Cambia esercitazione','<p>Cambiando esercitazione il lavoro attuale viene azzerato. Procedere?</p>',[['Annulla','scen-no'],['Cambia e azzera','scen-ok','ros']]);$('#modal-box').dataset.n=n;}break;
+ case 'scen-no':chiudiModal();renderAll();break;
+ case 'scen-ok':S=nuovo(+$('#modal-box').dataset.n);scr='brief';chiudiModal();salva(true);renderAll();break;
+ case 'relazione':scarica('relazione_master_drone_wms_'+stamp()+'.html',relazioneHTML(),'text/html');log(S,'Relazione scaricata');toast('Relazione scaricata.');break;
+ case 'json':scarica('risultati_master_drone_wms_'+stamp()+'.json',JSON.stringify(esporta(S),null,2),'application/json');log(S,'Risultati JSON esportati');toast('Risultati esportati in JSON.');break;
+ case 'stampa':{const doc=new DOMParser().parseFromString(relazioneHTML(),'text/html');$('#print-area').innerHTML=doc.body.innerHTML;log(S,'Stampa report');window.print();break;}
+ case 'img':{const r=S.letture[arg];if(r)modal('Immagine '+arg,`<div style="text-align:center">${svgImg(r,480,320)}</div><p class="small">Immagine dimostrativa generata dal simulatore: <b>non è un sistema reale di riconoscimento delle immagini</b>. UdC ${esc(r.hu||'non letta')} · attendibilità identificazione ${r.vuota?'—':r.confId+'%'} · stima ${r.stima??'—'} (attendibilità ${r.confQ||'—'}%).</p>`);break;}
+ }}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT'||b.type==='checkbox'||b.type==='radio')return;if(b.disabled)return;handle(b.dataset.act,b.dataset.arg,b);});
+document.addEventListener('change',e=>{const b=e.target.closest('[data-act]');if(!b)return;handle(b.dataset.act,b.dataset.arg,b,b.type==='checkbox'?b.checked:b.value);});
+document.addEventListener('keydown',()=>S&&touch());
+window.addEventListener('beforeunload',()=>salva(true));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')salva(true);});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')chiudiModal();});
+
+function tick(){const sub=0.25,tot=0.1*vel;for(let t=0;t<tot-1e-9;t+=sub)step(S,Math.min(sub,tot-t));
+ if(S.phase==='flight'&&document.visibilityState==='visible'){const n=Date.now();S.activeMs+=Math.min(1000,n-S.lastAct);S.lastAct=n;}
+ if(S.rev!==lastRev){if(S.pending&&!S.hold&&scr!=='cc')scr='cc';renderAll();}else updateLive();
+ if(Date.now()-lastSave>5000)salva(true);}
+S=carica()||nuovo(1);
+if(S.drone.state!=='FERMO'&&S.drone.state!=='RICARICA'&&S.phase!=='flight')S.drone.state='FERMO';
+renderAll();setInterval(tick,100);
+window.MDW={get S(){return S;},set S(v){S=v;},nuovo,autopilota,autotest,valuta,esito,atteso,step,renderAll,SCEN,ops:OPS};
+</script>
+</body>
+</html>
