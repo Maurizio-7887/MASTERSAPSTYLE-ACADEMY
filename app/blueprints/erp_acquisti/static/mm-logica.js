@@ -267,7 +267,15 @@ window.MM4 = (function () {
     return {ordine:o.numero, documento:e.doc, lotto:e.lotto, materiale:o.materiale, fornitore:o.fornitore, data:data, qta:q, motivo:motivo, valoreStd:std, valoreOrdine:ord, differenza:r2(ord-std), verificaFattura:o.fatturato > 0, soloAnteprima:true};
   }
   function preparaReso(i) {
+    var or=null;
+    if(i.ordineReso){
+      or=(S().ordiniResoFornitore||[]).find(function(x){return x.numero===String(i.ordineReso);});
+      if(!or || or.stato!=='aperto') throw Error('Ordine di reso non disponibile.');
+      i={ordine:or.ordine,doc:or.documento,qta:or.qta,motivo:or.motivo,data:i.data};
+    }
     var a = anteprimaReso(i), n=N(), o=oda(a.ordine);
+    if(or && a.data<or.data) throw Error('Picking anteriore all’ordine di reso.');
+    a.movimento=or?'161':'122'; if(or) a.ordineReso=or.numero;
     if (!window.WM4 || !window.WM4.attivo(a.data)) throw Error('Attiva W100 prima di preparare il reso.');
     var registro=S().resiFornitore || [];
     var impegnato=registro.filter(function(x){return x.ordine===a.ordine && String(x.documento)===String(a.documento) && x.stato!=='annullato';}).reduce(function(t,x){return t+x.qta;},0);
@@ -276,7 +284,7 @@ window.MM4 = (function () {
     a.riferimento='RF-'+String(registro.length+1); a.stato='prelievo'; a.soloAnteprima=false;
     var compiti=window.WM4.creaPrelievoReso(a);
     a.compiti=compiti.map(function(t){return t.numero;});
-    S().resiFornitore=registro; registro.push(a); n.salva();
+    S().resiFornitore=registro; registro.push(a); if(or){or.stato='prelievo';or.reso=a.riferimento;} n.salva();
     return '<p class="lab-nota">Reso '+L.esc(a.riferimento)+' preparato. Conferma in RF i compiti '+a.compiti.join(', ')+'. Nessuna uscita contabile ancora registrata.</p>';
   }
   function ddtReso(i) {
@@ -318,13 +326,14 @@ window.MM4 = (function () {
     var ord=r2(a.qta===residuo?e.valoreOrdine-precedenti.reduce(function(z,x){return z+x.ordRegistrato;},0):e.valoreOrdine*a.qta/e.qta), pd=r2(ord-std);
     var righe=[{conto:'22',dareAvere:'DARE',importo:ord,partner:o.fornitore},{conto:n.contoMag(a.materiale),dareAvere:'AVERE',importo:std},{conto:'63',dareAvere:'AVERE',importo:pd}];
     n.validaPost({data:data,tipo:'RESO_FORNITORE',righe:righe});
-    n.movimento(a.materiale,-a.qta,data,'122',a.riferimento,{lotti:[{lotto:a.lotto,qta:a.qta}]});
+    n.movimento(a.materiale,-a.qta,data,a.movimento==='161'?'161':'122',a.riferimento,{lotti:[{lotto:a.lotto,qta:a.qta}]});
     q.forEach(function(x){x.qta=0;});
     o.entrato=r2(o.entrato-a.qta); o.valoreEntrato=r2(o.valoreEntrato-ord);
     var doc=n.numero('materiale');
-    var r=n.post({data:data,tipo:'RESO_FORNITORE',rif:doc,descrizione:'MIGO 122 · '+a.riferimento+' · DDT '+a.ddt,righe:righe});
+    var r=n.post({data:data,tipo:'RESO_FORNITORE',rif:doc,descrizione:'MIGO '+(a.movimento==='161'?'161':'122')+' · '+a.riferimento+' · DDT '+a.ddt,righe:righe});
     if(Math.abs(pd)>0.004) S().mlPD.push({data:data,mat:a.materiale,pd:-pd,tipo:'reso acquisto',rif:doc,qta:-a.qta});
     a.stato='spedito';if(fattura) a.fatturaReso=fattura.numero;a.dataUscita=data;a.docUscita=doc;a.stdRegistrato=std;a.ordRegistrato=ord;
+    if(a.ordineReso){var or=(S().ordiniResoFornitore||[]).find(function(x){return x.numero===a.ordineReso;});if(or){or.stato='spedito';or.docUscita=doc;}}
     n.salva();return r;
   }
   // Ordine di reso dedicato: riferimento al ricevimento, senza creare un nuovo acquisto positivo.
