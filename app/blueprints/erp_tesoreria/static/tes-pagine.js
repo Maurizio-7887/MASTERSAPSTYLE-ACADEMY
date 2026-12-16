@@ -16,9 +16,11 @@
   var PAGINE = {
     posizione: function () {
       var dal = dataSel('dal', '2027-06-01'), p = TS.previsione(dal, 6);
+      var minSaldo = Math.min.apply(null, [p.banca].concat(p.colonne.map(function(c){return c.saldoFinale;}))), deficit = p.colonne.find(function(c){return c.saldoFinale < 0;});
       radice.innerHTML = U.avviso(S()) + '<div class="lab-filtro"><label>Previsione dal <input type="date" id="fd" value="' + dal + '"></label></div>' +
         '<div class="kpi4"><div><b>' + eur(p.banca) + '</b><span>banca + banca in transito al ' + fd(dal) + '</span></div><div><b>' + eur(p.scaduti.incassi) + '</b><span>crediti già scaduti (da sollecitare)</span></div>' +
         '<div><b>' + eur(p.scaduti.pagamenti) + '</b><span>debiti già scaduti</span></div><div><b>' + eur(p.colonne.slice(-1)[0].saldoFinale) + '</b><span>saldo previsto fra 6 settimane (se tutti pagano)</span></div></div>' +
+        '<p class="lab-nota" role="status"><b>Saldo minimo osservato: ' + eur(minSaldo) + '</b> · ' + (deficit ? 'Prima settimana con saldo finale negativo: ' + fd(deficit.dal) : 'Nessun saldo finale settimanale negativo previsto') + '. Indicatore sui saldi settimanali, non infragiornalieri.</p>' +
         L.scheda('📈', 'Previsione di liquidità per settimana', 'FF7B · Cash Flow Analyzer', L.tabella(['Settimana', 'Saldo iniziale›', 'Incassi attesi›', 'Pagamenti attesi›', 'Saldo finale›'], p.colonne.map(function (c) {
           return [fd(c.dal) + ' – ' + fd(c.al), eur(c.saldoIniziale), eur(c.incassi), eur(c.pagamenti), '<b>' + eur(c.saldoFinale) + '</b>']; })) +
           '<p class="lab-nota">Fonti: partite aperte dei clienti (conto 11) e dei fornitori (conto 20) alla loro scadenza, stipendi a fine mese e F24 al 16 del mese dopo. Il primo saldo iniziale comprende già i crediti e i debiti scaduti, come se si incassassero subito: è il caso migliore.</p>') +
