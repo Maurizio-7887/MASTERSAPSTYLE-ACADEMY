@@ -279,6 +279,19 @@ window.MM4 = (function () {
     S().resiFornitore=registro; registro.push(a); n.salva();
     return '<p class="lab-nota">Reso '+L.esc(a.riferimento)+' preparato. Conferma in RF i compiti '+a.compiti.join(', ')+'. Nessuna uscita contabile ancora registrata.</p>';
   }
+  function ddtReso(i) {
+    var n=N(), a=(S().resiFornitore||[]).find(function(x){return x.riferimento===String(i.reso);});
+    if(!a || a.stato!=='prelievo') throw Error('Seleziona un reso in preparazione.');
+    var data=n.data(i.data), ddt=String(i.ddt||'').trim();
+    if(!ddt || data<a.data) throw Error('Indica numero DDT e data valida.');
+    if(S().resiFornitore.some(function(x){return x.ddt && x.ddt.toUpperCase()===ddt.toUpperCase();})) throw Error('DDT di reso già utilizzato.');
+    var t=window.WM4.compitiDi(a.riferimento);
+    if(!t.length || t.some(function(x){return x.stato!=='confermato' || x.confermato>data;}) || Math.abs(t.reduce(function(z,x){return z+x.qtaEff;},0)-a.qta)>1e-6) throw Error('Conferma integralmente tutti i compiti RF prima del DDT.');
+    var q=S().wm.quant.filter(function(x){return x.ubic==='GI-ZONE' && x.rif===a.riferimento && x.mat===a.materiale && x.lotto===a.lotto && x.qta>0;});
+    if(Math.abs(q.reduce(function(z,x){return z+x.qta;},0)-a.qta)>1e-6) throw Error('Merce non quadrata in zona spedizione.');
+    a.ddt=ddt; a.dataDdt=data; a.stato='ddt'; n.salva();
+    return '<p class="lab-nota">DDT '+L.esc(ddt)+' predisposto per '+L.esc(a.riferimento)+'. Nessuna uscita merci registrata.</p>';
+  }
   function fattura(i) {
     var n = N(), o = oda(i.ordine), data = n.data(i.data);
     var q = L.num(i.qta == null || i.qta === '' ? o.entrato - o.fatturato : i.qta, 'Quantità fatturata', 0.001), p = L.num(i.prezzo == null || i.prezzo === '' ? o.prezzo : i.prezzo, 'Prezzo fatturato', 0.0001);
@@ -389,7 +402,7 @@ window.MM4 = (function () {
   }
   return {ordineLavoro: ordineLavoro, invioTerzista: invioTerzista, CL: CL, compDi: compDi,
     contratto: contratto, residuo: residuo, KA: KA, obyc: obyc, chiaveDelConto: chiaveDelConto, simula: simula, CLASSI: CLASSI,
-    richiesta: richiesta, approva: approva, ordine: ordine, rilascia: rilascia, parametri: parametri, entrata: entrata, fattura: fattura, anteprimaReso: anteprimaReso, preparaReso: preparaReso,
+    richiesta: richiesta, approva: approva, ordine: ordine, rilascia: rilascia, parametri: parametri, entrata: entrata, fattura: fattura, anteprimaReso: anteprimaReso, preparaReso: preparaReso, ddtReso: ddtReso,
     confermaFornitore: confermaFornitore, revocaConferma: revocaConferma, confermato: confermato,
     rfq: rfq, offerta: offerta, confronto: confronto, assegna: assegna, R: R, IVA: IVA, P: P};
 })();
