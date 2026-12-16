@@ -75,7 +75,10 @@ ok(s.registrazioni.length===primaCons,'nessuna contabilizzazione primaria duplic
 rep=cp.report(); near(rep.centri.reduce((t,r)=>t+r.assorbito,0),7140,'attività assorbite 7140, non costi primari aggiuntivi');
 rep.centri.forEach(r=>near(r.residuo,r.varianzaSpesa+r.varianzaAssorbimento,'identità residuo'));
 near(rep.generale.amministrativi,12000,'amministrativi esclusi'); near(rep.centri[0].consuntivo,42000,'primari più ribaltamento senza raddoppio');
-near(rep.prodotti[0].finiti,300,'consuntivo volume'); near(rep.prodotti[0].varianzaVolume,-900,'varianza volume annuale');
+near(rep.prodotti[0].finiti,300,'consuntivo volume'); near(rep.prodotti[0].varianzaVolumeAnnua,-900,'varianza volume annuale');
+near(rep.prodotti[0].volumeBudgetPeriodo,100,'budget dicembre: 1200 / 12');
+near(rep.prodotti[0].varianzaVolumePeriodo,200,'varianza volume dicembre: 300 - 100');
+near(rep.prodotti[0].varianzaVolume,rep.prodotti[0].varianzaVolumePeriodo,'compatibilità report periodico');
 // Percentuali esplicite e saturazione.
 b=budget(); b.driver='percentuali'; b.centri.Taglio.percentuale=50;b.centri.Piegatura.percentuale=30;b.centri.Saldatura.percentuale=20;b.volumi['TR-STD']=10000; cp.salvaBudget(b);
 near(cp.tariffe().Taglio.ribaltato,9000,'driver %'); ok(cp.report().centri[0].saturazione>100,'sovraccarico segnalato');
