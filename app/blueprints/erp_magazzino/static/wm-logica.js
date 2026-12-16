@@ -56,9 +56,9 @@ window.WM4 = (function () {
     W().compiti.push(t); return t;
   }
   // FIFO sulle ubicazioni del tipo indicato (quanti non bloccati e non già riservati)
-  function fifo(mat, qta, tipi) {
+  function fifo(mat, qta, tipi, filtro) {
     var u = W().ubicazioni, out = [], resto = qta;
-    quanti(function (q) { return q.qta > 0 && q.mat === mat && tipi.indexOf(u[q.ubic].tipo) >= 0 && !u[q.ubic].blocco; })
+    quanti(function (q) { return q.qta > 0 && q.mat === mat && tipi.indexOf(u[q.ubic].tipo) >= 0 && !u[q.ubic].blocco && (!filtro || filtro(q)); })
       .sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : a.ubic < b.ubic ? -1 : a.ubic > b.ubic ? 1 : (+a.id.slice(1)) - (+b.id.slice(1)); })
       .forEach(function (q) { if (resto <= 1e-9) return; var disp = r2(q.qta - riservato(q.id)); if (disp <= 1e-9) return; var x = Math.min(disp, resto); out.push({q: q, qta: r2(x)}); resto = r2(resto - x); });
     return {righe: out, mancante: resto};
@@ -198,13 +198,21 @@ window.WM4 = (function () {
   function compitiDi(rif) { return attivo() ? W().compiti.filter(function (t) { return t.rif === rif; }) : []; }
   function statoPrelievo(c) {
     var t = W().compiti.filter(function (x) { return x.consegna === c.numero && x.tipo === 'PICK'; });
-    var ap = t.filter(function (x) { return x.stato === 'aperto'; }).length, prel = r2(t.filter(function (x) { return x.stato === 'confermato'; }).reduce(function (s, x) { return s + x.qtaEff; }, 0));
-    return {stato: !t.length ? (c.ondata === 'in attesa' ? 'A' : '') : ap === 0 ? 'C' : prel > 0 ? 'B' : 'A', aperti: ap, prelevato: prel, compiti: t};
+    var aperti = t.filter(function (x) { return x.stato === 'aperto'; });
+    var prel = r2(t.filter(function (x) { return x.stato === 'confermato'; }).reduce(function (s, x) { return s + (Number(x.qtaEff) || 0); }, 0));
+    var viaggio = r2(aperti.reduce(function (s, x) { return s + x.qta; }, 0));
+    var mancante = Math.max(0, r2(c.qta - prel - viaggio));
+    var completo = !aperti.length && Math.abs(prel - c.qta) < 1e-9;
+    return {stato: !t.length ? (c.ondata === 'in attesa' ? 'A' : '') : completo ? 'C' : prel > 0 || !aperti.length ? 'B' : 'A',
+      aperti: aperti.length, prelevato: prel, mancante: mancante, compiti: t};
   }
   function uscitaSpedizione(c, q) {
+    if (!Number.isFinite(q) || q <= 0) throw Error('Quantità di uscita non valida.');
+    var qs = quanti(function (x) { return x.qta > 0 && x.ubic === 'GI-ZONE' && x.mat === c.materiale && x.rif === c.numero; });
+    var disponibile = r2(qs.reduce(function (s,x) { return s + x.qta; },0));
+    if (disponibile + 1e-9 < q) throw Error('In zona di spedizione mancano ' + r2(q - disponibile) + ' della consegna ' + c.numero + '. Nessuna merce scaricata.');
     var resto = q;
-    quanti(function (x) { return x.ubic === 'GI-ZONE' && x.mat === c.materiale && x.rif === c.numero; }).forEach(function (x) { var d = Math.min(x.qta, resto); x.qta = r2(x.qta - d); resto = r2(resto - d); });
-    if (resto > 1e-9) throw Error('In zona di spedizione mancano ' + resto + ' pz della consegna ' + c.numero + '.');
+    qs.forEach(function (x) { var d = Math.min(x.qta, resto); x.qta = r2(x.qta - d); resto = r2(resto - d); });
   }
   // ── approvvigionamento della produzione (staging) e consumo dal PSA ──
   function approvvigiona(i) {
@@ -263,43 +271,111 @@ window.WM4 = (function () {
     n.salva();
     return '<p class="lab-nota">Compito ' + t.numero + ' annullato: ' + L.n0(t.qta) + ' ' + (t.mat === 'FERRO' ? 'kg di ferro' : 'pz ' + t.mat) + ' (UdC ' + (t.udc || '—') + ') restano in ' + t.da + ' e tornano disponibili. Nessuna merce spostata, nessuna scrittura.</p>';
   }
+  // Stessa validazione nella pistola (Invio/scansione) e nel motore.
+  function letturaUdcValida(t, valore) {
+    var letto = String(valore == null ? '' : valore).trim().toUpperCase();
+    var pezzi = letto.replace(/^UDC\s*/, '').split(/[^A-Z0-9-]+/).filter(Boolean);
+    var numeri = pezzi.filter(function (x) { return /^\d{5,}$/.test(x); });
+    return (!!t.udc && pezzi.indexOf(String(t.udc)) >= 0 && numeri.every(function (x) { return x === String(t.udc); })) ||
+      (!numeri.length && !!pezzi.length && pezzi.every(function (x) { return x === t.mat; }));
+  }
+  // Il residuo di ogni differenza viene ricavato dai compiti figli non annullati:
+  // una seconda ripresa non può riservare due volte la medesima quantità.
+  function residuoRecupero(t) {
+    if (t.stato !== 'confermato' || !(t.diff > 0) || ['PICK','STAGING'].indexOf(t.tipo) < 0) return 0;
+    var c = (S().consegne || []).find(function (x) { return t.consegna && x.numero === t.consegna; });
+    var o = (S().produzione || []).find(function (x) { return t.ordine && x.numero === t.ordine; });
+    if ((c && c.pgi) || (o && (o.teco || o.liquidazione))) return 0;
+    var assegnato = W().compiti.filter(function (x) { return x.origine === t.numero && x.stato !== 'annullato'; })
+      .reduce(function (s, x) { return s + x.qta; }, 0);
+    return Math.max(0, r2(t.diff - assegnato));
+  }
+  function recuperiPendenti() {
+    richiesto();
+    return W().compiti.filter(function(t){return residuoRecupero(t) > 0;});
+  }
+  function creaRecupero(t, data) {
+    var residuo = residuoRecupero(t);
+    if (!residuo) return {compiti:[], mancante:0};
+    var tipi = t.tipo === 'STAGING' ? [tipoMat(t.mat) === 'ROH' ? '002' : '001'] : ['001','002'];
+    var f = fifo(t.mat, residuo, tipi, function(q) { return q.id !== t.quant && q.data <= data; });
+    var nuovi = f.righe.map(function (x) {
+      return compito({tipo:t.tipo,mat:t.mat,qta:x.qta,quant:x.q.id,udc:x.q.udc,da:x.q.ubic,a:t.a,
+        creato:data,rif:t.rif,consegna:t.consegna,ordine:t.ordine,ondata:t.ondata||'',origine:t.numero});
+    });
+    return {compiti:nuovi,mancante:residuoRecupero(t)};
+  }
+  function recuperaPrelievo(i) {
+    richiesto(); var n=N(),w=W(),data=n.data(i.data);
+    var t=w.compiti.find(function(x){return String(x.numero)===String(i.compito);});
+    if (!t || !residuoRecupero(t)) throw Error('Scegli una differenza con quantità ancora da recuperare.');
+    if (data < (t.confermato || t.creato) || !attivo(data)) throw Error('Data del recupero precedente al compito.');
+    if (!w.ubicazioni[t.a] || w.ubicazioni[t.a].blocco) throw Error('Destinazione bloccata o inesistente. Nessun recupero creato.');
+    var r=creaRecupero(t,data);
+    if (!r.compiti.length) throw Error('Non c’è ancora scorta libera alternativa. Prima ricevi e metti a posto la merce, poi riprova. Nessuna modifica.');
+    n.salva();
+    return '<p class="lab-nota">Compiti di recupero creati: ' + r.compiti.map(function(x){return x.numero+' da '+L.esc(x.da);}).join(', ') +
+      '. Confermali in RF.'+(r.mancante?' Mancano ancora '+r.mancante+' '+L.esc(n.materiale(t.mat).um)+'.':' L’intera differenza è ora assegnata.')+'</p>';
+  }
   function conferma(i) {
-    richiesto(); var n = N(), w = W(), u = w.ubicazioni;
-    var t = w.compiti.find(function (x) { return x.numero === String(i.compito); }); if (!t) throw Error('Compito ' + i.compito + ' inesistente.');
-    if (t.stato !== 'aperto') throw Error('Compito ' + t.numero + ' già confermato.');
-    var data = n.data(i.data || t.creato); if (data < t.creato) throw Error('Conferma anteriore alla creazione del compito (' + L.fd(t.creato) + ').');
-    var scan = function (v) { return String(v == null ? '' : v).trim().toUpperCase(); };
-    if (i.da !== undefined && scan(i.da) !== t.da) throw Error('Ubicazione di origine sbagliata: hai letto ' + (scan(i.da) || '(niente)') + ', il compito dice ' + t.da + '.');
-    if (i.udc !== undefined && t.udc) {
-      // si accetta il numero dell'UdC, il codice del materiale, o la riga copiata intera dallo schermo («1000002 · FERRO», «UdC 1000002 (FERRO)»)
-      var letto = scan(i.udc), pezzi = letto.replace(/^UDC\s*/, '').split(/[^A-Z0-9-]+/).filter(Boolean);
-      var numeri = pezzi.filter(function (x) { return /^\d{5,}$/.test(x); });
-      var okUdc = pezzi.indexOf(t.udc) >= 0 && numeri.every(function (x) { return x === t.udc; });
-      var okMat = !numeri.length && pezzi.length && pezzi.every(function (x) { return x === t.mat; });
-      if (!okUdc && !okMat) throw Error('Unità di carico sbagliata: hai letto «' + (letto || 'niente') + '». In «2 · Leggi l’unità di carico» scrivi solo il numero ' + t.udc + ' (oppure solo il materiale ' + t.mat + ').');
-    }
-    if (i.a !== undefined && scan(i.a) !== t.a) throw Error('Ubicazione di destinazione sbagliata: hai letto ' + (scan(i.a) || '(niente)') + ', il compito dice ' + t.a + '.');
-    [t.da, t.a].forEach(function (b) { if (u[b] && u[b].blocco) throw Error('Ubicazione ' + b + ' bloccata per inventario (' + u[b].blocco + ').'); });
-    var q = w.quant.find(function (x) { return x.id === t.quant; });
-    var eff = i.qta === undefined || i.qta === '' ? t.qta : L.num(i.qta, 'Quantità', 0);
-    if (eff > t.qta + 1e-9) throw Error('Non si conferma più della quantità del compito (' + L.n0(t.qta) + ').');
-    if (eff < t.qta - 1e-9 && (t.tipo === 'PUTAWAY' || t.tipo === 'TRASF' || t.tipo === 'BLOCCO' || t.tipo === 'RESO')) throw Error('La messa a posto si conferma per l\'intera unità di carico.');
-    var diff = r2(t.qta - eff), nuovo = null;
-    if (t.tipo === 'PUTAWAY' || t.tipo === 'TRASF' || t.tipo === 'BLOCCO' || (eff === q.qta && diff === 0)) { q.ubic = t.a; if (t.consegna) q.rif = t.consegna; if (t.trasf) q.rif = t.trasf; if(t.reso) q.rif=t.reso; }
-    else {
-      if (eff > 0) { q.qta = r2(q.qta - eff); var spostato = nuovoQuant(t.a, t.mat, eff, (t.tipo === 'PICK' || t.tipo === 'RESO') ? '' : q.udc, q.data, t.consegna || t.ordine || t.trasf || t.reso || ''); if(q.lotto) spostato.lotto=q.lotto; }
-      if (diff > 0) {   // differenza: quello che manca va nella 999 e un nuovo compito prende il resto altrove
-        q.qta = r2(q.qta - diff); nuovoQuant('DIFF', t.mat, diff, '', data, 'differenza compito ' + t.numero + ' su ' + t.da);
-        t.qtaEff = eff; t.diff = diff; t.stato = 'confermato';
-        var f = fifo(t.mat, diff, t.tipo === 'STAGING' ? ['002'] : ['001', '002']);
-        if (f.mancante > 1e-9) throw Error('Differenza registrata ma non c\'è altra giacenza per completare: mancano ' + L.n0(f.mancante) + '.');
-        nuovo = f.righe.map(function (x) { return compito({tipo: t.tipo, mat: t.mat, qta: x.qta, quant: x.q.id, udc: x.q.udc, da: x.q.ubic, a: t.a, creato: data, rif: t.rif, consegna: t.consegna, ordine: t.ordine, trasf: t.trasf, origine: t.numero}); });
+    richiesto(); var n=N(), w=W(), u=w.ubicazioni;
+    var t=w.compiti.find(function(x){return String(x.numero)===String(i.compito);});
+    if(!t) throw Error('Compito '+i.compito+' inesistente.');
+    if(t.stato!=='aperto') throw Error('Compito '+t.numero+' non aperto ('+t.stato+'). Non ripetere la conferma.');
+    var data=n.data(i.data||t.creato);
+    if(data<t.creato || !attivo(data)) throw Error('Conferma anteriore alla creazione del compito ('+L.fd(t.creato)+').');
+    var scan=function(v){return String(v==null?'':v).trim().toUpperCase();};
+    if(i.da!==undefined && scan(i.da)!==t.da) throw Error('Ubicazione di origine sbagliata: il compito dice '+t.da+'.');
+    if(i.udc!==undefined && !letturaUdcValida(t,i.udc)) throw Error('Unità di carico sbagliata: usa '+(t.udc||t.mat)+' (oppure solo '+t.mat+').');
+    if(i.a!==undefined && scan(i.a)!==t.a) throw Error('Ubicazione di destinazione sbagliata: il compito dice '+t.a+'.');
+    [t.da,t.a].forEach(function(b){
+      if(!u[b]) throw Error('Ubicazione '+b+' inesistente. Nessun movimento.');
+      if(u[b].blocco) throw Error('Ubicazione '+b+' bloccata per inventario ('+u[b].blocco+').');
+    });
+    var q=w.quant.find(function(x){return x.id===t.quant;});
+    if(!q || q.qta<=0 || q.ubic!==t.da || q.mat!==t.mat || String(q.udc||'')!==String(t.udc||'') || data<q.data ||
+       !Number.isFinite(t.qta) || t.qta<=0 || q.qta+1e-9<t.qta || riservato(q.id)>q.qta+1e-9)
+      throw Error('Giacenza o riserva del compito non coerente. Non confermare di nuovo: verifica il quanto e i compiti aperti.');
+    if(i.qta!==undefined && String(i.qta).trim()==='' && i.da!==undefined)
+      throw Error('Indica la quantità effettivamente prelevata: 0 se non trovi nulla.');
+    var eff=i.qta===undefined||i.qta===''?t.qta:L.num(i.qta,'Quantità',0);
+    if(!Number.isFinite(eff)||eff<0||r2(eff)!==eff||(String(n.materiale(t.mat).um).toLowerCase()==='pz'&&!Number.isInteger(eff)))
+      throw Error('Quantità non valida per l’unità di misura.');
+    if(eff>t.qta+1e-9) throw Error('Non si conferma più della quantità del compito ('+t.qta+').');
+    var parziale=['PICK','STAGING'].indexOf(t.tipo)>=0, diff=r2(t.qta-eff);
+    if(diff>0&&!parziale) throw Error('Questo tipo di compito richiede la quantità intera prevista.');
+    var intera=['PUTAWAY','TRASF','BLOCCO'].indexOf(t.tipo)>=0;
+    if(intera&&Math.abs(q.qta-t.qta)>1e-9) throw Error('La UdC non corrisponde più alla quantità del compito. Nessun movimento.');
+    if(diff>0&&(!u.DIFF||u.DIFF.blocco)) throw Error('Zona differenze 999 non disponibile: nessun movimento registrato.');
+    if(intera && u[t.a].cap && t.da!==t.a && occupazione(t.a)-1>=u[t.a].cap)
+      throw Error('Ubicazione di destinazione piena. Nessun movimento registrato.');
+    // Da qui tutti i controlli sono eseguiti. La quantità non trovata resta in DIFF/999
+    // fino alla registrazione inventariale: la quadratura IM-WMS non cambia.
+    var rif=t.consegna||t.ordine||t.trasf||t.reso||'', doc=q.docOrigine||q.rif||'';
+    if(intera || (eff===q.qta && diff===0)) {
+      q.ubic=t.a;
+      if(t.consegna||t.trasf||t.reso) {if(doc)q.docOrigine=doc;q.rif=t.consegna||t.trasf||t.reso;}
+    } else {
+      q.qta=r2(q.qta-t.qta);
+      if(eff>0) {
+        var spostato=nuovoQuant(t.a,t.mat,eff,'',q.data,rif);
+        if(q.lotto)spostato.lotto=q.lotto;
+        if(doc)spostato.docOrigine=doc;
+      }
+      if(diff>0) {
+        var differenza=nuovoQuant('DIFF',t.mat,diff,'',data,'differenza compito '+t.numero+' su '+t.da);
+        if(q.lotto)differenza.lotto=q.lotto;
+        if(doc)differenza.docOrigine=doc;
       }
     }
-    t.qtaEff = eff; t.diff = diff; t.stato = 'confermato'; t.confermato = data; t.risorsa = String(i.risorsa || '');
+    t.qtaEff=eff;t.diff=diff;t.stato='confermato';t.confermato=data;t.risorsa=String(i.risorsa||'');
+    var r=diff>0?creaRecupero(t,data):{compiti:[],mancante:0};
     n.salva();
-    return '<p class="lab-nota">✓ Compito <b>' + t.numero + '</b> confermato' + (t.risorsa ? ' da ' + L.esc(t.risorsa) : '') + ': ' + L.n0(eff) + ' ' + t.mat + ' da ' + t.da + ' a ' + t.a + '.' +
-      (diff ? ' Differenza di ' + L.n0(diff) + ' registrata nella 999; nuovo compito ' + nuovo.map(function (x) { return x.numero + ' da ' + x.da; }).join(', ') + '.' : '') + '</p>';
+    return '<p class="lab-nota">✓ Compito <b>'+t.numero+'</b> confermato'+(t.risorsa?' da '+L.esc(t.risorsa):'')+
+      ': '+eff+' '+L.esc(t.mat)+' da '+L.esc(t.da)+' a '+L.esc(t.a)+'.'+
+      (diff>0?' Differenza '+diff+' registrata nella zona 999, da sistemare in inventario (LI21).':'')+
+      (r.compiti.length?' Nuovi compiti da confermare: '+r.compiti.map(function(x){return x.numero+' da '+L.esc(x.da);}).join(', ')+'.':'')+
+      (r.mancante?' <strong>ATTENZIONE: '+r.mancante+' '+L.esc(n.materiale(t.mat).um)+' ancora da recuperare.</strong> Prima rendi disponibile altra merce; poi vai in Magazzino → Compiti → Recupero prelievi incompleti. NON ripetere il compito già confermato.':'')+'</p>';
   }
   // ── merce bloccata (tipo di stock «bloccato»): danneggiata al ricevimento o scoperta a scaffale ──
   // 344 da libero a bloccato · 343 da bloccato a libero · 555 rottamazione dal bloccato. La merce bloccata resta nella giacenza
@@ -598,7 +674,7 @@ window.WM4 = (function () {
   }
   return {TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
     inviaTerzista: inviaTerzista, consumaTerzista: consumaTerzista, spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, creaPrelievoReso: creaPrelievoReso, frazionaUdc: frazionaUdc, accorpaUdc: accorpaUdc, udcRiconfezionabili: udcRiconfezionabili, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
-    uscitaSpedizione: uscitaSpedizione, approvvigiona: approvvigiona, consumaPSA: consumaPSA, trasferisci: trasferisci, conferma: conferma, annulla: annulla, quadratura: quadratura,
+    uscitaSpedizione: uscitaSpedizione, approvvigiona: approvvigiona, consumaPSA: consumaPSA, trasferisci: trasferisci, conferma: conferma, letturaUdcValida: letturaUdcValida, residuoRecupero: residuoRecupero, recuperiPendenti: recuperiPendenti, recuperaPrelievo: recuperaPrelievo, annulla: annulla, quadratura: quadratura,
     entrataBloccata: entrataBloccata, blocca: blocca, annullaBlocco: annullaBlocco, sblocca: sblocca, rottama: rottama, bloccati: bloccati, bloccato: bloccato,
     oggi: oggi, dove: dove, daAllocare: daAllocare, arretrato: arretrato, semaforo: semaforo, scorte: scorte, sottoScorta: sottoScorta, impostaScorta: impostaScorta,
     ubicazione: ubicazione, quanti: quanti, inUbic: inUbic, aperti: aperti, occupazione: occupazione, nuovoQuant: nuovoQuant, libera: libera, richiesto: richiesto, compito: compito, fifo: fifo, riservato: riservato};
@@ -717,7 +793,7 @@ window.WMGuida = (function () {
       '<li><b>Spostamenti UdC:</b> Mappa/Interroga → scegli UdC senza compiti → Compiti → destinazione e motivo → Crea → RF → Conferma → nuova ubicazione, stesso totale IM.</li>' +
       '<li><b>Fabbisogni produzione:</b> ordine rilasciato → Compiti → ordine, quantità componente, data → STAGING FIFO → RF verso PSA-L1 → Produzione → MIGO 261 per il consumo. Il fabbisogno totale non sottrae automaticamente staging già fatti: evita duplicazioni; PSA può contenere scorta condivisa.</li>' +
       '<li><b>Produzione:</b> dopo lavorazioni richieste, MIGO 101 del prodotto → GR-ZONE → PUTAWAY RF → scaffale. Non effettuare una seconda entrata contabile per mettere a posto.</li>' +
-      '<li><b>Picking:</b> ordine cliente → consegna → PICK (oppure rilascio ondata) → RF da scaffale a GI-ZONE → prelievo completo. Quantità ridotta solo per PICK/STAGING: genera differenza in 999 e nuovo compito se c’è stock; controlla l’esito, non ripetere alla cieca una conferma fallita.</li>' +
+      '<li><b>Picking:</b> ordine cliente → consegna → PICK (oppure rilascio ondata) → RF da scaffale a GI-ZONE → prelievo completo. Quantità ridotta solo per PICK/STAGING: registra la differenza in 999, crea compiti per la scorta disponibile. Se manca ancora merce, non ripetere la conferma: usa Compiti → Recupero prelievi incompleti dopo aver reso disponibile altra scorta.</li>' +
       '<li><b>Packing e ship:</b> Spedizione → Imballo → consegna, imballo, pezzi/collo → SSCC → Trasporti → consegne, vettore e dati sintetici → carica ogni SSCC in RF o RFID simulato → partenza/601 → controlla DDT e costo del venduto. Uscita diretta da Vendite è alternativa, non una seconda uscita.</li>' +
       '<li><b>Blocchi e quarantena:</b> 344 cambia tipo stock, RF porta in Q-ZONE, 343 libera e crea ritorno; 555 rottama con riduzione quantità e costo. Il blocco inventario riguarda invece l’ubicazione durante la conta.</li>' +
       '<li><b>Inventario:</b> crea documento → attiva/blocca ubicazioni → conta cieca (0 = vuota, vuoto = non contata) → eventuale riconta → LI20 aggiorna scaffale e DIFF mantenendo IM → LI21 solo se differenze per allineare contabilità (711/712).</li>' +
