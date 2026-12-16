@@ -356,7 +356,7 @@ window.SD4 = (function () {
     if (c.pgi !== false) throw Error('Uscita merci già registrata.');
     var data = N.data(i.data); if (data < c.data) throw Error('Uscita merci anteriore alla consegna.');
     var WM = window.WM4, prel = c.wm ? WM.statoPrelievo(c) : {stato: 'C', prelevato: c.qta, aperti: 0};
-    if (prel.stato !== 'C') throw Error('Prelievo non completato (stato ' + prel.stato + '): ' + prel.aperti + ' compiti ancora aperti.');
+    if (prel.stato !== 'C') throw Error('Prelievo non completato (stato ' + prel.stato + '): ' + prel.aperti + ' compiti ancora aperti.' + (prel.mancante > 0 ? ' Mancano ' + prel.mancante + ' ' + c.materiale + ' non ancora assegnati: usa Magazzino → Compiti → Recupero prelievi incompleti. Nessuna uscita merci registrata.' : ''));
     var o = ord(c.ordine), q = prel.prelevato;
     if (q <= 0) throw Error('Niente di prelevato.');
     var std = N.materiale(c.materiale).std, val = r2(q * std);
