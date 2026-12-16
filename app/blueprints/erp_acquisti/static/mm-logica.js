@@ -278,7 +278,7 @@ window.MM4 = (function () {
     a.movimento=or?'161':'122'; if(or) a.ordineReso=or.numero;
     if (!window.WM4 || !window.WM4.attivo(a.data)) throw Error('Attiva W100 prima di preparare il reso.');
     var registro=S().resiFornitore || [];
-    var impegnato=registro.filter(function(x){return x.ordine===a.ordine && String(x.documento)===String(a.documento) && x.stato!=='annullato';}).reduce(function(t,x){return t+x.qta;},0);
+    var impegnato=registro.filter(function(x){return x.ordine===a.ordine && String(x.documento)===String(a.documento) && x.stato!=='annullato' && x.stato!=='stornato';}).reduce(function(t,x){return t+x.qta;},0);
     var e=(o.entrate||[]).find(function(x){return String(x.doc)===String(a.documento);});
     if(r2(impegnato+a.qta)>e.qta) throw Error('Quantità già impegnata in altri resi del documento.');
     a.riferimento='RF-'+String(registro.length+1); a.stato='prelievo'; a.soloAnteprima=false;
@@ -343,6 +343,28 @@ window.MM4 = (function () {
     a.numero='OR-'+String(reg.length+1);a.stato='aperto';a.tipo='161';
     S().ordiniResoFornitore=reg;reg.push(a);n.salva();
     return '<p class="lab-nota">Ordine di reso '+L.esc(a.numero)+' creato. Nessun movimento di magazzino o FI.</p>';
+  }
+  function stornoReso(i){
+    var n=N(), a=(S().resiFornitore||[]).find(function(x){return x.riferimento===String(i.reso);});
+    if(!a || a.stato!=='spedito' || a.docStorno) throw Error('Seleziona un reso spedito non ancora stornato.');
+    if(a.notaCredito) throw Error('Prima occorre annullare la nota di credito: storno non disponibile per questo caso.');
+    var data=n.data(i.data), motivo=String(i.motivo||'').trim(), o=oda(a.ordine);
+    if(!motivo || data<a.dataUscita) throw Error('Indica motivo e data non anteriore alla spedizione.');
+    if(!window.WM4 || !window.WM4.attivo(data)) throw Error('WMS non attivo.');
+    if(o.entrato+a.qta>o.qta) throw Error('Il ripristino supererebbe la quantità ordinata.');
+    var std=a.stdRegistrato, ord=a.ordRegistrato, pd=r2(ord-std), tipo=a.movimento==='161'?'162':'123';
+    if(!Number.isFinite(std)||!Number.isFinite(ord)||!a.lotto) throw Error('Valori o lotto originali non disponibili.');
+    var righe=[{conto:'22',dareAvere:'AVERE',importo:ord,partner:o.fornitore},{conto:n.contoMag(a.materiale),dareAvere:'DARE',importo:std},{conto:'63',dareAvere:'DARE',importo:pd}];
+    n.validaPost({data:data,tipo:'STORNO_RESO_FORNITORE',righe:righe});
+    var doc=n.numero('materiale');
+    n.movimento(a.materiale,a.qta,data,tipo,a.docUscita,{lotto:a.lotto,fornitore:a.fornitore});
+    window.WM4.entrata(a.materiale,a.qta,data,a.documento,'Storno '+tipo+' '+doc,a.lotto);
+    o.entrato=r2(o.entrato+a.qta);o.valoreEntrato=r2(o.valoreEntrato+ord);
+    var r=n.post({data:data,tipo:'STORNO_RESO_FORNITORE',rif:doc,descrizione:'MIGO '+tipo+' · storno '+a.docUscita+' · '+motivo,righe:righe});
+    if(Math.abs(pd)>0.004) S().mlPD.push({data:data,mat:a.materiale,pd:pd,tipo:'storno reso acquisto',rif:doc,qta:a.qta});
+    a.stato='stornato';a.docStorno=doc;a.dataStorno=data;a.motivoStorno=motivo;
+    if(a.ordineReso){var or=(S().ordiniResoFornitore||[]).find(function(x){return x.numero===a.ordineReso;});if(or)or.stato='stornato';}
+    n.salva();return r;
   }
   function notaCreditoReso(i){
     var n=N(), a=(S().resiFornitore||[]).find(function(x){return x.riferimento===String(i.reso);});
@@ -475,7 +497,7 @@ window.MM4 = (function () {
   }
   return {ordineLavoro: ordineLavoro, invioTerzista: invioTerzista, CL: CL, compDi: compDi,
     contratto: contratto, residuo: residuo, KA: KA, obyc: obyc, chiaveDelConto: chiaveDelConto, simula: simula, CLASSI: CLASSI,
-    richiesta: richiesta, approva: approva, ordine: ordine, rilascia: rilascia, parametri: parametri, entrata: entrata, fattura: fattura, anteprimaReso: anteprimaReso, preparaReso: preparaReso, ddtReso: ddtReso, uscitaReso: uscitaReso, notaCreditoReso: notaCreditoReso, ordineReso: ordineReso,
+    richiesta: richiesta, approva: approva, ordine: ordine, rilascia: rilascia, parametri: parametri, entrata: entrata, fattura: fattura, anteprimaReso: anteprimaReso, preparaReso: preparaReso, ddtReso: ddtReso, uscitaReso: uscitaReso, notaCreditoReso: notaCreditoReso, ordineReso: ordineReso, stornoReso: stornoReso,
     confermaFornitore: confermaFornitore, revocaConferma: revocaConferma, confermato: confermato,
     rfq: rfq, offerta: offerta, confronto: confronto, assegna: assegna, R: R, IVA: IVA, P: P};
 })();
