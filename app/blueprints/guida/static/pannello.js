@@ -1076,7 +1076,7 @@
   function ugualeP(a, b) { var x = numeroP(a), y = numeroP(b); if (x !== null && y !== null) return Math.abs(x - y) < 1e-9; return String(a).trim().replace(/\s+/g, ' ').toLowerCase() === String(b).trim().replace(/\s+/g, ' ').toLowerCase(); }
   function trovaP(sel) {
     var els; try { els = document.querySelectorAll(sel); } catch (e) { return null; }
-    for (var i = 0; i < els.length; i++) if (!radice.contains(els[i]) && els[i].getBoundingClientRect) return els[i];
+    for (var i = 0; i < els.length; i++) if (visibileP(els[i]) && els[i].getBoundingClientRect) return els[i];
     return null;
   }
   // ── punti «auto» (scritti come testo: casella «X», Premi «Y»): la casella e il pulsante si trovano per NOME nella pagina ──
@@ -1097,7 +1097,7 @@
   }
   function nelRiquadro(el, r) { return r && el.closest && titoloSimile(titoloRiquadro(el), normT(r)) ? 1 : 0; }
   function primarioDi(contenitore) {
-    var bs = [].filter.call(contenitore.querySelectorAll('button[data-azione]'), visibileP);
+    var bs = [].filter.call(contenitore.querySelectorAll('button[data-azione]'), function(b) { return visibileP(b) && !b.disabled && b.getAttribute('aria-disabled') !== 'true'; });
     return bs.filter(function (b) { return !/\b(sec|rosso)\b/.test(b.className); })[0] || bs[0] || null;
   }
   // 3 = uguale · 2 = inizia uguale · 1 = contiene, oppure contiene tutte le parole («Ritenuta %» → «Ritenuta d'acconto %»)
