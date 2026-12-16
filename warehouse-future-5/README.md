@@ -3,7 +3,7 @@
 Simulatori didattici sulle tecnologie avanzate di magazzino per il corso **Magazzino avanzato di Pistoia** (Ferro & Transenne Srl).
 Questa cartella è **isolata**: non modifica `app/`, i motori contabili e logistici, i dati degli allievi, l'autenticazione né le funzionalità del magazzino tradizionale (resi, scarti, rottamazioni, picking, storni, trasferimenti, inventari, controllo qualità) su cui lavora l'altro gruppo.
 
-**Stato: prima consegna da approvare — MASTER DRONE WMS (HTML autonomo).** Nessuna integrazione nel gestionale prima dell'approvazione del docente. Nessun merge in `main`.
+**Stato: consegnati e collaudati MASTER DRONE WMS e MASTER ROBOT WMS (HTML autonomi), da approvare.** Nessuna integrazione nel gestionale prima dell'approvazione del docente. Nessun merge in `main`.
 
 ---
 
@@ -22,7 +22,7 @@ Questa cartella è **isolata**: non modifica `app/`, i motori contabili e logist
 | # | Simulatore | Stato |
 |---|---|---|
 | 1 | **MASTER DRONE WMS** — inventario con droni indoor | **Consegnato, collaudato, da approvare** |
-| 2 | MASTER ROBOT WMS — AMR e AGV | Da sviluppare dopo l'approvazione del n. 1 |
+| 2 | **MASTER ROBOT WMS** — flotta AMR e AGV | **Consegnato, collaudato, da approvare** |
 | 3 | MASTER AUTOMATED STORAGE — AS/RS | Da sviluppare |
 | 4 | MASTER SMART PICKING — pick/put-to-light, voice | Da sviluppare |
 | 5 | MASTER VISION CONTROL | Da sviluppare |
@@ -116,8 +116,45 @@ L'esportazione JSON contiene il blocco `interfaccia_erp`:
 
 Integrazione prevista dopo l'approvazione: nuovo blueprint `app/blueprints/wf5_droni/` che serve la pagina e riceve il JSON in una **tabella nuova** (es. `wf5_risultati`, solo aggiunta, nessuna modifica distruttiva). Le righe restano proposte: la registrazione nel libro giornale o nei movimenti WMS avviene solo con un'azione esplicita dell'utente abilitato, mai in automatico.
 
-## 8. Funzionalità completate e mancanti
+## 8. MASTER ROBOT WMS — manuale operativo
+
+File: `master_robot_wms.html` (autonomo, nessuna installazione). Archivio separato: chiave `MASTER_ROBOT_WMS_v1`.
+
+**Schermate:** Incarico (dati completi di flotta, missioni, differenze AGV/AMR, criteri) · Flotta (stato, batteria, coda, ricarica, fuori servizio, attivazione riserva) · Missioni (assegnazione al robot, ordine di coda ▲▼, robot compatibili) · Centrale operativa (mappa dinamica con nastro AGV e corsie AMR, robot animati, tratti bloccati, eventi, avvio/pausa/chiusura turno) · Produttività (missioni/ora, distanze, energia, saturazione, attese, confronto AGV/AMR, dettaglio per robot) · Report di turno.
+
+**Differenze operative riprodotte**
+
+| | AGV | AMR |
+|---|---|---|
+| Navigazione | solo sul nastro magnetico; davanti a un blocco **attende** | libera; davanti a un blocco **ricalcola il percorso** |
+| Portata | 1.200 kg, stoccaggio e prelievo in quota (8 s per livello) | 600 kg, solo a terra |
+| Velocità / consumo | 1,0 m/s · 0,05–0,07% al metro | 1,5 m/s · 0,035–0,045% al metro |
+| Destinazioni | tutte tranne Linea 1 Taglio e area sosta | tutte |
+
+**Funzionalità:** missioni di trasporto (ricevimento → scaffalatura, scaffalatura → spedizione, approvvigionamento delle 3 linee produttive, linea → spedizione); prelievo e deposito con tempi di manipolazione; priorità (Bassa, Media, Alta, Urgente) e scadenze; gestione flotta con controllo di compatibilità; percorsi alternativi; congestione; ostacoli e operatori con arresto di sicurezza e riarmo solo dopo conferma umana; ricarica con 2 stazioni e riserva obbligatoria del 15%; batteria esaurita con traino; guasto e sostituzione con robot di riserva; nuova missione urgente durante il turno; monitoraggio della produttività.
+
+**Esercitazione 1** — 6 missioni, nessun evento: compatibilità (M01 a 950 kg al 3° livello solo AGV; M02 alla Linea 1 solo AMR) e batterie (AMR-03 al 18% va ricaricato).
+**Esercitazione 2** — 11 missioni e 4 eventi: operatore all'incrocio della scaffalatura B (40 s), guasto all'AMR più carico di lavoro (90 s), congestione verso la rampa 2 (110 s), pallet caduto sul nastro AGV (170 s); missione urgente M11 «Linea 2 ferma» a 150 s, da portare in testa alla coda.
+
+**Correttore (100 punti):** Assegnazione 25 (compatibilità 10, priorità Alta/Urgente in tempo 10, distanza rispetto al piano di riferimento calcolato dal simulatore 5) · Sicurezza 25 (decisioni sicure 15, batterie 10) · Eventi 20 (fermo flotta = 0,5) · Flotta 10 (guasto gestito 5, missioni sospese riassegnate entro 90 s 5) · Completamento 15 (missioni 10, puntualità 5) · Autonomia 5.
+
+**Interfaccia WMS (proposta, non attiva):** blocco `interfaccia_wms` del JSON, tipo `CONFERME_MISSIONI_TRASPORTO`, `movimenti_automatici: false`; ogni riga resta «Da confermare nel WMS».
+
+**Collaudo (Chromium, clic reali; il percorso pulito segue solo le indicazioni di Virgilio e verifica a ogni passo il contorno dorato):**
+
+| Percorso | Punteggio |
+|---|---|
+| Esercitazione 1, guidata da Virgilio | **100/100** |
+| Esercitazione 2, guidata da Virgilio | **100/100** |
+| Esercitazione 2 con errori voluti | **72/100** — 3 errori registrati (robot incompatibile, esclusione dello scanner, riavvio del robot guasto) più il fermo dell'intera flotta in congestione (mezzo punto) |
+
+Pulsanti: Salva, Controlla, Test, Suggerimento, Scarica relazione, Esporta JSON, Stampa report, Ripresa dopo ricarica pagina, Azzera e rifai, Assegnazione incompatibile bloccata — tutti superati. Test interno: 16/16. Nessun errore JavaScript.
+Comando: `python3 tests/collaudo_robot.py` (risultati e schermate in `collaudo/robot/`).
+
+## 9. Funzionalità completate e mancanti
 
 **Completate e collaudate (MASTER DRONE WMS):** tutte le voci del capitolo 3 dell'incarico — mappa multilivello, drone animato, centrale missioni, batteria e autonomia, stazione di ricarica, telemetria, letture barcode/QR/UdC con attendibilità, registro immagini, stato ubicazioni, anomalie, confronto fisico/WMS, report; selezione aree, pianificazione, sicurezza, priorità, avvio, monitoraggio, ostacoli e aree interdette, letture mancanti o inattendibili, interruzione e riprogrammazione, richiamo, analisi differenze, verifica fisica, approvazione, report; errori realistici (etichette illeggibili, pallet mancanti, ubicazioni errate, batteria insufficiente, perdita di comunicazione, ostacoli, operatori).
 
-**Non ancora realizzate:** simulatori 2–9 del blueprint; integrazione nel gestionale (blueprint `wf5_droni`, tabella risultati, accesso dal percorso Pistoia); manuale illustrato in formato impaginato (le schermate di `collaudo/` sono pronte per illustrarlo); pull request (in attesa di autorizzazione alla pubblicazione del ramo).
+**Completate e collaudate (MASTER ROBOT WMS):** tutte le voci del capitolo 4 dell'incarico (vedi sezione 8).
+
+**Non ancora realizzate:** simulatori 3–9 del blueprint; integrazione nel gestionale (blueprint `wf5_droni`, tabella risultati, accesso dal percorso Pistoia); manuale illustrato in formato impaginato (le schermate di `collaudo/` sono pronte per illustrarlo); pull request (in attesa di autorizzazione alla pubblicazione del ramo).
