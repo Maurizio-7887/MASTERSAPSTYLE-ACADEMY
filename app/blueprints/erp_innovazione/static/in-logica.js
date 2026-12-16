@@ -1,7 +1,6 @@
 /* SISTEMA INTEGRATO — Innovazione dei sistemi logistici (UF 11): slotting ABC per frequenza di prelievo, prelievo a ondate
    con percorso ottimizzato, cross-docking opportunistico, KPI di magazzino, varco RFID (EPC SSCC-96).
-   Modello delle distanze (metri, percorso a «L»): la porta di spedizione è in testa alla corsia 01;
-   corsia 01/02/03 a 0/8/16 m; campata k a 3·k m lungo la corsia; il livello 2 aggiunge 2 m (carrello a forche alzate). */
+   Distanze orizzontali dal modello W100 condiviso; i sollevamenti sono distinti nei costi. */
 window.IN4 = (function () {
   'use strict';
   var L = window.LabMotore, r2 = L.r2;
@@ -11,54 +10,68 @@ window.IN4 = (function () {
     var f = /^F-(\d\d)$/.exec(b); if (f) return {x: (+f[1]) * 3, y: 26, z: 0};
     return {x: 0, y: 0, z: 0};   // GI-ZONE, GR-ZONE e aree interim: alla porta
   }
-  var dist = function (a, b) { var p = pos(a), q = pos(b); return Math.abs(p.x - q.x) + Math.abs(p.y - q.y) + p.z + q.z; };
+  var dist = function (a,b) { var r=WM().tragitto(a,b);return r?r.metri:null; };
   var dPorta = function (b) { return dist('GI-ZONE', b); };
   // percorso di un giro di prelievo: dalla porta, ubicazioni nell'ordine dato, ritorno alla porta
-  function percorso(bins) { var t = 0, da = 'GI-ZONE'; bins.forEach(function (b) { t += dist(da, b); da = b; }); return r2(t + dist(da, 'GI-ZONE')); }
+  function percorso(bins) { var t=0,da='GI-ZONE';for(var b of bins){var m=dist(da,b);if(m===null)return null;t+=m;da=b;}var r=dist(da,'GI-ZONE');return r===null?null:r2(t+r); }
   // ordine a serpentina: corsie in ordine, campate avanti nelle corsie dispari e indietro nelle pari
   function serpentina(bins) {
     return bins.slice().sort(function (a, b) { var p = pos(a), q = pos(b); if (p.y !== q.y) return p.y - q.y; var dir = (p.y / 8) % 2 === 0 ? 1 : -1; return dir * (p.x - q.x) || p.z - q.z; });
   }
   // ── slotting: classi ABC per numero di righe di prelievo ──
-  function abcPrelievi() {
-    var w = W(), conta = {};
-    Object.keys(S().materiali).filter(function (m) { return S().materiali[m].tipo === 'FERT'; }).forEach(function (m) { conta[m] = 0; });
-    (w ? w.compiti : []).forEach(function (t) { if (t.tipo === 'PICK' && t.stato === 'confermato' && conta[t.mat] !== undefined) conta[t.mat]++; });
-    S().movimenti.forEach(function (x) { if (x.tipo === '601' && conta[x.mat] !== undefined && !(w && x.data >= w.attivo)) conta[x.mat]++; });   // prima del WMS: una riga per uscita
-    var righe = Object.keys(conta).map(function (m) { return {mat: m, righe: conta[m]}; }).sort(function (a, b) { return b.righe - a.righe || (a.mat < b.mat ? -1 : 1); });
-    var tot = righe.reduce(function (t, x) { return t + x.righe; }, 0), cum = 0;
-    righe.forEach(function (x, i) { x.perc = tot ? r2(x.righe / tot * 100) : 0; cum = r2(cum + x.perc); x.cum = cum; x.classe = i === 0 || cum <= 80 ? 'A' : cum <= 95 ? 'B' : 'C'; });
+  function paramSlot(i){
+    i=i||{};var data=i.data||WM().oggi()||W().attivo,osservazione=i.osservazione==null?30:L.num(i.osservazione,'Periodo osservazione',1),orizzonte=i.orizzonte==null?30:L.num(i.orizzonte,'Orizzonte',1);
+    L.dataOk(data);
+    if(!Number.isInteger(osservazione)||!Number.isInteger(orizzonte)||osservazione<1||orizzonte<1||osservazione>365||orizzonte>365)throw Error('Indica da 1 a 365 giorni interi.');
+    return {data:data,osservazione:osservazione,orizzonte:orizzonte,da:new Date(Date.parse(data)-(osservazione-1)*864e5).toISOString().slice(0,10)};
+  }
+  function abcPrelievi(i) {
+    var p=paramSlot(i),w=W(),conta={};
+    function inPeriodo(d){return d>=p.da&&d<=p.data;}
+    Object.keys(S().materiali).filter(function(m){return ['FERT','HAWA'].includes(S().materiali[m].tipo);}).forEach(function(m){conta[m]=0;});
+    (w?w.compiti:[]).forEach(function(t){if(t.tipo==='PICK'&&t.stato==='confermato'&&t.qtaEff>0&&inPeriodo(t.confermato)&&conta[t.mat]!==undefined)conta[t.mat]++;});
+    S().movimenti.forEach(function(x){if(x.tipo==='601'&&inPeriodo(x.data)&&conta[x.mat]!==undefined&&!(w&&x.data>=w.attivo))conta[x.mat]++;});
+    var righe=Object.keys(conta).map(function(m){return {mat:m,righe:conta[m]};}).sort(function(a,b){return b.righe-a.righe||a.mat.localeCompare(b.mat);});
+    var tot=righe.reduce(function(t,x){return t+x.righe;},0),cum=0;
+    righe.forEach(function(x){x.perc=tot?r2(x.righe/tot*100):0;x.classe=!x.righe?'C':cum<80?'A':cum<95?'B':'C';cum+=tot?x.righe/tot*100:0;x.cum=r2(cum);});
     return righe;
   }
-  function propostaSlotting() {
-    var w = W(), u = w.ubicazioni, classi = {};
-    abcPrelievi().forEach(function (x) { classi[x.mat] = x.classe; });
-    var bins001 = Object.keys(u).filter(function (b) { return u[b].tipo === '001' && !u[b].blocco; });
-    var libere = bins001.filter(function (b) { return WM().occupazione(b) === 0; }).sort(function (a, b) { return dPorta(a) - dPorta(b) || (a < b ? -1 : 1); });
-    var pallet = WM().quanti(function (q) { return q.qta > 0 && u[q.ubic] && u[q.ubic].tipo === '001' && classi[q.mat] && classi[q.mat] !== 'C' && !WM().riservato(q.id); });
-    var ordine = {A: 0, B: 1};
-    pallet.sort(function (a, b) { return ordine[classi[a.mat]] - ordine[classi[b.mat]] || dPorta(b.ubic) - dPorta(a.ubic); });
-    var out = [], prese = {};
-    pallet.forEach(function (q) {
-      var meglio = libere.find(function (b) { return !prese[b] && dPorta(b) < dPorta(q.ubic); });
-      if (!meglio) return;
-      prese[meglio] = 1;
-      // l'ubicazione lasciata libera può servire a un pallet successivo
-      libere.push(q.ubic); libere.sort(function (a, b) { return dPorta(a) - dPorta(b) || (a < b ? -1 : 1); });
-      out.push({udc: q.udc, mat: q.mat, classe: classi[q.mat], da: q.ubic, a: meglio, prima: dPorta(q.ubic), dopo: dPorta(meglio), risparmio: dPorta(q.ubic) - dPorta(meglio)});
+  function propostaSlotting(i) {
+    var p=paramSlot(i),w=W(),u=w.ubicazioni,abc={},quantita={};
+    abcPrelievi(p).forEach(function(x){abc[x.mat]=x;});
+    var bins=Object.keys(u).filter(function(b){return u[b].tipo==='001'&&!u[b].blocco&&u[b].cap>0&&WM().occupazione(b)===0;});
+    var stocked=WM().quanti(function(q){return q.qta>0&&q.data<=p.data&&u[q.ubic]&&u[q.ubic].tipo==='001'&&abc[q.mat];});
+    stocked.forEach(function(q){quantita[q.mat]=(quantita[q.mat]||0)+1;});
+    var candidati=stocked.filter(function(q){return abc[q.mat].righe>0&&abc[q.mat].classe!=='C'&&!u[q.ubic].blocco&&!WM().riservato(q.id)&&q.udc;});
+    var moves=[];
+    // Ogni UdC è consegnata prima del prossimo viaggio. Ripartizione uniforme dei prelievi tra UdC dello stesso articolo.
+    candidati.forEach(function(q){
+      var frequenza=abc[q.mat].righe/p.osservazione*p.orizzonte/quantita[q.mat];
+      var prima=WM().stimaCompito({da:q.ubic,a:'GI-ZONE'},'GI-ZONE',p.data,1);
+      if(!prima)return;
+      bins.forEach(function(b){
+        var dopo=WM().stimaCompito({da:b,a:'GI-ZONE'},'GI-ZONE',p.data,1),ric=WM().stimaCompito({da:q.ubic,a:b},'PARCO',p.data,1);
+        if(!dopo||!ric)return;
+        var req;try{req=WM().requisitoCompito({mat:q.mat,quant:q.id,qta:q.qta,da:q.ubic,a:b});}catch(err){return;}
+        if(!Object.values(WM().CARRELLI).some(function(c){return c.profili.includes(req.profilo)&&c.portata>=req.peso;}))return;
+        // Il valore monetario include anche salita/discesa; niente trasferimenti senza ritorno economico.
+        var risp=r2((prima.costi.totale-dopo.costi.totale)*frequenza),netto=r2(risp-ric.costi.totale);
+        var recupero=prima.costi.totale-dopo.costi.totale;
+        if(netto>0&&recupero>0)moves.push({udc:q.udc,mat:q.mat,classe:abc[q.mat].classe,da:q.ubic,a:b,prima:dPorta(q.ubic),dopo:dPorta(b),risparmio:dPorta(q.ubic)-dPorta(b),prelievi:r2(frequenza),risparmioEuro:risp,costoTrasferimento:ric.costi.totale,netto:netto,metriOrizzonte:r2((prima.metri-dopo.metri)*frequenza),giorniPayback:r2(ric.costi.totale/(recupero*frequenza)*p.orizzonte)});
+      });
     });
+    moves.sort(function(a,b){return b.netto-a.netto||String(a.udc).localeCompare(String(b.udc))||a.a.localeCompare(b.a);});
+    var out=[],usate=new Set(),origini=new Set();
+    moves.forEach(function(x){if(!usate.has(x.a)&&!origini.has(x.udc)){out.push(x);usate.add(x.a);origini.add(x.udc);}});
     return out;
   }
   function applicaSlotting(i) {
-    WM().richiesto(); var p = propostaSlotting(), data = N().data(i.data);
-    if (!p.length) {
-      // niente da spostare: è un esito valido dello slotting, non un errore (prima l'allievo restava bloccato al passo 73)
-      W().slottingVerificato = data; N().salva();
-      return '<p class="lab-nota">Nessun pallet da avvicinare: le transenne sono già nelle ubicazioni più vicine alla porta. Lo slotting è stato eseguito e non serve nessun trasferimento: puoi andare avanti.</p>';
-    }
-    p.forEach(function (x) { WM().trasferisci({udc: x.udc, a: x.a, motivo: 'slotting classe ' + x.classe, data: data}); });
-    N().salva();
-    return '<p class="lab-nota">Creati ' + p.length + ' compiti di trasferimento (slotting): ' + p.map(function (x) { return x.mat + ' ' + x.da + ' → ' + x.a; }).join(' · ') + '. Confermali con la pistola RF.</p>';
+    WM().richiesto();var n=N(),data=n.data(i.data),p=propostaSlotting(i),snapshot=JSON.parse(JSON.stringify(S()));
+    try {
+      p.forEach(function(x){WM().trasferisci({udc:x.udc,a:x.a,motivo:'slotting classe '+x.classe,data:data},{differisciSalvataggio:true});});
+      W().slottingVerificato=data;n.salva();
+    }catch(err){var s=S();Object.keys(s).forEach(function(k){delete s[k];});Object.assign(s,snapshot);throw err;}
+    return p.length?'<p class="lab-nota">Creati '+p.length+' compiti di trasferimento: '+p.map(function(x){return x.mat+' '+x.da+' → '+x.a;}).join(' · ')+'. Confermali con la pistola RF.</p>':'<p class="lab-nota">Slotting verificato: nessuno spostamento conveniente o praticabile nel periodo selezionato. Nessun movimento necessario.</p>';
   }
   // ── prelievo a ondate ──
   function impostazioni(i) {
@@ -81,7 +94,7 @@ window.IN4 = (function () {
     var onda = percorso(seq);
     w.ondateRilasciate = (w.ondateRilasciate || []).concat([{nome: nome, data: data, consegne: lista.map(function (c) { return c.numero; }), compiti: tutti.map(function (t) { return t.numero; }), metriOrdine: perOrdine, metriOnda: onda}]);
     n.salva();
-    return '<p class="lab-nota">Ondata <b>' + nome + '</b> rilasciata: ' + lista.length + ' consegne, ' + tutti.length + ' compiti in un solo giro a serpentina. Percorso: <b>' + L.n0(onda) + ' m</b> invece di ' + L.n0(perOrdine) + ' m con un giro per ordine (−' + L.n0(perOrdine ? (1 - onda / perOrdine) * 100 : 0) + '%).</p>';
+    return '<p class="lab-nota">Ondata <b>' + nome + '</b> rilasciata: ' + lista.length + ' consegne, ' + tutti.length + ' compiti ordinati a serpentina. Giro consolidato teorico (non percorrenza del carrello): <b>' + L.n0(onda) + ' m</b> invece di ' + L.n0(perOrdine) + ' m con un giro per ordine (−' + L.n0(perOrdine ? (1 - onda / perOrdine) * 100 : 0) + '%).</p>';
     } catch (err) { var s=S(); Object.keys(s).forEach(function(k){delete s[k];});Object.assign(s,snapshot);throw err; }
   }
   // ── KPI di magazzino ──
@@ -105,7 +118,7 @@ window.IN4 = (function () {
       ordiniPerfetti: uscite.length ? r2(perfette.length / uscite.length * 100) : null, consegneWm: uscite.length,
       cicloMedio: cicli.length ? r2(cicli.reduce(function (a, b) { return a + b; }, 0) / cicli.length) : null,
       dockToStock: put.length ? r2(put.reduce(function (a, t) { return a + giorni(t.creato, t.confermato); }, 0) / put.length) : null,
-      distanzaMedia: pick.length ? r2(pick.reduce(function (a, t) { return a + dist('GI-ZONE', t.da) * 2; }, 0) / pick.length) : null, righePrelievo: pick.length,
+      distanzaMedia: pick.some(function(t){return dist('GI-ZONE',t.da)!==null;}) ? r2(pick.reduce(function(a,t){var d=dist('GI-ZONE',t.da);return a+(d===null?0:d*2);},0)/pick.filter(function(t){return dist('GI-ZONE',t.da)!==null;}).length) : null, righePrelievo: pick.length,
       saturazione: b001.length ? r2(occ / b001.length * 100) : null, rotazione: valGiac ? r2(valUscite / valGiac) : null,
       copertura: valUscite ? r2(valGiac / (valUscite / gg)) : null, giorniOsservati: gg, perRisorsa: perRis};
   }
