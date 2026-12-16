@@ -16,7 +16,7 @@ window.WM4 = (function () {
     '930': {nome: 'Merce in viaggio tra depositi (sul camion)', interim: true}, '940': {nome: 'Deposito esterno D200 (filiale)', interim: true}, '960': {nome: 'Stabilimento 1100 Deposito di Firenze', interim: true}, '950': {nome: 'Presso il terzista (conto lavoro)', interim: true}};
   var UDC = {FERT: 50, ROH: 1000, HALB: 100, HAWA: 50};   // pezzi per pallet · kg per fascio · kit di semilavorati per cassone metallico
   var RISORSE = ['MAG01 Marco', 'MAG02 Sara', 'MAG03 Luca', 'MAG04 Giulia'];
-  var TIPI_COMPITO = {PUTAWAY: 'Messa a posto', PICK: 'Prelievo per consegna', STAGING: 'Approvvigionamento produzione', TRASF: 'Trasferimento tra ubicazioni', BLOCCO: 'Porta in quarantena', DEPOSITO: 'Prelievo per il deposito esterno'};
+  var TIPI_COMPITO = {RESO: 'Prelievo per reso fornitore', PUTAWAY: 'Messa a posto', PICK: 'Prelievo per consegna', STAGING: 'Approvvigionamento produzione', TRASF: 'Trasferimento tra ubicazioni', BLOCCO: 'Porta in quarantena', DEPOSITO: 'Prelievo per il deposito esterno'};
 
   function layout() {
     var u = {'GR-ZONE': {tipo: '902', cap: 0}, 'PSA-L1': {tipo: '100', cap: 0}, 'GI-ZONE': {tipo: '916', cap: 0}, 'DIFF': {tipo: '999', cap: 0}, 'Q-ZONE': {tipo: '980', cap: 0}};
@@ -114,6 +114,18 @@ window.WM4 = (function () {
     if (f.mancante > 1e-9) throw Error('A magazzino (scaffali) mancano ' + L.n0(f.mancante) + ' ' + c.materiale + ' disponibili: controlla le messe a posto aperte.');
     return f.righe.map(function (x) { return compito({tipo: 'PICK', mat: c.materiale, qta: x.qta, quant: x.q.id, udc: x.q.udc, da: x.q.ubic, a: 'GI-ZONE', creato: data, rif: c.numero, consegna: c.numero, ondata: ondata || ''}); });
   }
+  // Reso fornitore: riserva esclusivamente il lotto/documento originale.
+  function creaPrelievoReso(a) {
+    richiesto(); var n=N(), u=W().ubicazioni, resto=a.qta, piano=[];
+    if (!a.lotto || !a.riferimento || compitiDi(a.riferimento).length) throw Error('Riferimento reso o lotto non valido o già utilizzato.');
+    if (u['GI-ZONE'].blocco) throw Error('Zona spedizione bloccata.');
+    quanti(function(q){return q.mat===a.materiale && q.lotto===a.lotto && String(q.rif)===String(a.documento) && q.qta>0 && u[q.ubic] && ['001','002'].indexOf(u[q.ubic].tipo)>=0 && !u[q.ubic].blocco;}).forEach(function(q){
+      var x=r2(Math.min(resto,Math.max(0,q.qta-riservato(q.id))));
+      if(x>0){piano.push({q:q,qta:x});resto=r2(resto-x);}
+    });
+    if(resto>1e-9) throw Error('Lotto originale non disponibile a scaffale per tutta la quantità. Verifica ubicazioni, riserve e quarantena.');
+    return piano.map(function(x){return compito({tipo:'RESO',mat:a.materiale,qta:x.qta,quant:x.q.id,udc:x.q.udc,da:x.q.ubic,a:'GI-ZONE',creato:a.data,rif:a.riferimento,reso:a.riferimento,lotto:a.lotto});});
+  }
   function compitiDi(rif) { return attivo() ? W().compiti.filter(function (t) { return t.rif === rif; }) : []; }
   function statoPrelievo(c) {
     var t = W().compiti.filter(function (x) { return x.consegna === c.numero && x.tipo === 'PICK'; });
@@ -202,11 +214,11 @@ window.WM4 = (function () {
     var q = w.quant.find(function (x) { return x.id === t.quant; });
     var eff = i.qta === undefined || i.qta === '' ? t.qta : L.num(i.qta, 'Quantità', 0);
     if (eff > t.qta + 1e-9) throw Error('Non si conferma più della quantità del compito (' + L.n0(t.qta) + ').');
-    if (eff < t.qta - 1e-9 && (t.tipo === 'PUTAWAY' || t.tipo === 'TRASF' || t.tipo === 'BLOCCO')) throw Error('La messa a posto si conferma per l\'intera unità di carico.');
+    if (eff < t.qta - 1e-9 && (t.tipo === 'PUTAWAY' || t.tipo === 'TRASF' || t.tipo === 'BLOCCO' || t.tipo === 'RESO')) throw Error('La messa a posto si conferma per l\'intera unità di carico.');
     var diff = r2(t.qta - eff), nuovo = null;
-    if (t.tipo === 'PUTAWAY' || t.tipo === 'TRASF' || t.tipo === 'BLOCCO' || (eff === q.qta && diff === 0)) { q.ubic = t.a; if (t.consegna) q.rif = t.consegna; if (t.trasf) q.rif = t.trasf; }
+    if (t.tipo === 'PUTAWAY' || t.tipo === 'TRASF' || t.tipo === 'BLOCCO' || (eff === q.qta && diff === 0)) { q.ubic = t.a; if (t.consegna) q.rif = t.consegna; if (t.trasf) q.rif = t.trasf; if(t.reso) q.rif=t.reso; }
     else {
-      if (eff > 0) { q.qta = r2(q.qta - eff); nuovoQuant(t.a, t.mat, eff, t.tipo === 'PICK' ? '' : q.udc, q.data, t.consegna || t.ordine || t.trasf || ''); }
+      if (eff > 0) { q.qta = r2(q.qta - eff); var spostato = nuovoQuant(t.a, t.mat, eff, (t.tipo === 'PICK' || t.tipo === 'RESO') ? '' : q.udc, q.data, t.consegna || t.ordine || t.trasf || t.reso || ''); if(q.lotto) spostato.lotto=q.lotto; }
       if (diff > 0) {   // differenza: quello che manca va nella 999 e un nuovo compito prende il resto altrove
         q.qta = r2(q.qta - diff); nuovoQuant('DIFF', t.mat, diff, '', data, 'differenza compito ' + t.numero + ' su ' + t.da);
         t.qtaEff = eff; t.diff = diff; t.stato = 'confermato';
@@ -516,7 +528,7 @@ window.WM4 = (function () {
     });
   }
   return {TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
-    inviaTerzista: inviaTerzista, consumaTerzista: consumaTerzista, spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
+    inviaTerzista: inviaTerzista, consumaTerzista: consumaTerzista, spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, creaPrelievoReso: creaPrelievoReso, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
     uscitaSpedizione: uscitaSpedizione, approvvigiona: approvvigiona, consumaPSA: consumaPSA, trasferisci: trasferisci, conferma: conferma, annulla: annulla, quadratura: quadratura,
     entrataBloccata: entrataBloccata, blocca: blocca, annullaBlocco: annullaBlocco, sblocca: sblocca, rottama: rottama, bloccati: bloccati, bloccato: bloccato,
     oggi: oggi, dove: dove, daAllocare: daAllocare, arretrato: arretrato, semaforo: semaforo, scorte: scorte, sottoScorta: sottoScorta, impostaScorta: impostaScorta,
