@@ -292,13 +292,41 @@ window.MM4 = (function () {
     a.ddt=ddt; a.dataDdt=data; a.stato='ddt'; n.salva();
     return '<p class="lab-nota">DDT '+L.esc(ddt)+' predisposto per '+L.esc(a.riferimento)+'. Nessuna uscita merci registrata.</p>';
   }
+  // Prima versione dispositiva: solo ordini integralmente non fatturati.
+  function uscitaReso(i) {
+    var n=N(), a=(S().resiFornitore||[]).find(function(x){return x.riferimento===String(i.reso);});
+    if(!a || a.stato!=='ddt') throw Error('Seleziona un reso con DDT registrato e non ancora spedito.');
+    var o=oda(a.ordine), data=n.data(i.data);
+    if(data<a.dataDdt) throw Error('Uscita anteriore al DDT.');
+    if(o.fatturato>0) throw Error('Ordine già fatturato: attendere il flusso nota di credito. Nessuna uscita registrata.');
+    if(!window.WM4.attivo(data)) throw Error('WMS non attivo.');
+    var w=S().wm, q=w.quant.filter(function(x){return x.ubic==='GI-ZONE' && x.rif===a.riferimento && x.mat===a.materiale && x.lotto===a.lotto && x.qta>0;});
+    if(w.ubicazioni['GI-ZONE'].blocco || Math.abs(q.reduce(function(z,x){return z+x.qta;},0)-a.qta)>1e-6 || o.entrato<a.qta || (S().giacenze[a.materiale]||0)<a.qta) throw Error('Giacenza o zona spedizione non coerente.');
+    var e=(o.entrate||[]).find(function(x){return String(x.doc)===String(a.documento);});
+    if(!e) throw Error('Ricevimento originale non trovato.');
+    var precedenti=(S().resiFornitore||[]).filter(function(x){return x!==a && x.ordine===a.ordine && String(x.documento)===String(a.documento) && x.stato==='spedito';});
+    var residuo=r2(e.qta-precedenti.reduce(function(z,x){return z+x.qta;},0));
+    if(a.qta>residuo) throw Error('Quantità superiore al residuo del ricevimento.');
+    var std=r2(a.qta===residuo?e.valoreStd-precedenti.reduce(function(z,x){return z+x.stdRegistrato;},0):e.valoreStd*a.qta/e.qta);
+    var ord=r2(a.qta===residuo?e.valoreOrdine-precedenti.reduce(function(z,x){return z+x.ordRegistrato;},0):e.valoreOrdine*a.qta/e.qta), pd=r2(ord-std);
+    var righe=[{conto:'22',dareAvere:'DARE',importo:ord,partner:o.fornitore},{conto:n.contoMag(a.materiale),dareAvere:'AVERE',importo:std},{conto:'63',dareAvere:'AVERE',importo:pd}];
+    n.validaPost({data:data,tipo:'RESO_FORNITORE',righe:righe});
+    n.movimento(a.materiale,-a.qta,data,'122',a.riferimento,{lotti:[{lotto:a.lotto,qta:a.qta}]});
+    q.forEach(function(x){x.qta=0;});
+    o.entrato=r2(o.entrato-a.qta); o.valoreEntrato=r2(o.valoreEntrato-ord);
+    var doc=n.numero('materiale');
+    var r=n.post({data:data,tipo:'RESO_FORNITORE',rif:doc,descrizione:'MIGO 122 · '+a.riferimento+' · DDT '+a.ddt,righe:righe});
+    if(Math.abs(pd)>0.004) S().mlPD.push({data:data,mat:a.materiale,pd:-pd,tipo:'reso acquisto',rif:doc,qta:-a.qta});
+    a.stato='spedito';a.dataUscita=data;a.docUscita=doc;a.stdRegistrato=std;a.ordRegistrato=ord;
+    n.salva();return r;
+  }
   function fattura(i) {
     var n = N(), o = oda(i.ordine), data = n.data(i.data);
     var q = L.num(i.qta == null || i.qta === '' ? o.entrato - o.fatturato : i.qta, 'Quantità fatturata', 0.001), p = L.num(i.prezzo == null || i.prezzo === '' ? o.prezzo : i.prezzo, 'Prezzo fatturato', 0.0001);
     if (q > o.entrato - o.fatturato + 1e-9) throw Error('Si fattura solo la merce già entrata: restano ' + L.n0(o.entrato - o.fatturato) + '.');
     if (data < o.data) throw Error('La fattura non può precedere l’ordine di acquisto.');
     if (Array.isArray(o.entrate) && o.entrate.length) {
-      var ricevutoAllaData = r2(o.entrate.filter(function (e) { return e.data <= data; }).reduce(function (t, e) { return t + e.qta; }, 0));
+      var ricevutoAllaData = r2(o.entrate.filter(function (e) { return e.data <= data; }).reduce(function (t, e) { return t + e.qta; }, 0) - (S().resiFornitore||[]).filter(function(x){return x.ordine===o.numero && x.stato==='spedito' && x.dataUscita<=data;}).reduce(function(t,x){return t+x.qta;},0));
       if (q > ricevutoAllaData - o.fatturato + 1e-9) throw Error('Alla data della fattura non risulta ricevuta una quantità sufficiente non ancora fatturata. Verifica le date delle entrate merci.');
     }
     var imponibile = r2(q * p), wer = r2(q * o.prezzo);
@@ -402,7 +430,7 @@ window.MM4 = (function () {
   }
   return {ordineLavoro: ordineLavoro, invioTerzista: invioTerzista, CL: CL, compDi: compDi,
     contratto: contratto, residuo: residuo, KA: KA, obyc: obyc, chiaveDelConto: chiaveDelConto, simula: simula, CLASSI: CLASSI,
-    richiesta: richiesta, approva: approva, ordine: ordine, rilascia: rilascia, parametri: parametri, entrata: entrata, fattura: fattura, anteprimaReso: anteprimaReso, preparaReso: preparaReso, ddtReso: ddtReso,
+    richiesta: richiesta, approva: approva, ordine: ordine, rilascia: rilascia, parametri: parametri, entrata: entrata, fattura: fattura, anteprimaReso: anteprimaReso, preparaReso: preparaReso, ddtReso: ddtReso, uscitaReso: uscitaReso,
     confermaFornitore: confermaFornitore, revocaConferma: revocaConferma, confermato: confermato,
     rfq: rfq, offerta: offerta, confronto: confronto, assegna: assegna, R: R, IVA: IVA, P: P};
 })();
