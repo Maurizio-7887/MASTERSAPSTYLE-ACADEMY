@@ -9,9 +9,18 @@
   var nonAttivo = function () { return WM.attivo() ? '' : '<div class="lab-esito ko">⚠ Il WMS non è ancora attivo: vai su <b>Magazzino → Struttura e attivazione</b>.</div>'; };
   var um = function (m) { return (S().materiali[m] || {}).um || 'pz'; };
   var tabCompiti = function (lista, vuoto) {
-    return L.tabella(['Compito', 'Tipo', 'Creato', 'Materiale', 'Q.tà›', 'UdC', 'Da', 'A', 'Rif.', 'Stato', 'Risorsa', 'Diff.›'], lista.map(function (t) {
-      return [t.numero, WM.TIPI_COMPITO[t.tipo], fd(t.creato), t.mat, n0(t.qta) + ' ' + um(t.mat), t.udc, '<b>' + t.da + '</b>', '<b>' + t.a + '</b>', t.rif, t.stato === 'aperto' ? '<b>aperto</b>' : 'confermato ' + fd(t.confermato), e(t.risorsa), t.diff ? n0(t.diff) : '']; }), vuoto || 'Nessun compito.');
+    return L.tabella(['Compito', 'Tipo', 'Creato', 'Materiale', 'Prevista›', 'Effettiva›', 'UdC', 'Da', 'A', 'Rif.', 'Stato', 'Risorsa', 'Diff.›'], lista.map(function (t) {
+      return [t.numero, WM.TIPI_COMPITO[t.tipo], fd(t.creato), t.mat, t.qta + ' ' + um(t.mat), t.stato === 'confermato' ? t.qtaEff + ' ' + um(t.mat) : '—', t.udc, '<b>' + t.da + '</b>', '<b>' + t.a + '</b>', t.rif, t.stato === 'aperto' ? '<b>aperto</b>' : e(t.stato) + ' ' + fd(t.confermato), e(t.risorsa), t.diff ? t.diff : '']; }), vuoto || 'Nessun compito.');
   };
+  function pannelloRecupero(pendenti) {
+    if (!pendenti.length) return '';
+    return L.scheda('⚠️','Recupero prelievi incompleti','PICK / STAGING',
+      '<p class="lab-nota">Il compito originario è già confermato per la quantità trovata. Non ripeterlo: la differenza rimane in 999 fino all’inventario. Dopo aver ricevuto e messo a posto altra merce, crea i compiti per la quantità non ancora assegnata e confermali in RF.</p>'+
+      L.tabella(['Compito originario','Riferimento','Materiale','Differenza 999','Ancora da assegnare'],pendenti.map(function(t) {
+        return [e(t.numero),e(t.rif),e(t.mat),t.diff+' '+um(t.mat),WM.residuoRecupero(t)+' '+um(t.mat)];
+      }))+
+      L.modulo('rcp',[['compito','Compito con differenza','select','',[['','— seleziona —']].concat(U.lista(pendenti,function(t){return t.numero+' · '+t.mat+' · da recuperare '+WM.residuoRecupero(t)+' '+um(t.mat);},'— nessuno —').filter(function(o){return o[0];}))],['data','Data recupero','date']],[['rcp','Crea compiti di recupero']]));
+  }
   var PAGINE = {
     struttura: function () {
       var w = W(), att = WM.attivo();
@@ -78,7 +87,7 @@
     compiti: function () {
       if (!WM.attivo()) { radice.innerHTML = nonAttivo(); return; }
       var ordini = S().produzione.filter(function (o) { return !o.liquidazione && !o.teco; });
-      var ap = WM.aperti();
+      var ap = WM.aperti(), pendenti = WM.recuperiPendenti();
       var spostabili = WM.quanti(function (q) { var u = W().ubicazioni[q.ubic]; return q.udc && q.qta > 0 && u && (u.tipo === '001' || u.tipo === '002') && !(WM.riservato(q.id) > 0); }).sort(function (a, b) { return a.ubic < b.ubic ? -1 : a.ubic > b.ubic ? 1 : 0; });
       radice.innerHTML = '<div class="lab-griglia">' +
         L.scheda('🏭', 'Approvvigionamento della produzione', 'staging · /SCWM/STAGE', L.modulo('sg', [['ordine', 'Ordine di produzione', 'select', '', U.lista(ordini, function (o) { var cp = window.PP4.comp(o); return o.numero + ' · ' + o.qta + ' pz ' + o.materiale + ' · dal ' + L.fd(o.data) + ' · ' + (cp.mat === 'FERRO' ? 'ferro ' + n0(cp.q * o.qta) + ' kg' : n0(cp.q * o.qta) + ' pz ' + cp.mat); }, '— nessun ordine aperto —')],
@@ -88,15 +97,16 @@
           ['risorsa', 'Risorsa', 'select', W().risorse[0], W().risorse], ['data', 'Data', 'date']], [['cf', 'Conferma']]) + '<p class="lab-nota">In magazzino si conferma con la pistola RF, che controlla ubicazioni e UdC lette: qui è la conferma del capo magazzino, senza scansioni.</p>') +
         L.scheda('🗑️', 'Annulla un compito creato per errore', 'LT15', L.modulo('an', [['compito', 'Compito aperto da annullare', 'select', '', U.lista(ap.filter(function (t) { return t.tipo === 'STAGING' || t.tipo === 'TRASF'; }), function (t) { return t.numero + ' · ' + WM.TIPI_COMPITO[t.tipo] + ' · ' + n0(t.qta) + ' ' + um(t.mat) + ' ' + t.mat + ' · ' + t.da + ' → ' + t.a + (t.ordine ? ' · ordine ' + t.ordine : ''); }, '— nessun compito annullabile —')],
           ['motivo', 'Motivo', 'text'], ['data', 'Data', 'date']], [['an', 'Annulla compito']]) + '<p class="lab-nota">Per esempio un approvvigionamento creato sull’ordine di produzione sbagliato: la merce non si è mossa, il compito sparisce dalla coda e il ferro torna disponibile. Poi ricrea il compito sull’ordine giusto.</p>') +
-        '</div>' + L.scheda('🧮', 'Fabbisogni e impegni dei componenti', 'lettura prima di creare STAGING',
+        '</div>' + pannelloRecupero(pendenti) + L.scheda('🧮', 'Fabbisogni e impegni dei componenti', 'lettura prima di creare STAGING',
           '<p class="lab-nota">Il fabbisogno è quello totale da distinta, non un suggerimento automatico di ulteriore prelievo. Confronta consumi già registrati, viaggi aperti e PSA prima di compilare la quantità. La scorta PSA è condivisa per materiale: non è una riserva esclusiva dell’ordine. Il motore non sottrae automaticamente questi valori quando lasci vuota la quantità.</p>' +
           L.tabella(['Ordine', 'Componente', 'Fabbisogno totale›', 'Consumato 261›', 'STAGING aperto ordine›', 'Scorta PSA condivisa›'], ordini.map(function (o) {
             var cp = window.PP4.comp(o), consumo = (o.eventi || []).filter(function (x) { return x.tipo === '261' && (!x.mat || x.mat === cp.mat); }).reduce(function (tot, x) { return tot + x.kg; }, 0);
             var viaggio = ap.filter(function (t) { return t.tipo === 'STAGING' && t.ordine === o.numero && t.mat === cp.mat; }).reduce(function (tot, t) { return tot + t.qta; }, 0);
             var psa = WM.inUbic('PSA-L1').filter(function (q) { return q.mat === cp.mat; }).reduce(function (tot, q) { return tot + q.qta; }, 0);
             return [o.numero, cp.mat, n0(cp.q * o.qta) + ' ' + um(cp.mat), n0(consumo), n0(viaggio), n0(psa)];
-          }), 'Nessun ordine di produzione aperto.')) + L.scheda('📋', 'Compiti aperti', '/SCWM/MON · LT22', tabCompiti(ap, 'Nessun compito aperto: magazzino in ordine.')) +
+          }), 'Nessun ordine di produzione aperto.')) + L.scheda('📋', 'Compiti aperti', '/SCWM/MON · LT22', tabCompiti(ap, pendenti.length ? 'Nessun compito aperto, ma ci sono prelievi incompleti: usa Recupero prelievi incompleti.' : 'Nessun compito aperto.')) +
         L.scheda('✅', 'Compiti confermati', 'LT22', tabCompiti(W().compiti.filter(function (t) { return t.stato !== 'aperto'; }).slice().reverse(), 'Nessuno.'));
+      if (pendenti.length) L.collega(radice, 'rcp', {rcp: WM.recuperaPrelievo}, rendi);
       L.collega(radice, 'sg', {sg: WM.approvvigiona}, rendi); L.collega(radice, 'tr', {tr: WM.trasferisci}, rendi);
       L.collega(radice, 'an', {an: function (v) { return WM.annulla({compito: v.compito, motivo: v.motivo, data: v.data}); }}, rendi);
       L.collega(radice, 'cf', {cf: function (v) { return WM.conferma({compito: v.compito, risorsa: v.risorsa, data: v.data}); }}, rendi);
@@ -112,7 +122,9 @@
       if (!radice.dataset.daUrl) { radice.dataset.daUrl = '1'; try { var cu = new URLSearchParams(location.search).get('compito'); if (cu) radice.dataset.compito = cu; } catch (x) { /* nessun parametro */ } }
       if (scheda === 'compiti') {
         var ap = WM.aperti(), quarantena = ap.filter(function(t) { return t.tipo === 'BLOCCO' && t.mat === 'TR-STD' && Number(t.qta) === 50 && t.a === 'Q-ZONE' && t.creato === '2026-12-13'; }), sel = radice.dataset.compito && ap.find(function (t) { return String(t.numero) === String(radice.dataset.compito); }) || (quarantena.length === 1 ? quarantena[0] : null) || ap.find(function (t) { return t.risorsa === ris; }) || ap[0];
-        if (!sel) {
+        if (!sel && WM.recuperiPendenti().length) {
+          corpo = '<p class="lab-nota">Nessun compito da confermare al momento. Le differenze già registrate richiedono un recupero prima di proseguire.</p>';
+        } else if (!sel) {
           var storico = (w.compiti || []).filter(function(t){return t.tipo==='BLOCCO' && t.mat==='TR-STD' && Number(t.qta)===50 && t.a==='Q-ZONE';});
           var pallet = (w.quant || []).filter(function(q){return q.mat==='TR-STD' && Number(q.qta)>0;});
           var mov344 = (S().movimenti || []).filter(function(m){return String(m.tipo)==='344' && m.mat==='TR-STD' && m.data==='2026-12-13';});
@@ -125,12 +137,12 @@
         }
         else {
           var parz = sel.tipo === 'PICK' || sel.tipo === 'STAGING';
-          corpo = '<div class="lab-esito" style="border:2px solid #e5a000;padding:12px"><b>🎯 Compito visualizzato: verifica che sia quello richiesto dal tutor.</b><p>Se la destinazione richiesta è Q-ZONE ma il compito visualizzato è diverso, cerca nella coda il compito verso Q-ZONE e premi Prendi sulla sua riga. Prendi non registra movimenti. Per registrare il movimento, compila le caselle qui sotto e premi Conferma il compito. Dopo la conferma passa al prossimo compito.</p><p><b>1. Origine:</b> scrivi <code>' + e(sel.da) + '</code><br><b>2. Unità di carico:</b> scrivi <code>' + e(sel.udc || sel.mat) + '</code><br><b>3. Quantità:</b> ' + n0(sel.qta) + ' ' + um(sel.mat) + (parz ? ' (modifica solo se il prelievo effettivo è diverso)' : ' (già impostata, non modificarla)') + '<br><b>4. Destinazione:</b> scrivi <code>' + e(sel.a) + '</code></p></div><div class="rf-compito"><h3>' + WM.TIPI_COMPITO[sel.tipo] + ' · compito ' + sel.numero + '</h3>' +
+          corpo = '<div class="lab-esito" style="border:2px solid #e5a000;padding:12px"><b>🎯 Compito visualizzato: verifica che sia quello richiesto dal tutor.</b><p>Se la destinazione richiesta è Q-ZONE ma il compito visualizzato è diverso, cerca nella coda il compito verso Q-ZONE e premi Prendi sulla sua riga. Prendi non registra movimenti. Per registrare il movimento, compila le caselle qui sotto e premi Conferma il compito. Dopo la conferma passa al prossimo compito.</p><p><b>1. Origine:</b> scrivi <code>' + e(sel.da) + '</code><br><b>2. Unità di carico:</b> scrivi <code>' + e(sel.udc || sel.mat) + '</code><br><b>3. Quantità:</b> ' + sel.qta + ' ' + um(sel.mat) + (parz ? ' (modifica solo se il prelievo effettivo è diverso)' : ' (già impostata, non modificarla)') + '<br><b>4. Destinazione:</b> scrivi <code>' + e(sel.a) + '</code></p></div><div class="rf-compito"><h3>' + WM.TIPI_COMPITO[sel.tipo] + ' · compito ' + sel.numero + '</h3>' +
             '<div class="rf-riga"><span>Da</span><b>' + sel.da + '</b></div><div class="rf-riga"><span>UdC / materiale</span><b>' + (sel.udc || '—') + ' · ' + sel.mat + '</b></div>' +
-            '<div class="rf-riga"><span>Quantità</span><b>' + n0(sel.qta) + ' ' + um(sel.mat) + '</b></div><div class="rf-riga"><span>A</span><b>' + sel.a + '</b></div></div>' +
+            '<div class="rf-riga"><span>Quantità</span><b>' + sel.qta + ' ' + um(sel.mat) + '</b></div><div class="rf-riga"><span>A</span><b>' + sel.a + '</b></div></div>' +
             '<div class="rf-campo"><label>1 · Leggi l\'ubicazione di ORIGINE<input id="rf-da" autocomplete="off" data-atteso="' + sel.da + '"></label></div>' +
             '<div class="rf-campo"><label>2 · Leggi l\'unità di carico (o il materiale)<input id="rf-udc" autocomplete="off" data-atteso="' + (sel.udc || sel.mat) + '" data-alt="' + sel.mat + '"></label></div>' +
-            '<div class="rf-campo"><label>3 · Quantità prelevata' + (parz ? ' (meno = differenza)' : '') + '<input id="rf-qta" inputmode="decimal" value="' + n0(sel.qta) + '"' + (parz ? '' : ' readonly') + '></label></div>' +
+            '<div class="rf-campo"><label>3 · Quantità prelevata' + (parz ? ' (meno = differenza)' : '') + '<input id="rf-qta" inputmode="decimal" value="' + sel.qta + '"' + (parz ? '' : ' readonly') + '></label></div>' +
             '<div class="rf-campo"><label>4 · Leggi l\'ubicazione di DESTINAZIONE<input id="rf-a" autocomplete="off" data-atteso="' + sel.a + '"></label></div>' +
             '<button type="button" class="rf-btn" id="rf-ok">✔ Conferma il compito</button><div class="lab-esito" id="rf-esito"></div>' +
             '<h4>Coda (' + ap.length + ')</h4><ul class="rf-coda">' + ap.map(function (t) { return '<li><span>' + t.numero + ' · ' + t.da + ' → ' + t.a + ' · ' + n0(t.qta) + ' ' + t.mat + (t.risorsa ? ' · ' + e(t.risorsa) : '') + '</span>' + (t === sel ? '<b>in corso</b>' : '<button type="button" class="lab-btn sec" data-prendi="' + t.numero + '">Prendi</button>') + '</li>'; }).join('') + '</ul>';
@@ -156,6 +168,10 @@
         corpo = docs.length ? '<p class="lab-nota">Documenti in conta: ' + docs.map(function (d) { return d.numero + ' (' + d.stato + ')'; }).join(', ') + '. Conta «cieca»: la quantità a sistema non si vede.</p>' +
           '<div class="rf-campo"><label>Leggi l\'ubicazione da contare<input id="rf-inv" autocomplete="off"></label></div><div id="rf-inv-righe"></div>' : '<p class="lab-nota">Nessun documento d\'inventario attivo.</p>';
       }
+      if (scheda === 'compiti' && WM.recuperiPendenti().length) {
+        var linkRec = new URL(location.href); linkRec.pathname = linkRec.pathname.replace(/\/rf\/?$/, '/compiti'); linkRec.search = ''; linkRec.hash = '';
+        corpo = '<div class="lab-esito ko"><b>Prelievi con materiale mancante: '+WM.recuperiPendenti().length+'</b><p>Le quantità effettive sono già registrate. Non ripetere i compiti: dopo aver reso disponibile altra merce, crea i compiti di recupero.</p><a class="lab-btn" href="'+e(linkRec.href)+'">Recupero prelievi incompleti</a></div>'+corpo;
+      }
       radice.innerHTML = '<div class="rf">' + testa + '<div class="rf-corpo">' + corpo + '</div></div>';
       radice.querySelector('#rf-ris').onchange = function () { ls('s4-rf-risorsa', this.value); };
       radice.querySelector('#rf-pieno').onclick = function () { var si = !document.body.classList.contains('rf-pieno'); document.body.classList.toggle('rf-pieno', si); ls('s4-rf-pieno', si ? '1' : ''); rendi(); };
@@ -174,7 +190,7 @@
         inp.addEventListener('keydown', function (ev) {
           if (ev.key !== 'Enter') return; ev.preventDefault();
           var v = inp.value.trim().toUpperCase();
-          if (inp.dataset.atteso) { var ok = v === inp.dataset.atteso || (inp.dataset.alt && v === inp.dataset.alt); inp.classList.toggle('ok', ok); inp.classList.toggle('ko', !ok); if (!ok) { if (navigator.vibrate) navigator.vibrate([60, 60, 60]); inp.select(); return; } }
+          if (inp.dataset.atteso) { var ok = inp.id === 'rf-udc' && sel ? WM.letturaUdcValida(sel, v) : v === inp.dataset.atteso || (inp.dataset.alt && v === inp.dataset.alt); inp.classList.toggle('ok', ok); inp.classList.toggle('ko', !ok); if (!ok) { if (navigator.vibrate) navigator.vibrate([60, 60, 60]); inp.select(); return; } }
           if (inp.id === 'rf-q') return interroga(v);
           if (inp.id === 'rf-inv') return contaUbic(v);
           if (inp.id === 'rf-sscc') { try { var msg = window.SP4.carica({sscc: v, data: radice.querySelector('#rf-data').value}); if (navigator.vibrate) navigator.vibrate(120); rendi(); var o3 = radice.querySelector('#rf-ce'); o3.className = 'lab-esito ok'; o3.innerHTML = msg; }
@@ -244,7 +260,7 @@
         L.scheda('⚖️', 'Confronto giacenze contabilità di magazzino (IM) – WMS', 'LX23 · /SCWM/ERP_STOCKCHECK', L.tabella(['Materiale', 'IM (MMBE)›', 'WMS (somma quanti)›', 'di cui nella 999›', 'Esito'], quad.map(function (q) { return [q.mat, n0(q.im) + ' ' + um(q.mat), n0(q.wm), n0(q.diff999), q.ok ? '✓ quadra' : '<b>⚠ differenza ' + n0(q.im - q.wm) + '</b>']; })) +
           '<p class="lab-nota">Le differenze d\'inventario stanno nella 999 finché non si registrano in contabilità: la quantità totale resta uguale all\'IM.</p>') +
         '<div class="lab-griglia">' + L.scheda('👷', 'Compiti per risorsa', '', L.tabella(['Risorsa', 'Confermati›'], Object.keys(perRis).map(function (r) { return [e(r), perRis[r]]; }), 'Ancora nessuno.')) +
-        L.scheda('🚚', 'Consegne gestite a magazzino', 'VL06P', L.tabella(['Consegna', 'Cliente', 'Materiale', 'Q.tà›', 'Prelievo', 'Uscita merci'], consegne.map(function (c) { var p = WM.statoPrelievo(c); return [c.numero, e(U.nome(S(), c.cliente)), c.materiale, n0(c.qta), p.stato + ' (' + n0(p.prelevato) + ')', c.pgi ? fd(c.pgi) : '—']; }), 'Nessuna.')) + '</div>' +
+        L.scheda('🚚', 'Consegne gestite a magazzino', 'VL06P', L.tabella(['Consegna', 'Cliente', 'Materiale', 'Q.tà›', 'Prelievo', 'Uscita merci'], consegne.map(function (c) { var p = WM.statoPrelievo(c); return [c.numero, e(U.nome(S(), c.cliente)), c.materiale, n0(c.qta), p.stato + ' (' + p.prelevato + ' / ' + c.qta + ')' + (p.mancante > 0 ? ' · da recuperare ' + p.mancante : ''), c.pgi ? fd(c.pgi) : '—']; }), 'Nessuna.')) + '</div>' +
         L.scheda('📋', 'Compiti aperti', '/SCWM/MON', tabCompiti(ap, 'Nessun compito aperto.'));
     },
     etichette: function () {
