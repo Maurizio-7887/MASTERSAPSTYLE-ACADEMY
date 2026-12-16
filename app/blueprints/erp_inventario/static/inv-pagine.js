@@ -15,6 +15,8 @@
     documenti: function () {
       if (!WM.attivo()) { radice.innerHTML = nonAttivo(); return; }
       var d = scelto(), abc = IV.abc();
+      // Resolve the document from the current engine after navigation.
+      if (d) radice.dataset.doc = d.numero;
       var azioni = '';
       if (d) {
         var sec = d.stato === 'riconta';
