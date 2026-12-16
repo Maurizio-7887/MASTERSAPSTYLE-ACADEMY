@@ -217,3 +217,23 @@ body.msa-sim{--inchiostro:#18354b;--riga:#cbd5df}
 #msa-workspace .riquadro{border:1px solid var(--f-bordo,#cbd5df)}
 .msa-app-filter:not([hidden]){display:flex;align-items:center;gap:8px;padding:6px 12px;flex-wrap:wrap}
 .msa-app-filter input{font:inherit;padding:5px 9px;border:1px solid #cbd5df;border-radius:3px;max-width:100%}
+
+
+/* Transaction workspace: keyboard visibility and narrow-screen resilience. */
+#msa-workspace :is(button,a,summary):focus-visible{outline:2px solid #24658f;outline-offset:2px}
+#msa-workspace button:disabled{opacity:.55;cursor:not-allowed}
+#msa-workspace table.registro tbody tr:focus-within{outline:2px solid #24658f;outline-offset:-2px}
+#msa-workspace table.registro :is(input,select,textarea){max-width:100%;box-sizing:border-box}
+#msa-workspace .riquadro{min-width:0}
+#msa-workspace .riquadro :is(h3,h4){overflow-wrap:anywhere}
+@media(max-width:700px){
+ body.msa-sim main{padding-inline:12px}
+ #msa-workspace .riquadro{overflow-x:auto}
+ .msa-intro-modulo{flex-wrap:wrap}
+ .msa-intro-modulo .msa-indietro{white-space:normal}
+ .msa-launchpad .msa-tiles.compatte{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(forced-colors:active){
+ #msa-workspace :is(button,a,summary):focus-visible{outline:2px solid Highlight}
+ #msa-workspace button:disabled{opacity:1;color:GrayText}
+}
