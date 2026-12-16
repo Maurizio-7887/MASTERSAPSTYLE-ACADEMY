@@ -31,7 +31,13 @@ window.WM4 = (function () {
   var quanti = function (f) { return W().quant.filter(function (q) { return Math.abs(q.qta) > 1e-9 && (!f || f(q)); }); };   // nella 999 un quanto può essere negativo (eccedenza)
   var inUbic = function (b) { return quanti(function (q) { return q.ubic === b; }); };
   // compiti aperti; quelli di un'ondata nell'ordine del percorso
-  var aperti = function () { return W().compiti.filter(function (t) { return t.stato === 'aperto'; }).sort(function (a, b) { return (a.seq || 1e9) - (b.seq || 1e9) || (+a.numero) - (+b.numero); }); };
+  var aperti = function () {
+    var ap=W().compiti.filter(function(t){return t.stato==='aperto';}),xd={};
+    ap.forEach(function(t){if(t.tipo==='PICK'&&t.crossDock)xd[t.quant]=true;});
+    // Prima i prelievi dal ricevimento, poi il PUTAWAY residuo della medesima UdC.
+    function dipende(t){return t.tipo==='PUTAWAY'&&xd[t.quant]?1:0;}
+    return ap.sort(function(a,b){return dipende(a)-dipende(b)||(a.seq||1e9)-(b.seq||1e9)||(+a.numero)-(+b.numero);});
+  };
   var riservato = function (qid) { return r2(aperti().filter(function (t) { return t.quant === qid; }).reduce(function (s, t) { return s + t.qta; }, 0)); };
   var occupazione = function (b) {   // UdC presenti + UdC in arrivo (compiti aperti verso l'ubicazione)
     var udc = {}; inUbic(b).forEach(function (q) { udc[q.udc || q.id] = 1; });
@@ -95,25 +101,34 @@ window.WM4 = (function () {
   }
   // ── prelievo per una consegna (FIFO) verso la zona di spedizione ──
   function creaPrelievo(c, data, ondata) {
-    var w = W();
-    if (w.ondate && !ondata) { c.ondata = 'in attesa'; return []; }   // prelievo a ondate: i compiti nascono al rilascio dell'ondata
-    // cross-docking opportunistico: si prende prima la merce appena entrata (in GR-ZONE, ancora da mettere a posto)
-    if (w.crossDock) {
-      var xd = [], resto = c.qta;
-      quanti(function (q) { return q.ubic === 'GR-ZONE' && q.mat === c.materiale && q.qta > 0; }).forEach(function (q) {
-        if (resto <= 1e-9) return;
-        var pa = aperti().find(function (t) { return t.quant === q.id && t.tipo === 'PUTAWAY'; });
-        if (!pa) return;
-        pa.stato = 'annullato'; pa.confermato = data; pa.motivo = 'cross-docking verso la consegna ' + c.numero;
-        var x = Math.min(q.qta, resto); resto = r2(resto - x);
-        xd.push(compito({tipo: 'PICK', mat: c.materiale, qta: x, quant: q.id, udc: q.udc, da: 'GR-ZONE', a: 'GI-ZONE', creato: data, rif: c.numero, consegna: c.numero, crossDock: true}));
-      });
-      if (xd.length) { if (resto <= 1e-9) return xd; var f0 = fifo(c.materiale, resto, ['001', '002']); if (f0.mancante > 1e-9) throw Error('A magazzino mancano ' + L.n0(f0.mancante) + ' ' + c.materiale + '.');
-        return xd.concat(f0.righe.map(function (x) { return compito({tipo: 'PICK', mat: c.materiale, qta: x.qta, quant: x.q.id, udc: x.q.udc, da: x.q.ubic, a: 'GI-ZONE', creato: data, rif: c.numero, consegna: c.numero, ondata: ondata || ''}); })); }
+    richiesto();var w=W(),u=w.ubicazioni,resto=c.qta,xd=[];
+    if(!attivo(data)||data<c.data)throw Error('Data prelievo anteriore alla consegna o all’attivazione W100.');
+    if(c.pgi||!Number.isFinite(resto)||resto<=0||r2(resto)!==resto)throw Error('Consegna o quantità non valida.');
+    if(w.compiti.some(function(t){return t.tipo==='PICK'&&t.consegna===c.numero;}))throw Error('Prelievo già pianificato per la consegna '+c.numero+'.');
+    if(w.ondate&&!ondata){c.ondata='in attesa';return [];}
+    if(!u['GI-ZONE']||u['GI-ZONE'].blocco)throw Error('Zona spedizione GI-ZONE bloccata.');
+    // Prepara l'intero piano senza annullare o modificare compiti esistenti.
+    if(w.crossDock&&u['GR-ZONE']&&!u['GR-ZONE'].blocco){
+      quanti(function(q){return q.ubic==='GR-ZONE'&&q.mat===c.materiale&&q.qta>0&&q.data<=data;})
+        .sort(function(a,b){return a.data<b.data?-1:a.data>b.data?1:(+a.id.slice(1))-(+b.id.slice(1));})
+        .forEach(function(q){
+          if(resto<=1e-9)return;
+          var ap=aperti().filter(function(t){return t.quant===q.id;}),pa=ap.find(function(t){return t.tipo==='PUTAWAY';});
+          if(!pa||pa.creato>data||pa.qta<=0||ap.some(function(t){return t!==pa&&!(t.tipo==='PICK'&&t.crossDock);})||
+             Math.abs(riservato(q.id)-q.qta)>1e-9)return;
+          var x=r2(Math.min(pa.qta,resto));
+          xd.push({q:q,pa:pa,qta:x});resto=r2(resto-x);
+        });
     }
-    var f = fifo(c.materiale, c.qta, ['001', '002']);
-    if (f.mancante > 1e-9) throw Error('A magazzino (scaffali) mancano ' + L.n0(f.mancante) + ' ' + c.materiale + ' disponibili: controlla le messe a posto aperte.');
-    return f.righe.map(function (x) { return compito({tipo: 'PICK', mat: c.materiale, qta: x.qta, quant: x.q.id, udc: x.q.udc, da: x.q.ubic, a: 'GI-ZONE', creato: data, rif: c.numero, consegna: c.numero, ondata: ondata || ''}); });
+    var f=fifo(c.materiale,resto,['001','002'],function(q){return q.data<=data;});
+    if(f.mancante>1e-9)throw Error('A magazzino mancano '+f.mancante+' '+c.materiale+' disponibili. Nessun compito modificato: controlla le messe a posto e le riserve.');
+    var out=xd.map(function(x){
+      var pa=x.pa, residuo=r2(pa.qta-x.qta);if(pa.qtaOriginale==null)pa.qtaOriginale=pa.qta;
+      if(residuo<=1e-9){pa.stato='annullato';pa.confermato=data;pa.motivo='cross-docking verso consegna '+c.numero;}
+      else {pa.qta=residuo;pa.motivo='PUTAWAY residuo dopo cross-docking';}
+      return compito({tipo:'PICK',mat:c.materiale,qta:x.qta,quant:x.q.id,udc:x.q.udc,da:'GR-ZONE',a:'GI-ZONE',creato:data,rif:c.numero,consegna:c.numero,crossDock:true,putawayOrigine:pa.numero,ondata:ondata||''});
+    });
+    return out.concat(f.righe.map(function(x){return compito({tipo:'PICK',mat:c.materiale,qta:x.qta,quant:x.q.id,udc:x.q.udc,da:x.q.ubic,a:'GI-ZONE',creato:data,rif:c.numero,consegna:c.numero,ondata:ondata||''});}));
   }
   // Riconfezionamento: conferma fisica a scaffale, senza movimento IM né scrittura FI.
   function udcRiconfezionabile(id) {
@@ -206,13 +221,22 @@ window.WM4 = (function () {
     return {stato: !t.length ? (c.ondata === 'in attesa' ? 'A' : '') : completo ? 'C' : prel > 0 || !aperti.length ? 'B' : 'A',
       aperti: aperti.length, prelevato: prel, mancante: mancante, compiti: t};
   }
-  function uscitaSpedizione(c, q) {
-    if (!Number.isFinite(q) || q <= 0) throw Error('Quantità di uscita non valida.');
-    var qs = quanti(function (x) { return x.qta > 0 && x.ubic === 'GI-ZONE' && x.mat === c.materiale && x.rif === c.numero; });
-    var disponibile = r2(qs.reduce(function (s,x) { return s + x.qta; },0));
-    if (disponibile + 1e-9 < q) throw Error('In zona di spedizione mancano ' + r2(q - disponibile) + ' della consegna ' + c.numero + '. Nessuna merce scaricata.');
-    var resto = q;
-    qs.forEach(function (x) { var d = Math.min(x.qta, resto); x.qta = r2(x.qta - d); resto = r2(resto - d); });
+  function pianoUscitaSpedizione(c,q,data) {
+    if(!Number.isFinite(q)||q<=0)throw Error('Quantità di uscita non valida.');
+    if(!W().ubicazioni['GI-ZONE']||W().ubicazioni['GI-ZONE'].blocco)throw Error('Zona GI-ZONE non disponibile.');
+    var qs=quanti(function(x){return x.qta>0&&x.ubic==='GI-ZONE'&&x.mat===c.materiale&&x.rif===c.numero;});
+    var disp=r2(qs.reduce(function(s,x){return s+x.qta;},0));
+    if(disp+1e-9<q)throw Error('In zona di spedizione mancano '+r2(q-disp)+' della consegna '+c.numero+'. Nessuna merce scaricata.');
+    if(disp>q+1e-9)throw Error('In GI-ZONE la quantità supera quella della consegna '+c.numero+'. Verifica i prelievi prima di spedire.');
+    if(data&&W().compiti.some(function(t){return t.consegna===c.numero&&t.tipo==='PICK'&&t.stato==='confermato'&&t.confermato>data;}))
+      throw Error('Uscita merci anteriore alla conferma RF del prelievo.');
+    var lotti={};qs.forEach(function(x){if(x.lotto)lotti[x.lotto]=r2((lotti[x.lotto]||0)+x.qta);});
+    return {quanti:qs,lotti:Object.keys(lotti).map(function(l){return {lotto:l,qta:lotti[l]};})};
+  }
+  function uscitaSpedizione(c,q,data) {
+    var p=pianoUscitaSpedizione(c,q,data);
+    p.quanti.forEach(function(x){x.qta=0;});
+    return p.lotti;
   }
   // ── approvvigionamento della produzione (staging) e consumo dal PSA ──
   function approvvigiona(i) {
@@ -345,6 +369,7 @@ window.WM4 = (function () {
     var parziale=['PICK','STAGING'].indexOf(t.tipo)>=0, diff=r2(t.qta-eff);
     if(diff>0&&!parziale) throw Error('Questo tipo di compito richiede la quantità intera prevista.');
     var intera=['PUTAWAY','TRASF','BLOCCO'].indexOf(t.tipo)>=0;
+    if(t.tipo==='PUTAWAY'&&aperti().some(function(x){return x.quant===q.id&&x.tipo==='PICK'&&x.crossDock;})) throw Error('Prima conferma tutti i PICK cross-docking della UdC in ricevimento, poi il PUTAWAY residuo. Nessun movimento.');
     if(intera&&Math.abs(q.qta-t.qta)>1e-9) throw Error('La UdC non corrisponde più alla quantità del compito. Nessun movimento.');
     if(diff>0&&(!u.DIFF||u.DIFF.blocco)) throw Error('Zona differenze 999 non disponibile: nessun movimento registrato.');
     if(intera && u[t.a].cap && t.da!==t.a && occupazione(t.a)-1>=u[t.a].cap)
@@ -674,7 +699,7 @@ window.WM4 = (function () {
   }
   return {TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
     inviaTerzista: inviaTerzista, consumaTerzista: consumaTerzista, spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, creaPrelievoReso: creaPrelievoReso, frazionaUdc: frazionaUdc, accorpaUdc: accorpaUdc, udcRiconfezionabili: udcRiconfezionabili, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
-    uscitaSpedizione: uscitaSpedizione, approvvigiona: approvvigiona, consumaPSA: consumaPSA, trasferisci: trasferisci, conferma: conferma, letturaUdcValida: letturaUdcValida, residuoRecupero: residuoRecupero, recuperiPendenti: recuperiPendenti, recuperaPrelievo: recuperaPrelievo, annulla: annulla, quadratura: quadratura,
+    pianoUscitaSpedizione: pianoUscitaSpedizione, uscitaSpedizione: uscitaSpedizione, approvvigiona: approvvigiona, consumaPSA: consumaPSA, trasferisci: trasferisci, conferma: conferma, letturaUdcValida: letturaUdcValida, residuoRecupero: residuoRecupero, recuperiPendenti: recuperiPendenti, recuperaPrelievo: recuperaPrelievo, annulla: annulla, quadratura: quadratura,
     entrataBloccata: entrataBloccata, blocca: blocca, annullaBlocco: annullaBlocco, sblocca: sblocca, rottama: rottama, bloccati: bloccati, bloccato: bloccato,
     oggi: oggi, dove: dove, daAllocare: daAllocare, arretrato: arretrato, semaforo: semaforo, scorte: scorte, sottoScorta: sottoScorta, impostaScorta: impostaScorta,
     ubicazione: ubicazione, quanti: quanti, inUbic: inUbic, aperti: aperti, occupazione: occupazione, nuovoQuant: nuovoQuant, libera: libera, richiesto: richiesto, compito: compito, fifo: fifo, riservato: riservato};
@@ -721,7 +746,7 @@ window.WMGuida = (function () {
     ic: [null, 'Inventario → Conta / riconta', 'Conta fisicamente nella simulazione senza copiare il contabile. In riconta compila le sole righe richieste.', 'Inserisci tutte le quantità richieste e premi Registra conta o riconta. In RF puoi registrare per ubicazione.', 'L’ultima riga completa porta a riconta se necessaria oppure a contato. Non modifica ancora la giacenza IM.', {contatore: 'Nome o sigla sintetica di chi ha contato; per la riconta usa un secondo controllo.', data: 'Data della rilevazione: non anteriore all’attivazione né alle conte già salvate.'}],
     ix: ['data', 'Inventario → Documento contato → LI20', 'Termina tutte le conte e riconte richieste.', 'Premi Chiudi nel WMS.', 'Adegua lo scaffale alla conta e mette lo scarto in DIFF/999; IM è ancora invariato. Se esistono differenze passa a LI21; se non ce ne sono il flusso termina qui.', {data: data}],
     rg: ['data', 'Inventario → Differenze → LI21', 'Prima chiudi il documento nel WMS (LI20) e verifica lo scarto nella 999.', 'Premi Registra le differenze solo se esistono differenze da registrare.', '711/712 allinea IM e valore alla conta, svuota le differenze registrate e ripristina la quadratura. Non usare un secondo ricevimento per correggere uno scarto.', {data: data}],
-    mo: ['ondate,crossDock', 'Innovazione → Ondate', 'Controlla come vuoi generare i nuovi prelievi.', 'Salva le opzioni prima di creare le nuove consegne.', 'Con ondate sì le consegne attendono il rilascio; con cross-docking sì la merce idonea in GR-ZONE può andare direttamente a GI-ZONE anziché a scaffale.', {ondate: 'Sì = PICK al rilascio dell’ondata; no = PICK subito alla consegna.', crossDock: 'Sì = usa il ricevimento ancora da mettere a posto se idoneo, annullando il relativo PUTAWAY. Non autorizza a saltare la conferma RF.'}],
+    mo: ['ondate,crossDock', 'Innovazione → Ondate', 'Controlla come vuoi generare i nuovi prelievi.', 'Salva le opzioni prima di creare le nuove consegne.', 'Con ondate sì le consegne attendono il rilascio; con cross-docking sì la merce idonea in GR-ZONE può andare direttamente a GI-ZONE anziché a scaffale.', {ondate: 'Sì = PICK al rilascio dell’ondata; no = PICK subito alla consegna.', crossDock: 'Sì = usa il ricevimento ancora da mettere a posto se idoneo, riducendo il PUTAWAY alla quantità residua (o annullandolo se tutto il pallet è destinato alla spedizione). Conferma prima i PICK cross-docking, poi la messa a posto residua.'}],
     on: ['data', 'Innovazione → Rilascia ondata', 'Prima abilita le ondate e crea consegne in attesa.', 'Premi Rilascia l’ondata, poi esegui la coda RF in ordine di percorso.', 'Crea PICK e sequenza di prelievo, non l’uscita contabile 601.', {data: data}],
     sl: ['data', 'Innovazione → Slotting', 'Esamina le proposte di riordino e le destinazioni disponibili.', 'Crea i compiti proposti e confermali in RF.', 'Migliora il dove; lascia invariati giacenze IM e valori. Una proposta non è uno spostamento già eseguito.', {data: data}],
     ub: ['da,materiale,qta,data,consegna', 'Magazzino → Deposito esterno e merce in viaggio → 1 · Crea il trasferimento', 'Controlla in «Dove si trova?» quanta merce libera c’è nel luogo di partenza.', 'Premi Crea il trasferimento una sola volta; da W100 conferma poi i compiti di prelievo con la pistola RF.', 'Nasce l’ordine di trasferimento UB: da W100 i compiti portano la merce in banchina GI-ZONE. Nessun movimento contabile e nessuna scrittura.', {

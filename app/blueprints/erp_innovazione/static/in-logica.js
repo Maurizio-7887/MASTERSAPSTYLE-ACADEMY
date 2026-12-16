@@ -71,6 +71,8 @@ window.IN4 = (function () {
   function rilasciaOndata(i) {
     WM().richiesto(); var n = N(), data = n.data(i.data), w = W();
     var lista = inAttesa(); if (!lista.length) throw Error('Nessuna consegna in attesa di ondata.');
+    var snapshot=JSON.parse(JSON.stringify(S()));
+    try {
     var nome = 'ONDA-' + ((w.ondateRilasciate || []).length + 1), tutti = [];
     lista.forEach(function (c) { c.ondata = nome; tutti = tutti.concat(WM().creaPrelievo(c, data, nome)); });
     var seq = serpentina(tutti.map(function (t) { return t.da; }).filter(function (b, k, a) { return a.indexOf(b) === k; }));
@@ -80,6 +82,7 @@ window.IN4 = (function () {
     w.ondateRilasciate = (w.ondateRilasciate || []).concat([{nome: nome, data: data, consegne: lista.map(function (c) { return c.numero; }), compiti: tutti.map(function (t) { return t.numero; }), metriOrdine: perOrdine, metriOnda: onda}]);
     n.salva();
     return '<p class="lab-nota">Ondata <b>' + nome + '</b> rilasciata: ' + lista.length + ' consegne, ' + tutti.length + ' compiti in un solo giro a serpentina. Percorso: <b>' + L.n0(onda) + ' m</b> invece di ' + L.n0(perOrdine) + ' m con un giro per ordine (−' + L.n0(perOrdine ? (1 - onda / perOrdine) * 100 : 0) + '%).</p>';
+    } catch (err) { var s=S(); Object.keys(s).forEach(function(k){delete s[k];});Object.assign(s,snapshot);throw err; }
   }
   // ── KPI di magazzino ──
   var giorni = function (a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 864e5); };
@@ -116,9 +119,12 @@ window.IN4 = (function () {
     if (!t) throw Error('Trasporto inesistente.');
     var colli = t.consegne.reduce(function (a, k) { return a.concat(SP.colliDi(k)); }, []).filter(function (x) { return !x.caricato; });
     if (!colli.length) throw Error('Nessun collo da caricare su questo trasporto.');
-    var letti = colli.map(function (x) { SP.carica({sscc: x.sscc, trasporto: t.numero, data: i.data}); x.rfid = epc(x.sscc); return x; });
+    var snapshot=JSON.parse(JSON.stringify(S()));
+    try {
+    var letti = colli.map(function (x) { SP.carica({sscc: x.sscc, trasporto: t.numero, data: i.data}, {differisciSalvataggio:true}); x.rfid = epc(x.sscc); return x; });
     t.rfid = (t.rfid || 0) + letti.length; N().salva();
     return '<p class="lab-nota">📡 Varco RFID della porta: letti <b>' + letti.length + ' tag in un passaggio</b> (circa 1 secondo), senza aprire né girare i pallet: ' + letti.map(function (x) { return x.rfid; }).join(' · ') + '. Con il barcode sarebbero ' + letti.length + ' letture una per una (circa ' + letti.length * 15 + ' secondi).</p>';
+    } catch (err) { var s=S(); Object.keys(s).forEach(function(k){delete s[k];});Object.assign(s,snapshot);throw err; }
   }
   return {pos: pos, dist: dist, dPorta: dPorta, percorso: percorso, serpentina: serpentina, abcPrelievi: abcPrelievi, propostaSlotting: propostaSlotting, applicaSlotting: applicaSlotting,
     impostazioni: impostazioni, inAttesa: inAttesa, rilasciaOndata: rilasciaOndata, kpi: kpi, epc: epc, varco: varco};

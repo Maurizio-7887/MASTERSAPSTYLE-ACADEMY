@@ -153,7 +153,7 @@
           var col = t.consegne.reduce(function (a, k) { return a.concat(window.SP4.colliDi(k)); }, []);
           return '<div class="rf-compito"><h3>Trasporto ' + t.numero + ' · ' + e(window.SP4.VETTORI[t.vettore]) + (t.targa ? ' · ' + e(t.targa) : '') + '</h3><div class="rf-riga"><span>Colli caricati</span><b>' + col.filter(function (x) { return x.caricato; }).length + ' / ' + col.length + '</b></div>' +
             col.map(function (x) { return '<div class="rf-riga"><span>' + (x.caricato ? '✅' : '⬜') + ' ' + e(x.sscc) + ' · ' + x.qta + ' ' + x.materiale + '</span><span>cons. ' + x.consegna + '</span></div>'; }).join('') + '</div>';
-        }).join('') + '<div class="rf-campo"><label>Leggi o copia l\'SSCC completo (18 cifre) del collo da caricare<input id="rf-sscc" autocomplete="off"></label></div><div class="lab-esito" id="rf-ce"></div>'
+        }).join('') + '<div class="rf-campo"><label>Camion alla baia<select id="rf-trasporto"><option value="">— seleziona il trasporto —</option>' + trs.map(function(t){return '<option value="'+t.numero+'"'+(t.numero===radice.dataset.rfTrasporto||trs.length===1?' selected':'')+'>'+t.numero+' · '+e(t.targa||window.SP4.VETTORI[t.vettore])+'</option>';}).join('') + '</select></label></div><div class="rf-campo"><label>Leggi o copia l\'SSCC completo (18 cifre) del collo da caricare<input id="rf-sscc" autocomplete="off"></label></div><div class="lab-esito" id="rf-ce"></div>'
           : '<p class="lab-nota">Nessun trasporto da caricare: crealo da Spedizione → Trasporti.</p>';
       } else if (scheda === 'interroga') {
         corpo = '<div class="lab-esito" style="margin-bottom:12px"><b>🎯 PROVA RF: tre interrogazioni senza muovere la merce</b>' +
@@ -193,7 +193,7 @@
           if (inp.dataset.atteso) { var ok = inp.id === 'rf-udc' && sel ? WM.letturaUdcValida(sel, v) : v === inp.dataset.atteso || (inp.dataset.alt && v === inp.dataset.alt); inp.classList.toggle('ok', ok); inp.classList.toggle('ko', !ok); if (!ok) { if (navigator.vibrate) navigator.vibrate([60, 60, 60]); inp.select(); return; } }
           if (inp.id === 'rf-q') return interroga(v);
           if (inp.id === 'rf-inv') return contaUbic(v);
-          if (inp.id === 'rf-sscc') { try { var msg = window.SP4.carica({sscc: v, data: radice.querySelector('#rf-data').value}); if (navigator.vibrate) navigator.vibrate(120); rendi(); var o3 = radice.querySelector('#rf-ce'); o3.className = 'lab-esito ok'; o3.innerHTML = msg; }
+          if (inp.id === 'rf-sscc') { try { var camion=radice.querySelector('#rf-trasporto'); if(!camion||!camion.value)throw Error('Seleziona prima il trasporto alla baia.'); radice.dataset.rfTrasporto=camion.value; var msg = window.SP4.carica({sscc: v, trasporto:camion.value, data: radice.querySelector('#rf-data').value}); if (navigator.vibrate) navigator.vibrate(120); rendi(); var o3 = radice.querySelector('#rf-ce'); o3.className = 'lab-esito ok'; o3.innerHTML = msg; }
             catch (x) { var o4 = radice.querySelector('#rf-ce'); o4.className = 'lab-esito ko'; o4.textContent = '⛔ ' + x.message; if (navigator.vibrate) navigator.vibrate([60, 60, 60]); inp.select(); } return; }
           var dopo = campi[k + 1]; if (dopo) dopo.focus(); else { var b = radice.querySelector('#rf-ok'); if (b) b.click(); }
         });

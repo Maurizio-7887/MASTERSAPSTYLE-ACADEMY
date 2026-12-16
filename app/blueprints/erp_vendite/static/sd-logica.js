@@ -334,9 +334,10 @@ window.SD4 = (function () {
     var WM = window.WM4;
     if (WM && WM.attivo(data)) {
       if ((S().giacenze[o.materiale] || 0) < q) throw Error('Giacenza insufficiente di ' + o.materiale + ': disponibili ' + L.n0(S().giacenze[o.materiale]) + ' pz.');
+      var numeroPrima=S().numeri.consegna;
       var c = {numero: N.numero('consegna'), tipo: 'LF', ordine: o.numero, cliente: o.cliente, materiale: o.materiale, qta: q, data: data, fatturata: false, pgi: false, wm: true};
       S().consegne.push(c);
-      var t; try { t = WM.creaPrelievo(c, data); } catch (err) { S().consegne.pop(); throw err; }
+      var t; try { t = WM.creaPrelievo(c, data); } catch (err) { S().consegne.pop(); S().numeri.consegna=numeroPrima; throw err; }
       N.salva();
       if (c.ondata === 'in attesa') return '<p class="lab-nota">Consegna <b>' + c.numero + '</b> creata per ' + q + ' pz ' + o.materiale + ': il magazzino lavora <b>a ondate</b>, quindi i compiti di prelievo nascono quando rilasci l\'ondata (Innovazione → Prelievo a ondate).</p>';
       return '<p class="lab-nota">Consegna <b>' + c.numero + '</b> creata per ' + q + ' pz ' + o.materiale + ': il magazzino è gestito a ubicazioni (WMS), quindi nessuna uscita merci per ora. Creati ' + t.length + ' compiti di prelievo (' + (t.some(function (x) { return x.crossDock; }) ? 'anche in cross-docking dalla zona di ricevimento' : 'FIFO') + ') verso la zona di spedizione: confermali dalla pistola RF, poi registra l\'uscita merci.</p>';
@@ -351,22 +352,51 @@ window.SD4 = (function () {
     N.salva(); return r;
   }
   // VL02N uscita merci di una consegna prelevata a magazzino (stato prelievo C)
-  function uscitaMerci(i) {
-    var c = S().consegne.find(function (x) { return x.numero === String(i.consegna); }); if (!c) throw Error('Consegna inesistente.');
-    if (c.pgi !== false) throw Error('Uscita merci già registrata.');
-    var data = N.data(i.data); if (data < c.data) throw Error('Uscita merci anteriore alla consegna.');
-    var WM = window.WM4, prel = c.wm ? WM.statoPrelievo(c) : {stato: 'C', prelevato: c.qta, aperti: 0};
-    if (prel.stato !== 'C') throw Error('Prelievo non completato (stato ' + prel.stato + '): ' + prel.aperti + ' compiti ancora aperti.' + (prel.mancante > 0 ? ' Mancano ' + prel.mancante + ' ' + c.materiale + ' non ancora assegnati: usa Magazzino → Compiti → Recupero prelievi incompleti. Nessuna uscita merci registrata.' : ''));
-    var o = ord(c.ordine), q = prel.prelevato;
-    if (q <= 0) throw Error('Niente di prelevato.');
-    var std = N.materiale(c.materiale).std, val = r2(q * std);
-    N.validaPost({data: data, tipo: 'USCITA_MERCI', righe: [{conto: '41', dareAvere: 'DARE', importo: val}, {conto: '13', dareAvere: 'AVERE', importo: val}]});
-    if (c.wm) WM.uscitaSpedizione(c, q);
-    var mv = N.movimento(c.materiale, -q, data, '601', o.numero);
-    c.qta = q; c.valore = val; c.pgi = data; o.consegnato += q; c.lotti = mv.lotti; c.seriali = mv.seriali || null;
-    var r = N.post({data: data, tipo: 'USCITA_MERCI', rif: c.numero, descrizione: 'Consegna ' + c.numero + ' — uscita merci 601 ' + q + ' pz ' + c.materiale + ' dalla zona di spedizione (ordine ' + o.numero + ')',
-      righe: [{conto: '41', dareAvere: 'DARE', importo: val}, {conto: '13', dareAvere: 'AVERE', importo: val}]});
-    N.salva(); return r;
+  function uscitaMerci(i, opzioni) {
+    opzioni=opzioni||{};
+    var stato=S(),c=stato.consegne.find(function(x){return x.numero===String(i.consegna);});
+    if(!c)throw Error('Consegna inesistente.');
+    if(c.pgi!==false)throw Error('Uscita merci già registrata.');
+    var data=N.data(i.data);if(data<c.data)throw Error('Uscita merci anteriore alla consegna.');
+    var sped=stato.sped||{},trasp=(sped.trasporti||[]).find(function(t){return t.consegne.indexOf(c.numero)>=0;});
+    var colli=(sped.colli||[]).filter(function(x){return x.consegna===c.numero;});
+    // Evita la scorciatoia VL02N quando è stato avviato il flusso logistico con SSCC/trasporto.
+    if(trasp||colli.length){
+      if(!trasp||opzioni.trasporto!==trasp.numero||trasp.partenza||!window.SP4)
+        throw Error('Consegna già inserita nel flusso di spedizione: usa Spedizione → Trasporti → Registra partenza (601), oppure annulla prima l’imballo.');
+      var sp=window.SP4.stato(c);
+      if(sp.prelievo!=='C'||sp.imballo!=='C'||sp.carico!=='C'||colli.some(function(x){return x.trasporto!==trasp.numero||x.caricato>data;}))
+        throw Error('Il trasporto non ha completato imballo e carico alla data della partenza.');
+    }
+    var WM=window.WM4,prel=c.wm?WM.statoPrelievo(c):{stato:'C',prelevato:c.qta,aperti:0};
+    if(prel.stato!=='C')throw Error('Prelievo non completato (stato '+prel.stato+'): '+prel.aperti+' compiti ancora aperti.'+
+      (prel.mancante>0?' Mancano '+prel.mancante+' '+c.materiale+' non ancora assegnati: usa Magazzino → Compiti → Recupero prelievi incompleti. Nessuna uscita merci registrata.':''));
+    var o=ord(c.ordine),q=prel.prelevato;
+    if(q<=0||Math.abs(q-c.qta)>1e-9)throw Error('Quantità prelevata non coerente con la consegna.');
+    if(o.consegnato+q>o.qta+1e-9)throw Error('Quantità superiore al residuo dell’ordine.');
+    var std=N.materiale(c.materiale).std,val=r2(q*std);
+    if(!(val>0))throw Error('Costo standard non valido per la consegna.');
+    var righe=[{conto:'41',dareAvere:'DARE',importo:val},{conto:'13',dareAvere:'AVERE',importo:val}];
+    N.validaPost({data:data,tipo:'USCITA_MERCI',righe:righe});
+    var p=c.wm?WM.pianoUscitaSpedizione(c,q,data):{lotti:[]};
+    var disp=(stato.giacenze[c.materiale]||0)-(N.pressoTerzi?N.pressoTerzi(c.materiale):0);
+    if(disp+1e-9<q)throw Error('Giacenza IM insufficiente per l’uscita merci. Nessun movimento.');
+    if(stato.lotti)p.lotti.forEach(function(x){
+      var l=((stato.lotti||{})[c.materiale]||{})[x.lotto];
+      if(!l||l.qta+1e-9<x.qta)throw Error('Il lotto '+x.lotto+' prelevato in WMS non è disponibile in IM: verifica la tracciabilità prima del 601.');
+    });
+    var prima=opzioni.differisciSalvataggio?null:JSON.parse(JSON.stringify(stato));
+    try{
+      if(c.wm)WM.uscitaSpedizione(c,q,data);
+      var mv=N.movimento(c.materiale,-q,data,'601',o.numero,{lotti:p.lotti});
+      c.valore=val;c.pgi=data;o.consegnato+=q;c.lotti=mv.lotti;c.seriali=mv.seriali||null;
+      var r=N.post({data:data,tipo:'USCITA_MERCI',rif:c.numero,descrizione:'Consegna '+c.numero+' — uscita merci 601 '+q+' pz '+c.materiale+' dalla zona di spedizione (ordine '+o.numero+')',righe:righe});
+      if(!opzioni.differisciSalvataggio)N.salva();
+      return r;
+    }catch(err){
+      if(prima){Object.keys(stato).forEach(function(k){delete stato[k];});Object.assign(stato,prima);}
+      throw err;
+    }
   }
 
   function rigaCopa(doc, data, tipo, cliente, mat, qta, p, segno, extra) {
