@@ -688,9 +688,10 @@ window.PC4 = (function () {
     function primo(m) { return migra(m); }
     // BPC → ERP (retraction): il budget approvato sostituisce la versione 0 di KP06 per i centri ricevuti
     function retract(piano, testo) {
+      if (!piano || typeof piano !== 'object' || Array.isArray(piano) || !Object.keys(piano).length) throw Error('Nessun piano approvato da trasferire.');
       var b = copia(richiesto()); migra(b);
       Object.keys(piano).forEach(function (cdc) { if (!cdcDi(cdc)) throw Error('Centro ' + cdc + ' inesistente.'); var r = {};
-        Object.keys(piano[cdc]).forEach(function (k) { if (!CLASSI.some(function (c) { return c[0] === k; })) throw Error('Classe ' + k + ' non pianificabile.'); var v = r2(piano[cdc][k]); if (v < 0) throw Error('Importi negativi non ammessi nel piano.'); if (v) r[k] = v; });
+        Object.keys(piano[cdc]).forEach(function (k) { if (!CLASSI.some(function (c) { return c[0] === k; })) throw Error('Classe ' + k + ' non pianificabile.'); var raw = piano[cdc][k]; if ((typeof raw !== 'number' && typeof raw !== 'string') || String(raw).trim() === '' || !Number.isFinite(Number(raw))) throw Error('Importo di piano non valido per ' + cdc + ' / ' + k + '.'); var v = r2(Number(raw)); if (Number(raw) < 0) throw Error('Importi negativi non ammessi nel piano.'); if (v) r[k] = v; });
         b.piano['0'][cdc] = r; });
       deriva(b); return nuovaRevisione(b, testo, 'kp06');
     }
