@@ -227,21 +227,34 @@
         var i = radice.querySelector('#rf-q'); i.value = ''; i.focus();
       }
       function contaUbic(v) {
-        var box = radice.querySelector('#rf-inv-righe');
-        var d = w.inventari.find(function (x) { return (x.stato === 'attivo' || x.stato === 'riconta') && x.righe.some(function (r) { return r.ubic === v; }); });
-        if (!d) { box.innerHTML = '<div class="lab-esito ko">⛔ L\'ubicazione ' + e(v) + ' non è in un documento d\'inventario attivo.</div>'; return; }
-        var sec = d.stato === 'riconta';
-        box.innerHTML = '<div class="rf-compito"><h3>Inventario ' + d.numero + ' · ' + v + (sec ? ' · RICONTA' : '') + '</h3>' + d.righe.map(function (r, k) {
-          if (r.ubic !== v || (sec && !r.riconta)) return '';
-          return '<div class="rf-campo"><label>' + (r.mat ? r.mat + (r.udc ? ' · UdC ' + r.udc : '') : 'Ubicazione vuota: se trovi merce, scrivi il materiale') + (r.mat ? '' : '<input id="rf-m' + k + '" placeholder="MATERIALE">') + '<input id="rf-c' + k + '" inputmode="decimal" placeholder="quantità contata"></label></div>';
-        }).join('') + '<button type="button" class="rf-btn" id="rf-conta">Registra la conta</button><div class="lab-esito" id="rf-ce"></div></div>';
+        var box=radice.querySelector('#rf-inv-righe');
+        var d=w.inventari.find(function(x){return (x.stato==='attivo'||x.stato==='riconta')&&x.righe.some(function(r){return r.ubic===v;});});
+        if(!d){box.innerHTML='<div class="lab-esito ko">⛔ L’ubicazione '+e(v)+' non è in un documento d’inventario attivo.</div>';return;}
+        var sec=d.stato==='riconta',righe=d.righe.map(function(r,k){return {r:r,k:k};}).filter(function(x){return x.r.ubic===v&&(!sec||x.r.riconta);});
+        if(!righe.length){box.innerHTML='<p class="lab-nota">Questa ubicazione non richiede la riconta. Scansiona quella indicata nel documento.</p>';return;}
+        var rd=radice.querySelector('#rf-data'),min=d.dataConta2||d.dataConta1||d.attivato||d.data;
+        if(!rd.value||rd.value<min){rd.value=min;ls('s4-rf-data',min);}
+        box.innerHTML='<div class="rf-compito"><h3>Inventario '+e(d.numero)+' · '+e(v)+(sec?' · RICONTA':'')+'</h3><p class="lab-nota">Data di conta '+fd(rd.value)+'. Inserisci 0 se non trovi merce; vuoto significa non contato.</p>'+
+          righe.map(function(x){
+            var r=x.r,k=x.k,salvata=sec?r.conta2:r.conta1,nuova=!r.quant&&r.libro===0;
+            return '<div class="rf-campo"><label>'+e(r.mat||'Ubicazione senza materiale a sistema')+(r.udc?' · UdC '+e(r.udc):'')+
+              (r.lotto?' · lotto '+e(r.lotto):'')+
+              (nuova?'<input id="rf-m'+k+'" placeholder="Materiale trovato (se quantità positiva)" value="'+e(r.mat||'')+'">':'')+
+              '<input id="rf-c'+k+'" inputmode="decimal" placeholder="Quantità contata" value="'+e(salvata==null?'':String(salvata).replace('.',','))+'"></label></div>';
+          }).join('')+'<button type="button" class="rf-btn" id="rf-conta">'+(sec?'Registra la riconta':'Registra la conta')+'</button><div class="lab-esito" id="rf-ce" role="status" aria-live="polite"></div></div>';
         window.WMGuida.rfCampi(radice);
-        radice.querySelector('#rf-conta').onclick = function () {
-          var val = {numero: d.numero, parziale: true, contatore: radice.querySelector('#rf-ris').value};
-          d.righe.forEach(function (r, k) { var c = radice.querySelector('#rf-c' + k); if (c && c.value !== '') { val['r' + k] = c.value; var m = radice.querySelector('#rf-m' + k); if (m) val['m' + k] = m.value; } });
-          var o = radice.querySelector('#rf-ce');
-          try { var t = IV.conta(val); o.className = 'lab-esito ok'; o.innerHTML = t; var ii = radice.querySelector('#rf-inv'); ii.value = ''; ii.focus(); }
-          catch (x) { o.className = 'lab-esito ko'; o.textContent = '⛔ ' + x.message; }
+        var btn=radice.querySelector('#rf-conta');
+        btn.onclick=function(){
+          if(btn.disabled)return;
+          var val={numero:d.numero,parziale:true,contatore:radice.querySelector('#rf-ris').value,data:radice.querySelector('#rf-data').value};
+          righe.forEach(function(x){var k=x.k,c=radice.querySelector('#rf-c'+k);if(c&&c.value.trim()!==''){val['r'+k]=c.value;var m=radice.querySelector('#rf-m'+k);if(m)val['m'+k]=m.value;}});
+          var o=radice.querySelector('#rf-ce');btn.disabled=true;
+          try{
+            var t=IV.conta(val);ls('s4-rf-risorsa',val.contatore);ls('s4-rf-data',val.data);rendi();
+            var out=radice.querySelector('.rf-corpo');out.insertAdjacentHTML('afterbegin','<div id="rf-ce" class="lab-esito ok" role="status">'+t+
+              (d.stato==='contato'?'<p>Procedi in Inventario → Documenti per LI20.</p>':'<p>Scansiona la prossima ubicazione da '+(d.stato==='riconta'?'ricontare':'contare')+'.</p>')+'</div>');
+            var ii=radice.querySelector('#rf-inv');if(ii){ii.value='';ii.focus();}
+          }catch(x){o.className='lab-esito ko';o.textContent='⛔ '+x.message;btn.disabled=false;}
         };
       }
     },
