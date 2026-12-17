@@ -2,67 +2,7 @@
 {% block titolo %}Yard Management{% endblock %}
 {% block h1 %}🚛 Yard Management: gestire piazzale, baie e camion{% endblock %}
 {% block sotto %}Tempo di studio: circa 40 minuti. Questo testo prepara il simulatore MASTER YARD MANAGEMENT ed è collegato alle operazioni di spedizione e ricevimento del corso.{% endblock %}
-{% block corpo %}
-<section class="idx"><b>Indice</b><ol>
-<li><a href="#c1">Perché il piazzale è un collo di bottiglia</a></li><li><a href="#c2">Persone e documenti al cancello</a></li><li><a href="#c3">Le baie e la compatibilità</a></li>
-<li><a href="#c4">L'agenda: prenotare le baie</a></li><li><a href="#c5">Il gate: ingresso, trattenere, respingere</a></li><li><a href="#c6">Code e chiamate in baia</a></li>
-<li><a href="#c7">Ritardi, anticipi e camion non prenotati</a></li><li><a href="#c8">Carico e scarico: contare e firmare</a></li><li><a href="#c9">Uscita, tempi e indicatori</a></li>
-<li><a href="#c10">Dal testo al simulatore</a></li><li><a href="#c11">Parole da sapere</a></li></ol></section>
-
-<section id="c1"><h2>1. Perché il piazzale è un collo di bottiglia</h2>
-<p>Il <b>piazzale</b> (in inglese <i>yard</i>) è lo spazio tra il cancello e le baie di carico e scarico. Tutto ciò che entra e esce dal magazzino passa da lì. Se il piazzale è disordinato, i camion aspettano, gli autisti perdono ore, i trasportatori chiedono soste a pagamento, le consegne ai clienti slittano e le baie restano vuote proprio quando fuori c'è la coda.</p>
-<p>Lo <b>yard management</b> è l'organizzazione di tutto questo: agenda degli arrivi, controllo all'ingresso, coda, assegnazione delle baie, controllo delle operazioni, uscita.</p></section>
-
-<section id="c2"><h2>2. Persone e documenti al cancello</h2>
-<ul><li><b>Vettore</b>: l'azienda di trasporto. <b>Autista</b>: chi guida. <b>Controparte</b>: il fornitore che ci consegna o il cliente per cui carichiamo.</li>
-<li>In <b>scarico</b> l'autista porta il <b>DDT del fornitore</b>; per ricevere la merce serve anche il <b>riferimento del nostro ordine d'acquisto</b>, per collegarla a ciò che abbiamo ordinato.</li>
-<li>In <b>carico</b> la merce dell'ordine cliente deve essere pronta e il <b>nostro DDT</b> viene consegnato all'autista quando il carico è chiuso.</li>
-<li>I corrieri hanno la loro <b>lettera di vettura</b>. Per i trasporti internazionali si usa la <b>CMR</b>.</li></ul></section>
-
-<section id="c3"><h2>3. Le baie e la compatibilità</h2>
-<table><tr><th>Baia</th><th>Per che cosa</th><th>Per quali mezzi</th></tr><tr><td>Rampe 1 e 2 (ricevimento)</td><td>scarico</td><td>bilico, motrice</td></tr><tr><td>Rampe 3 e 4 (spedizione)</td><td>carico</td><td>bilico, motrice</td></tr><tr><td>Baia furgoni (a terra)</td><td>carico e scarico</td><td>solo furgoni</td></tr></table>
-<p>Le rampe hanno il pianale all'altezza del cassone di bilici e motrici; un furgone è più basso e si lavora a terra. Una baia di ricevimento è vicina alle zone di controllo merci in arrivo, una di spedizione alle zone di preparazione ordini.</p>
-<div class="box ricorda"><b>Compatibilità</b>: prima di prenotare chiediti «questa baia fa questa operazione?» e «accoglie questo mezzo?». Due sì, altrimenti si cambia baia.</div></section>
-
-<section id="c4"><h2>4. L'agenda: prenotare le baie</h2>
-<p>Ogni camion atteso ha uno <b>slot</b>: un orario su una baia. Lo slot occupa la baia per la <b>durata dell'operazione + 15 minuti di margine</b> (attracco, sgancio, pulizia). Due slot sulla stessa baia non si possono sovrapporre.</p>
-<div class="box esempio"><b>Esempio.</b> T1 scarica dalle 07:00 per 60 minuti: occupa la Rampa 1 fino alle 07:00 + 60 + 15 = <b>08:15</b>. T3 deve scaricare alle 07:30: la Rampa 1 è occupata, quindi va sulla <b>Rampa 2</b>. T5 scarica alle 08:30: la Rampa 1 è di nuovo libera dalle 08:15 e va bene.</div>
-<p>Un'agenda equilibrata distribuisce il lavoro sulle baie: una baia piena e una vuota significano attese inutili.</p></section>
-
-<section id="c5"><h2>5. Il gate: ingresso, trattenere, respingere</h2>
-<p>Al cancello si registra l'arrivo (targa, vettore, ora) e si controllano i documenti. Tre decisioni possibili:</p>
-<table><tr><th>Decisione</th><th>Quando</th></tr><tr><td><b>Ingresso</b></td><td>documenti completi: il camion entra e aspetta la chiamata in baia</td></tr>
-<tr><td><b>Trattenere</b></td><td>manca un'informazione che si può recuperare (per esempio il riferimento dell'ordine d'acquisto): il camion resta al gate e si chiede il dato all'ufficio interessato</td></tr>
-<tr><td><b>Respingere</b></td><td>la merce non deve entrare: non è stata ordinata, non è prevista o non può essere accettata. È una decisione grave: non si usa per un dato mancante che arriva in pochi minuti.</td></tr></table>
-<div class="box esempio"><b>Esempio.</b> T5 arriva con il DDT del fornitore ma senza riferimento d'ordine. Si trattiene: l'ufficio acquisti lo invia in circa 20 minuti, poi il camion entra.</div></section>
-
-<section id="c6"><h2>6. Code e chiamate in baia</h2>
-<p>I camion entrati aspettano in piazzale. Quando una baia compatibile è libera si <b>chiama in baia</b> il camion che aspetta da più tempo. Una regola importante: <b>non si occupa una baia libera se è prenotata entro 20 minuti per un camion puntuale</b>, altrimenti si fa aspettare chi ha rispettato l'appuntamento.</p>
-<p>Finché un camion non esce, la baia resta occupata: <b>registrare subito l'uscita</b> libera la baia per il prossimo.</p></section>
-
-<section id="c7"><h2>7. Ritardi, anticipi e camion non prenotati</h2>
-<ul><li><b>Ritardo</b>: se un camion prenotato non arriva entro <b>30 minuti</b> dall'appuntamento, si <b>riprogramma</b> e la sua baia si libera. Quando arriverà, entrerà nella prima baia compatibile libera. Tenere la baia ferma «tanto prima o poi arriva» blocca chi è già in piazzale.</li>
-<li><b>Anticipo</b>: un camion in anticipo può entrare subito se la sua baia è libera; altrimenti aspetta in piazzale.</li>
-<li><b>Non prenotato</b>: un corriere con documenti in regola si accoglie in una baia libera compatibile (per un furgone, la baia furgoni), senza togliere il posto a chi è prenotato.</li></ul></section>
-
-<section id="c8"><h2>8. Carico e scarico: contare e firmare</h2>
-<p>A operazione finita si controlla:</p><ul><li>in <b>scarico</b>: si contano i colli ricevuti e si confrontano con il DDT del fornitore;</li><li>in <b>carico</b>: si verifica che i colli caricati siano quelli del nostro DDT, che poi si consegna all'autista.</li></ul>
-<div class="box attenzione"><b>Accettazione con riserva.</b> Se i colli non corrispondono (per esempio 33 ricevuti su 34 del DDT), si riceve la merce <b>con riserva</b>: si scrive sul documento la differenza precisa («manca 1 collo») e la si fa firmare all'autista. Senza riserva si dichiara di aver ricevuto tutto e diventa difficile contestare la mancanza al fornitore o al vettore. Una riserva generica, senza dire che cosa manca, vale poco.</div></section>
-
-<section id="c9"><h2>9. Uscita, tempi e indicatori</h2>
-<table><tr><th>Indicatore</th><th>Come si calcola</th></tr><tr><td>Tempo di attesa</td><td>dalla registrazione al gate alla chiamata in baia</td></tr><tr><td>Tempo di permanenza</td><td>dalla registrazione al gate all'uscita</td></tr>
-<tr><td>Puntualità</td><td>camion arrivati entro ±15 minuti dall'appuntamento</td></tr><tr><td>Saturazione della baia</td><td>minuti di occupazione ÷ minuti della finestra di lavoro</td></tr></table>
-<div class="box esempio"><b>Esempio.</b> T5 arriva alle 08:28, resta 20 minuti al gate in attesa del riferimento, entra in baia alle 08:48, scarica e esce alle 09:43. Permanenza: 08:28 → 09:43 = <b>75 minuti</b>, di cui 20 di attesa per un documento mancante: un costo che un fornitore più preciso eviterebbe.</div></section>
-
-<section id="c10"><h2>10. Dal testo al simulatore</h2><table><tr><th>Capitolo</th><th>Schermata</th></tr><tr><td>3–4 Baie e agenda</td><td>🗓 Agenda baie</td></tr><tr><td>5–8 Gate, code, ritardi, controlli</td><td>🚛 Piazzale</td></tr><tr><td>9 Tempi e indicatori</td><td>📊 Report</td></tr></table>
-<p>Nel simulatore l'orologio avanza solo quando premi «Avanza»: prima di avanzare fai tutte le operazioni possibili (gate, chiamate, controlli, uscite), così le attese restano basse. Punteggio su 100: agenda 20, gate 20, baie e code 15, ritardi 10, carico e scarico 15, chiusura 15, autonomia 5.</p></section>
-
-<section id="c11"><h2>11. Parole da sapere</h2><dl class="gl">
-<dt>Piazzale (yard)</dt><dd>lo spazio tra cancello e baie.</dd><dt>Baia / rampa</dt><dd>punto di attracco per caricare o scaricare.</dd><dt>Slot</dt><dd>orario prenotato su una baia.</dd><dt>Margine</dt><dd>tempo tra uno slot e l'altro (15 min).</dd>
-<dt>Gate</dt><dd>il cancello dove si registra l'arrivo e si controllano i documenti.</dd><dt>Vettore</dt><dd>l'azienda di trasporto.</dd><dt>Riferimento ordine d'acquisto</dt><dd>il numero del nostro ordine al fornitore, necessario per ricevere la merce.</dd>
-<dt>Riprogrammare</dt><dd>spostare un appuntamento e liberare la baia.</dd><dt>Accettazione con riserva</dt><dd>ricevere la merce annotando sul documento la differenza, con la firma dell'autista.</dd>
-<dt>Tempo di permanenza</dt><dd>dal gate all'uscita.</dd><dt>Saturazione</dt><dd>quanto è occupata una baia nella mattina.</dd></dl></section>
-{% endblock %}
+{% block corpo %}{% include "warehouse5/testi/yard.html" %}{% endblock %}
 {% block domande %}[
 {d:"Un bilico deve scaricare: quale baia puoi prenotare?",r:["Rampa 3 (spedizione)","Rampa 1 o 2 (ricevimento)","Baia furgoni"],c:1,s:"Serve una baia per scarico che accolga i bilici."},
 {d:"T1 scarica dalle 07:00 per 60 minuti. Fino a che ora occupa la baia nell'agenda?",r:["08:00","08:15","07:45"],c:1,s:"Durata più 15 minuti di margine: 07:00 + 75 = 08:15."},
@@ -72,3 +12,4 @@
 {d:"In scarico conti 33 colli, il DDT ne riporta 34. Che cosa fai?",r:["Accetto senza dire niente","Accetto con riserva scrivendo «manca 1 collo» e faccio firmare l'autista","Respingo tutta la merce"],c:1,s:"La riserva precisa tutela l'azienda verso fornitore e vettore."},
 {d:"Perché bisogna registrare subito l'uscita di un camion?",r:["Per il registro presenze","Perché libera la baia per il camion successivo","Perché lo chiede l'autista"],c:1,s:"Finché il camion non esce la baia resta occupata."},
 {d:"Un camion arriva alle 08:28, entra in baia alle 08:48 ed esce alle 09:43. Qual è il tempo di permanenza?",r:["55 minuti","75 minuti","20 minuti"],c:1,s:"Dal gate all'uscita: 08:28 → 09:43 = 75 minuti (20 di attesa)."}]{% endblock %}
+

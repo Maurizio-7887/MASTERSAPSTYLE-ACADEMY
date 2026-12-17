@@ -324,3 +324,18 @@ TEORIA_PROFESSIONALE["flussi"] = {
  "kpi":"Coerenza documentale tra SD/MM/PP/WMS, tempo ciclo ordine-consegna, errori di movimentazione e tracciabilità.",
  "error":"Trattare come eventi indipendenti i movimenti dello stesso prodotto oppure ripetere un carico perché non si ritrova un pallet."
 }
+
+
+# Ponti teorici verso i monitor e il ciclo di spedizione avanzato.
+TEORIA_PROFESSIONALE["spedizioni"]["sections"].extend([
+  ["Da dove provengono gli SSCC del carico da scrivania",
+   "Prima prepara e conferma i colli con il packing. Il sistema associa a ogni unità logistica un SSCC: il codice si trova nel riepilogo dei colli e sulle etichette appena generate. Torna a quel riepilogo della tua consegna, leggi gli SSCC effettivi e trascrivili o copiali nel controllo del carico da scrivania associato al trasporto giusto. Non prendere il numero dal DDT o dall'ordine e non inventare un codice. Confronta gli SSCC presenti, i mancanti e gli estranei. Il carico da camion rappresenta la verifica fisica; quello da scrivania riconcilia la documentazione e non autorizza a duplicare movimenti già registrati."],
+  ["Cross-docking: da ricevimento a spedizione",
+   "Il cross-docking riduce lo stoccaggio quando una merce in arrivo è già destinata a una spedizione: ricevuta e controllata, viene instradata verso la zona di consolidamento o uscita, anziché seguire necessariamente una lunga permanenza a scaffale. Conta la corrispondenza tra ordine in entrata, fabbisogno in uscita, quantità, date e UdC. Se arrivano 10 pallet ma soltanto 6 servono a una consegna imminente compatibile, i restanti 4 seguono il percorso appropriato. La priorità della missione non elimina controlli di qualità e documenti."],
+])
+TEORIA_PROFESSIONALE["innovazione"]["sections"].extend([
+  ["Pianificare operatori e carrelli, ottimizzare tragitti",
+   "Il piano risorse abbina ogni missione a un operatore abilitato e a un mezzo compatibile con carico e ubicazione. I tragitti si calcolano lungo i percorsi consentiti, non semplicemente in linea retta. Confronta metri con carico, metri a vuoto, tempi di viaggio e tempi di presa/deposito. Se due missioni richiedono lo stesso mezzo nello stesso intervallo, la loro assegnazione deve rispettarne la disponibilità. Il monitor risorse permette di valutare proposte e piani; una proposta non equivale a una conferma RF."],
+  ["Costo interno di movimentazione e saturazione",
+   "Per stimare un costo operativo si moltiplicano le ore di utilizzo di operatore e mezzo per le rispettive tariffe e si sommano gli eventuali altri costi pertinenti. Una missione di 15 minuti per un operatore da 24 euro/ora e un mezzo da 12 euro/ora vale 9 euro nel modello indicativo. Dividendo il costo per i colli movimentati si ottiene un costo unitario confrontabile. La saturazione confronta lavoro richiesto con capacità utile nello stesso intervallo. La lezione Control Tower riprende questi dati nel quadro integrato di previsioni, scenari e costi."],
+])

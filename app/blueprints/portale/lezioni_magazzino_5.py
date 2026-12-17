@@ -8,7 +8,7 @@ PROGRAMMA_UNICO = {
     "ordine": [
         "fondamenti", "ordini", "acquisti", "produzione", "flussi", "mappa",
         "rf", "spedizioni", "inventario", "valori", "chiusura", "qualita",
-        "innovazione", "rfid", "regex", "drone", "robot", "control-tower",
+        "innovazione", "picking", "vision", "yard", "asrs", "rfid", "regex", "drone", "robot", "control-tower",
     ],
 }
 
@@ -119,3 +119,73 @@ TEORIA_5 = {
         "error": "Confondere la previsione con un fatto accaduto o pianificare oltre la capacità senza un piano di recupero.",
     },
 }
+
+
+# Le tecnologie hanno una lezione autonoma nell'indice comune. Il manuale
+# integrale viene renderizzato nello stesso articolo, prima della verifica.
+_NUOVE_LEZIONI = [
+    (
+        "picking", "Smart Picking: prelievo con luci, voce e smistamento",
+        "Il picking è il prelievo della quantità richiesta da una precisa ubicazione, per un ordine. Il WMS comunica all'operatore quale articolo prendere, dove e quanto. Nel Pick-to-Light si accende la luce dell'ubicazione; nel Put-to-Light si accende quella del contenitore di destinazione. Nel Voice Picking il sistema comunica per voce e riceve una conferma. La tecnologia aiuta a lavorare senza perdere la corrispondenza tra merce fisica e ordini.",
+        "Immagina quattro clienti che richiedono lo stesso articolo: prelevi la quantità complessiva, poi la distribuisci nei quattro contenitori in base alle singole richieste. Se il contenitore di un cliente richiede 3 pezzi, non confermarne 4 solo perché ne hai ancora in mano.",
+        "Riconosci l'ubicazione illuminata; verifica quantità e articolo; conferma il prelievo; smista nei contenitori corretti; gestisci le anomalie e confronta i risultati delle prove.",
+        "Che cosa indica la luce nel Pick-to-Light?|L'ubicazione sorgente e la quantità da prelevare.\nE nel Put-to-Light?|Il contenitore di destinazione e la quantità da depositare.\nSe mancano pezzi, posso confermare il totale richiesto?|No, si segnala lo scostamento e si conferma solo quello effettivamente gestito.",
+        "Scegliere e utilizzare il metodo di prelievo più adatto, conservando la tracciabilità delle conferme.",
+        [
+            ("Dal WMS al gesto fisico", "Quando il sistema assegna una missione, specifica la sorgente, l'articolo, la quantità e la destinazione. Prima di confermare l'operatore riconosce l'ubicazione e controlla i pezzi: il display è un'istruzione, non la prova che il materiale sia stato prelevato. Una conferma errata rende inattendibile la giacenza."),
+            ("Prelievo singolo, batch e smistamento", "Con il prelievo singolo si serve un ordine alla volta; con il batch si raggruppano richieste compatibili e si smistano poi gli articoli nelle destinazioni. Il Put-to-Light riduce il rischio di confondere i clienti, ma bisogna contare per ogni destinazione e riconciliare il totale depositato con quello prelevato."),
+            ("Voce, anomalie e qualità", "La guida vocale lascia libere le mani e richiede un riscontro identificativo e quantitativo. In caso di articolo danneggiato o quantità insufficiente si segue il percorso di eccezione, senza fingere una conferma positiva. Confronta i tempi e gli errori in condizioni equivalenti, senza confondere velocità e accuratezza."),
+        ],
+        "Righe corrette/righe gestite, tempo per riga, errori di destinazione, righe con differenza.",
+        "Confermare una luce prima dell'operazione fisica o depositare nella destinazione di un altro cliente.",
+    ),
+    (
+        "vision", "Vision Control: controllo automatico dei colli e riconciliazione DDT",
+        "Il sistema Vision Control associa informazioni lette dall'etichetta a misure fisiche: peso, ingombro e immagine del collo. Confronta questi dati con l'unità logistica attesa. Il lettore identifica il collo; la bilancia e il misuratore verificano caratteristiche; la telecamera evidenzia difetti visibili. Il software decide se il collo supera i controlli o richiede un intervento. Nessun dispositivo può certificare da solo la correttezza dell'intera consegna.",
+        "Il DDT prevede quattro pallet identificati. Alla linea arrivano quattro unità, ma una ha un SSCC estraneo e un'altra pesa troppo poco. Il numero dei pallet coincide, ma non il contenuto atteso: occorre controllare le due eccezioni prima del carico.",
+        "Leggi il collo atteso e i risultati delle misure; confronta peso e dimensioni con tolleranze; valuta il risultato visivo; scegli l'esito motivato; riconcilia colli e DDT prima di autorizzare il carico.",
+        "Basta che il numero dei colli sia giusto?|No, devono coincidere anche identità e controlli.\nChe cosa accade a un codice non leggibile?|Il collo va verificato, non identificato per supposizione.\nUna foto dimostra sempre il contenuto del collo?|No, evidenzia caratteristiche e difetti visibili.",
+        "Riconoscere i controlli automatici e decidere correttamente quando fermare un collo.",
+        [
+            ("Identità e caratteristiche fisiche", "L'SSCC identifica l'unità logistica; non descrive da solo il suo contenuto. Peso, dimensioni e rilevazione di danni aggiungono evidenze indipendenti. Ogni misura si confronta con una soglia coerente con imballo e prodotto, anziché dichiarare conforme tutto ciò che attraversa la linea."),
+            ("Tolleranze e non conformità", "La misura può variare entro una tolleranza prevista; fuori dai limiti va ricercata la causa. Un'etichetta piegata, una lettura doppia o un imballo danneggiato richiedono un trattamento diverso. Se il sistema chiede un controllo umano, non significa che la merce sia automaticamente scartata oppure accettata."),
+            ("Dal collo alla consegna", "Prima di emettere i documenti di spedizione si confronta l'insieme degli SSCC ammessi al carico con quelli attesi. Un collo accantonato per non conformità non può essere conteggiato come spedito. Se il cliente non accetta parziali, anche un collo mancante può impedire il completamento dell'intera consegna."),
+        ],
+        "Colli conformi al primo passaggio, eccezioni, falsi scarti, colli estranei e completezza del DDT.",
+        "Usare il peso corretto come prova sufficiente, ignorando codice, integrità e destinatario.",
+    ),
+    (
+        "yard", "Yard Management: piazzale, appuntamenti, baie e camion",
+        "Lo Yard Management governa i mezzi dal loro arrivo al cancello fino all'uscita dal piazzale. Un appuntamento è una finestra pianificata; il check-in documenta l'arrivo reale; l'assegnazione della baia stabilisce dove caricare o scaricare. La disponibilità dipende da compatibilità della rampa, durata prevista e stato delle altre visite. Una baia occupata non si può assegnare contemporaneamente a due camion.",
+        "Una consegna inbound ha appuntamento alle 9:00, ma il mezzo arriva alle 9:35. Il camion successivo è puntuale e la baia è ancora impegnata. Si aggiorna il piano controllando rampe compatibili, documenti, priorità e capacità, senza simulare la fine di uno scarico non avvenuto.",
+        "Pianifica gli appuntamenti; registra l'arrivo al gate; verifica documenti e compatibilità della baia; gestisci attese ed eccezioni; registrane la conclusione effettiva; analizza tempi e saturazioni.",
+        "Prenotazione equivale a ricevimento?|No, il ricevimento si conferma quando la merce è controllata.\nCosa misuro fra ingresso e uscita?|Il tempo di permanenza.\nPerché una baia libera può non essere utilizzabile?|Può essere incompatibile con mezzo o tipo di operazione.",
+        "Pianificare il piazzale conciliando orari, risorse, vincoli e controlli documentali.",
+        [
+            ("Appuntamenti e capacità", "Una finestra oraria prenota una parte della capacità, anche se il mezzo non è ancora arrivato. Per costruire il piano servono durata realistica, operazione in entrata o uscita e tipo di baia. La coda si forma quando la domanda effettiva supera la capacità disponibile nella stessa fascia."),
+            ("Dal cancello alla baia", "Al gate si controllano la visita, la targa e i documenti richiesti. Un arrivo anticipato, tardivo o senza documenti non deve essere trattato come uno scarico concluso. Valuta l'assegnazione compatibile e registra gli stati reali, separando l'attesa dal tempo di lavorazione in baia."),
+            ("Priorità, saturazione e recupero", "La saturazione confronta minuti di occupazione con i minuti utili di una risorsa nello stesso intervallo. Se una rampa da 240 minuti utili ne ha 210 impegnati, restano 30 minuti. Per recuperare un ritardo si valuta una fascia alternativa o una rampa idonea; non si azzera il tempo necessario al lavoro."),
+        ],
+        "Permanenza, attesa, tempo in baia, puntualità appuntamenti, saturazione delle rampe.",
+        "Sovrapporre appuntamenti incompatibili o registrare uno scarico prima dell'arrivo reale.",
+    ),
+    (
+        "asrs", "AS/RS: magazzino automatico con trasloelevatori",
+        "AS/RS significa Automated Storage and Retrieval System: un impianto che stocca e recupera unità di carico in scaffalature tramite dispositivi automatici. Il sistema di controllo dell'impianto esegue le missioni ricevute dal WMS e ne comunica l'esito. Il WMS mantiene identificativo, ubicazione e disponibilità. Il deposito deve rispettare sagoma, portata e compatibilità della cella, oltre alle regole di rotazione.",
+        "Un pallet pesante ha una cella libera in quota ma quella cella non è compatibile con il suo peso. La libertà della posizione non basta: seleziona una cella idonea e conferma il deposito solo dopo l'esito della missione automatica.",
+        "Controlla SSCC, peso e ingombro; scegli una cella compatibile e coerente con la classe ABC; verifica l'esito del deposito; pianifica il prelievo FIFO; sospendi o ripianifica le missioni non eseguibili.",
+        "Una cella libera è sempre utilizzabile?|No, deve rispettare portata, sagoma e vincoli.\nChe cosa dimostra il completamento di una missione?|Che l'impianto ha confermato il deposito o recupero.\nPosso ignorare un guasto per completare il prelievo?|No, si sospende e si segue la procedura autorizzata.",
+        "Interpretare le missioni automatiche e i vincoli di stoccaggio e prelievo.",
+        [
+            ("Anagrafica cella e unità logistica", "La cella è una posizione identificata con vincoli tecnici. Il pallet deve essere riconosciuto all'ingresso e rispettare peso e dimensioni; una misura incompatibile non si risolve scegliendo a caso una cella vuota. L'anagrafica corretta permette di evitare missioni irrealizzabili e di ritrovare il carico."),
+            ("Rotazione, distanze e disponibilità", "La classificazione ABC può favorire posizioni più accessibili per i prodotti a maggiore frequenza di movimento, nel rispetto dei vincoli. La regola FIFO riguarda l'anzianità delle unità ammissibili. Se il corridoio è fermo, il sistema deve rendere visibile l'indisponibilità e gestire l'eccezione."),
+            ("Tra WMS e controllo impianto", "Una richiesta di deposito o recupero genera una missione; solo una conferma di esecuzione rende valida la nuova posizione o la disponibilità in uscita. In presenza di guasti si applicano procedure di sicurezza e interventi da personale autorizzato: il simulatore insegna decisioni logistiche, non abilita ad operare sull'impianto."),
+        ],
+        "Missioni concluse, tempo ciclo, occupazione celle idonee, indisponibilità e rispetto FIFO.",
+        "Confondere missione inviata con movimento completato o ignorare i limiti tecnici della cella.",
+    ),
+]
+for _id, _tit, _testo, _caso, _pratica, _quiz, _ob, _sezioni, _kpi, _errore in _NUOVE_LEZIONI:
+    LEZIONI_5[_id] = dict(id=_id, uf="UF 10 / UF 11", titolo=_tit, teoria=_testo,
+                          esempio=_caso, operativo=_pratica, quiz=_quiz)
+    TEORIA_5[_id] = dict(ob=_ob, sections=_sezioni, kpi=_kpi, error=_errore)

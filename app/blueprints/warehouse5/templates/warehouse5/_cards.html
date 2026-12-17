@@ -10,7 +10,7 @@
 <div class="w5-lab-grid">
 {% for k, titolo, sottotitolo, descrizione, attivita, alt, ore in laboratori %}
 {% set anteprima = url_for('static', filename='img/warehouse5/' ~ k ~ '.png') %}
-{% set lezione_propria = w5_in_corso and k in ('drone', 'robot') %}
+{% set lezione_propria = w5_in_corso %}
 <article class="w5-lab-card" data-simulatore="{{ k }}" aria-labelledby="w5-card-title-{{ k }}">
   <a class="w5-lab-preview" href="{{ anteprima }}" target="_blank" rel="noopener" aria-label="Ingrandisci anteprima del simulatore {{ titolo }} (nuova scheda)">
     <img src="{{ anteprima }}" alt="{{ alt }}" width="1600" height="1000" loading="lazy" decoding="async">
@@ -26,7 +26,7 @@
       {% if lezione_propria %}
       <a id="teoria-{{ k }}" class="w5-lab-button w5-lab-theory" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione=k, _anchor='lezioni') }}">① Studia la lezione →</a>
       <a id="w5-mappa-apri-{{ k }}" class="w5-lab-button w5-lab-practice" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione=k, _anchor='pratica') }}">② Vai al simulatore nella lezione →</a>
-      <a id="w5-studio-{{ k }}" class="w5-lab-technical" href="{{ url_for('warehouse5.studio', versione=versione, nome=k) }}" target="_blank" rel="noopener">Approfondimento: testo tecnico ↗</a>
+      <a id="w5-studio-{{ k }}" class="w5-lab-technical" href="{{ url_for('warehouse5.studio', versione=versione, nome=k) }}" target="_blank" rel="noopener">Versione stampabile e verifica aggiuntiva ↗</a>
       {% else %}
       <a id="{{ 'w5-' if w5_in_corso else '' }}studio-{{ k }}" class="w5-lab-button w5-lab-theory" href="{{ url_for('warehouse5.studio', versione=versione, nome=k) }}" target="_blank" rel="noopener">① Studia il testo ↗</a>
       <a id="{{ 'w5-' if w5_in_corso else '' }}apri-{{ k }}" class="w5-lab-button w5-lab-practice" href="{{ url_for('warehouse5.simulatore', versione=versione, nome=k) }}" target="_blank" rel="noopener">② Apri il simulatore ↗</a>
@@ -36,3 +36,4 @@
 </article>
 {% endfor %}
 </div>
+

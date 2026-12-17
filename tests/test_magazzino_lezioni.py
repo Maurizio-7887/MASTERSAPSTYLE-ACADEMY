@@ -8,7 +8,7 @@ from app.blueprints.portale.lezioni_magazzino_5 import LEZIONI_5, TEORIA_5, PROG
 ordine = PROGRAMMA_UNICO["ordine"]
 lezioni = {**LEZIONI, **LEZIONI_5}
 teoria = {**TEORIA_PROFESSIONALE, **TEORIA_5}
-assert len(ordine) == len(set(ordine)) == 18
+assert len(ordine) == len(set(ordine)) == 22
 assert set(ordine) == set(LEZIONI_5) | set(PERCORSI["firenze"]["ordine"]) | set(PERCORSI["pistoia"]["ordine"])
 assert set(PISTOIA_APPROFONDIMENTI) == set(PERCORSI["pistoia"]["ordine"])
 assert PERCORSI["firenze"]["esercizio"] == "dicembre-magazzino-30"
@@ -51,6 +51,10 @@ for slug in ordine:
 for slug, target in {
     "rfid": "/vuoto/int10-rfid/varco",
     "regex": "/vuoto/int11-regex/materiali/simulatore",
+    "picking": "/vuoto/magazzino-5-0/picking",
+    "vision": "/vuoto/magazzino-5-0/vision",
+    "yard": "/vuoto/magazzino-5-0/yard",
+    "asrs": "/vuoto/magazzino-5-0/asrs",
     "robot": "/vuoto/magazzino-5-0/robot",
     "drone": "/vuoto/magazzino-5-0/drone",
     "inventario": "/vuoto/uf9-pistoia/laboratorio",
@@ -60,7 +64,9 @@ for slug, target in {
     assert c.get(target).status_code == 200, target
 base = c.get(url).get_data(as_text=True)
 for target in ("/vuoto/int10-rfid/varco", "/vuoto/int11-regex/materiali/simulatore",
-               "/vuoto/magazzino-5-0/robot", "/vuoto/magazzino-5-0/drone"):
+               "/vuoto/magazzino-5-0/robot", "/vuoto/magazzino-5-0/drone",
+               "/vuoto/magazzino-5-0/picking", "/vuoto/magazzino-5-0/vision",
+               "/vuoto/magazzino-5-0/yard", "/vuoto/magazzino-5-0/asrs"):
     assert f'href="{target}"' not in base  # dalla mappa si arriva prima alla teoria
 for old in ("firenze", "pistoia"):   # corso di Firenze chiuso: i vecchi indirizzi portano al corso unico, guida completa
     redirect = c.get(f"/vuoto/lezioni-magazzino/{old}?lezione=regex")
@@ -110,7 +116,7 @@ contabile = entra("unico.contabile", "password-test-locale")
 for path in (url, "/vuoto/lezioni-magazzino/firenze", "/vuoto/uf9-pistoia/laboratorio",
              "/vuoto/magazzino-5-0/drone", "/vuoto/int10-rfid/varco", "/vuoto/int11-regex/materiali/simulatore"):
     assert contabile.get(path).status_code == 403, path
-print("OK: corso unico, 18 lezioni, teoria prima dei simulatori, accessi e guide storiche conservati")
+print("OK: corso unico, 22 lezioni, teoria prima dei simulatori, accessi e guide storiche conservati")
 
 # Laboratori integrativi illustrati e accesso alla Control Tower nel medesimo archivio ERP.
 from html.parser import HTMLParser
@@ -149,3 +155,22 @@ assert lezione_tower.links["apri-control-tower"] == tower
 r = c.get(tower)
 assert r.status_code == 200 and "erp-ft-doc-dic-pistoia" in r.get_data(as_text=True)
 print("OK: RFID, REGEX e Control Tower illustrate; monitor sullo slot del corso, senza reset")
+
+
+# Il materiale teorico deve essere presente nell'articolo, prima delle domande.
+for slug, phrase in {
+    "picking": "cifra di controllo", "vision": "corrispondenza dei colli ai DDT",
+    "yard": "Accettazione con riserva", "asrs": "procedura LOTO",
+    "drone": "non può sapere", "robot": "AGV e AMR a confronto",
+    "rfid": "Q.RILEVATA", "regex": "Elabora la cassetta",
+    "control-tower": "Giorni-documento",
+}.items():
+    html = c.get(f"{url}?lezione={slug}").get_data(as_text=True)
+    start = html.index(f'data-manuale="{slug}"')
+    end = html.index("Domande per controllare")
+    assert start < end < html.index('id="pratica"'), slug
+    body = html[start:end]
+    assert phrase in body and "Parole da sapere" in body, slug
+    assert body.count('<section id="c') >= 8, slug
+    assert body.count("<p>") >= 8, slug
+print("OK: nove manuali completi integrati nelle lezioni prima della pratica")
