@@ -44,6 +44,7 @@ window.EWM4 = (function () {
     var o = ordine(i.ordine), r = String(i.risorsa || '').trim();
     if (!r) throw Error('Scegli la risorsa (il magazziniere) a cui dare l\'ordine.');
     if (chiuso(o)) throw Error('L\'ordine di magazzino ' + o.numero + ' è già tutto confermato.');
+    if(compiti(o).some(function(t){var p=WM().pianoCompito&&WM().pianoCompito(t.numero);return p&&p.risorsa!==r;}))throw Error('Esistono compiti già assegnati a risorse diverse: ripianifica prima i singoli compiti.');
     o.risorsa = r; N().salva();
     return '<p class="lab-nota">Ordine di magazzino <b>' + o.numero + '</b> (coda ' + o.coda + ', ' + o.compiti.length + ' compiti) assegnato a <b>' + L.esc(r) + '</b>. Nessuna scrittura: è organizzazione del lavoro.</p>';
   }
@@ -51,6 +52,7 @@ window.EWM4 = (function () {
   function confermaOrdine(i) {
     var o = ordine(i.ordine), ap = compiti(o).filter(function (t) { return t.stato === 'aperto'; });
     if (!ap.length) throw Error('L\'ordine di magazzino ' + o.numero + ' non ha compiti da confermare.');
+    if(ap.some(function(t){return WM().pianoCompito&&WM().pianoCompito(t.numero);}))throw Error('L’ordine contiene compiti con risorsa/carrello pianificati: avvia e conferma singolarmente in RF.');
     var data = N().data(i.data || o.creato), risorsa = String(i.risorsa || o.risorsa || '');
     ap.forEach(function (t) { WM().conferma({compito: t.numero, data: data, risorsa: risorsa}); });
     N().salva();
