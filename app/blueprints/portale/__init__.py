@@ -172,6 +172,8 @@ def uf9_materiale(versione, nome):
         u = utente_corrente()
         if u is None or not u.docente:
             abort(403)
+    if nome == "laboratorio-2":
+        return Response((Path(__file__).resolve().parent / "materiali_uf9" / file).read_text(encoding="utf-8"), mimetype="text/html")
     return send_from_directory(Path(__file__).resolve().parent / "materiali_uf9", file, as_attachment=scarica)
 
 
@@ -515,3 +517,4 @@ def vecchio_indirizzo(versione):
 @bp.route("/health")
 def health():
     return {"status": "ok"}
+

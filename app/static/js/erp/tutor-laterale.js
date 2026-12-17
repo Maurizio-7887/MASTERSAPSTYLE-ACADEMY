@@ -108,7 +108,7 @@
   }
   function highlight(){
     document.querySelectorAll('.msa-step-target').forEach(function(x){x.classList.remove('msa-step-target')});
-    if (!guided || !items[index]) return;
+    if (!guided || !items[index] || (root && root.hidden)) return;
     var current=items[index];
     var obj=findControl(current);
     if (obj) {
@@ -158,3 +158,4 @@
   if (document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);
   else mount();
 })();
+

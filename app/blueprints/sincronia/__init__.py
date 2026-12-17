@@ -227,6 +227,8 @@ def registra_battito(u, pagina="", ora=None):
     else:
         ses.secondi_attivi += int(min(gap, BATTITO_MAX))
         ses.ultimo, ses.battiti, ses.ultima_pagina = ora, ses.battiti + 1, pagina
+    from ...virgilio import marca_rientro
+    marca_rientro(u, ora)
     u.ultimo_accesso = ora
     db.session.commit()
     return ses
@@ -240,5 +242,11 @@ def battito():
         return jsonify(errore="token non valido"), 403
     if u.docente:
         return jsonify(ok=True)
-    ses = registra_battito(u, str(corpo.get("pagina") or "")[:200])
+    pagina = str(corpo.get("pagina") or "")[:200]
+    ses = registra_battito(u, pagina)
+    if pagina.startswith("virgilio:"):
+        from flask import session
+        from ...virgilio import PENDING, MESSAGGIO
+        return jsonify(ok=True, secondi=ses.secondi_attivi, virgilio_rientro=MESSAGGIO if session.pop(PENDING, False) else "")
     return jsonify(ok=True, secondi=ses.secondi_attivi)
+

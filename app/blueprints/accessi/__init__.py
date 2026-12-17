@@ -62,9 +62,15 @@ def accesso():
             db.session.commit()
         flash("Nome utente o password non corretti." if not u or u.attivo else "Accesso disattivato: rivolgiti al docente.", "errore")
         return render_template("accessi/accesso.html", prossima=prossima, username=username), 401
+    from ...virgilio import marca_rientro, PENDING
+    session.pop(PENDING, None)
+    marca_rientro(u, ora)
+    rientro = session.get(PENDING, False)
     u.tentativi_falliti, u.bloccato_fino, u.ultimo_accesso = 0, None, ora
     db.session.commit()
     apri_sessione(u)
+    if rientro:
+        session[PENDING] = True
     if u.deve_cambiare_password:
         return redirect(url_for("accessi.password"))
     return redirect(prossima or _casa(u))
@@ -99,7 +105,12 @@ def password():
             u.imposta_password(nuova)
             u.deve_cambiare_password = False
             db.session.commit()
+            from ...virgilio import PENDING
+            rientro = session.get(PENDING, False)
             apri_sessione(u)
+            if rientro:
+                session[PENDING] = True
             flash("Password aggiornata.", "ok")
             return redirect(_casa(u))
     return render_template("accessi/password.html", obbligo=u.deve_cambiare_password)
+

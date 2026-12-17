@@ -190,3 +190,41 @@ for slug, phrase in {
     assert body.count('<section id="c') >= 8, slug
     assert body.count("<p>") >= 8, slug
 print("OK: nove manuali completi integrati nelle lezioni prima della pratica")
+
+
+# Virgilio: un vero rientro dopo 48 ore, escluso docente e primo accesso.
+from datetime import timedelta
+from app.db import adesso
+from app.virgilio import oltre_48_ore, MESSAGGIO
+with app.app_context():
+    u = Utente.query.filter_by(username="unico.firenze").one()
+    ora = adesso()
+    u.ultimo_accesso = ora - timedelta(hours=48)
+    assert not oltre_48_ore(u, ora)
+    u.ultimo_accesso -= timedelta(seconds=1)
+    assert oltre_48_ore(u, ora)
+    u.ultimo_accesso = None
+    assert not oltre_48_ore(u, ora)
+    u.ultimo_accesso = ora - timedelta(hours=49)
+    db.session.commit()
+virg = entra("unico.firenze", "password-test-locale")
+assert MESSAGGIO in virg.get(url).get_data(as_text=True)
+assert MESSAGGIO not in virg.get(url).get_data(as_text=True)
+assert MESSAGGIO not in c.get(url).get_data(as_text=True)
+assert virg.get("/static/img/virgilio-ritratto.webp").mimetype == "image/webp"
+for nome in ("picking", "vision", "yard", "asrs", "drone", "robot"):
+    h = virg.get("/vuoto/magazzino-5-0/" + nome).get_data(as_text=True)
+    assert "virgilio-magazzino.js" in h and "window.VirgilioGuide.spento()" in h, nome
+for target in ("/vuoto/int10-rfid/materiali/simulatore", "/vuoto/int10-rfid/varco",
+               "/vuoto/int11-regex/materiali/simulatore", "/vuoto/uf9-pistoia/laboratorio",
+               "/vuoto/uf9-pistoia/materiali/laboratorio-2", tower):
+    r = virg.get(target)
+    assert r.status_code == 200 and "virgilio-magazzino.js" in r.get_data(as_text=True), target
+# Rientro con la stessa sessione autenticata già aperta.
+with app.app_context():
+    u = Utente.query.filter_by(username="unico.firenze").one()
+    u.ultimo_accesso = adesso() - timedelta(hours=49)
+    db.session.commit()
+assert MESSAGGIO in virg.get("/vuoto/magazzino-5-0/picking").get_data(as_text=True)
+assert MESSAGGIO not in virg.get(url).get_data(as_text=True)
+print("OK: Virgilio, rientro >48 ore una sola volta e tutti i simulatori del corso")
