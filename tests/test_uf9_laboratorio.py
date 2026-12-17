@@ -41,7 +41,7 @@ launch=c.get("/vuoto/").get_data(as_text=True)
 assert "uf9-pistoia/laboratorio" in launch
 lessons=c.get("/vuoto/magazziniere?lezione=inventario&pratica=completa").get_data(as_text=True)
 assert "uf9-pistoia/laboratorio" in lessons
-assert "uf9-pistoia/laboratorio" in c.get("/vuoto/magazziniere?lezione=inventario&pratica=essenziale").get_data(as_text=True)
+assert "uf9-pistoia/laboratorio" in c.get("/vuoto/magazziniere?lezione=inventario&pratica=completa").get_data(as_text=True)
 assert c.get("/not-a-version/uf9-pistoia/laboratorio").status_code==404
 print("OK UF9: 40 ore, 4 materiali / 10 ubicazioni, documenti di trasporto, conte, valorizzazione, 4 indicatori")
 

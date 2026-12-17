@@ -47,7 +47,7 @@ assert s30.index('dicembre-wms') < s30.index('dicembre-wms-semplice') < s30.inde
 # i pulsanti dei due corsi
 from app.blueprints.portale.lezioni_magazzino_contenuti import PERCORSI
 assert PERCORSI['pistoia']['esercizio'] == 'dicembre-magazzino' and PERCORSI['firenze']['esercizio'] == 'dicembre-magazzino-30'
-assert 'esercizio_guida=dicembre-magazzino-30' in c.get('/vuoto/lezioni-magazzino/firenze', follow_redirects=True).get_data(as_text=True)
+assert 'esercizio_guida=dicembre-magazzino&amp;' in c.get('/vuoto/lezioni-magazzino/firenze', follow_redirects=True).get_data(as_text=True)  # corso Firenze chiuso: guida completa
 # prove del docente in archivi nuovi e separati
 assert json.loads(re.search(r'window.LAB_PAGINA = (.*?);</script>', d).group(1))['slot'] == 'erp-ft-doc-dic-pistoia'
 assert json.loads(re.search(r'window.LAB_PAGINA = (.*?);</script>', f).group(1))['slot'] == 'erp-ft-doc-dic-firenze'
@@ -75,7 +75,7 @@ assert 'libro giornale spiegato' in gh
 
 # aprire la pagina di un corso sceglie la sua guida anche per le pagine senza ?esercizio_guida (Launchpad, moduli)
 c.get('/vuoto/lezioni-magazzino/pistoia', follow_redirects=True); assert config(c.get('/vuoto/m/wms').get_data(as_text=True))['esercizio'] == 'dicembre-magazzino'
-c.get('/vuoto/lezioni-magazzino/firenze', follow_redirects=True); assert config(c.get('/vuoto/m/wms').get_data(as_text=True))['esercizio'] == 'dicembre-magazzino-30'
+c.get('/vuoto/lezioni-magazzino/firenze', follow_redirects=True); assert config(c.get('/vuoto/m/wms').get_data(as_text=True))['esercizio'] == 'dicembre-magazzino'   # corso Firenze chiuso: anche il vecchio indirizzo apre la guida completa
 assert config(c.get('/vuoto/m/img?esercizio_guida=dicembre-magazzino').get_data(as_text=True))['esercizio'] == 'dicembre-magazzino'
 c.get('/vuoto/s4/dati/?esercizio_guida=dicembre-magazzino')
 

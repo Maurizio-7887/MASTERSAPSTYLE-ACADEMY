@@ -84,28 +84,18 @@ def lezioni_magazzino(versione, percorso):
     slug = request.args.get("lezione") or PROGRAMMA_UNICO["ordine"][0]
     if slug not in PROGRAMMA_UNICO["ordine"]:
         abort(404)
-    pratiche = {
-        "essenziale": PERCORSI["firenze"]["esercizio"],
-        "completa": PERCORSI["pistoia"]["esercizio"],
-    }
+    # Dal 17/12/2026 il corso di Firenze è chiuso: un solo corso Magazzino 5.0 con la guida completa (ex Pistoia).
+    pratiche = {"completa": PERCORSI["pistoia"]["esercizio"]}
     disponibili = {k: v for k, v in pratiche.items() if guida_autorizzata(u, v)}
     richiesto = request.args.get("pratica")
     if richiesto and richiesto not in disponibili:
         abort(403)
     if percorso != "unico":
-        preferita = "essenziale" if percorso == "firenze" else "completa"
         parametri = {"lezione": slug}
-        if richiesto or (preferita in disponibili and len(disponibili) > 1):
-            parametri["pratica"] = richiesto or preferita
         return redirect(url_for("portale.lezioni_magazzino", versione=versione, **parametri))
     if not disponibili:
         abort(403)
-    # Il profilo storico non viene sostituito: nessuna migrazione o reset.
-    precedente = session.get("guida_integrata")
-    profilo = richiesto or next((k for k, v in disponibili.items() if v == precedente
-                                or precedente == {"essenziale": "firenze-30", "completa": "magazziniere-5"}[k]), None)
-    if not profilo:
-        profilo = "completa" if "completa" in disponibili else "essenziale"
+    profilo = "completa"
     programma = {**PROGRAMMA_UNICO, "esercizio": disponibili[profilo]}
     session["guida_integrata"] = programma["esercizio"]
     idx = programma["ordine"].index(slug)

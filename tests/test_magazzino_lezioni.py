@@ -50,10 +50,11 @@ base = c.get(url).get_data(as_text=True)
 for target in ("/vuoto/int10-rfid/varco", "/vuoto/int11-regex/materiali/simulatore",
                "/vuoto/magazzino-5-0/robot", "/vuoto/magazzino-5-0/drone"):
     assert f'href="{target}"' not in base  # dalla mappa si arriva prima alla teoria
-for old, profile in (("firenze", "essenziale"), ("pistoia", "completa")):
+for old in ("firenze", "pistoia"):   # corso di Firenze chiuso: i vecchi indirizzi portano al corso unico, guida completa
     redirect = c.get(f"/vuoto/lezioni-magazzino/{old}?lezione=regex")
     assert redirect.status_code == 302 and url in redirect.location and "lezione=regex" in redirect.location
-    assert f"pratica={profile}" in redirect.location
+    assert "pratica=essenziale" not in redirect.location
+assert c.get(f"{url}?pratica=essenziale").status_code == 403, "la guida essenziale di Firenze non è più proposta"
 assert c.get("/vuoto/lezioni-magazzino/inesistente").status_code == 404
 assert c.get(f"{url}?lezione=inesistente").status_code == 404
 assert app.test_client().get(url).status_code == 302
@@ -73,7 +74,7 @@ with app.app_context():
         db.session.flush()
         db.session.add(Impostazione(chiave=f"corsi-aula-{u.id}", valore=corso))
     db.session.commit()
-for nome, guida in (("unico.firenze", "dicembre-magazzino-30"),
+for nome, guida in (("unico.firenze", "dicembre-magazzino"),   # ex Firenze: segue la guida completa
                     ("unico.pistoia", "dicembre-magazzino"),
                     ("unico.nuovo", "dicembre-magazzino")):
     client = app.test_client()
@@ -90,8 +91,8 @@ for nome, guida in (("unico.firenze", "dicembre-magazzino-30"),
     assert client.get("/vuoto/magazzino-5-0/robot").status_code == 200
     assert client.get("/vuoto/int10-rfid/varco").status_code == 200
     assert client.get("/vuoto/int11-regex/materiali/simulatore").status_code == 200
-    wrong = "completa" if nome == "unico.firenze" else "essenziale"
-    assert client.get(f"{url}?pratica={wrong}").status_code == 403
+    assert client.get(f"{url}?pratica=essenziale").status_code == 403
+    assert client.get("/vuoto/s4/dati/?esercizio_guida=firenze-30").status_code in (200, 403)
     assert client.get("/vuoto/s4/dati/?esercizio_guida=dicembre-wms").status_code == 403
 contabile = entra("unico.contabile", "password-test-locale")
 for path in (url, "/vuoto/lezioni-magazzino/firenze", "/vuoto/uf9-pistoia/laboratorio",
