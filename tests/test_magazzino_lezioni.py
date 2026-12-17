@@ -110,6 +110,7 @@ print("OK: corso unico, 18 lezioni, teoria prima dei simulatori, accessi e guide
 
 # Laboratori integrativi illustrati e accesso alla Control Tower nel medesimo archivio ERP.
 from html.parser import HTMLParser
+from urllib.parse import urlsplit
 class SchedeIntegrative(HTMLParser):
     def __init__(self, html):
         super().__init__()
@@ -123,9 +124,10 @@ class SchedeIntegrative(HTMLParser):
             self.cards.append(a["data-laboratorio-integrativo"])
         if tag == "a" and "id" in a:
             self.links[a["id"]] = a.get("href")
-        if tag == "img" and a.get("src", "").endswith(".webp") and "/img/warehouse5/" in a.get("src", ""):
+        src_path = urlsplit(a.get("src", "")).path
+        if tag == "img" and src_path.endswith(".webp") and "/img/warehouse5/" in src_path:
             assert a.get("alt")
-            self.images[a["src"].rsplit("/", 1)[-1]] = a["src"]
+            self.images[src_path.rsplit("/", 1)[-1]] = a["src"]
 catalogo = SchedeIntegrative(c.get(url).get_data(as_text=True))
 assert catalogo.cards == ["rfid", "regex", "control-tower"]
 for k in catalogo.cards:
