@@ -60,6 +60,21 @@ def tipo_pagina(ep, args, html=""):
     return None
 
 
+def _punto_inserimento(html):
+    """Dove inserire Virgilio: prima del vero </head>, mai dentro uno <script>.
+    I materiali con la guardia «Solo online» hanno un '</head>' dentro una stringa JavaScript (la pagina
+    d'avviso con sfondo blu e testo bianco): inserire li' spezzava lo script e il browser dava alla pagina vera
+    sfondo blu e testo bianco, rendendo illeggibile tutto il testo. Senza </head> vero: prima del primo
+    <style>, <link> o <body> fuori dagli script."""
+    script = [(m.start(), m.end()) for m in re.finditer(r"<script\b.*?</script\s*>", html, flags=re.I | re.S)]
+    fuori = lambda k: not any(a <= k < b for a, b in script)
+    for pattern in (r"</head\s*>", r"<style\b", r"<link\b", r"<body\b"):
+        for m in re.finditer(pattern, html, flags=re.I):
+            if fuori(m.start()):
+                return m.start()
+    return None
+
+
 def arricchisci(resp):
     """Solo pagine HTML autorizzate del corso. Nessun download o pagina docente."""
     if request.method != "GET" or resp.status_code != 200 or resp.mimetype != "text/html":
@@ -71,7 +86,7 @@ def arricchisci(resp):
         return resp
     html = resp.get_data(as_text=True)
     tipo = tipo_pagina(ep, args, html)
-    if not tipo or "</head>" not in html.lower():
+    if not tipo or _punto_inserimento(html) is None:
         return resp
     u = accesso.utente_corrente()
     if not u:
@@ -114,6 +129,7 @@ def arricchisci(resp):
     style = escape(url_for("static", filename="css/virgilio-magazzino.css"))
     js = escape(url_for("static", filename="js/virgilio-magazzino.js"))
     aggiunta = f'<link rel="stylesheet" href="{style}"><script>window.MSA_VIRGILIO={js_cfg};</script><script src="{js}"></script>'
-    html = re.sub(r"</head>", lambda m: aggiunta + m.group(0), html, count=1, flags=re.I)
+    i = _punto_inserimento(html)
+    html = html[:i] + aggiunta + html[i:]
     resp.set_data(html)
     return resp

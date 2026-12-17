@@ -1,4 +1,5 @@
 """Regressione del corso unico Magazziniere 5.0 e della sua teoria propedeutica."""
+import re
 from tests._client import app, docente, entra, csrf
 from app.db import db, Utente, Impostazione
 from app.blueprints.portale.lezioni_magazzino_contenuti import LEZIONI, PERCORSI, PISTOIA_APPROFONDIMENTI
@@ -220,6 +221,14 @@ for target in ("/vuoto/int10-rfid/materiali/simulatore", "/vuoto/int10-rfid/varc
                "/vuoto/uf9-pistoia/materiali/laboratorio-2", tower):
     r = virg.get(target)
     assert r.status_code == 200 and "virgilio-magazzino.js" in r.get_data(as_text=True), target
+    h = r.get_data(as_text=True)
+    # Virgilio mai dentro uno script: nella guardia «Solo online» c'e' un '</head>' dentro una stringa
+    # JavaScript; inserirlo li' dava alla pagina sfondo blu e testo bianco (tutto illeggibile).
+    for blocco in re.findall(r"<script\b[^>]*>(.*?)</script\s*>", h, flags=re.S | re.I):
+        assert "virgilio-magazzino.css" not in blocco, target
+        assert "MSA_VIRGILIO" not in blocco or blocco.startswith("window.MSA_VIRGILIO="), target
+    if "innerHTML='<head>" in h:
+        assert "background:#1c2b3d;color:#fff;margin:0;display:grid" in h.split("</script>", 1)[0], target
 # Rientro con la stessa sessione autenticata già aperta.
 with app.app_context():
     u = Utente.query.filter_by(username="unico.firenze").one()
