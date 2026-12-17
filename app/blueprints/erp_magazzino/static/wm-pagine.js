@@ -23,7 +23,7 @@
   }
   function navMonitor(){
     var vista=radice.dataset.monitorVista||'operativo';
-    return '<div class="lab-filtro" style="gap:8px;margin-bottom:12px">'+[['operativo','Monitor operativo'],['yard','Piazzale e ricevimento'],['risorse','Operatori e carrelli'],['tragitti','Tragitti e costi'],['flussi','Flussi e congestione']].map(function(x){return '<button type="button" class="lab-btn '+(x[0]===vista?'':'sec')+'" data-monitor-vista="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
+    return '<div class="lab-filtro" style="gap:8px;margin-bottom:12px">'+[['operativo','Monitor operativo'],['yard','Piazzale e ricevimento'],['risorse','Operatori e carrelli'],['tragitti','Tragitti e costi'],['flussi','Flussi e congestione'],['tower','Control Tower']].map(function(x){return '<button type="button" class="lab-btn '+(x[0]===vista?'':'sec')+'" data-monitor-vista="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
   }
   function collegaNavMonitor(){radice.querySelectorAll('[data-monitor-vista]').forEach(function(b){b.onclick=function(){radice.dataset.monitorVista=b.dataset.monitorVista;rendi();};});}
   function dataPiano(){return radice.dataset.giornoPiano||WM.oggi()||W().attivo;}
@@ -53,6 +53,73 @@
     L.collega(radice,'yin',{yin:WM.prenotaInbound},rendi);L.collega(radice,'yout',{yout:WM.registraOutbound},rendi);L.collega(radice,'ygi',{ygi:WM.ingressoYard},rendi);
     L.collega(radice,'ydk',{ydk:function(i){var v=WM.visiteYard().find(function(v){return v.id===i.visita;});if(!v)throw Error('Scegli una visita.');return v.tipo==='IN'?WM.attraccaInbound(i):window.SP4.arrivoBaia({trasporto:v.doc,data:i.data,ora:i.ora});}},rendi);
     L.collega(radice,'ylb',{ylb:WM.liberaInbound},rendi);L.collega(radice,'ygo',{ygo:WM.uscitaYard},rendi);L.collega(radice,'yan',{yan:WM.annullaVisita},rendi);collegaNavMonitor();legaFiltro();
+  }
+  function mostraTower(){
+    var ds=radice.dataset,base=WM.oggi()>W().attivo?WM.oggi():W().attivo,cfg={data:ds.ctData&&ds.ctData>=base?ds.ctData:base,giorni:ds.ctGiorni||7,oreWms:ds.ctOreWms||8,oreCentro:ds.ctOreCentro||8,addettiPack:ds.ctAddettiPack||1,minPack:ds.ctMinPack||5,leadPutaway:ds.ctLeadPutaway==null?1:ds.ctLeadPutaway,soglia:ds.ctSoglia||85};
+    var p=WM.controlTower(cfg),q=p.parametri,sel=p.giorni.find(function(d){return d.data===ds.ctDay;})||p.giorni[0],crit=p.allarmi.filter(function(a){return a.livello==='critica';}),avv=p.allarmi.filter(function(a){return a.livello==='attenzione';});
+    function nm(n){return n==null?'—':Number(n).toLocaleString('it-IT',{maximumFractionDigits:2});}
+    function numero(id,lab,v,min,max){return '<label>'+lab+' <input id="ct-'+id+'" type="number" min="'+min+'" max="'+max+'" value="'+e(v)+'"></label>';}
+    function press(v){
+      if(v==null)return '<b style="color:#b91c1c">Cap. zero</b>';
+      var color=v>100?'#b91c1c':v>=q.soglia?'#b45309':v>=60?'#2563eb':'#0f766e';
+      return '<div style="min-width:76px"><b style="color:'+color+'">'+nm(v)+'%</b><div style="height:7px;background:#dbe2ea;border-radius:4px;overflow:hidden"><div style="height:100%;width:'+Math.max(0,Math.min(v,100))+'%;background:'+color+'"></div></div></div>';
+    }
+    function pct(n,c){return c>0?n/c*100:n>0?null:0;}
+    function seleziona(xs,v){return xs.map(function(x){return '<option value="'+e(x[0])+'" '+(String(x[0])===String(v)?'selected':'')+'>'+e(x[1])+'</option>';}).join('');}
+    function cardKpi(v,l){return '<div><b>'+v+'</b><span>'+l+'</span></div>';}
+    function somma(k){return p.giorni.reduce(function(s,x){return s+x[k];},0);}
+    var filtroArea=ds.ctArea||'',filtroAlert=ds.ctAlert||'tutti',filtroGiorno=ds.ctAlertDay||'tutti',fasi=Array.from(new Set(p.agenda.map(function(a){return a.fase;})));
+    var ag=p.agenda.filter(function(a){return a.data===sel.data&&(!filtroArea||a.fase===filtroArea);}),alar=p.allarmi.filter(function(a){return (filtroAlert==='tutti'||a.livello===filtroAlert)&&(filtroGiorno==='tutti'||a.data===sel.data);});
+    var capacityRows=p.giorni.map(function(x){
+      var a=x.zone.find(function(z){return z.tipo==='001';}),b=x.zone.find(function(z){return z.tipo==='002';}),hot=p.allarmi.filter(function(z){return z.data===x.data&&z.livello==='critica';}).length;
+      return ['<button type="button" class="lab-btn sec" data-ct-day="'+x.data+'">'+fd(x.data)+(x.data===sel.data?' ✓':'')+'</button>',press(x.yardPerc),press(x.inPerc),press(a.perc),press(b.perc),press(x.prodPerc),press(x.wmsPerc),press(x.packPerc),press(x.outPerc),'<b>'+x.consegneARischio+'</b> / '+x.consegneDovute,hot?'<b style="color:#b91c1c">'+hot+'</b>':'0'];
+    });
+    function tabArea(){return L.tabella(['Area','Carico / domanda','Capacità disponibile','Saturazione'],[
+      ['Piazzale · picco',sel.yardPicco+' posti',WM.YARD_POSTI.length+' posti',press(sel.yardPerc)],
+      ['Ricevimento · baie',nm(sel.baieIn)+' min prenotati + '+nm(sel.inStima)+' min stimati',nm(sel.inCap)+' min',press(sel.inPerc)],
+      ['WMS · missioni',nm(sel.wmsMin)+' min',nm(sel.wmsDisponibili)+' min',press(sel.wmsPerc)],
+      ['Packing · domanda pronta',nm(sel.packDomanda)+' min',nm(sel.packDisponibili)+' min',press(sel.packPerc)],
+      ['Spedizioni · baie',nm(sel.baieOut)+' min prenotati + '+nm(sel.outStima)+' min stimati',nm(sel.outCap)+' min',press(sel.outPerc)]
+    ]);}
+    var allBaie=Object.keys(WM.BAIE_GR).concat(Object.keys(window.SP4&&window.SP4.BAIE||{B01:1,B02:1,B03:1}));
+    radice.innerHTML=navMonitor()+L.scheda('','Logistics Control Tower · W100','Pianificazione integrata e previsioni di capacità',
+      '<p class="lab-nota">Fotografia del gestionale al '+fd(q.snapshot)+'. Scenario dal '+fd(q.data)+' al '+fd(q.fine)+'. Nessuna scrittura, assegnazione o modifica automatica.</p>'+
+      '<div class="lab-filtro"><label>Inizio previsione <input type="date" id="ct-data" min="'+e(q.snapshot)+'" value="'+e(q.data)+'"></label>'+numero('giorni','Orizzonte (giorni)',q.giorni,1,30)+numero('oreWms','Ore WMS dalle 06:00',q.oreWms,1,16)+numero('oreCentro','Ore/giorno per centro PP',q.oreCentro,1,16)+numero('addettiPack','Addetti packing dedicati',q.addettiPack,1,8)+numero('minPack','Minuti per collo',q.minPack,1,60)+numero('leadPutaway','Lead messa a posto (gg)',q.leadPutaway,0,3)+numero('soglia','Preallarme (%)',q.soglia,50,100)+'</div><button class="lab-btn" type="button" id="ct-calcola">Ricalcola scenario</button> <span id="ct-errore" role="alert"></span>')+
+      '<div class="kpi4">'+cardKpi('<span style="color:#b91c1c">'+crit.length+'</span>','criticità nell’orizzonte')+cardKpi('<span style="color:#b45309">'+avv.length+'</span>','preallarmi')+cardKpi(somma('consegneARischio')+' / '+somma('consegneDovute'),'preparazioni a rischio / dovute')+cardKpi(p.senzaData.length,'documenti senza data')+'</div>'+
+      '<div class="lab-griglia">'+L.scheda('','Fotografia corrente','Giacenza fisica distinta dalle riserve',L.tabella(['Tipo','Presenti›','Impegni attuali›','Capacità fisica›','Capacità utile›'],p.zoneAttuali.map(function(z){return [e(z.tipo),z.presenti,z.impegnati,z.capacita,z.capacitaEffettiva];}))+'<p>Compiti aperti '+p.aperti+' · visite fisiche '+p.visitePresenti+' · camion in attesa '+p.piazzaleAttuale+'.</p>')+
+      L.scheda('','Flusso integrato nell’orizzonte','Volumi stimati, non operazioni confermate','<div class="kpi4">'+cardKpi(somma('arriviUdC'),'UdC inbound')+cardKpi(somma('produzioneUdC'),'UdC da PP')+cardKpi(somma('putaway'),'missioni putaway')+cardKpi(somma('picking'),'missioni picking')+cardKpi(somma('staging'),'missioni staging')+cardKpi(somma('colliPronti'),'nuovi colli pronti')+cardKpi(somma('prodCompletati'),'ordini PP con versamento previsto')+cardKpi(somma('trasportiARischio')+' / '+somma('trasporti'),'trasporti a rischio')+'</div>')+'</div>'+
+      L.scheda('','Previsione saturazioni giornaliere','Seleziona il giorno per approfondire',
+        L.tabella(['Giorno','Piazzale','Baie IN','Scaffali 001','Catasta 002','Produzione¹','WMS','Packing','Baie OUT','A rischio / dovute','Criticità'],capacityRows)+
+        '<p class="lab-nota">¹ Pressione del centro PP più carico. Arancio da '+q.soglia+'%, rosso oltre capacità. Posti: picco teorico prima dei rilasci di UdC intere. Baie: minuti prenotati + lavoro datato senza appuntamento; i trasporti da creare non sono camion inventati. Piazzale: ingressi prenotati con anticipo ipotetico di 15 min + coda corrente prudenzialmente nel primo giorno.</p>')+
+      L.scheda('','Priorità operative e preallarmi','Criticità prima degli avvisi',
+        '<div class="lab-filtro"><label>Gravità <select id="ct-alert">'+seleziona([['tutti','Tutte'],['critica','Solo criticità'],['attenzione','Solo preallarmi']],filtroAlert)+'</select></label><label>Periodo <select id="ct-alert-day">'+seleziona([['tutti','Intero orizzonte'],['giorno','Solo '+fd(sel.data)]],filtroGiorno)+'</select></label></div>'+
+        L.tabella(['Livello','Data','Area / riferimento','Criticità','Intervento suggerito'],alar.map(function(a){return ['<b style="color:'+(a.livello==='critica'?'#b91c1c':'#b45309')+'">'+e(a.livello.toUpperCase())+'</b>',fd(a.data),e(a.area+' · '+a.rif),e(a.testo),e(a.azione)+' <button type="button" class="lab-btn sec" data-ct-vista="'+e(a.vista)+'" data-ct-rif-data="'+e(a.data)+'">Apri monitor</button>'];}),'Nessuna criticità secondo i dati e i parametri dello scenario.'))+
+      L.scheda('','Carico di lavoro · '+fd(sel.data),'Dettaglio giornaliero',
+        '<div class="lab-filtro"><label>Giorno <select id="ct-day">'+seleziona(p.giorni.map(function(x){return [x.data,fd(x.data)];}),sel.data)+'</select></label></div>'+tabArea()+
+        L.tabella(['Magazzino','Arrivi UdC›','Rilasci potenziali›','Picco posti›','Saldo teorico›','Capacità utile›'],sel.zone.map(function(z){return [z.tipo,z.arrivi,z.rilasci,z.picco,z.netto,z.capacita];})))+
+      '<div class="lab-griglia">'+L.scheda('','Baie · appuntamenti registrati','Turno banchine 06–22',L.tabella(['Baia','Minuti prenotati›','Saturazione'],allBaie.map(function(b){var m=sel.slot[b]||0;return [e(b),m,press(pct(m,960))];})))+
+      L.scheda('','WMS · profili e mezzi','Capacità condivise: i profili non si sommano',L.tabella(['Profilo','Minuti richiesti›','Minuti disponibili›','Saturazione'],Object.keys(sel.wmsProfilo).map(function(k){var n=sel.wmsProfilo[k],c=sel.profiloDisponibili[k];return [e(k),nm(n),nm(c),press(pct(n,c))];}))+'<p>Putaway '+sel.putaway+' · staging '+sel.staging+' · picking '+sel.picking+' · altre '+sel.trasferimenti+'.</p>')+'</div>'+
+      L.scheda('','Produzione · carico per centro','Ore standard residue, capacità al netto delle conferme del giorno',
+        L.tabella(['Centro','Ore già registrate›','Ore residue richieste›','Ore disponibili›','Ore allocate previste›','Pressione'],Object.keys(sel.centri).map(function(k){var c=sel.centri[k];return [e(k),nm(c.registrate),nm(c.carico),nm(c.capacita),nm(c.allocate),press(pct(c.carico,c.capacita))];}),'Nessun centro da pianificare nel giorno.'))+
+      L.scheda('','Agenda integrata · '+fd(sel.data),'Orari solo per appuntamenti e piani già registrati',
+        '<div class="lab-filtro"><label>Fase <select id="ct-area">'+seleziona([['','Tutte']].concat(fasi.map(function(k){return [k,k];})),filtroArea)+'</select></label></div>'+
+        L.tabella(['Fase','Ora','Riferimento','Materiale','Quantità›','UdC / colli›','Stato','Azione','Fonte'],ag.map(function(a){return [e(a.fase),e(a.ora||'—'),e(a.rif),e(a.mat||'—'),a.qta==null?'—':nm(a.qta)+' '+e(a.um),a.udc||'—',e(a.stato),e(a.azione),e(a.fonte)];}),'Nessuna attività per il filtro.'))+
+      L.scheda('','Ordini di produzione · previsione versamento','Il materiale non disponibile o la capacità insufficiente spostano l’uscita',
+        L.tabella(['Ordine','Prodotto','Residuo›','Componente','Fabbisogno residuo iniziale›','Manca a scadenza›','Manca a fine scenario›','Fine pianificata','Versamento previsto','Ore residue finali›'],p.produzione.map(function(a){return [e(a.rif),e(a.materiale),nm(a.residuo),e(a.componente),nm(a.fabbisogno),nm(a.mancanteAllaScadenza),nm(a.mancante),a.fine?fd(a.fine):'Da pianificare',a.finePrevista?fd(a.finePrevista):'Non previsto',nm(a.oreResidue)];}),'Nessun ordine residuo.'))+
+      L.scheda('','Ordini cliente e consegne · prontezza stimata','Prontezza per preparazione, non prova dell’uscita merci',
+        L.tabella(['Documento','Materiale','Quantità›','Data cliente','Target scenario','Manca a fine scenario›','Pronta stimata','Trasporto'],p.spedizioni.map(function(a){return [e(a.rif+(a.consegna?' · consegna':' · ordine')),e(a.mat),nm(a.qta),a.scadenza?fd(a.scadenza):'—',fd(a.target),nm(a.mancante),a.bloccata?'Bloccata':a.pronta?fd(a.pronta):'Non prevista',e(a.trasporto||'Da creare')];}),'Nessun residuo SD.'))+
+      L.scheda('','Documenti senza data operativa','Da completare prima di una pianificazione certa',
+        L.tabella(['Area','Riferimento','Materiale','Residuo›','Azione'],p.senzaData.map(function(a){return [e(a.area),e(a.rif),e(a.mat),nm(a.qta),e(a.azione)];}),'Nessun documento undatato.'))+
+      L.scheda('','Ipotesi del modello','Leggere prima di usare la previsione',
+        '<ul class="lab-elenco"><li>Scenario sulla fotografia corrente: arretrati riportati al primo giorno, non ricostruzione delle giacenze storiche. Giorni di calendario, incluse festività.</li><li>Ricevimenti datati senza prenotazione e versamenti PP previsti sono condizionali; il materiale entra nel pool virtuale dopo il lead di messa a posto. I PP senza fine pianificata non alimentano la previsione. I fabbisogni PP vengono allocati per scadenza prima del residuo SD nel giorno.</li><li>Ore centri da ciclo standard corrente, avanzamenti non stornati; PP e packing limitati dalle capacità impostate. Packing con addetti dedicati, non sottratti ai magazzinieri. Stima colli da regole aziendali disponibili o 50 pz/collo.</li><li>WMS: durata standard missioni non assegnate, finestre dei piani esistenti, capacità per profilo al netto di assenze/consuntivi. La pressione WMS, dei posti e delle baie evidenzia fabbisogni e attese potenziali, non ripianifica automaticamente le date di prontezza; usare Flussi e congestione per la simulazione di dettaglio. Compiti in corso bloccano cautelativamente il primo giorno, si assume disponibilità nei successivi.</li><li>Stoccaggio: picco prudenziale, i soli rilasci di posti derivano da compiti esistenti su UdC intere. Gli arrivi ipotetici possono superare la capacità, senza implicare una registrazione fisica. Nessuna previsione certificata di sicurezza o di tempi garantiti.</li></ul>');
+    collegaNavMonitor();
+    var calc=radice.querySelector('#ct-calcola');if(calc)calc.onclick=function(){
+      var keys=['data','giorni','oreWms','oreCentro','addettiPack','minPack','leadPutaway','soglia'],x={};keys.forEach(function(k){x[k]=radice.querySelector('#ct-'+k).value;});
+      try{WM.controlTower(x);keys.forEach(function(k){ds['ct'+k[0].toUpperCase()+k.slice(1)]=x[k];});ds.ctDay=x.data;ds.ctArea='';rendi();}catch(err){radice.querySelector('#ct-errore').textContent=err.message;}
+    };
+    [['day','ctDay'],['area','ctArea'],['alert','ctAlert'],['alert-day','ctAlertDay']].forEach(function(k){var x=radice.querySelector('#ct-'+k[0]);if(x)x.onchange=function(){ds[k[1]]=x.value;rendi();};});
+    radice.querySelectorAll('[data-ct-day]').forEach(function(b){b.onclick=function(){ds.ctDay=b.dataset.ctDay;rendi();};});
+    radice.querySelectorAll('[data-ct-vista]').forEach(function(b){b.onclick=function(){ds.monitorVista=b.dataset.ctVista;ds.giornoPiano=b.dataset.ctRifData;ds.monitorData=b.dataset.ctRifData;rendi();};});
   }
   function mostraFlussi(){
     var cfg={data:radice.dataset.flData||(dataPiano()<W().attivo?W().attivo:dataPiano()),inizio:radice.dataset.flInizio||'06:00',fine:radice.dataset.flFine||'14:00',capacita:radice.dataset.flCap||'1',rilascio:radice.dataset.flRil||'0'};
@@ -411,6 +478,7 @@
       if(radice.dataset.monitorVista==='risorse'){mostraRisorse();return;}
       if(radice.dataset.monitorVista==='tragitti'){mostraTragitti();return;}
       if(radice.dataset.monitorVista==='flussi'){mostraFlussi();return;}
+      if(radice.dataset.monitorVista==='tower'){mostraTower();return;}
       var al=radice.dataset.monitorData||WM.oggi(),m=WM.monitorOperativo(al),quad=WM.quadratura(),ss=WM.sottoScorta(),cartella=location.pathname.replace(/\/[^/]*$/,'/');
       var SP=window.SP4,agenda=SP&&S().sped?SP.agendaBaie(al,'22:00'):null;
       function barra(p){return p==null?'—':'<div style="min-width:100px"><b>'+n0(p)+'%</b><div style="height:8px;background:#dbe2ea;border-radius:4px;overflow:hidden"><div style="height:100%;width:'+Math.max(0,Math.min(100,p))+'%;background:'+(p>=90?'#c2410c':p>=75?'#ca8a04':'#137c65')+'"></div></div></div>';}
