@@ -101,9 +101,9 @@ test('annullamento dopo avvio: costi del tempo, posizione ignota, nessun movimen
  const c=f.WM.costiLogistica(DATE,DATE);assert.equal(c.righe[0].tipo,'ANNULLATO');assert.equal(c.righe[0].metri,null);assert.equal(c.totali.totale,3);
  assert.equal(f.w.posCarrelli.C02,null);assert.equal(t.stato,'aperto');assert.equal(JSON.stringify(f.S.giacenze),before);
 });
-test('ABC senza prelievi: C per tutti, nessuna proposta; slotting verificato',()=>{
+test('ABC senza prelievi: C per tutti, nessuna proposta economica, regola classica per distanza; slotting verificato',()=>{
  const f=fixture();f.stock('03-05-2',20);
- assert.ok(f.IN.abcPrelievi().every(x=>x.classe==='C'));assert.equal(f.IN.propostaSlotting().length,0);
+ assert.ok(f.IN.abcPrelievi().every(x=>x.classe==='C'));assert.equal(f.IN.propostaEconomica().length,0);assert.ok(f.IN.propostaSlotting().every(x=>x.regola==='distanza'&&x.dopo<x.prima));
  f.IN.applicaSlotting({data:DATE});assert.equal(f.w.slottingVerificato,DATE);quadra(f);
 });
 function frequenza(f){

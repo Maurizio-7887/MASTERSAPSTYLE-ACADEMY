@@ -36,7 +36,31 @@ window.IN4 = (function () {
     righe.forEach(function(x){x.perc=tot?r2(x.righe/tot*100):0;x.classe=!x.righe?'C':cum<80?'A':cum<95?'B':'C';cum+=tot?x.righe/tot*100:0;x.cum=r2(cum);});
     return righe;
   }
+  // Senza storico di prelievi nel periodo il modello economico non ha una frequenza su cui calcolare il ritorno:
+  // si applica la regola classica dello slotting didattico (avvicinare alla porta i pallet degli articoli di vendita),
+  // come nei corsi in essere. Le righe sono marcate regola:'distanza' e non riportano valori economici.
+  function propostaDistanza() {
+    var w=W(),u=w.ubicazioni,classi={},conta={};
+    Object.keys(S().materiali).filter(function(m){return S().materiali[m].tipo==='FERT';}).forEach(function(m){conta[m]=0;});
+    Object.keys(conta).forEach(function(m){classi[m]='A';});   // nessuno storico: tutti gli articoli di vendita trattati come A
+    var dP=function(b){var d=dPorta(b);return d===null?Infinity:d;};
+    var libere=Object.keys(u).filter(function(b){return u[b].tipo==='001'&&!u[b].blocco&&WM().occupazione(b)===0;}).sort(function(a,b){return dP(a)-dP(b)||(a<b?-1:1);});
+    var pallet=WM().quanti(function(q){return q.qta>0&&u[q.ubic]&&u[q.ubic].tipo==='001'&&classi[q.mat]&&!WM().riservato(q.id);});
+    pallet.sort(function(a,b){return dP(b.ubic)-dP(a.ubic);});
+    var out=[],prese={};
+    pallet.forEach(function(q){
+      var meglio=libere.find(function(b){return !prese[b]&&dP(b)<dP(q.ubic);});
+      if(!meglio)return;
+      prese[meglio]=1;libere.push(q.ubic);libere.sort(function(a,b){return dP(a)-dP(b)||(a<b?-1:1);});
+      out.push({udc:q.udc,mat:q.mat,classe:classi[q.mat],da:q.ubic,a:meglio,prima:dPorta(q.ubic),dopo:dPorta(meglio),risparmio:dP(q.ubic)-dP(meglio),regola:'distanza',prelievi:null,risparmioEuro:0,costoTrasferimento:0,netto:0,metriOrizzonte:null,giorniPayback:null});
+    });
+    return out;
+  }
   function propostaSlotting(i) {
+    var p0=paramSlot(i);if(!abcPrelievi(p0).some(function(x){return x.righe>0;}))return propostaDistanza();
+    return propostaEconomica(i);
+  }
+  function propostaEconomica(i) {
     var p=paramSlot(i),w=W(),u=w.ubicazioni,abc={},quantita={};
     abcPrelievi(p).forEach(function(x){abc[x.mat]=x;});
     var bins=Object.keys(u).filter(function(b){return u[b].tipo==='001'&&!u[b].blocco&&u[b].cap>0&&WM().occupazione(b)===0;});
@@ -139,6 +163,6 @@ window.IN4 = (function () {
     return '<p class="lab-nota">📡 Varco RFID della porta: letti <b>' + letti.length + ' tag in un passaggio</b> (circa 1 secondo), senza aprire né girare i pallet: ' + letti.map(function (x) { return x.rfid; }).join(' · ') + '. Con il barcode sarebbero ' + letti.length + ' letture una per una (circa ' + letti.length * 15 + ' secondi).</p>';
     } catch (err) { var s=S(); Object.keys(s).forEach(function(k){delete s[k];});Object.assign(s,snapshot);throw err; }
   }
-  return {pos: pos, dist: dist, dPorta: dPorta, percorso: percorso, serpentina: serpentina, abcPrelievi: abcPrelievi, propostaSlotting: propostaSlotting, applicaSlotting: applicaSlotting,
+  return {pos: pos, dist: dist, dPorta: dPorta, percorso: percorso, serpentina: serpentina, abcPrelievi: abcPrelievi, propostaSlotting: propostaSlotting, propostaEconomica: propostaEconomica, propostaDistanza: propostaDistanza, applicaSlotting: applicaSlotting,
     impostazioni: impostazioni, inAttesa: inAttesa, rilasciaOndata: rilasciaOndata, kpi: kpi, epc: epc, varco: varco};
 })();
