@@ -422,7 +422,45 @@ def monitoraggio_backup(uid):
                              "Cache-Control": "no-store"})
 
 
-CORSI_AULA = {"magazzino-unico": "Magazziniere 5.0 (nuove iscrizioni)", "magazzino-firenze": "Magazziniere 5.0 — storico Firenze (mantiene la guida assegnata)", "magazzino-pistoia": "Magazziniere 5.0 — storico Pistoia (mantiene la guida assegnata)", "ragioneria": "Ragioneria e bilancio", "executive": "Executive Assistant (segreteria)"}
+CORSI_AULA = {"magazzino-unico": "Magazzino 5.0 · corso unico (guida completa ex Pistoia)", "magazzino-pistoia": "Magazzino 5.0 · Pistoia (guida completa)", "magazzino-firenze": "Magazzino 5.0 · ex Firenze (corso chiuso: segue la guida completa)", "ragioneria": "Ragioneria e bilancio", "executive": "Executive Assistant (segreteria)"}
+NUOVO_INIZIO = '{"lab":"nuovo-inizio-magazzino-5"}'   # lab diverso da «erp»: il simulatore riparte da un'azienda vuota
+
+
+def allievi_firenze():
+    righe = Impostazione.query.filter(Impostazione.chiave.like("corsi-aula-%")).all()
+    out = []
+    for r in righe:
+        if "magazzino-firenze" in set((r.valore or "").split(",")):
+            u = db.session.get(Utente, int(r.chiave.rsplit("-", 1)[1]))
+            if u is not None and not u.docente:
+                out.append((u, r))
+    return out
+
+
+@bp.route("/chiudi-firenze", methods=["GET", "POST"])
+def chiudi_firenze():
+    """Chiude il corso di Firenze: gli allievi passano al corso completo Magazzino 5.0 (ex Pistoia) e ripartono da zero.
+    Il lavoro precedente non si cancella: va in archivio e si può ripristinare da «Passa il comando»."""
+    elenco = allievi_firenze()
+    if request.method == "POST":
+        if request.form.get("conferma") != "SI":
+            flash("Scrivi SI per confermare.", "errore")
+            return redirect(url_for("docente.chiudi_firenze"))
+        etichetta = ora_italiana(adesso())
+        for u, r in elenco:
+            corsi = set(r.valore.split(",")) - {"magazzino-firenze"}
+            corsi.add("magazzino-pistoia")
+            r.valore = ",".join(sorted(c for c in corsi if c))
+            s = StatoLavoro.query.filter_by(utente_id=u.id, versione="erp-ft").first()
+            if s is not None and s.dati != NUOVO_INIZIO:
+                db.session.add(ArchivioLavoro(utente_id=u.id, versione="erp-ft", dati=s.dati,
+                                              motivo=f"corso Firenze chiuso: lavoro conservato prima della ripartenza in Magazzino 5.0 · {etichetta}"[:200]))
+                s.dati, s.rev, s.aggiornato = NUOVO_INIZIO, s.rev + 1, adesso()
+        db.session.commit()
+        flash(f"Corso di Firenze chiuso: {len(elenco)} allievi spostati in Magazzino 5.0 (guida completa). "
+              "Alla prossima pagina ripartono da un'azienda nuova; il lavoro precedente è in archivio.", "ok")
+        return redirect(url_for("docente.chiudi_firenze"))
+    return render_template("docente/chiudi_firenze.html", elenco=elenco)
 
 
 def abilitazioni_aula(uid):

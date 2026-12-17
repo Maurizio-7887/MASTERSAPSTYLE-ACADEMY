@@ -3,7 +3,7 @@
 {% block contenuto %}
 <h1>Pannello docente</h1>
 {% include "docente/_menu.html" %}
-<p><a href="{{ url_for('portale.lezioni_magazzino', versione='vuoto') }}" style="display:inline-block;background:#17486f;color:white;font-size:1.2rem;padding:16px 24px;border-radius:10px;font-weight:800;text-decoration:none">📚 APRI IL CORSO MAGAZZINIERE 5.0 →</a></p>
+<p><a href="{{ url_for('portale.lezioni_magazzino', versione='vuoto') }}" style="display:inline-block;background:#17486f;color:white;font-size:1.2rem;padding:16px 24px;border-radius:10px;font-weight:800;text-decoration:none">📚 APRI IL CORSO MAGAZZINO 5.0 →</a></p>
 {% if fico_attivo %}
 <p><a href="{{ url_for('fico_ponte.entra') }}" style="display:inline-block;background:#173d64;color:#fff;padding:10px 15px;border-radius:8px;text-decoration:none;font-weight:700">📘 FI/CO — la mia esercitazione e avanzamento della classe</a></p>
 {% endif %}

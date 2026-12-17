@@ -36,7 +36,7 @@ for url in ("/", "/vuoto/"):
     assert landing.index('data-corso="magazziniere-5"') < landing.index('data-corso="firenze-amministrazione"')
     assert landing.index('data-corso="firenze-amministrazione"') < landing.index('data-corso="executive-assistant"')
     assert "EXECUTIVE ASSISTANT · SEGRETERIA" in landing
-    assert "MAGAZZINIERE 5.0" in landing
+    assert "MAGAZZINO 5.0" in landing
     assert "FIRENZE · MAGAZZINO 30 ORE" not in landing and "PISTOIA · MAGAZZINO 80 ORE" not in landing
     assert "FIRENZE · AMMINISTRAZIONE" in landing
     assert "Cambiare pulsante" in landing or "Cambiare guida" in landing
