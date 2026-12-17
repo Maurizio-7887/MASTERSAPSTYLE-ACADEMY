@@ -656,6 +656,7 @@ window.WM4 = (function () {
     richiesto(); var n = N(), data = n.data(i.data), u = W().ubicazioni;
     if (!String(i.udc || '').trim()) throw Error('Scegli dal menu «Unità di carico da spostare» la riga della merce da spostare: il numero all’inizio della riga è l’unità di carico.');
     var q = quanti(function (x) { return x.udc === String(i.udc).trim(); })[0]; if (!q) throw Error('Unità di carico ' + i.udc + ' non trovata.');
+    if(q.reverseInEsame)throw Error('UdC RMA in controllo qualità: usa Reverse Logistics.');
     if (riservato(q.id) > 0) throw Error('L\'UdC ' + q.udc + ' ha già un compito aperto.');
     var a = String(i.a || '').trim().toUpperCase() || libera(q.mat, q.ubic);
     if (!u[a]) throw Error('Ubicazione ' + a + ' inesistente.');
@@ -862,20 +863,24 @@ window.WM4 = (function () {
     }
     return q;
   };
-  function sblocca(i) {
+  function sblocca(i,opzioni) {
+    opzioni=opzioni||{};
     if (i.qta != null && String(i.qta).trim() !== '') throw Error('Per sbloccare tutta la quantità residua lascia vuoto il campo quantità da rottamare.');
     richiesto(); var n = N(), data = n.data(i.data), q = inQuarantena(i.udc);
+    if(q.reverseInEsame&&opzioni.reverse!==q.reverse)throw Error('UdC RMA: prima controllo qualità in Reverse Logistics.');
     B()[q.mat] = r2(Math.max(0, bloccato(q.mat) - q.qta)); registra344(q.mat, -q.qta, data, '343', q.udc);
     var t = compito({tipo: 'PUTAWAY', mat: q.mat, qta: q.qta, quant: q.id, udc: q.udc, da: 'Q-ZONE', a: libera(q.mat), creato: data, rif: 'Q-ZONE', motivo: 'sblocco: ' + String(i.motivo || 'merce controllata, buona')});
     logBlocco({data: data, tipo: '343 da bloccato a libero', mat: q.mat, qta: q.qta, udc: q.udc, motivo: String(i.motivo || 'merce controllata, buona'), rif: t.a});
-    n.salva();
+    if(!opzioni.differisciSalvataggio)n.salva();
     return '<p class="lab-nota">✅ UdC ' + q.udc + ' sbloccata (movimento 343): ' + L.n0(q.qta) + ' ' + q.mat + ' di nuovo disponibili. Compito ' + t.numero + ': rimettila a scaffale in ' + t.a + '.</p>';
   }
-  function rottama(i) {
+  function rottama(i,opzioni) {
+    opzioni=opzioni||{};
     richiesto(); var n = N(), data = n.data(i.data), motivo = String(i.motivo || '').trim();
     if (!motivo) throw Error('Scrivi il motivo della rottamazione (es. «tubi piegati, non riparabili»).');
     var candidato = quanti(function (x) { return x.udc === String(i.udc || '').trim() && x.qta > 0 && x.ubic === 'Q-ZONE'; })[0];
     if (!candidato) throw Error('Seleziona una UdC presente in quarantena.');
+    if(candidato.reverse&&opzioni.reverse!==candidato.reverse&&(candidato.reverseInEsame||aperti().some(t=>t.quant===candidato.id&&t.reverse===candidato.reverse)))throw Error('UdC RMA: segui controllo qualità e messa a posto in Reverse Logistics.');
     var qta = i.qta == null || String(i.qta).trim() === '' ? candidato.qta : Number(String(i.qta).replace(',', '.'));
     if (!Number.isFinite(qta) || qta <= 0 || qta > candidato.qta || Math.abs(qta - r2(qta)) > 1e-8) throw Error('Quantità da rottamare non valida: deve essere positiva e non superiore alla quantità in quarantena (massimo ' + candidato.qta + ').');
     var m = n.materiale(candidato.mat), val = r2(qta * m.std);
@@ -887,13 +892,168 @@ window.WM4 = (function () {
     var r = n.post({data: data, tipo: 'ROTTAMAZIONE', rif: q.udc, descrizione: 'Movimento 555 — rottamazione dal bloccato: ' + L.n0(qta) + ' ' + m.um + ' ' + q.mat + ' × ' + L.eur(m.std) + ' (UdC ' + q.udc + ', ' + motivo + ')',
       righe: [{conto: '69', dareAvere: 'DARE', importo: val, testo: q.mat + ' ' + motivo}, {conto: N().contoMag(q.mat), dareAvere: 'AVERE', importo: val, testo: q.mat}]});
     logBlocco({data: data, tipo: '555 rottamazione', mat: q.mat, qta: qta, udc: q.udc, motivo: motivo, rif: r.numero});
-    n.salva(); return r;
+    if(!opzioni.differisciSalvataggio)n.salva(); return r;
   }
   function bloccati() {
     var u = W().ubicazioni;
     return quanti(function (q) { return q.qta > 0 && u[q.ubic] && u[q.ubic].tipo === '980'; }).concat(
       aperti().filter(function (t) { return t.tipo === 'BLOCCO'; }).map(function (t) { var q = W().quant.find(function (x) { return x.id === t.quant; }); return Object.assign({}, q, {inViaggio: t.numero}); }));
   }
+  // ── Reverse Logistics: RMA riferita a una spedizione reale del simulatore, senza duplicare SD / MM / FI ──
+  var REV_COSTI=['trasporto','movimentazione','qualita','smaltimento'];
+  var reverseCasi=function(){return ((S().wm||{}).reverse||[]);};
+  function reverseTransazione(fn){var s=S(),prima=JSON.parse(JSON.stringify(s));try{var out=fn();N().salva();return out;}catch(err){Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,prima);throw err;}}
+  function reverseTesto(v,n,max){v=String(v==null?'':v).trim();if(!v||v.length>(max||250))throw Error(n+': campo obbligatorio (max '+(max||250)+' caratteri).');return v;}
+  function reverseData(v,min){
+    var d=String(v||'');if(!/^\d{4}-\d\d-\d\d$/.test(d)||!Number.isFinite(Date.parse(d+'T00:00:00Z'))||new Date(d+'T00:00:00Z').toISOString().slice(0,10)!==d)throw Error('Indica una data valida.');
+    N().data(d);if(!attivo(d)||d<(min||W().attivo))throw Error('Data anteriore alla fase precedente del reso.');return d;
+  }
+  function reverseNum(v,n,min,max,intero){
+    if(v==null||!/^\d+(?:[.,]\d{1,2})?$/.test(String(v).trim()))throw Error(n+': valore numerico obbligatorio.');
+    var x=Number(String(v).replace(',','.'));if(!Number.isFinite(x)||x<min||x>max||(intero&&!Number.isInteger(x)))throw Error(n+': valore non valido (da '+min+' a '+max+').');return x;
+  }
+  function reverseCosti(i){var x={};REV_COSTI.forEach(k=>x[k]=reverseNum(i[k],k,0,1000000,false));return x;}
+  function reverseTot(x){return r2(Object.values(x).reduce((a,b)=>a+b,0));}
+  function reverseCaso(id){richiesto();var r=reverseCasi().find(x=>x.id===String(id));if(!r)throw Error('Seleziona un reclamo RMA esistente.');return r;}
+  function reverseConsegna(id){var c=(S().consegne||[]).find(x=>x.numero===String(id)&&x.tipo==='LF'&&x.pgi&&x.wm);if(!c)throw Error('Seleziona una consegna WMS con uscita merci 601 già registrata.');return c;}
+  var reverseFattura=function(c){return (S().fatture||[]).find(f=>f.tipo==='F2'&&!f.stornata&&f.consegna===c.numero);};
+  var reverseOrdine=function(r){return (S().ordini||[]).find(o=>o.tipo==='RE'&&o.numero===r.reso&&o.reverse===r.id);};
+  function reversePOD(c){
+    var t=((S().sped||{}).trasporti||[]).find(t=>t.tms&&t.consegne.indexOf(c.numero)>=0);
+    if(!t)return null;var p=t.tms.fermate.flatMap(f=>f.pod||[]).find(p=>p.consegna===c.numero);
+    return p?{trasporto:t.numero,esito:p.esito,qta:p.qta,rif:p.riferimento,ddt:p.ddt,data:p.ts.slice(0,10),motivo:p.motivo||'',rientro:t.tms.rientroEff||null}:null;
+  }
+  var reverseAttivo=function(r){return !r.risolto;};
+  function reverseDisponibile(c,origine){
+    var f=reverseFattura(c),rs=reverseCasi().filter(r=>r.consegna===c.numero&&reverseAttivo(r)),p=reversePOD(c);
+    // RE già autorizzati sono riservati in f.resi; le richieste RMA ancora aperte vanno sottratte a parte.
+    var tot=r2(c.qta-(f?Number(f.resi||0):0)-rs.filter(r=>!r.reso).reduce((a,r)=>a+r.qta,0));
+    if(!p&&((S().sped||{}).trasporti||[]).some(t=>t.tms&&t.consegne.includes(c.numero)))return 0;
+    if(p){var cap=origine==='POD'?r2(c.qta-p.qta):p.qta;var stesso=rs.filter(r=>r.origine===origine).reduce((a,r)=>a+r.qta,0);tot=Math.min(tot,r2(cap-stesso));}
+    else if(origine==='POD')tot=0;
+    return Math.max(0,tot);
+  }
+  function reverseVerificaRiserva(f,q,escluso){
+    if(!f||!f.consegna)return;
+    var ris=reverseCasi().filter(r=>r.consegna===f.consegna&&reverseAttivo(r)&&!r.reso&&r.id!==escluso).reduce((a,r)=>a+r.qta,0);
+    if(ris&&q>f.qta-Number(f.resi||0)-ris+1e-9)throw Error('Quantità già riservata da reclami RMA aperti. Gestisci il reso in Reverse Logistics.');
+  }
+  function reverseApri(i){
+    richiesto();var c=reverseConsegna(i.consegna),pod=reversePOD(c),origine=i.origine;
+    if(!['CLIENTE','POD'].includes(origine))throw Error('Seleziona origine del reclamo.');
+    var data=reverseData(i.data,typeof c.pgi==='string'?c.pgi:c.data);
+    if(!pod&&((S().sped||{}).trasporti||[]).some(t=>t.tms&&t.consegne.includes(c.numero)))throw Error('Registra prima il POD del viaggio TMS.');
+    if(pod&&data<pod.data)throw Error('Il reclamo non può precedere il POD registrato.');
+    if(origine==='POD'&&(!pod||pod.esito==='consegnata'))throw Error('Serve un POD anomalo (parziale o rifiutato).');
+    var tipo=i.tipo;if(!['DANNO','NON_CONFORME','ERRATO','RIFIUTO','ECCEDENZA','ALTRO'].includes(tipo))throw Error('Seleziona la causa del reclamo.');
+    var q=reverseNum(i.qta,'Quantità contestata',1,c.qta,true),disp=reverseDisponibile(c,origine);
+    if(q>disp+1e-9)throw Error('Quantità superiore al residuo reclamabile ('+disp+'). Verifica POD e resi già richiesti.');
+    var motivo=reverseTesto(i.motivo,'Descrizione del reclamo'),rif=reverseTesto(i.riferimento,'Riferimento reclamo / prova',100);
+    return reverseTransazione(()=>{
+      var rs=(W().reverse=W().reverse||[]),id='RMA-'+String((W().reverseProgressivo||0)+1).padStart(5,'0');W().reverseProgressivo=(W().reverseProgressivo||0)+1;
+      rs.push({id:id,consegna:c.numero,ddt:c.ddt||'',cliente:c.cliente,mat:c.materiale,qta:q,origine:origine,pod:pod?{trasporto:pod.trasporto,esito:pod.esito,rif:pod.rif,qta:pod.qta,data:pod.data}:null,tipo:tipo,motivo:motivo,riferimento:rif,data:data,ultimo:data,reso:'',ispezioni:[],eventi:[{data:data,tipo:'RECLAMO',nota:motivo}]});
+      return '<p>Reclamo <b>'+id+'</b> aperto: la merce è ancora fuori dal magazzino. Autorizza il reso oppure chiudi motivando.</p>';
+    });
+  }
+  function reverseRisolvi(i){
+    var r=reverseCaso(i.rma);if(r.reso||r.risolto)throw Error('Solo un reclamo non ancora autorizzato può essere chiuso senza reso.');
+    var data=reverseData(i.data,r.ultimo),motivo=reverseTesto(i.motivo,'Motivo di chiusura');
+    return reverseTransazione(()=>{r.risolto={data,motivo};r.ultimo=data;r.eventi.push({data,tipo:'CHIUSO SENZA RESO',nota:motivo});return '<p>Reclamo chiuso senza rientro fisico né accredito automatico.</p>';});
+  }
+  function reverseAutorizza(i){
+    var r=reverseCaso(i.rma);if(r.reso||r.risolto)throw Error('Reclamo già autorizzato o chiuso.');
+    var c=reverseConsegna(r.consegna),f=reverseFattura(c);if(!f)throw Error('Manca la fattura F2 della consegna. Completa la fatturazione SD prima di creare RE; il reclamo resta aperto.');
+    var data=reverseData(i.data,r.ultimo);if(data<f.data)throw Error('Autorizzazione anteriore alla fattura.');
+    var atteso=reverseData(i.atteso,data),vettore=reverseTesto(i.vettore,'Vettore / ritiro',100),voci=reverseCosti(i),perdita=reverseNum(i.perdita,'Perdita merce prevista €',0,1000000,false);
+    return reverseTransazione(()=>{
+      window.SD4.reso({fattura:f.numero,data,qta:r.qta,motivo:r.id+' — '+r.motivo},{reverse:r.id,differisciSalvataggio:true});
+      var o=S().ordini.find(o=>o.reverse===r.id);r.reso=o.numero;r.fattura=f.numero;r.atteso=atteso;r.vettore=vettore;r.preventivo={voci,perdita,totale:r2(reverseTot(voci)+perdita)};r.ultimo=data;
+      r.eventi.push({data,tipo:'AUTORIZZATO',nota:'RE '+o.numero+' · rientro atteso '+atteso+' · '+vettore});
+      return '<p>RMA autorizzata, ordine RE '+L.esc(o.numero)+'. Prenotato il rientro: nessun movimento finché la merce non arriva.</p>';
+    });
+  }
+  // SD chiama questa funzione una sola volta durante la 651. Ogni ritorno ha un nuovo lotto
+  // identificato da RE; per materiali serializzati, un lotto/una UdC per seriale realmente verificato.
+  function reverseEntrata(o,data,seriali){
+    var r=reverseCaso(o.reverse),c=reverseConsegna(r.consegna);
+    if(r.reso!==o.numero||r.ricevuto||o.rientrato)throw Error('RMA non autorizzata o già ricevuta.');
+    var mat=o.materiale,profilo=N().materiale(mat).seriale,base='RESO-'+o.numero,lotti=[],qs=[];
+    if(W().ubicazioni['Q-ZONE']&&W().ubicazioni['Q-ZONE'].blocco)throw Error('Quarantena bloccata per inventario.');
+    if(profilo){
+      var an=((S().seriali||{})[mat]||{});if(seriali.length!==o.qta||new Set(seriali).size!==seriali.length||seriali.some(sn=>{var a=an[sn],u=a&&a.storia.at(-1);return !(c.seriali||[]).includes(sn)||!a||a.stato!=='cliente'||a.cliente!==c.cliente||!u||u.rif!==c.ordine||u.data!==c.pgi;}))throw Error('Inserisci esattamente i seriali univoci della consegna ancora presso il cliente.');
+      lotti=seriali.map((sn,j)=>({lotto:base+'-'+(j+1),qta:1}));
+    }else{if(seriali.length)throw Error('Il materiale non richiede numeri di serie.');lotti=[{lotto:base,qta:o.qta}];}
+    var mv=N().movimento(mat,o.qta,data,'651',o.numero,{lotti,seriali});
+    assicuraQ();lotti.forEach((l,j)=>{var resto=l.qta;while(resto>0){var qta=Math.min(UDC[tipoMat(mat)]||50,resto),q=nuovoQuant('Q-ZONE',mat,qta,numUdc(),data,o.numero);q.lotto=l.lotto;q.docOrigine=c.numero;q.reverse=r.id;q.reverseInEsame=true;if(profilo)q.seriale=seriali[j];qs.push(q);resto=r2(resto-qta);}});
+    B()[mat]=r2(bloccato(mat)+o.qta);
+    logBlocco({data,tipo:'651 reso in quarantena',mat,qta:o.qta,udc:qs.map(q=>q.udc).join(', '),motivo:r.id,rif:o.numero});
+    return mv;
+  }
+  function reverseRicevi(i){
+    var r=reverseCaso(i.rma),o=reverseOrdine(r);if(!o||r.ricevuto||o.rientrato)throw Error('Serve un RE autorizzato, non ancora ricevuto.');
+    var data=reverseData(i.data,r.ultimo),ddt=reverseTesto(i.ddt,'DDT / documento di rientro',120),qta=reverseNum(i.qta,'Quantità fisica ricevuta',1,r.qta,true);
+    if(qta!==r.qta)throw Error('La quantità deve coincidere con il RE autorizzato. Per arrivi scaglionati apri RMA separate prima di autorizzare.');
+    var c=reverseConsegna(r.consegna),p=reversePOD(c);
+    if(r.origine==='POD'&&(!p||!p.rientro||data<p.rientro.slice(0,10)))throw Error('Prima registra il rientro effettivo del camion TMS con la merce rifiutata.');
+    var seriali=String(i.seriali||'').trim().toUpperCase().split(/[\s,;]+/).filter(Boolean);
+    return reverseTransazione(()=>{
+      var cont=window.SD4.entrataReso({reso:o.numero,data},{reverse:r.id,seriali,differisciSalvataggio:true});
+      var lr=S().consegne.find(x=>x.tipo==='LR'&&x.ordine===o.numero);lr.ddtRientro=ddt;lr.reverse=r.id;
+      r.ricevuto={data,ddt,consegna:lr.numero,contabile:cont.numero,qta};r.ultimo=data;r.eventi.push({data,tipo:'RICEVUTO 651',nota:ddt+' · '+lr.numero+' · quarantena Q-ZONE'});
+      return '<p>Merce rientrata con 651 · LR '+L.esc(lr.numero)+'. Tutti i pezzi sono bloccati in Q-ZONE e non ancora prelevabili. Esegui il controllo qualità.</p>';
+    });
+  }
+  function reverseQualita(i){
+    var r=reverseCaso(i.rma);if(!r.ricevuto||r.chiuso)throw Error('Prima ricevi il reso in quarantena.');
+    var q=quanti(x=>x.reverse===r.id&&x.reverseInEsame&&x.udc===String(i.udc)&&x.ubic==='Q-ZONE'&&x.qta>0)[0];if(!q)throw Error('Seleziona una UdC del reso ancora da ispezionare.');
+    var data=reverseData(i.data,r.ultimo);if(W().ubicazioni['Q-ZONE'].blocco||riservato(q.id)>0||bloccato(q.mat)+1e-9<q.qta)throw Error('Quarantena bloccata o quantità riservata/non coerente.');
+    var buoni=reverseNum(i.buoni,'Pezzi conformi',0,q.qta,true),scarti=r2(q.qta-buoni),esame=reverseTesto(i.esame,'Controllo eseguito / difetto'),operatore=reverseTesto(i.operatore,'Addetto qualità',100);
+    return reverseTransazione(()=>{
+      var tutti=q.qta,scarto=q,comp=null,reg=null;
+      if(buoni&&scarti){scarto=nuovoQuant('Q-ZONE',q.mat,scarti,numUdc(),q.data,q.rif);scarto.lotto=q.lotto;scarto.docOrigine=q.docOrigine;scarto.reverse=q.reverse;scarto.reverseInEsame=true;q.qta=buoni;}
+      if(buoni){
+        sblocca({udc:q.udc,data,motivo:'QC '+r.id+': '+esame},{reverse:r.id,differisciSalvataggio:true});
+        q.reverseInEsame=false;comp=W().compiti.at(-1);comp.reverse=r.id;comp.rif=r.id;
+      }
+      if(scarti){reg=rottama({udc:scarto.udc,qta:scarti,data,motivo:'QC '+r.id+': '+esame},{reverse:r.id,differisciSalvataggio:true});scarto.reverseInEsame=false;}
+      r.ispezioni.push({data,udc:q.udc,udcScarto:scarti?scarto.udc:'',qta:tutti,buoni,scarti,esame,operatore,compito:comp?comp.numero:'',contabile:reg?reg.numero:'',perdita:reg?r2(reg.righe.filter(x=>x.conto==='69'&&x.dareAvere==='DARE').reduce((s,x)=>s+x.importo,0)):0});
+      r.ultimo=data;r.eventi.push({data,tipo:'CONTROLLO QUALITÀ',nota:'UdC '+q.udc+' · '+buoni+' conformi · '+scarti+' scarti · '+esame});
+      return '<p>Controllo concluso: '+buoni+' conformi (343, conferma messa a posto RF), '+scarti+' rottamati (555). Esito registrato per UdC.</p>';
+    });
+  }
+  function reverseStato(r){
+    var o=reverseOrdine(r),buoni=r.ispezioni.reduce((a,x)=>a+x.buoni,0),scarti=r.ispezioni.reduce((a,x)=>a+x.scarti,0),perdita=r2(r.ispezioni.reduce((a,x)=>a+x.perdita,0));
+    var completati=r.ispezioni.filter(x=>x.compito&&W().compiti.some(t=>t.numero===x.compito&&t.stato==='confermato')).reduce((a,x)=>a+x.buoni,0);
+    var stato=r.risolto?'senza reso':r.chiuso?'chiuso':!o?'reclamo':!r.ricevuto?'attesa rientro':buoni+scarti<r.qta?'controllo qualità':completati<buoni?'messa a posto':!o.accreditato?'nota di credito':'consuntivo';
+    var nc=o&&(S().fatture||[]).find(f=>f.tipo==='RE'&&!f.stornata&&f.riferimento===o.numero);
+    return {stato,buoni,scarti,perdita,completati,daControllare:r.ricevuto?r.qta-buoni-scarti:0,notaCredito:nc?nc.numero:'',accredito:nc?nc.totale:0};
+  }
+  function reverseVerificaCredito(o,data){
+    var r=reverseCaso(o.reverse),q=reverseStato(r);
+    if(!r.ricevuto||q.daControllare>0||data<r.ultimo)throw Error('Completa prima tutti i controlli qualità della RMA e usa una data coerente.');
+  }
+  function reverseCredito(i){
+    var r=reverseCaso(i.rma),o=reverseOrdine(r);if(!o||o.accreditato)throw Error('Serve un reso ricevuto senza nota di credito.');
+    var data=reverseData(i.data,r.ultimo);reverseVerificaCredito(o,data);
+    return reverseTransazione(()=>{var reg=window.SD4.notaCreditoReso({reso:o.numero,data},{reverse:r.id,differisciSalvataggio:true});r.ultimo=data;r.eventi.push({data,tipo:'NOTA DI CREDITO',nota:reg.numero});return reg;});
+  }
+  function reverseConsuntivo(i){
+    var r=reverseCaso(i.rma),s=reverseStato(r),o=reverseOrdine(r);
+    if(s.stato!=='consuntivo'&&s.stato!=='chiuso')throw Error('Completa controllo qualità, messa a posto RF e nota di credito prima del consuntivo.');
+    var ultimaRF=r.ispezioni.filter(x=>x.compito).map(x=>W().compiti.find(t=>t.numero===x.compito).confermato).sort().at(-1)||r.ultimo;
+    var data=reverseData(i.data,[r.ultimo,o.accreditato,ultimaRF].sort().at(-1)),voci=reverseCosti(i),motivo=r.chiuso?reverseTesto(i.motivo,'Motivo rettifica'):'',totale=r2(reverseTot(voci)+s.perdita);
+    return reverseTransazione(()=>{if(r.consuntivo)(r.storicoConsuntivi=r.storicoConsuntivi||[]).push({...r.consuntivo,motivoRettifica:motivo});r.consuntivo={data,voci,perdita:s.perdita,totale,scostamento:r2(totale-r.preventivo.totale)};r.chiuso=data;r.ultimo=data;r.eventi.push({data,tipo:'CONSUNTIVO',nota:'€ '+L.eur(totale)+(motivo?' — '+motivo:'')});return '<p>Pratica chiusa: costo operativo + perdita da rottamazione € '+L.eur(totale)+'. Gli oneri operativi sono stime gestionali dichiarate, non nuove scritture FI.</p>';});
+  }
+  function monitorReverse(){
+    var avvisi=[],d=oggi(),rs=reverseCasi().map(r=>Object.assign({},r,reverseStato(r))),consegne=(S().consegne||[]).filter(c=>c.tipo==='LF'&&c.wm&&c.pgi).map(c=>{var p=reversePOD(c);return {numero:c.numero,cliente:c.cliente,mat:c.materiale,qta:c.qta,ddt:c.ddt||'',fattura:(reverseFattura(c)||{}).numero||'',pod:p,clienteDisp:reverseDisponibile(c,'CLIENTE'),podDisp:reverseDisponibile(c,'POD')};});
+    function warn(l,r,testo,azione){avvisi.push({livello:l,rif:r,testo,azione});}
+    consegne.filter(c=>c.podDisp>0).forEach(c=>warn('attenzione',c.ddt||c.numero,'POD anomalo: '+c.podDisp+' pezzi ancora senza pratica di reso.','Aprire reclamo per POD.'));
+    rs.forEach(r=>{if(r.stato==='reclamo')warn('attenzione',r.id,'Reclamo non ancora autorizzato.','Verificare prova e fattura; autorizzare o chiudere.');if(r.stato==='attesa rientro'&&r.atteso<d)warn('critica',r.id,'Rientro atteso scaduto.','Contattare il vettore.');if(r.stato==='controllo qualità')warn('attenzione',r.id,r.daControllare+' pezzi ancora in quarantena.','Eseguire QC per UdC.');if(r.stato==='messa a posto')warn('attenzione',r.id,'Pezzi conformi ancora da mettere a scaffale.','Confermare compiti RF.');if(r.stato==='nota di credito')warn('attenzione',r.id,'Reso ricevuto e verificato senza nota di credito.','Completare documento SD.');});
+    var chiusi=rs.filter(r=>r.consuntivo),sum=(a,k)=>a.reduce((s,x)=>s+(x[k]||0),0),kpi={aperti:rs.filter(r=>!['chiuso','senza reso'].includes(r.stato)).length,chiusi:chiusi.length,daControllare:sum(rs,'daControllare'),inScaffale:sum(rs,'completati'),scarti:sum(rs,'scarti'),perdita:r2(sum(rs,'perdita')),preventivo:r2(chiusi.reduce((s,r)=>s+r.preventivo.totale,0)),consuntivo:r2(chiusi.reduce((s,r)=>s+r.consuntivo.totale,0))};
+    kpi.scostamento=r2(kpi.consuntivo-kpi.preventivo);
+    return {data:d,casi:rs,consegne,avvisi,kpi};
+  }
+
   // ── quadratura IM–WMS (LX23 / /SCWM/ERP_STOCKCHECK) ──
   function quadratura() {
     return Object.keys(S().materiali).map(function (m) {
@@ -920,6 +1080,7 @@ window.WM4 = (function () {
     ((s.wm || {}).compiti || []).forEach(function (t) { su(t.creato); su(t.confermato || ''); });
     ((s.wm||{}).visiteYard||[]).forEach(function(v){(v.eventi||[]).forEach(function(e){su((e.ts||'').slice(0,10));});});
     ((s.wm||{}).pianiRisorse||[]).forEach(function(p){su((p.avvio||'').slice(0,10));su((p.chiusura||'').slice(0,10));});
+    reverseCasi().forEach(r=>su(r.ultimo));
     return d;
   }
   var COSA = {'960': 'NELLO STABILIMENTO 1100 di Firenze: si vende da lì, non dal W100', '902': 'IN RICEVIMENTO: arrivata, ma ancora da mettere a scaffale', '980': 'BLOCCATA in quarantena: non si può spedire', '916': 'IN SPEDIZIONE: già prelevata, pronta a partire',
@@ -1765,10 +1926,16 @@ window.WM4 = (function () {
     if(consolidamento)consolidamento.avvisi.forEach(a=>warn(a.livello,p.data,'Consolidamento spedizioni',a.rif,a.testo,a.azione,'consolidamento'));
     var tms=SP&&SP.monitorTMS?SP.monitorTMS({}):null;
     if(tms)tms.avvisi.forEach(a=>warn(a.livello,p.data,'Trasporti TMS',a.rif,a.testo,a.azione,'tms'));
+    var reverse=monitorReverse();reverse.avvisi.forEach(a=>warn(a.livello,p.data,'Reverse Logistics',a.rif,a.testo,a.azione,'reverse'));
+    reverse.casi.filter(r=>r.stato==='attesa rientro').forEach(r=>{
+      // Rientro atteso in quarantena: non è disponibilità futura per ATP/picking prima del controllo.
+      linea(day(r.atteso),'','Reverse Logistics',r.id,r.mat,r.qta,materiali[r.mat]&&materiali[r.mat].seriale?r.qta:uN(r.mat,r.qta),r.atteso<p.data?'Rientro scaduto':'Rientro atteso','Ricevere in quarantena / QC','RMA · RE '+r.reso);
+      if(r.atteso>=reverse.data&&r.atteso<p.data)warn('critica',p.data,'Reverse Logistics',r.id,'Rientro non registrato entro la data di pianificazione.','Verificare il vettore','reverse');
+    });
     var sev={critica:0,attenzione:1};allarmi=allarmi.filter(function(a){return a.data<=p.fine;}).sort(function(a,b){return sev[a.livello]-sev[b.livello]||a.data.localeCompare(b.data)||a.area.localeCompare(b.area)||a.rif.localeCompare(b.rif);});
-    var fasiAgenda=['Ricevimento','Stoccaggio','Produzione · staging','Produzione','WMS','Picking','Packing','Spedizioni','Trasporto'];
+    var fasiAgenda=['Ricevimento','Reverse Logistics','Stoccaggio','Produzione · staging','Produzione','WMS','Picking','Packing','Spedizioni','Trasporto'];
     agenda.sort(function(a,b){return a.data.localeCompare(b.data)||fasiAgenda.indexOf(a.fase)-fasiAgenda.indexOf(b.fase)||(a.ora||'99:99').localeCompare(b.ora||'99:99')||a.rif.localeCompare(b.rif);});
-    return {parametri:p,tms:tms,consolidamento:consolidamento,stagingSped:stagingSped.config.attiva?stagingSped:null,zoneAttuali:zoneAttuali,aperti:ap.length,visitePresenti:visite.filter(fisico).length,piazzaleAttuale:yardNow,giorni:righe,agenda:agenda,allarmi:allarmi,senzaData:senzaData,
+    return {parametri:p,tms:tms,reverse:reverse,consolidamento:consolidamento,stagingSped:stagingSped.config.attiva?stagingSped:null,zoneAttuali:zoneAttuali,aperti:ap.length,visitePresenti:visite.filter(fisico).length,piazzaleAttuale:yardNow,giorni:righe,agenda:agenda,allarmi:allarmi,senzaData:senzaData,
       produzione:prod.map(function(j){return {rif:j.id,materiale:j.mat,residuo:j.qta,componente:j.componente,fabbisogno:j.need,mancante:j.ancora,mancanteAllaScadenza:j.mancanteAllaScadenza==null?null:j.mancanteAllaScadenza,inizio:j.start,fine:j.due,finePrevista:j.finePrevista,oreResidue:ctSum(j.centri,function(c){return j.ore[c];})};}),
       spedizioni:sales.map(function(j){return {rif:j.id,mat:j.mat,qta:j.qta,scadenza:j.due,target:j.target,mancante:j.ancora,pronta:j.ready,trasporto:j.trasporto,consegna:j.consegna,bloccata:j.bloccato||j.pickBloccato,allaScadenza:j.allaScadenza||null};})};
   }
@@ -1995,7 +2162,7 @@ window.WM4 = (function () {
       return {mat: m, um: S().materiali[m].um, w100: r2(somma(function () { return true; }) - viaggio - dep), viaggio: viaggio, d200: dep, contabile: r2(S().giacenze[m] || 0)};
     });
   }
-  return {configStaging:configStaging,salvaConfigStaging:salvaConfigStaging,monitorStaging:monitorStaging,assegnaStaging:assegnaStaging,rimuoviStaging:rimuoviStaging,pianoOndate:pianoOndate,rilasciaOndataPianificata:rilasciaOndataPianificata,prioritaAttiva:prioritaAttiva,configuraPriorita:configuraPriorita,impostaUrgenzaPicking:impostaUrgenzaPicking,monitorPrioritaPicking:monitorPrioritaPicking,codaCompiti:codaCompiti,regoleReintegro:regoleReintegro,salvaRegolaReintegro:salvaRegolaReintegro,rimuoviRegolaReintegro:rimuoviRegolaReintegro,proposteReintegro:proposteReintegro,creaReintegro:creaReintegro,controlTower:controlTower,confrontaTower:confrontaTower,economiaTower:economiaTower,simulaFlussi:simulaFlussi,statoFlussi:statoFlussi,produttivitaTurno:produttivitaTurno,geometriaUbic:geometriaUbic,tragitto:tragitto,tariffeLogistica:tariffeLogistica,salvaTariffeLogistica:salvaTariffeLogistica,stimaCompito:stimaCompito,simulaTragitti:simulaTragitti,applicaSequenzaTragitti:applicaSequenzaTragitti,costiLogistica:costiLogistica,indisponibilitaRisorse:indisponibilitaRisorse,programmaIndisponibilita:programmaIndisponibilita,revocaIndisponibilita:revocaIndisponibilita,CARRELLI:CARRELLI,ABILITAZIONI:ABILITAZIONI,pianiRisorse:pianiRisorse,pianoCompito:pianoCompito,requisitoCompito:requisitoCompito,pianificaCompito:pianificaCompito,propostaRisorse:propostaRisorse,pianificaAutomatico:pianificaAutomatico,avviaCompito:avviaCompito,annullaPiano:annullaPiano,monitorRisorse:monitorRisorse,YARD_POSTI:YARD_POSTI,BAIE_GR:BAIE_GR,visiteYard:visiteYard,prenotaInbound:prenotaInbound,registraOutbound:registraOutbound,ingressoYard:ingressoYard,attraccaInbound:attraccaInbound,liberaInbound:liberaInbound,annullaVisita:annullaVisita,uscitaYard:uscitaYard,monitorYard:monitorYard,verificaMigoYard:verificaMigoYard,registraMigoYard:registraMigoYard,verificaFinestraUscita:verificaFinestraUscita,visitaTrasporto:visitaTrasporto,verificaAttraccoOut:verificaAttraccoOut,attraccoOut:attraccoOut,rilascioOut:rilascioOut,TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
+  return {reverseCasi:reverseCasi,reverseApri:reverseApri,reverseAutorizza:reverseAutorizza,reverseRisolvi:reverseRisolvi,reverseRicevi:reverseRicevi,reverseEntrata:reverseEntrata,reverseQualita:reverseQualita,reverseCredito:reverseCredito,reverseConsuntivo:reverseConsuntivo,reverseVerificaRiserva:reverseVerificaRiserva,reverseVerificaCredito:reverseVerificaCredito,monitorReverse:monitorReverse,configStaging:configStaging,salvaConfigStaging:salvaConfigStaging,monitorStaging:monitorStaging,assegnaStaging:assegnaStaging,rimuoviStaging:rimuoviStaging,pianoOndate:pianoOndate,rilasciaOndataPianificata:rilasciaOndataPianificata,prioritaAttiva:prioritaAttiva,configuraPriorita:configuraPriorita,impostaUrgenzaPicking:impostaUrgenzaPicking,monitorPrioritaPicking:monitorPrioritaPicking,codaCompiti:codaCompiti,regoleReintegro:regoleReintegro,salvaRegolaReintegro:salvaRegolaReintegro,rimuoviRegolaReintegro:rimuoviRegolaReintegro,proposteReintegro:proposteReintegro,creaReintegro:creaReintegro,controlTower:controlTower,confrontaTower:confrontaTower,economiaTower:economiaTower,simulaFlussi:simulaFlussi,statoFlussi:statoFlussi,produttivitaTurno:produttivitaTurno,geometriaUbic:geometriaUbic,tragitto:tragitto,tariffeLogistica:tariffeLogistica,salvaTariffeLogistica:salvaTariffeLogistica,stimaCompito:stimaCompito,simulaTragitti:simulaTragitti,applicaSequenzaTragitti:applicaSequenzaTragitti,costiLogistica:costiLogistica,indisponibilitaRisorse:indisponibilitaRisorse,programmaIndisponibilita:programmaIndisponibilita,revocaIndisponibilita:revocaIndisponibilita,CARRELLI:CARRELLI,ABILITAZIONI:ABILITAZIONI,pianiRisorse:pianiRisorse,pianoCompito:pianoCompito,requisitoCompito:requisitoCompito,pianificaCompito:pianificaCompito,propostaRisorse:propostaRisorse,pianificaAutomatico:pianificaAutomatico,avviaCompito:avviaCompito,annullaPiano:annullaPiano,monitorRisorse:monitorRisorse,YARD_POSTI:YARD_POSTI,BAIE_GR:BAIE_GR,visiteYard:visiteYard,prenotaInbound:prenotaInbound,registraOutbound:registraOutbound,ingressoYard:ingressoYard,attraccaInbound:attraccaInbound,liberaInbound:liberaInbound,annullaVisita:annullaVisita,uscitaYard:uscitaYard,monitorYard:monitorYard,verificaMigoYard:verificaMigoYard,registraMigoYard:registraMigoYard,verificaFinestraUscita:verificaFinestraUscita,visitaTrasporto:visitaTrasporto,verificaAttraccoOut:verificaAttraccoOut,attraccoOut:attraccoOut,rilascioOut:rilascioOut,TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
     inviaTerzista: inviaTerzista, consumaTerzista: consumaTerzista, spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, creaPrelievoReso: creaPrelievoReso, frazionaUdc: frazionaUdc, accorpaUdc: accorpaUdc, udcRiconfezionabili: udcRiconfezionabili, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
     pianoUscitaSpedizione: pianoUscitaSpedizione, uscitaSpedizione: uscitaSpedizione, approvvigiona: approvvigiona, consumaPSA: consumaPSA, trasferisci: trasferisci, conferma: conferma, letturaUdcValida: letturaUdcValida, residuoRecupero: residuoRecupero, recuperiPendenti: recuperiPendenti, recuperaPrelievo: recuperaPrelievo, annulla: annulla, quadratura: quadratura,
     entrataBloccata: entrataBloccata, blocca: blocca, annullaBlocco: annullaBlocco, sblocca: sblocca, rottama: rottama, bloccati: bloccati, bloccato: bloccato,
