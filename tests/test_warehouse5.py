@@ -23,10 +23,10 @@ for nome, frase in [("drone", "non può sapere"), ("robot", "AGV e AMR a confron
 assert c.get("/vuoto/magazzino-5-0/inesistente/studio").status_code == 404
 assert c.get("/vuoto/magazzino-5-0/inesistente").status_code == 404
 assert c.get("/non-esiste/magazzino-5-0").status_code == 404
-for p in ("pistoia", "firenze"):
-    lz = c.get(f"/vuoto/lezioni-magazzino/{p}").get_data(as_text=True)
-    for k in ("drone", "robot"):
-        assert f'href="/vuoto/magazzino-5-0/{k}"' in lz and f'href="/vuoto/magazzino-5-0/{k}/studio"' in lz
+for k in ("drone", "robot"):
+    lz = c.get(f"/vuoto/magazziniere?lezione={k}").get_data(as_text=True)
+    assert f'href="/vuoto/magazzino-5-0/{k}"' in lz and f'href="/vuoto/magazzino-5-0/{k}/studio"' in lz
+    assert lz.index('Domande per controllare') < lz.index(f'href="/vuoto/magazzino-5-0/{k}"')
 anonimo = app.test_client()
 assert anonimo.get("/vuoto/magazzino-5-0/drone").status_code in (302, 401)
 print("OK Magazzino 5.0: indice, 2 testi da studiare con verifica, 2 simulatori, salvataggio per utente, link nelle lezioni, accesso protetto")

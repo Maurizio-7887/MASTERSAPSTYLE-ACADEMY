@@ -422,7 +422,7 @@ def monitoraggio_backup(uid):
                              "Cache-Control": "no-store"})
 
 
-CORSI_AULA = {"magazzino-firenze": "Magazzino Firenze", "magazzino-pistoia": "Magazzino Pistoia", "ragioneria": "Ragioneria e bilancio", "executive": "Executive Assistant (segreteria)"}
+CORSI_AULA = {"magazzino-unico": "Magazziniere 5.0 (nuove iscrizioni)", "magazzino-firenze": "Magazziniere 5.0 — storico Firenze (mantiene la guida assegnata)", "magazzino-pistoia": "Magazziniere 5.0 — storico Pistoia (mantiene la guida assegnata)", "ragioneria": "Ragioneria e bilancio", "executive": "Executive Assistant (segreteria)"}
 
 
 def abilitazioni_aula(uid):

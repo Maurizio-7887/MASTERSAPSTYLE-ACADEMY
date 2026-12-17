@@ -14,8 +14,7 @@ class Tiles(HTMLParser):
 
 c = docente()
 expected = {
-    "firenze-magazzino-30": "/vuoto/lezioni-magazzino/firenze",
-    "pistoia-magazzino-80": "/vuoto/lezioni-magazzino/pistoia",
+    "magazziniere-5": "/vuoto/magazziniere",
     "firenze-amministrazione": "/vuoto/s4/dati/?esercizio_guida=dicembre-wms",
     "executive-assistant": "/vuoto/s4/dati/?esercizio_guida=executive-assistant",
 }
@@ -26,27 +25,23 @@ for url in ("/", "/vuoto/"):
     parser = Tiles()
     parser.feed(landing)
     actual = dict(parser.found)
-    assert len(parser.found) == 4, (url, parser.found)
+    assert len(parser.found) == 3, (url, parser.found)
     assert actual == expected, (url, actual)
     for _, target in parser.found:
         assert c.get(target).status_code == 200, target
-    # Le due tile dei magazzinieri includono gia' la teoria completa,
-    # con l'accesso al corretto esercizio operativo in altra scheda.
-    for slug, script in [('firenze', 'dicembre-magazzino-30'), ('pistoia', 'dicembre-magazzino')]:
-        theory_page = c.get(f'/vuoto/lezioni-magazzino/{slug}').get_data(as_text=True)
-        assert 'Indice delle lezioni' in theory_page
-        assert 'ESERCITAZIONE — SEMPRE DISPONIBILE' in theory_page
-        assert 'esercizio_guida=' + script in theory_page
-    assert landing.index('data-corso="firenze-magazzino-30"') < landing.index('data-corso="pistoia-magazzino-80"')
-    assert landing.index('data-corso="pistoia-magazzino-80"') < landing.index('data-corso="firenze-amministrazione"')
+    theory_page = c.get("/vuoto/magazziniere").get_data(as_text=True)
+    assert "Indice delle lezioni" in theory_page
+    assert "ESERCITAZIONE — SEMPRE DISPONIBILE" in theory_page
+    assert 'id="apri-simulatore-erp"' in theory_page
+    assert landing.index('data-corso="magazziniere-5"') < landing.index('data-corso="firenze-amministrazione"')
     assert landing.index('data-corso="firenze-amministrazione"') < landing.index('data-corso="executive-assistant"')
     assert "EXECUTIVE ASSISTANT · SEGRETERIA" in landing
-    assert "PISTOIA · MAGAZZINO 80 ORE" in landing
-    assert "FIRENZE · MAGAZZINO 30 ORE" in landing
+    assert "MAGAZZINIERE 5.0" in landing
+    assert "FIRENZE · MAGAZZINO 30 ORE" not in landing and "PISTOIA · MAGAZZINO 80 ORE" not in landing
     assert "FIRENZE · AMMINISTRAZIONE" in landing
     assert "Cambiare pulsante" in landing or "Cambiare guida" in landing
     if url == "/":
         for obsolete in ("Entra nel sistema integrato", "Avvio e ripresa del lavoro", "Corso FORMAS Pistoia"):
             assert obsolete not in landing, obsolete
-        assert landing.count('data-corso="') == 4
-print("OK: four separate course tiles with correct guided access on Home and Launchpad")
+        assert landing.count('data-corso="') == 3
+print("OK: three separate course tiles with correct guided access on Home and Launchpad")
