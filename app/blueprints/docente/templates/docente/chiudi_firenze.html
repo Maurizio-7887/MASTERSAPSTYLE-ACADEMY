@@ -1,5 +1,12 @@
 {% extends "academy/base.html" %}
-{% block titolo %}Chiudi il corso di Firenze{% endblock %}
+{% block titolo %}Chiudi il corso di Firenze<h2>Allievi già spostati da Firenze ({{ spostati|length }})</h2>
+<p>Qui vedi se ognuno è davvero ripartito da zero. Se una scheda del simulatore era rimasta aperta durante lo spostamento, può aver rimesso l'azienda di Firenze (riga in rosso): falla <b>chiudere</b> all'allievo e premi «Ricomincia da zero».</p>
+{% if spostati %}<table style="border-collapse:collapse;width:100%">
+<tr><th style="text-align:left;padding:6px;border-bottom:1px solid #ccd">Allievo</th><th style="text-align:left;padding:6px;border-bottom:1px solid #ccd">Lavoro ERP adesso</th><th style="padding:6px;border-bottom:1px solid #ccd"></th></tr>
+{% for r in spostati %}<tr style="{{ 'background:#fdecec' if r.allarme }}"><td style="padding:6px">{{ r.u.nome }} <small>({{ r.u.username }})</small></td><td style="padding:6px">{{ r.stato }}</td>
+<td style="padding:6px"><form method="post" action="{{ url_for('docente.ricomincia_magazzino', uid=r.u.id) }}" style="margin:0;display:flex;gap:6px;align-items:center"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="torna" value="{{ url_for('docente.chiudi_firenze') }}"><input name="conferma" size="3" placeholder="SI" autocomplete="off"><button type="submit" style="background:#bb0000;color:#fff;border:0;border-radius:7px;padding:7px 11px;font-weight:700">Ricomincia da zero</button></form></td></tr>{% endfor %}
+</table>{% else %}<p>Nessuno.</p>{% endif %}
+{% endblock %}
 {% block contenuto %}
 <h1>Chiudi il corso di Firenze</h1>
 {% include "docente/_menu.html" %}
@@ -15,4 +22,11 @@
 <p><label>Per confermare scrivi <b>SI</b>: <input name="conferma" size="4" autocomplete="off"></label></p>
 <button type="submit" style="background:#bb0000;color:#fff;border:0;border-radius:8px;padding:12px 18px;font-weight:800">Chiudi Firenze e sposta tutti in Magazzino 5.0</button></form>
 {% else %}<p>Nessun allievo è abilitato al corso di Firenze.</p>{% endif %}
+<h2>Allievi già spostati da Firenze ({{ spostati|length }})</h2>
+<p>Qui vedi se ognuno è davvero ripartito da zero. Se una scheda del simulatore era rimasta aperta durante lo spostamento, può aver rimesso l'azienda di Firenze (riga in rosso): falla <b>chiudere</b> all'allievo e premi «Ricomincia da zero».</p>
+{% if spostati %}<table style="border-collapse:collapse;width:100%">
+<tr><th style="text-align:left;padding:6px;border-bottom:1px solid #ccd">Allievo</th><th style="text-align:left;padding:6px;border-bottom:1px solid #ccd">Lavoro ERP adesso</th><th style="padding:6px;border-bottom:1px solid #ccd"></th></tr>
+{% for r in spostati %}<tr style="{{ 'background:#fdecec' if r.allarme }}"><td style="padding:6px">{{ r.u.nome }} <small>({{ r.u.username }})</small></td><td style="padding:6px">{{ r.stato }}</td>
+<td style="padding:6px"><form method="post" action="{{ url_for('docente.ricomincia_magazzino', uid=r.u.id) }}" style="margin:0;display:flex;gap:6px;align-items:center"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="torna" value="{{ url_for('docente.chiudi_firenze') }}"><input name="conferma" size="3" placeholder="SI" autocomplete="off"><button type="submit" style="background:#bb0000;color:#fff;border:0;border-radius:7px;padding:7px 11px;font-weight:700">Ricomincia da zero</button></form></td></tr>{% endfor %}
+</table>{% else %}<p>Nessuno.</p>{% endif %}
 {% endblock %}

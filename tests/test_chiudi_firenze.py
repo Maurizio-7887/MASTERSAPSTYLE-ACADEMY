@@ -4,7 +4,7 @@ import json
 from tests._client import app, docente, csrf, entra
 from app.db import db, Utente, Impostazione, StatoLavoro, ArchivioLavoro
 
-VECCHIO = json.dumps({"lab": "erp", "corsoMagazzino": "dicembre-magazzino-30", "registrazioni": [{"id": 1}, {"id": 2}]})
+VECCHIO = json.dumps({"lab": "erp", "corsoMagazzino": "dicembre-magazzino", "registrazioni": [{"id": i} for i in range(1, 9)]})
 ALTRO = json.dumps({"lab": "erp", "corsoMagazzino": "dicembre-magazzino", "registrazioni": [{"id": 1}]})
 with app.app_context():
     ids = {}
@@ -46,4 +46,28 @@ h = c.get("/vuoto/magazziniere").get_data(as_text=True)
 assert "esercizio_guida=dicembre-magazzino&amp;riprendi=1" in h and "pratica=essenziale" not in h
 assert c.get("/vuoto/s4/dati/?esercizio_guida=dicembre-magazzino&riprendi=1").status_code == 200
 assert c.get("/vuoto/magazzino-5-0/asrs").status_code == 200 and c.get("/vuoto/uf9-pistoia/laboratorio").status_code == 200
+# una scheda rimasta aperta rimanda l'azienda di Firenze: il server la rifiuta e l'allievo si riallinea
+from tests._client import csrf as _c
+with app.app_context():
+    s = StatoLavoro.query.filter_by(utente_id=ids["cf.firenze"], versione="erp-ft").first(); rev = s.rev
+pag = c.get("/vuoto/s4/dati/?esercizio_guida=dicembre-magazzino&riprendi=1").get_data(as_text=True)
+import re
+tok = re.search(r'"csrf": "([^"]+)"', pag).group(1)
+r = c.post("/api/stato/erp-ft", json={"csrf": tok, "stato": VECCHIO}, headers={"X-CSRF": tok})
+assert r.status_code == 409 and "ripartire da zero" in r.get_json()["errore"], r.get_data(as_text=True)
+nuova = json.dumps({"lab": "erp", "corsoMagazzino": "dicembre-magazzino", "registrazioni": [{"id": 1}]})
+assert c.post("/api/stato/erp-ft", json={"csrf": tok, "stato": nuova}, headers={"X-CSRF": tok}).status_code == 200, "l'azienda nuova si salva"
+# il pannello mostra chi è ripartito e chi no; il docente può far ripartire un singolo allievo
+with app.app_context():
+    s = StatoLavoro.query.filter_by(utente_id=ids["cf.firenze"], versione="erp-ft").first()
+    s.dati = VECCHIO; db.session.commit()       # come se una scheda aperta l'avesse rimessa prima della protezione
+p2 = d.get("/docente/chiudi-firenze").get_data(as_text=True)
+assert "ha ancora l" in p2 and "azienda di Firenze (8 scritture)" in p2
+r = d.post(f"/docente/allievo/{ids['cf.firenze']}/ricomincia-magazzino", data={"csrf": csrf(p2), "conferma": "SI"})
+assert r.status_code == 302
+with app.app_context():
+    assert json.loads(StatoLavoro.query.filter_by(utente_id=ids["cf.firenze"], versione="erp-ft").first().dati)["lab"] == "nuovo-inizio-magazzino-5"
+    ultimo = ArchivioLavoro.query.filter_by(utente_id=ids["cf.firenze"]).order_by(ArchivioLavoro.id.desc()).first()
+    assert "ripartenza da zero" in ultimo.motivo and ultimo.dati == VECCHIO
+assert "riparte da zero" in d.get("/docente/chiudi-firenze").get_data(as_text=True)
 print("OK chiusura Firenze: allievi in Magazzino 5.0 con guida completa, ripartenza da zero, lavoro precedente in archivio")

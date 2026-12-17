@@ -94,6 +94,19 @@ def chiave_storage(versione):
     return f"ferro-transenne-fi-2026-{versione}-civilistico"
 
 
+RIPARTENZA_LAB = "nuovo-inizio-magazzino-5"
+
+
+def _ripartenza_violata(vecchio, nuovo):
+    """Dopo una ripartenza da zero decisa dal docente si accetta solo un'azienda appena creata (al massimo 2 scritture),
+    non il lavoro precedente rimandato da una scheda del browser rimasta aperta."""
+    lab_v, _ = riassunto(vecchio)
+    if lab_v != RIPARTENZA_LAB:
+        return False
+    _, n_n = riassunto(nuovo)
+    return (n_n or 0) > 2
+
+
 def stato_salvato(utente, versione):
     if utente is None:
         return None
@@ -154,6 +167,10 @@ def stato(versione):
     if s is None:
         s = StatoLavoro(utente_id=u.id, versione=versione, dati=dati, rev=1)
         db.session.add(s)
+    elif s.dati != dati and _ripartenza_violata(s.dati, dati):
+        # il docente ha fatto ripartire l'allievo da zero: una pagina rimasta aperta con l'azienda di prima non la rimette
+        db.session.rollback()
+        return jsonify(errore="il docente ti ha fatto ripartire da zero: ricarica la pagina", rev=s.rev, stato=s.dati), 409
     elif s.dati != dati:
         # il docente ha corretto il lavoro sul server: una pagina rimasta aperta con i dati di prima non lo sovrascrive
         m = marca(s.dati)

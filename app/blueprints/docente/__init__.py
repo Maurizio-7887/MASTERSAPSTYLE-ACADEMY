@@ -437,6 +437,62 @@ def allievi_firenze():
     return out
 
 
+def _riparti(u, motivo):
+    """Il lavoro ERP dell'allievo va in archivio e l'allievo riparte da un'azienda nuova. Ritorna True se c'era lavoro."""
+    s = StatoLavoro.query.filter_by(utente_id=u.id, versione="erp-ft").first()
+    if s is None or s.dati == NUOVO_INIZIO:
+        return False
+    db.session.add(ArchivioLavoro(utente_id=u.id, versione="erp-ft", dati=s.dati, motivo=motivo[:200]))
+    s.dati, s.rev, s.aggiornato = NUOVO_INIZIO, s.rev + 1, adesso()
+    return True
+
+
+def _scritture(dati):
+    import json
+    try:
+        o = json.loads(dati)
+    except (TypeError, ValueError):
+        return 0
+    return len(o.get("registrazioni") or []) if isinstance(o, dict) else 0
+
+
+def ex_firenze():
+    """Allievi già spostati da Firenze, con lo stato del loro lavoro ERP attuale."""
+    righe = []
+    archivi = ArchivioLavoro.query.filter(ArchivioLavoro.motivo.like("corso Firenze chiuso%")).order_by(ArchivioLavoro.creato).all()
+    visti = set()
+    for a in archivi:
+        if a.utente_id in visti:
+            continue
+        visti.add(a.utente_id)
+        u = db.session.get(Utente, a.utente_id)
+        s = StatoLavoro.query.filter_by(utente_id=a.utente_id, versione="erp-ft").first()
+        if u is None:
+            continue
+        if s is None or s.dati == NUOVO_INIZIO:
+            stato, allarme = "riparte da zero: l'azienda nuova non è ancora stata creata", False
+        else:
+            n, vecchie = _scritture(s.dati), _scritture(a.dati)
+            allarme = n >= vecchie and vecchie > 2
+            stato = (f"⚠ ha ancora l'azienda di Firenze ({n} scritture): una pagina rimasta aperta l'ha rimessa" if allarme
+                     else f"azienda nuova in corso ({n} scritture, aggiornata {ora_italiana(s.aggiornato)})")
+        righe.append({"u": u, "stato": stato, "allarme": allarme})
+    return righe
+
+
+@bp.route("/allievo/<int:uid>/ricomincia-magazzino", methods=["POST"])
+def ricomincia_magazzino(uid):
+    u = _allievo(uid)
+    if request.form.get("conferma") != "SI":
+        flash("Scrivi SI per confermare.", "errore")
+    elif _riparti(u, f"ripartenza da zero in Magazzino 5.0 decisa dal docente · {ora_italiana(adesso())}"):
+        db.session.commit()
+        flash(f"{u.nome} riparte da zero: alla prossima pagina trova «Crea l'azienda». Il lavoro di prima è in archivio.", "ok")
+    else:
+        flash(f"{u.nome} non ha lavoro da archiviare: riparte già da zero.", "ok")
+    return redirect(request.form.get("torna") or url_for("docente.chiudi_firenze"))
+
+
 @bp.route("/chiudi-firenze", methods=["GET", "POST"])
 def chiudi_firenze():
     """Chiude il corso di Firenze: gli allievi passano al corso completo Magazzino 5.0 (ex Pistoia) e ripartono da zero.
@@ -451,16 +507,12 @@ def chiudi_firenze():
             corsi = set(r.valore.split(",")) - {"magazzino-firenze"}
             corsi.add("magazzino-pistoia")
             r.valore = ",".join(sorted(c for c in corsi if c))
-            s = StatoLavoro.query.filter_by(utente_id=u.id, versione="erp-ft").first()
-            if s is not None and s.dati != NUOVO_INIZIO:
-                db.session.add(ArchivioLavoro(utente_id=u.id, versione="erp-ft", dati=s.dati,
-                                              motivo=f"corso Firenze chiuso: lavoro conservato prima della ripartenza in Magazzino 5.0 · {etichetta}"[:200]))
-                s.dati, s.rev, s.aggiornato = NUOVO_INIZIO, s.rev + 1, adesso()
+            _riparti(u, f"corso Firenze chiuso: lavoro conservato prima della ripartenza in Magazzino 5.0 · {etichetta}")
         db.session.commit()
         flash(f"Corso di Firenze chiuso: {len(elenco)} allievi spostati in Magazzino 5.0 (guida completa). "
               "Alla prossima pagina ripartono da un'azienda nuova; il lavoro precedente è in archivio.", "ok")
         return redirect(url_for("docente.chiudi_firenze"))
-    return render_template("docente/chiudi_firenze.html", elenco=elenco)
+    return render_template("docente/chiudi_firenze.html", elenco=elenco, spostati=ex_firenze())
 
 
 def abilitazioni_aula(uid):
