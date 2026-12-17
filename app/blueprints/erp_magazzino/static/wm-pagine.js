@@ -68,6 +68,21 @@
     function seleziona(xs,v){return xs.map(function(x){return '<option value="'+e(x[0])+'" '+(String(x[0])===String(v)?'selected':'')+'>'+e(x[1])+'</option>';}).join('');}
     function cardKpi(v,l){return '<div><b>'+v+'</b><span>'+l+'</span></div>';}
     function somma(k){return p.giorni.reduce(function(s,x){return s+x[k];},0);}
+    var confronto=ds.ctConfronto==='1'?WM.confrontaTower(cfg):null;
+    function scenari(){
+      if(!confronto)return '';
+      var rec=confronto.scenari.find(function(x){return x.id===confronto.raccomandato;});
+      function delta(x,k){var n=x.delta[k];return nm(x.metriche[k])+(n===0?'':' <b style="color:'+(n<0?'#0f766e':'#b91c1c')+'">('+(n>0?'+':'')+nm(n)+')</b>');}
+      function oreExtra(x,k){var n=x.delta[k];return (n>0?'+':'')+nm(n);}
+      var cause=Object.entries(confronto.base.metriche.causa);
+      var detail=rec?'<p class="lab-nota"><b>Scenario da approfondire: '+e(rec.titolo)+'</b> · '+e(rec.nota)+'. Non peggiora gli indicatori di rischio confrontati; non è un piano operativo esecutivo.</p>':'<p class="lab-nota"><b>Nessun intervento testato migliora i rischi misurati senza peggiorarne altri.</b> Verifica materiali, appuntamenti, missioni bloccate e altre cause prima di aumentare le risorse.</p>';
+      return L.scheda('','Confronto scenari e raccomandazioni','Stessi documenti e orizzonte, capacità alternative',
+        detail+L.tabella(['Scenario','Turno WMS / centro PP','Addetti packing / lead','Consegne a rischio','Trasporti a rischio','PP in ritardo o non previsti','Giorni-area sovraccarichi','Ritardo SD minimo (gg)','Ore WMS in più','Ore PP in più','Ore packing in più','Simula'],confronto.scenari.map(function(x){
+          var c=x.config;return ['<b>'+e(x.titolo)+'</b>'+(rec&&x.id===rec.id?' <strong style="color:#0f766e">✓ Suggerito</strong>':'')+'<br><small>'+e(x.nota)+'</small>',c.oreWms+' h / '+c.oreCentro+' h',c.addettiPack+' / '+c.leadPutaway+' gg',delta(x,'consegneRischio'),delta(x,'trasportiRischio'),delta(x,'ppRischio'),delta(x,'giorniAreaSovraccarichi'),delta(x,'giorniRitardoSD'),oreExtra(x,'oreWms'),oreExtra(x,'orePP'),oreExtra(x,'orePacking'),x.id==='base'?'Attivo':'<button type="button" class="lab-btn sec" data-ct-scenario="'+e(x.id)+'">Usa ipotesi</button>'];
+        }))+
+        L.tabella(['Cause alla scadenza · scenario corrente','Documenti›'],cause.map(function(x){return [e(x[0]),nm(x[1])];}),'Nessuna preparazione a rischio alla data obiettivo.')+
+        '<p class="lab-nota">Le variazioni tra parentesi sono rispetto allo scenario corrente. Il ritardo SD per un documento non pronto è un minimo fino al giorno successivo all’orizzonte, non una promessa. Ore in più: capacità disponibile stimata per mezzo/operatore, centro PP e addetto packing, non costi o ore lavorate; a parità di rischio la graduatoria preferisce il minore incremento totale indicativo, non un ottimo economico. L’estensione WMS estende anche il turno packing. L’effetto di WMS/baie/posti rimane un confronto di pressione, non una schedulazione di dettaglio. Le ipotesi non assegnano persone né registrano movimenti.</p>');
+    }
     var filtroArea=ds.ctArea||'',filtroAlert=ds.ctAlert||'tutti',filtroGiorno=ds.ctAlertDay||'tutti',fasi=Array.from(new Set(p.agenda.map(function(a){return a.fase;})));
     var ag=p.agenda.filter(function(a){return a.data===sel.data&&(!filtroArea||a.fase===filtroArea);}),alar=p.allarmi.filter(function(a){return (filtroAlert==='tutti'||a.livello===filtroAlert)&&(filtroGiorno==='tutti'||a.data===sel.data);});
     var capacityRows=p.giorni.map(function(x){
@@ -84,8 +99,9 @@
     var allBaie=Object.keys(WM.BAIE_GR).concat(Object.keys(window.SP4&&window.SP4.BAIE||{B01:1,B02:1,B03:1}));
     radice.innerHTML=navMonitor()+L.scheda('','Logistics Control Tower · W100','Pianificazione integrata e previsioni di capacità',
       '<p class="lab-nota">Fotografia del gestionale al '+fd(q.snapshot)+'. Scenario dal '+fd(q.data)+' al '+fd(q.fine)+'. Nessuna scrittura, assegnazione o modifica automatica.</p>'+
-      '<div class="lab-filtro"><label>Inizio previsione <input type="date" id="ct-data" min="'+e(q.snapshot)+'" value="'+e(q.data)+'"></label>'+numero('giorni','Orizzonte (giorni)',q.giorni,1,30)+numero('oreWms','Ore WMS dalle 06:00',q.oreWms,1,16)+numero('oreCentro','Ore/giorno per centro PP',q.oreCentro,1,16)+numero('addettiPack','Addetti packing dedicati',q.addettiPack,1,8)+numero('minPack','Minuti per collo',q.minPack,1,60)+numero('leadPutaway','Lead messa a posto (gg)',q.leadPutaway,0,3)+numero('soglia','Preallarme (%)',q.soglia,50,100)+'</div><button class="lab-btn" type="button" id="ct-calcola">Ricalcola scenario</button> <span id="ct-errore" role="alert"></span>')+
+      '<div class="lab-filtro"><label>Inizio previsione <input type="date" id="ct-data" min="'+e(q.snapshot)+'" value="'+e(q.data)+'"></label>'+numero('giorni','Orizzonte (giorni)',q.giorni,1,30)+numero('oreWms','Ore WMS dalle 06:00',q.oreWms,1,16)+numero('oreCentro','Ore/giorno per centro PP',q.oreCentro,1,16)+numero('addettiPack','Addetti packing dedicati',q.addettiPack,1,8)+numero('minPack','Minuti per collo',q.minPack,1,60)+numero('leadPutaway','Lead messa a posto (gg)',q.leadPutaway,0,3)+numero('soglia','Preallarme (%)',q.soglia,50,100)+'</div><button class="lab-btn" type="button" id="ct-calcola">Ricalcola scenario</button> <button class="lab-btn sec" type="button" id="ct-confronta">'+(confronto?'Chiudi confronto':'Confronta scenari what-if')+'</button> <span id="ct-errore" role="alert"></span>')+
       '<div class="kpi4">'+cardKpi('<span style="color:#b91c1c">'+crit.length+'</span>','criticità nell’orizzonte')+cardKpi('<span style="color:#b45309">'+avv.length+'</span>','preallarmi')+cardKpi(somma('consegneARischio')+' / '+somma('consegneDovute'),'preparazioni a rischio / dovute')+cardKpi(p.senzaData.length,'documenti senza data')+'</div>'+
+      scenari()+
       '<div class="lab-griglia">'+L.scheda('','Fotografia corrente','Giacenza fisica distinta dalle riserve',L.tabella(['Tipo','Presenti›','Impegni attuali›','Capacità fisica›','Capacità utile›'],p.zoneAttuali.map(function(z){return [e(z.tipo),z.presenti,z.impegnati,z.capacita,z.capacitaEffettiva];}))+'<p>Compiti aperti '+p.aperti+' · visite fisiche '+p.visitePresenti+' · camion in attesa '+p.piazzaleAttuale+'.</p>')+
       L.scheda('','Flusso integrato nell’orizzonte','Volumi stimati, non operazioni confermate','<div class="kpi4">'+cardKpi(somma('arriviUdC'),'UdC inbound')+cardKpi(somma('produzioneUdC'),'UdC da PP')+cardKpi(somma('putaway'),'missioni putaway')+cardKpi(somma('picking'),'missioni picking')+cardKpi(somma('staging'),'missioni staging')+cardKpi(somma('colliPronti'),'nuovi colli pronti')+cardKpi(somma('prodCompletati'),'ordini PP con versamento previsto')+cardKpi(somma('trasportiARischio')+' / '+somma('trasporti'),'trasporti a rischio')+'</div>')+'</div>'+
       L.scheda('','Previsione saturazioni giornaliere','Seleziona il giorno per approfondire',
@@ -107,7 +123,7 @@
       L.scheda('','Ordini di produzione · previsione versamento','Il materiale non disponibile o la capacità insufficiente spostano l’uscita',
         L.tabella(['Ordine','Prodotto','Residuo›','Componente','Fabbisogno residuo iniziale›','Manca a scadenza›','Manca a fine scenario›','Fine pianificata','Versamento previsto','Ore residue finali›'],p.produzione.map(function(a){return [e(a.rif),e(a.materiale),nm(a.residuo),e(a.componente),nm(a.fabbisogno),nm(a.mancanteAllaScadenza),nm(a.mancante),a.fine?fd(a.fine):'Da pianificare',a.finePrevista?fd(a.finePrevista):'Non previsto',nm(a.oreResidue)];}),'Nessun ordine residuo.'))+
       L.scheda('','Ordini cliente e consegne · prontezza stimata','Prontezza per preparazione, non prova dell’uscita merci',
-        L.tabella(['Documento','Materiale','Quantità›','Data cliente','Target scenario','Manca a fine scenario›','Pronta stimata','Trasporto'],p.spedizioni.map(function(a){return [e(a.rif+(a.consegna?' · consegna':' · ordine')),e(a.mat),nm(a.qta),a.scadenza?fd(a.scadenza):'—',fd(a.target),nm(a.mancante),a.bloccata?'Bloccata':a.pronta?fd(a.pronta):'Non prevista',e(a.trasporto||'Da creare')];}),'Nessun residuo SD.'))+
+        L.tabella(['Documento','Materiale','Quantità›','Data cliente','Target scenario','Manca al target›','Manca a fine scenario›','Diagnosi al target','Pronta stimata','Trasporto'],p.spedizioni.map(function(a){return [e(a.rif+(a.consegna?' · consegna':' · ordine')),e(a.mat),nm(a.qta),a.scadenza?fd(a.scadenza):'—',fd(a.target),nm(a.allaScadenza?a.allaScadenza.mancante:null),nm(a.mancante),e(a.allaScadenza?a.allaScadenza.causa:'Fuori orizzonte'),a.bloccata?'Bloccata':a.pronta?fd(a.pronta):'Non prevista',e(a.trasporto||'Da creare')];}),'Nessun residuo SD.'))+
       L.scheda('','Documenti senza data operativa','Da completare prima di una pianificazione certa',
         L.tabella(['Area','Riferimento','Materiale','Residuo›','Azione'],p.senzaData.map(function(a){return [e(a.area),e(a.rif),e(a.mat),nm(a.qta),e(a.azione)];}),'Nessun documento undatato.'))+
       L.scheda('','Ipotesi del modello','Leggere prima di usare la previsione',
@@ -117,6 +133,11 @@
       var keys=['data','giorni','oreWms','oreCentro','addettiPack','minPack','leadPutaway','soglia'],x={};keys.forEach(function(k){x[k]=radice.querySelector('#ct-'+k).value;});
       try{WM.controlTower(x);keys.forEach(function(k){ds['ct'+k[0].toUpperCase()+k.slice(1)]=x[k];});ds.ctDay=x.data;ds.ctArea='';rendi();}catch(err){radice.querySelector('#ct-errore').textContent=err.message;}
     };
+    var compare=radice.querySelector('#ct-confronta');if(compare)compare.onclick=function(){ds.ctConfronto=confronto?'0':'1';rendi();};
+    radice.querySelectorAll('[data-ct-scenario]').forEach(function(b){b.onclick=function(){
+      var x=confronto&&confronto.scenari.find(function(s){return s.id===b.dataset.ctScenario;});if(!x)return;
+      Object.keys(x.config).forEach(function(k){ds['ct'+k[0].toUpperCase()+k.slice(1)]=x.config[k];});ds.ctDay=x.config.data;ds.ctArea='';rendi();
+    };});
     [['day','ctDay'],['area','ctArea'],['alert','ctAlert'],['alert-day','ctAlertDay']].forEach(function(k){var x=radice.querySelector('#ct-'+k[0]);if(x)x.onchange=function(){ds[k[1]]=x.value;rendi();};});
     radice.querySelectorAll('[data-ct-day]').forEach(function(b){b.onclick=function(){ds.ctDay=b.dataset.ctDay;rendi();};});
     radice.querySelectorAll('[data-ct-vista]').forEach(function(b){b.onclick=function(){ds.monitorVista=b.dataset.ctVista;ds.giornoPiano=b.dataset.ctRifData;ds.monitorData=b.dataset.ctRifData;rendi();};});

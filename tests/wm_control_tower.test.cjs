@@ -187,3 +187,54 @@ test('pulsanti della Control Tower: ricalcolo, giorno, gravità e ritorno al mon
  elements['#ct-alert'].value='critica';elements['#ct-alert'].onchange();assert.equal(f.lab.dataset.ctAlert,'critica');
  vistaBtn.onclick();assert.equal(f.lab.dataset.monitorVista,'operativo');assert.equal(f.lab.dataset.monitorData,D2);
 });
+
+test('what-if: scenari omogenei, packing risolve il ritardo con meno ore ulteriori, nessuna mutazione',()=>{
+ const f=fixture();f.stock('01-01-1',50);f.stock('01-02-1',50);const c=f.consegna(100);deadline(f,c,D1);
+ const t=f.tras([c],{targa:'ZZ123ZZ',veicolo:'MOTRICE'});f.SP.prenotaBaia({trasporto:t.numero,data:D1,baia:'B01',inizio:'10:00',fine:'11:00'});
+ const params={...cfg,oreWms:1,minPack:60,addettiPack:1};
+ const before=JSON.stringify(f.S),saved=JSON.stringify(f.local);
+ const m=f.WM.confrontaTower(params),other=f.WM.confrontaTower(params);
+ assert.equal(JSON.stringify(m),JSON.stringify(other));assert.equal(JSON.stringify(f.S),before);assert.equal(JSON.stringify(f.local),saved);
+ assert.equal(m.base.metriche.consegneRischio,1);assert.equal(m.base.metriche.trasportiRischio,1);
+ assert.equal(m.base.metriche.causa['Capacità packing / coda'],1);
+ const pack=m.scenari.find(x=>x.id==='packing'),wms=m.scenari.find(x=>x.id==='wms');
+ assert.equal(pack.metriche.consegneRischio,0);assert.equal(pack.metriche.trasportiRischio,0);
+ assert.equal(pack.delta.orePacking,5);assert.ok(pack.extraOre<wms.extraOre);
+ assert.equal(m.raccomandato,'packing');
+ for(const x of m.scenari){assert.equal(x.config.data,D1);assert.equal(x.config.giorni,5);assert.equal(x.metriche.consegneDovute,1);}
+ assert.equal(f.WM.controlTower(params).spedizioni[0].allaScadenza.packMin,60);
+});
+test('diagnosi congelata al target: recupero dopo il ricevimento non cancella la causa originaria',()=>{
+ const f=fixture(),o=po(f,160,D3),pord=pp(f,20,D2),so=ordineCliente(f,20,D3);
+ visit(f,o,160,D3);
+ const p=f.WM.controlTower(cfg),x=p.spedizioni.find(x=>x.rif===so.numero);
+ assert.equal(x.pronta,D5);assert.equal(x.mancante,0);assert.equal(x.allaScadenza.mancante,20);
+ assert.equal(x.allaScadenza.causa,'Materiale non disponibile');
+ const m=f.WM.confrontaTower(cfg);assert.equal(m.base.metriche.causa['Materiale non disponibile'],1);
+ assert.equal(m.base.metriche.giorniRitardoSD,2);
+});
+test('what-if: carenza strutturale e credito bloccato non diventano promesse con più turni',()=>{
+ const f=fixture();ordineCliente(f,20,D1);ordineCliente(f,10,D2,{credito:{stato:'B'}});
+ const c=f.WM.confrontaTower(cfg);
+ assert.equal(c.raccomandato,null);
+ assert.equal(c.base.metriche.causa['Materiale non disponibile'],1);assert.equal(c.base.metriche.causa['Credito bloccato'],1);
+ for(const x of c.scenari){assert.equal(x.metriche.consegneRischio,2);assert.equal(x.ammissibile,false);}
+});
+test('what-if: parametri già al limite, niente duplicati o superamento dei limiti',()=>{
+ const f=fixture(),x=f.WM.confrontaTower({...cfg,oreWms:16,oreCentro:16,addettiPack:8,leadPutaway:0});
+ assert.equal(x.scenari.length,1);assert.equal(x.scenari[0].id,'base');assert.equal(x.raccomandato,null);
+});
+test('what-if UI: confronto e uso ipotesi regolano soltanto i parametri della vista',()=>{
+ const f=fixture();f.stock('01-01-1',50);f.stock('01-02-1',50);const c=f.consegna(100);deadline(f,c,D1);
+ f.window.LAB_PAGINA.pagina='monitor';Object.assign(f.lab.dataset,{monitorVista:'tower',ctData:D1,ctGiorni:'5',ctOreWms:'1',ctMinPack:'60'});
+ const b={dataset:{ctScenario:'packing'}},toggle={};f.lab.querySelector=k=>k==='#ct-confronta'?toggle:null;
+ f.lab.querySelectorAll=k=>k==='[data-ct-scenario]'?[b]:[];
+ const old=JSON.stringify(f.S),local=JSON.stringify(f.local);
+ vm.runInContext(read('app/blueprints/erp_magazzino/static/wm-pagine.js'),f.context);
+ assert.match(f.lab.innerHTML,/Confronta scenari what-if/);
+ toggle.onclick();assert.equal(f.lab.dataset.ctConfronto,'1');
+ for(const x of ['Confronto scenari e raccomandazioni','Scenario da approfondire','Cause alla scadenza','Usa ipotesi','data-ct-scenario="packing"'])assert.ok(f.lab.innerHTML.includes(x),x);
+ b.onclick();assert.equal(Number(f.lab.dataset.ctAddettiPack),2);assert.equal(Number(f.lab.dataset.ctOreWms),1);
+ assert.equal(JSON.stringify(f.S),old);assert.equal(JSON.stringify(f.local),local);
+ toggle.onclick();assert.equal(f.lab.dataset.ctConfronto,'0');assert.doesNotMatch(f.lab.innerHTML,/Confronto scenari e raccomandazioni/);
+});

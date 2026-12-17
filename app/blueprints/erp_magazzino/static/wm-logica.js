@@ -1307,6 +1307,12 @@ window.WM4 = (function () {
         var m=Math.min(packCap,j.packResto);packCap-=m;j.packResto-=m;x.packMin+=m;
         if(j.packResto<=1e-9){j.ready=d;x.colliPronti+=j.colli;linea(d,'','Packing',j.id,j.mat,j.qta,j.colli,'Previsto','Imballare / etichettare SSCC','SD · scenario capacità packing');}
       });
+      // Congela la diagnosi alla data obiettivo: un recupero successivo non
+      // deve cancellare la causa del ritardo osservata nella previsione.
+      sales.filter(function(j){return j.target===d;}).forEach(function(j){
+        j.allaScadenza={mancante:j.ancora,packMin:j.packResto,pickDate:j.pickDate,
+          causa:j.bloccato?'Credito bloccato':j.pickBloccato?'Missioni RF bloccate':j.ready&&j.ready<=d?'Pronta':j.ancora>1e-9?'Materiale non disponibile':j.pickDate>d?'Picking pianificato dopo il target':j.packResto>1e-9?'Capacità packing / coda':'Verificare flusso WMS'};
+      });
     });
     // Previsioni spedizioni: data appuntamento o data cliente. Niente camion
     // inventati per le consegne non ancora assegnate a un trasporto.
@@ -1370,7 +1376,63 @@ window.WM4 = (function () {
     agenda.sort(function(a,b){return a.data.localeCompare(b.data)||fasiAgenda.indexOf(a.fase)-fasiAgenda.indexOf(b.fase)||(a.ora||'99:99').localeCompare(b.ora||'99:99')||a.rif.localeCompare(b.rif);});
     return {parametri:p,zoneAttuali:zoneAttuali,aperti:ap.length,visitePresenti:visite.filter(fisico).length,piazzaleAttuale:yardNow,giorni:righe,agenda:agenda,allarmi:allarmi,senzaData:senzaData,
       produzione:prod.map(function(j){return {rif:j.id,materiale:j.mat,residuo:j.qta,componente:j.componente,fabbisogno:j.need,mancante:j.ancora,mancanteAllaScadenza:j.mancanteAllaScadenza==null?null:j.mancanteAllaScadenza,inizio:j.start,fine:j.due,finePrevista:j.finePrevista,oreResidue:ctSum(j.centri,function(c){return j.ore[c];})};}),
-      spedizioni:sales.map(function(j){return {rif:j.id,mat:j.mat,qta:j.qta,scadenza:j.due,target:j.target,mancante:j.ancora,pronta:j.ready,trasporto:j.trasporto,consegna:j.consegna,bloccata:j.bloccato||j.pickBloccato};})};
+      spedizioni:sales.map(function(j){return {rif:j.id,mat:j.mat,qta:j.qta,scadenza:j.due,target:j.target,mancante:j.ancora,pronta:j.ready,trasporto:j.trasporto,consegna:j.consegna,bloccata:j.bloccato||j.pickBloccato,allaScadenza:j.allaScadenza||null};})};
+  }
+  // Confronto di scenari omogenei: stessi ordini, fotografia e orizzonte.
+  // Non crea piani né presuppone che un aumento di capacità WMS risolva
+  // automaticamente la data di prontezza (il modello WMS resta a pressione).
+  function confrontaTower(i){
+    var base=controlTower(i),p=base.parametri,scelte=[],letti=new Set();
+    var keys=['oreWms','oreCentro','addettiPack','minPack','leadPutaway','soglia'];
+    function param(s){var z={data:p.data,giorni:p.giorni};keys.forEach(function(k){z[k]=p[k];});return Object.assign(z,s);}
+    function m(plan){
+      var d=plan.giorni,pp=plan.produzione.filter(function(o){return o.fine&&o.fine<=p.fine;}),sd=plan.spedizioni.filter(function(o){return o.target<=p.fine;}),causa=Object.create(null);
+      sd.forEach(function(o){if(o.allaScadenza&&o.allaScadenza.causa!=='Pronta'){var k=o.allaScadenza.causa;causa[k]=(causa[k]||0)+1;}});
+      function ore(k){return r2(ctSum(d,function(x){return x[k];})/60);}
+      // Conta giorni-area saturi, non il numero di messaggi duplicati.
+      var sov={wms:0,packing:0,pp:0,baie:0,stoccaggio:0,piazzale:0};
+      function oltre(v){return v===null||v>100;}
+      d.forEach(function(x){
+        if(oltre(x.wmsPerc)||Object.keys(x.wmsProfilo).some(function(k){return x.wmsProfilo[k]>x.profiloDisponibili[k]+1e-9;}))sov.wms++;
+        if(oltre(x.packPerc))sov.packing++;
+        if(oltre(x.prodPerc))sov.pp++;
+        if(oltre(x.inPerc)||oltre(x.outPerc)||Object.keys(x.slot).some(function(k){return x.slot[k]>960;}))sov.baie++;
+        if(x.zone.some(function(z){return oltre(z.perc);}))sov.stoccaggio++;
+        if(oltre(x.yardPerc))sov.piazzale++;
+      });
+      return {consegneDovute:ctSum(d,function(x){return x.consegneDovute;}),consegneRischio:ctSum(d,function(x){return x.consegneARischio;}),
+        trasportiRischio:ctSum(d,function(x){return x.trasportiARischio;}),ppDovuti:pp.length,ppRischio:pp.filter(function(o){return !o.finePrevista||o.finePrevista>o.fine;}).length,
+        giorniAreaSovraccarichi:ctSum(Object.keys(sov),function(k){return sov[k];}),sovraccarichi:sov,causa:causa,oreWms:ore('wmsDisponibili'),orePacking:ore('packDisponibili'),
+        orePP:ctSum(d,function(x){return ctSum(Object.values(x.centri),function(c){return c.capacita;});}),
+        giorniRitardoSD:ctSum(sd,function(o){return Math.max(0,giorni(o.target,o.pronta||ctGiorno(p.fine,1)));}),
+        colliPronti:ctSum(d,function(x){return x.colliPronti;}),allarmiCritici:plan.allarmi.filter(function(a){return a.livello==='critica';}).length};
+    }
+    var bm=m(base);
+    function add(id,titolo,nota,mod,plan){
+      var cfg=param(mod),sig=keys.map(function(k){return cfg[k];}).join('|');
+      if(letti.has(sig))return;letti.add(sig);
+      var v=plan||controlTower(cfg),met=m(v),delta={};
+      ['consegneRischio','trasportiRischio','ppRischio','giorniAreaSovraccarichi','giorniRitardoSD','oreWms','orePacking','orePP','allarmiCritici','colliPronti'].forEach(function(k){delta[k]=r2(met[k]-bm[k]);});
+      var principali=['consegneRischio','trasportiRischio','ppRischio'],qualita=principali.concat(['giorniAreaSovraccarichi','giorniRitardoSD']);
+      // Nessun consiglio che peggiori un indicatore di rischio, anche se ne migliora un altro.
+      var deltaSovraccarichi=Object.fromEntries(Object.keys(bm.sovraccarichi).map(function(k){return [k,met.sovraccarichi[k]-bm.sovraccarichi[k]];}));
+      var ammissibile=id!=='base'&&qualita.every(function(k){return delta[k]<=0;})&&Object.values(deltaSovraccarichi).every(function(v){return v<=0;})&&qualita.some(function(k){return delta[k]<0;});
+      var extraOre=r2(['oreWms','orePacking','orePP'].reduce(function(sum,k){return sum+Math.max(0,delta[k]);},0));
+      scelte.push({id:id,titolo:titolo,nota:nota,config:cfg,metriche:met,delta:delta,deltaSovraccarichi:deltaSovraccarichi,ammissibile:ammissibile,extraOre:extraOre});
+    }
+    var w={oreWms:Math.min(16,p.oreWms+2)},pp={oreCentro:Math.min(16,p.oreCentro+2)},pack={addettiPack:Math.min(8,p.addettiPack+1)},lead={leadPutaway:Math.max(0,p.leadPutaway-1)};
+    add('base','Scenario corrente','Parametri attuali',{},base);
+    add('wms','Estendi turno WMS','Fino a +2 ore; estende anche il turno delle postazioni packing.',w);
+    add('pp','Potenzia capacità PP','Fino a +2 ore per centro di lavoro al giorno.',pp);
+    add('packing','Un addetto packing in più','Risorsa dedicata; non sottratta ai magazzinieri.',pack);
+    add('putaway','Riduci lead messa a posto','Ipotesi di processo: fino a un giorno prima, da validare.',lead);
+    add('combinato','Intervento combinato','Capacità WMS, PP, packing e lead putaway insieme.',Object.assign({},w,pp,pack,lead));
+    var ranking=scelte.filter(function(x){return x.ammissibile;}).sort(function(a,b){
+      var ks=['consegneRischio','trasportiRischio','ppRischio','giorniAreaSovraccarichi','giorniRitardoSD'];
+      for(var k of ks){var z=a.metriche[k]-b.metriche[k];if(z)return z;}
+      return a.extraOre-b.extraOre||a.id.localeCompare(b.id);
+    });
+    return {base:scelte[0],scenari:scelte,raccomandato:ranking.length?ranking[0].id:null};
   }
   // Stato corrente delle ubicazioni e del lavoro. La data seleziona l'età del backlog
   // e il giorno di produttività; non è una ricostruzione delle giacenze storiche.
@@ -1514,7 +1576,7 @@ window.WM4 = (function () {
       return {mat: m, um: S().materiali[m].um, w100: r2(somma(function () { return true; }) - viaggio - dep), viaggio: viaggio, d200: dep, contabile: r2(S().giacenze[m] || 0)};
     });
   }
-  return {controlTower:controlTower,simulaFlussi:simulaFlussi,statoFlussi:statoFlussi,produttivitaTurno:produttivitaTurno,geometriaUbic:geometriaUbic,tragitto:tragitto,tariffeLogistica:tariffeLogistica,salvaTariffeLogistica:salvaTariffeLogistica,stimaCompito:stimaCompito,simulaTragitti:simulaTragitti,applicaSequenzaTragitti:applicaSequenzaTragitti,costiLogistica:costiLogistica,indisponibilitaRisorse:indisponibilitaRisorse,programmaIndisponibilita:programmaIndisponibilita,revocaIndisponibilita:revocaIndisponibilita,CARRELLI:CARRELLI,ABILITAZIONI:ABILITAZIONI,pianiRisorse:pianiRisorse,pianoCompito:pianoCompito,requisitoCompito:requisitoCompito,pianificaCompito:pianificaCompito,propostaRisorse:propostaRisorse,pianificaAutomatico:pianificaAutomatico,avviaCompito:avviaCompito,annullaPiano:annullaPiano,monitorRisorse:monitorRisorse,YARD_POSTI:YARD_POSTI,BAIE_GR:BAIE_GR,visiteYard:visiteYard,prenotaInbound:prenotaInbound,registraOutbound:registraOutbound,ingressoYard:ingressoYard,attraccaInbound:attraccaInbound,liberaInbound:liberaInbound,annullaVisita:annullaVisita,uscitaYard:uscitaYard,monitorYard:monitorYard,verificaMigoYard:verificaMigoYard,registraMigoYard:registraMigoYard,verificaFinestraUscita:verificaFinestraUscita,visitaTrasporto:visitaTrasporto,verificaAttraccoOut:verificaAttraccoOut,attraccoOut:attraccoOut,rilascioOut:rilascioOut,TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
+  return {controlTower:controlTower,confrontaTower:confrontaTower,simulaFlussi:simulaFlussi,statoFlussi:statoFlussi,produttivitaTurno:produttivitaTurno,geometriaUbic:geometriaUbic,tragitto:tragitto,tariffeLogistica:tariffeLogistica,salvaTariffeLogistica:salvaTariffeLogistica,stimaCompito:stimaCompito,simulaTragitti:simulaTragitti,applicaSequenzaTragitti:applicaSequenzaTragitti,costiLogistica:costiLogistica,indisponibilitaRisorse:indisponibilitaRisorse,programmaIndisponibilita:programmaIndisponibilita,revocaIndisponibilita:revocaIndisponibilita,CARRELLI:CARRELLI,ABILITAZIONI:ABILITAZIONI,pianiRisorse:pianiRisorse,pianoCompito:pianoCompito,requisitoCompito:requisitoCompito,pianificaCompito:pianificaCompito,propostaRisorse:propostaRisorse,pianificaAutomatico:pianificaAutomatico,avviaCompito:avviaCompito,annullaPiano:annullaPiano,monitorRisorse:monitorRisorse,YARD_POSTI:YARD_POSTI,BAIE_GR:BAIE_GR,visiteYard:visiteYard,prenotaInbound:prenotaInbound,registraOutbound:registraOutbound,ingressoYard:ingressoYard,attraccaInbound:attraccaInbound,liberaInbound:liberaInbound,annullaVisita:annullaVisita,uscitaYard:uscitaYard,monitorYard:monitorYard,verificaMigoYard:verificaMigoYard,registraMigoYard:registraMigoYard,verificaFinestraUscita:verificaFinestraUscita,visitaTrasporto:visitaTrasporto,verificaAttraccoOut:verificaAttraccoOut,attraccoOut:attraccoOut,rilascioOut:rilascioOut,TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
     inviaTerzista: inviaTerzista, consumaTerzista: consumaTerzista, spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, creaPrelievoReso: creaPrelievoReso, frazionaUdc: frazionaUdc, accorpaUdc: accorpaUdc, udcRiconfezionabili: udcRiconfezionabili, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
     pianoUscitaSpedizione: pianoUscitaSpedizione, uscitaSpedizione: uscitaSpedizione, approvvigiona: approvvigiona, consumaPSA: consumaPSA, trasferisci: trasferisci, conferma: conferma, letturaUdcValida: letturaUdcValida, residuoRecupero: residuoRecupero, recuperiPendenti: recuperiPendenti, recuperaPrelievo: recuperaPrelievo, annulla: annulla, quadratura: quadratura,
     entrataBloccata: entrataBloccata, blocca: blocca, annullaBlocco: annullaBlocco, sblocca: sblocca, rottama: rottama, bloccati: bloccati, bloccato: bloccato,
