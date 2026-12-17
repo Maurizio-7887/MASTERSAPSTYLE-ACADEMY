@@ -60,6 +60,7 @@ window.ST4 = (function () {
     if (!f) { var fx = ((s.fx || {}).documenti || []).find(function (d) { return d.numero === String(i.fattura) && d.lato === 'cliente'; }); if (fx) return stornaFx(fx, i.data); throw Error('Fattura ' + i.fattura + ' inesistente.'); }
     if (['F2', 'RE', 'G2'].indexOf(f.tipo) < 0) throw Error('Il documento ' + f.numero + ' è uno storno.');
     if (f.stornata) throw Error('Fattura già stornata il ' + L.fd(f.stornata) + '.');
+    if(f.tipo==='RE'&&s.ordini.some(o=>o.numero===f.riferimento&&o.reverse))throw Error('Nota di credito collegata a una RMA: non stornarla isolatamente. Serve una rettifica coordinata del fascicolo Reverse Logistics con il docente.');
     if (f.sdi) throw Error('La ' + (f.tipo === 'F2' ? 'fattura' : 'nota di credito') + ' ' + f.numero + ' è già stata trasmessa allo SdI il ' + L.fd(f.sdi.data) + ' (id ' + f.sdi.id + '): per legge non si annulla. ' + (f.tipo === 'F2' ? 'Emetti una nota di credito (Resi e note di credito: reso RE o abbuono G2), che va anch\'essa allo SdI come TD04.' : 'Emetti una nuova fattura per correggerla.'));
     if (f.tipo === 'F2' && pagata('cliente', f.cliente, f.numero, f.totale)) throw Error('La fattura ' + f.numero + ' ha già incassi abbinati: prima storna l\'incasso (FB08), poi la fattura.');
     if (f.tipo === 'F2' && s.ordini.some(function (o) { return o.fattura === f.numero && (o.tipo === 'RE' || o.tipo === 'G2'); })) throw Error('Sulla fattura ci sono resi o richieste di nota di credito: prima annulla quelli.');
@@ -83,6 +84,7 @@ window.ST4 = (function () {
   function vl09(i) {
     var n = N(), s = S(), c = s.consegne.find(function (x) { return x.numero === String(i.consegna); }); if (!c) throw Error('Consegna inesistente.');
     if (c.tipo !== 'LF') throw Error('Per la consegna di reso usa lo storno dell\'entrata merci.');
+    if(((s.wm||{}).reverse||[]).some(r=>r.consegna===c.numero&&!r.risolto))throw Error('Consegna collegata a una RMA attiva o chiusa: usa la gestione coordinata del reso, non lo storno 602.');
     if (c.pgi === false) throw Error('La consegna non ha uscita merci.');
     if (c.fatturata) throw Error('Consegna già fatturata: prima storna la fattura (VF11) — se è già allo SdI, serve un reso.');
     var r0 = regDi('USCITA_MERCI', c.numero); if (!r0) throw Error('Uscita merci della consegna non trovata.');
@@ -179,6 +181,7 @@ window.ST4 = (function () {
   function lt15(i) {
     var n = N(), w = S().wm; if (!w) throw Error('WMS non attivo.');
     var t = w.compiti.find(function (x) { return x.numero === String(i.compito); }); if (!t) throw Error('Compito inesistente.'); if (t.stato !== 'aperto') throw Error('Si annulla solo un compito aperto.');
+    if(t.reverse)throw Error('Compito di reintegro RMA: completa la messa a posto RF collegata al controllo qualità; non annullarlo isolatamente.');
     if (t.tipo === 'BLOCCO') return window.WM4.annullaBlocco(i);
     t.stato = 'annullato'; t.motivo = 'annullato (LT15)' + (i.motivo ? ': ' + i.motivo : '');
     var nuovo = null, data = i.data || t.creato;

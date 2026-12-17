@@ -23,7 +23,7 @@
   }
   function navMonitor(){
     var vista=radice.dataset.monitorVista||'operativo';
-    return '<div class="lab-filtro" style="gap:8px;margin-bottom:12px">'+[['operativo','Monitor operativo'],['reintegro','Reintegro picking'],['priorita','Priorità picking'],['ondate','Wave Management'],['staging','Staging e packing'],['consolidamento','Consolidamento trasporti'],['tms','Transportation Management'],['yard','Piazzale e ricevimento'],['risorse','Operatori e carrelli'],['tragitti','Tragitti e costi'],['flussi','Flussi e congestione'],['tower','Control Tower']].map(function(x){return '<button type="button" class="lab-btn '+(x[0]===vista?'':'sec')+'" data-monitor-vista="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
+    return '<div class="lab-filtro" style="gap:8px;margin-bottom:12px">'+[['operativo','Monitor operativo'],['reintegro','Reintegro picking'],['priorita','Priorità picking'],['ondate','Wave Management'],['staging','Staging e packing'],['consolidamento','Consolidamento trasporti'],['tms','Transportation Management'],['reverse','Reverse Logistics'],['yard','Piazzale e ricevimento'],['risorse','Operatori e carrelli'],['tragitti','Tragitti e costi'],['flussi','Flussi e congestione'],['tower','Control Tower']].map(function(x){return '<button type="button" class="lab-btn '+(x[0]===vista?'':'sec')+'" data-monitor-vista="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
   }
   function collegaNavMonitor(){radice.querySelectorAll('[data-monitor-vista]').forEach(function(b){b.onclick=function(){radice.dataset.monitorVista=b.dataset.monitorVista;rendi();};});}
   function dataPiano(){return radice.dataset.giornoPiano||WM.oggi()||W().attivo;}
@@ -33,6 +33,61 @@
   function etVis(v){return v.id+' · '+v.tipo+' · '+v.targa+' · '+v.baia+' · '+v.stato;}
   function dataOra(ts){return ts?fd(ts.slice(0,10))+' '+ts.slice(11):'—';}
   function barraK(p){return '<b>'+n0(p)+'%</b><div style="height:8px;min-width:80px;background:#dbe2ea;border-radius:4px;overflow:hidden"><div style="height:100%;width:'+Math.min(100,p)+'%;background:'+(p>=90?'#c2410c':p>=75?'#ca8a04':'#137c65')+'"></div></div>';}
+  function mostraReverse(){
+    var ds=radice.dataset,m=WM.monitorReverse(),k=m.kpi,d=m.data,rs=m.casi,sel=rs.find(r=>r.id===ds.reverseRma)||rs.at(-1),v=sel||null;
+    function card(q,l){return '<div><b>'+q+'</b><span>'+l+'</span></div>';}
+    function euro(x){return x==null?'—':eur(x)+' €';}
+    var tipi=[['DANNO','Merce danneggiata'],['NON_CONFORME','Non conforme'],['ERRATO','Articolo errato'],['RIFIUTO','Rifiuto alla consegna'],['ECCEDENZA','Quantità eccedente'],['ALTRO','Altro']];
+    var opts=[['','— seleziona DDT / consegna —']].concat(m.consegne.filter(c=>c.clienteDisp>0||c.podDisp>0).map(c=>[c.numero,(c.ddt||c.numero)+' · '+U.nome(S(),c.cliente)+' · '+c.mat+' · cliente '+c.clienteDisp+' / POD '+c.podDisp+' pz']));
+    function campoRma(prefix,campi,azione,label){return L.modulo(prefix,[['rma','Pratica RMA','select',v.id,[[v.id,v.id]]]].concat(campi),[[azione,label]]);}
+    function spese(voci){return [['trasporto','Ritiro / trasporto €','num',voci?voci.trasporto:0],['movimentazione','Movimentazione €','num',voci?voci.movimentazione:0],['qualita','Controllo qualità €','num',voci?voci.qualita:0],['smaltimento','Smaltimento / oneri accessori €','num',voci?voci.smaltimento:0]];}
+    var nuova=L.scheda('','Apri un reclamo','Scegli una consegna effettivamente partita; un POD anomalo può generare una richiesta di reso per la merce non consegnata.',
+      L.modulo('rva',[['consegna','DDT / consegna origine','select','',opts],['origine','Origine','select','CLIENTE',[['CLIENTE','Reclamo dopo consegna'],['POD','POD parziale / rifiutato']]],['tipo','Causa','select','DANNO',tipi],['qta','Pezzi contestati','num',''],['riferimento','Riferimento della prova (email / verbale)','text'],['motivo','Descrizione del problema','text'],['data','Data reclamo','date',d]],[['apri','Apri pratica RMA']]));
+    var elenco=L.scheda('','Registro reclami e resi','Quantità e documenti riconciliati con la spedizione originale',L.tabella(['RMA','DDT / consegna','Cliente','Materiale','Pezzi','Causa','RE','Stato','Atteso','Conformi / scarti','Costo prev.','Costo cons.'],rs.map(r=>[e(r.id),e(r.ddt||r.consegna),e(U.nome(S(),r.cliente)),e(r.mat),r.qta,e(tipi.find(x=>x[0]===r.tipo)?.[1]||r.tipo),e(r.reso||'—'),'<b>'+e(r.stato)+'</b>',r.atteso?fd(r.atteso):'—',r.buoni+' / '+r.scarti,euro(r.preventivo?.totale),euro(r.consuntivo?.totale)]),'Nessuna pratica aperta.'));
+    var dettaglio='';
+    if(v){
+      var doc=S().consegne.find(c=>c.numero===v.consegna),seriali=doc&&doc.seriali||[],o=S().ordini.find(o=>o.numero===v.reso&&o.reverse===v.id);
+      var controlli=WM.quanti(q=>q.reverse===v.id&&q.reverseInEsame&&q.ubic==='Q-ZONE'&&q.qta>0),next='';
+      if(v.stato==='reclamo'){
+        next=L.scheda('','Autorizzazione RMA e ritiro','Con la fattura F2 si crea il RE originale; nessun movimento di stock.',
+          campoRma('rvb',[['data','Data autorizzazione','date',d],['atteso','Rientro atteso','date',d],['vettore','Vettore / ritiro previsto','text','']].concat(spese(),[['perdita','Perdita merce prevista €','num',0]]),'aut','Autorizza e crea RE'))+
+          L.scheda('','Risoluzione senza reso','Solo prima dell’autorizzazione; non registra accrediti o movimenti.',campoRma('rvc',[['data','Data chiusura','date',d],['motivo','Motivo / esito del reclamo','text']],'ris','Chiudi senza reso'));
+      }else if(v.stato==='attesa rientro'){
+        next=L.scheda('','Ricevimento del reso · 651','Verifica fisicamente il documento e la quantità del RE. La merce entra in Q-ZONE bloccata.',
+          (seriali.length?'<p class="lab-nota">Seriali della consegna: '+seriali.map(e).join(', ')+'. Inserisci soltanto quelli effettivamente rientrati.</p>':'')+
+          campoRma('rvd',[['ddt','DDT / verbale di rientro','text'],['qta','Pezzi fisicamente ricevuti','num',''],['seriali','Seriali (solo per articoli serializzati; separati da virgola)','text'],['data','Data ricezione','date',d]],'ricevi','Registra 651 in quarantena'));
+      }else if(v.stato==='controllo qualità'){
+        next=L.scheda('','Controllo qualità per UdC','Controlla integrità, identificazione e quantità: i conformi si sbloccano, gli altri sono rottamati con causale motivata.',
+          L.tabella(['UdC','Lotto di rientro','Seriale','Pezzi da controllare','Ubicazione'],controlli.map(q=>[e(q.udc),e(q.lotto),e(q.seriale||'—'),q.qta,e(q.ubic)]),'Nessuna UdC disponibile; controlla la quadratura.')+
+          campoRma('rve',[['udc','UdC da ispezionare','select','',[['','— seleziona —']].concat(controlli.map(q=>[q.udc,q.udc+' · '+q.qta+' pz'+(q.seriale?' · '+q.seriale:'')]))],['buoni','Pezzi conformi (resto = scarto)','num',''],['esame','Controllo effettuato / difetto rilevato','text'],['operatore','Addetto controllo qualità','text'],['data','Data controllo','date',d]],'qc','Registra esito QC e genera movimenti'));
+      }else if(v.stato==='messa a posto'){
+        next=L.scheda('','Messa a posto RF','Le UdC conformi sono sbloccate in Q-ZONE; conferma i compiti di messa a posto prima di dichiarare il reintegro fisico.',
+          tabCompiti(WM.aperti().filter(t=>t.reverse===v.id))+'<a class="lab-btn" href="'+e(location.pathname.replace(/\/[^/]*$/,'/'))+'rf">Vai alla pistola RF</a>');
+      }
+      if(v.ricevuto&&v.daControllare===0&&o&&!o.accreditato){
+        next+=L.scheda('','Nota di credito SD','Il RE è ricevuto e controllato. L’accredito commerciale resta separato dal costo logistico.',campoRma('rvf',[['data','Data nota di credito','date',d]],'nc','Emetti nota di credito RE'));
+      }
+      if(v.stato==='consuntivo'||v.stato==='chiuso'){
+        next+=L.scheda('','Consuntivo di logistica inversa','Indica i costi operativi aggiuntivi (non duplicare quelli TMS). La perdita merce deriva dai 555 effettivamente registrati.',
+          '<p class="lab-nota">Perdita da rottamazione: <b>'+euro(v.perdita)+'</b> · preventivo totale: <b>'+euro(v.preventivo?.totale)+'</b>. L’importo della nota di credito non è un costo logistico.</p>'+
+          campoRma('rvg',[['data','Data consuntivo','date',d]].concat(spese(v.consuntivo?.voci),v.chiuso?[['motivo','Motivo della rettifica','text']]:[]),'close',v.chiuso?'Rettifica consuntivo':'Chiudi la pratica'));
+      }
+      dettaglio='<div class="lab-filtro"><label>Pratica da gestire <select id="reverse-sel">'+rs.map(r=>'<option value="'+e(r.id)+'" '+(r.id===v.id?'selected':'')+'>'+e(r.id+' · '+r.stato+' · '+r.mat)+'</option>').join('')+'</select></label></div>'+
+        L.scheda('',v.id+' · '+e(v.stato),'Documento originale: '+e(v.ddt||v.consegna),'<p>'+e(v.motivo)+' · rif. '+e(v.riferimento)+(v.pod?' · POD '+e(v.pod.esito)+' / '+e(v.pod.rif):'')+'</p>'+
+        '<div class="kpi4">'+card(v.qta,'pezzi contestati')+card(v.daControllare,'da controllare')+card(v.completati,'rimessi a scaffale')+card(v.scarti,'rottamati')+card(euro(v.perdita),'perdita da rottamazione')+card(e(v.notaCredito||'—'),'nota di credito')+card(euro(v.preventivo?.totale),'preventivo')+card(euro(v.consuntivo?.scostamento),'scostamento')+'</div>'+
+        '<p>RE: '+e(v.reso||'—')+' · fattura origine: '+e(v.fattura||'—')+' · LR / DDT rientro: '+e(v.ricevuto?.consegna||'—')+' / '+e(v.ricevuto?.ddt||'—')+'</p>')+
+        next+
+        L.scheda('','Storico controllo qualità','Decisioni e riferimenti fisici',L.tabella(['Data','UdC','Addetto','Esame','Conformi','Scarti','Compito RF','Doc. 555','Perdita €'],v.ispezioni.map(x=>[fd(x.data),e(x.udc),e(x.operatore),e(x.esame),x.buoni,x.scarti,e(x.compito||'—'),e(x.contabile||'—'),eur(x.perdita)]),'Nessun controllo registrato.'))+
+        L.scheda('','Cronologia della pratica','Eventi e rettifiche',L.tabella(['Data','Evento','Dettaglio'],v.eventi.map(x=>[fd(x.data),e(x.tipo),e(x.nota)])));
+    }
+    radice.innerHTML=navMonitor()+'<h2>Reverse Logistics · Reclami e resi</h2><p class="lab-nota">DDT / POD → RMA → RE → 651 in quarantena → QC → 343 e RF oppure 555 → nota di credito → consuntivo. I costi operativi sono dati gestionali didattici.</p>'+
+      '<div class="kpi4">'+card(k.aperti,'pratiche aperte')+card(k.chiusi,'resi chiusi')+card(k.daControllare,'pezzi in attesa QC')+card(k.inScaffale,'pezzi reintegrati')+card(k.scarti,'pezzi rottamati')+card(euro(k.preventivo),'preventivo chiusi')+card(euro(k.consuntivo),'consuntivo chiusi')+card(euro(k.scostamento),'scostamento chiusi')+'</div>'+
+      L.scheda('','Criticità e POD da gestire','Condivise con la Control Tower',L.tabella(['Livello','Riferimento','Problema','Azione'],m.avvisi.map(x=>[e(x.livello.toUpperCase()),e(x.rif),e(x.testo),e(x.azione)]),'Nessuna criticità.'))+nuova+elenco+dettaglio;
+    var x=radice.querySelector('#reverse-sel');if(x)x.onchange=function(){ds.reverseRma=this.value;rendi();};
+    L.collega(radice,'rva',{apri:function(i){var out=WM.reverseApri(i);ds.reverseRma=WM.reverseCasi().at(-1).id;return out;}},rendi);
+    L.collega(radice,'rvb',{aut:WM.reverseAutorizza},rendi);L.collega(radice,'rvc',{ris:WM.reverseRisolvi},rendi);L.collega(radice,'rvd',{ricevi:WM.reverseRicevi},rendi);
+    L.collega(radice,'rve',{qc:WM.reverseQualita},rendi);L.collega(radice,'rvf',{nc:WM.reverseCredito},rendi);L.collega(radice,'rvg',{close:WM.reverseConsuntivo},rendi);collegaNavMonitor();
+  }
   function mostraTMS(){
     var SP=window.SP4,ds=radice.dataset,obs={};
     try{obs=JSON.parse(ds.tmsObs||'{}');}catch(err){obs={};}
@@ -301,6 +356,7 @@
       '<div class="lab-filtro"><label>Inizio previsione <input type="date" id="ct-data" min="'+e(q.snapshot)+'" value="'+e(q.data)+'"></label>'+numero('giorni','Orizzonte (giorni)',q.giorni,1,30)+numero('oreWms','Ore WMS dalle 06:00',q.oreWms,1,16)+numero('oreCentro','Ore/giorno per centro PP',q.oreCentro,1,16)+numero('addettiPack','Addetti packing dedicati',q.addettiPack,1,8)+numero('minPack','Minuti per collo',q.minPack,1,60)+numero('leadPutaway','Lead messa a posto (gg)',q.leadPutaway,0,3)+numero('soglia','Preallarme (%)',q.soglia,50,100)+'</div><button class="lab-btn" type="button" id="ct-calcola">Ricalcola scenario</button> <button class="lab-btn sec" type="button" id="ct-confronta">'+(confronto?'Chiudi confronto':'Confronta scenari what-if')+'</button> <span id="ct-errore" role="alert"></span>')+
       '<div class="kpi4">'+cardKpi('<span style="color:#b91c1c">'+crit.length+'</span>','criticità nell’orizzonte')+cardKpi('<span style="color:#b45309">'+avv.length+'</span>','preallarmi')+cardKpi(somma('consegneARischio')+' / '+somma('consegneDovute'),'preparazioni a rischio / dovute')+cardKpi(p.senzaData.length,'documenti senza data')+'</div>'+
       scenari()+businessCase()+
+      (p.reverse?L.scheda('','Reverse Logistics · reclami e resi','Stato corrente e costi dei resi chiusi','<div class="kpi4">'+cardKpi(p.reverse.kpi.aperti,'pratiche aperte')+cardKpi(p.reverse.kpi.daControllare,'pezzi da controllare')+cardKpi(p.reverse.kpi.scarti,'pezzi rottamati')+cardKpi(eur(p.reverse.kpi.scostamento),'scostamento costi chiusi')+'</div><button class="lab-btn sec" type="button" data-monitor-vista="reverse">Apri Reverse Logistics</button>'):'')+
       (p.tms?L.scheda('','Transportation Management · viaggi e POD','Fotografia corrente degli eventi registrati; non una previsione GPS','<div class="kpi4">'+cardKpi(p.tms.kpi.inViaggio,'camion in viaggio')+cardKpi(p.tms.kpi.ritardi,'giri in ritardo')+cardKpi(p.tms.kpi.pod+' / '+p.tms.kpi.consegne,'POD / consegne')+cardKpi(eur(p.tms.kpi.scostamento),'scostamento giri chiusi')+'</div><button class="lab-btn" type="button" data-monitor-vista="tms">Apri monitor TMS</button>'):'')+
       (p.consolidamento?L.scheda('','Consolidamento e priorità spedizioni','Situazione corrente e stime dei soli trasporti consolidati rilasciati','<div class="kpi4">'+cardKpi(p.consolidamento.pronte,'consegne nazionali pronte senza camion')+cardKpi(p.consolidamento.urgenti,'prioritarie senza trasporto')+cardKpi(p.consolidamento.camion,'camion consolidati non partiti')+cardKpi(eur(p.consolidamento.risparmio),'risparmio stimato al rilascio (piani coerenti)')+'</div>'+(p.consolidamento.daRivalutare?'<p>'+p.consolidamento.daRivalutare+' stime da rivalutare dopo modifiche ai piani.</p>':'')+'<button class="lab-btn" type="button" data-monitor-vista="consolidamento">Pianifica consolidamento trasporti</button>'):'')+
       (p.stagingSped?L.scheda('','Staging e packing · situazione corrente','Zone virtuali GI-ZONE; carico del turno secondo configurazione staging',L.tabella(['Area','Capacità','Occupati','Impegnati','Pressione'],p.stagingSped.aree.map(a=>[e(a.codice),a.capacita,a.occupati,a.impegnati,press(a.perc)]))+'<p>Posizioni senza area: '+p.stagingSped.senzaArea+' · colli da preparare ora: '+p.stagingSped.packing.colliPronti+' · in arrivo: '+p.stagingSped.packing.colliPrevisti+' · pressione packing: '+nm(p.stagingSped.packing.perc)+'%. Il prospetto giornaliero sotto usa le ipotesi what-if della Tower, non modifica la configurazione reale.</p><button class="lab-btn" type="button" data-monitor-vista="staging">Apri monitor staging e packing</button>'):'')+
@@ -704,8 +760,9 @@
       // Il link didattico apre la vista Control Tower una sola volta; i tab restano navigabili.
       if (!radice.dataset.monitorVista) {
         radice.dataset.monitorVista='operativo';
-        try { var richiesta=new URLSearchParams(location.search).get('vista'); if(['tower','reintegro','priorita','ondate','staging','consolidamento','tms'].includes(richiesta))radice.dataset.monitorVista=richiesta; } catch (x) { /* default operativo */ }
+        try { var richiesta=new URLSearchParams(location.search).get('vista'); if(['tower','reintegro','priorita','ondate','staging','consolidamento','tms','reverse'].includes(richiesta))radice.dataset.monitorVista=richiesta; } catch (x) { /* default operativo */ }
       }
+      if(radice.dataset.monitorVista==='reverse'){mostraReverse();return;}
       if(radice.dataset.monitorVista==='tms'){mostraTMS();return;}
       if(radice.dataset.monitorVista==='consolidamento'){mostraConsolidamento();return;}
       if(radice.dataset.monitorVista==='staging'){mostraStaging();return;}

@@ -498,39 +498,47 @@ window.SD4 = (function () {
     }).reduce(function (t, o) { return t + (o.tipo === 'RE' ? o.prezzi.netto : o.importo); }, 0);
     return r2(f.prezzi.netto - impegnato);
   }
-  function reso(i) {
+  function reso(i, opzioni) {
+    opzioni=opzioni||{};
     var f = fat(i.fattura), data = N.data(i.data), q = L.num(i.qta, 'Quantità resa', 1), motivo = String(i.motivo || '').trim();
     if (data < f.data) throw Error('Il reso non può precedere la fattura.');
     if (!motivo) throw Error('Il motivo del reso è obbligatorio (es. 101 merce danneggiata).');
+    if(window.WM4&&window.WM4.reverseVerificaRiserva)window.WM4.reverseVerificaRiserva(f,q,opzioni.reverse);
     if (q > f.qta - f.resi + 1e-9) throw Error('Si possono rendere al massimo ' + (f.qta - f.resi) + ' pz di questa fattura.');
     var k = q / f.qta, p = f.prezzi, pr = {};
     ['lordo', 'scontoQ', 'scontoC', 'trasporto', 'netto', 'iva', 'costo', 'provvigione'].forEach(function (x) { pr[x] = r2(p[x] * k); });
     pr.netto = r2(pr.lordo - pr.scontoQ - pr.scontoC + pr.trasporto); pr.iva = r2(pr.netto * ivaCli(f.cliente) / 100); pr.totale = r2(pr.netto + pr.iva);
     if (pr.netto > residuoAccredito(f) + 1e-9) throw Error('Il reso supera il residuo accreditabile della fattura: verifica gli abbuoni già richiesti.');
     var o = {numero: N.numero('reso'), tipo: 'RE', data: data, fattura: f.numero, cliente: f.cliente, materiale: f.materiale, qta: q, motivo: motivo, prezzi: pr, rientrato: false, accreditato: false};
-    S().ordini.push(o); f.resi += q; N.salva();
+    if(opzioni.reverse)o.reverse=opzioni.reverse;
+    S().ordini.push(o); f.resi += q; if(!opzioni.differisciSalvataggio)N.salva();
     return '<p class="lab-nota">Ordine di reso <b>' + o.numero + '</b> (tipo RE) con riferimento alla fattura ' + f.numero + ': ' + q + ' pz, prezzi copiati dalla fattura. Accredito previsto ' + L.eur(pr.totale) + ' €. Ora serve la consegna di reso (entrata merci 651), poi la nota di credito.</p>';
   }
-  function entrataReso(i) {
+  function entrataReso(i,opzioni) {
+    opzioni=opzioni||{};
     var o = ord(i.reso); if (o.tipo !== 'RE') throw Error('Non è un ordine di reso.');
     if (o.rientrato) throw Error('Merce già rientrata.');
+    if(o.reverse&&opzioni.reverse!==o.reverse)throw Error('Reso RMA: usa Magazzino → Monitor → Reverse Logistics per il ricevimento in quarantena.');
     var data = N.data(i.data), val = r2(o.qta * N.materiale(o.materiale).std);
     if (data < o.data) throw Error('Il rientro merce non può precedere il reso.');
     N.validaPost({data: data, tipo: 'ENTRATA_RESO', righe: [{conto: '13', dareAvere: 'DARE', importo: val}, {conto: '41', dareAvere: 'AVERE', importo: val}]});
-    N.movimento(o.materiale, o.qta, data, '651', o.numero); o.rientrato = data;
-    if (window.WM4 && window.WM4.attivo(data)) window.WM4.entrata(o.materiale, o.qta, data, o.numero, '651');
+    if(o.reverse){if(!window.WM4||!window.WM4.attivo(data))throw Error('Attiva W100 prima del reso RMA.');window.WM4.reverseEntrata(o,data,opzioni.seriali||[]);}
+    else {N.movimento(o.materiale, o.qta, data, '651', o.numero);if (window.WM4 && window.WM4.attivo(data)) window.WM4.entrata(o.materiale, o.qta, data, o.numero, '651');}
+    o.rientrato = data;
     var c = {numero: N.numero('consegna'), tipo: 'LR', ordine: o.numero, cliente: o.cliente, materiale: o.materiale, qta: o.qta, data: data};
     S().consegne.push(c);
     var r = N.post({data: data, tipo: 'ENTRATA_RESO', rif: c.numero, descrizione: 'Consegna di reso ' + c.numero + ' — entrata merci 651 ' + o.qta + ' pz ' + o.materiale + ' (reso ' + o.numero + ')',
       righe: [{conto: '13', dareAvere: 'DARE', importo: val}, {conto: '41', dareAvere: 'AVERE', importo: val}]});
-    N.salva(); return r;
+    if(!opzioni.differisciSalvataggio)N.salva(); return r;
   }
-  function notaCreditoReso(i) {
+  function notaCreditoReso(i,opzioni) {
+    opzioni=opzioni||{};
     var o = ord(i.reso); if (o.tipo !== 'RE') throw Error('Non è un ordine di reso.');
     if (!o.rientrato) throw Error('Prima la consegna di reso: si accredita la merce rientrata.');
     if (o.accreditato) throw Error('Nota di credito già emessa.');
     var data = N.data(i.data), p = o.prezzi, f = fat(o.fattura);
     if (data < o.rientrato) throw Error('La nota di credito non può precedere il rientro merce.');
+    if(o.reverse){if(opzioni.reverse!==o.reverse)throw Error('Reso RMA: usa Reverse Logistics per la nota di credito dopo il controllo qualità.');window.WM4.reverseVerificaCredito(o,data);}
     var nc = {numero: String(S().numeri.fattura + 1), tipo: 'RE', riferimento: o.numero, fattura: f.numero, cliente: o.cliente, materiale: o.materiale, qta: o.qta, data: data, prezzi: p, totale: p.totale};
     var righe = [{conto: '49', dareAvere: 'DARE', importo: p.netto, testo: 'resi su vendite'}, {conto: '21', dareAvere: 'DARE', importo: p.iva},
       {conto: '11', dareAvere: 'AVERE', importo: p.totale, partner: o.cliente}];
@@ -540,7 +548,7 @@ window.SD4 = (function () {
     N.numero('fattura');
     nc.contabile = r.numero; o.accreditato = data; S().fatture.push(nc);
     rigaCopa(nc.numero, data, 'RE', o.cliente, o.materiale, o.qta, p, -1);
-    N.salva(); return r;
+    if(!opzioni.differisciSalvataggio)N.salva(); return r;
   }
   // Abbuono: richiesta di nota di credito G2 (con blocco fatturazione) → approvazione → nota di credito G2
   function richiestaAbbuono(i) {
@@ -608,3 +616,4 @@ window.SD4 = (function () {
     richiestaAbbuono: richiestaAbbuono, approvaAbbuono: approvaAbbuono, notaCreditoAbbuono: notaCreditoAbbuono, incasso: incasso, flusso: flusso, partite: partite,
     avviaSistema: function (i) { return N.avvia(i); }};
 })();
+
