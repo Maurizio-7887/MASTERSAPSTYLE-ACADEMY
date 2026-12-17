@@ -20,7 +20,15 @@ url = "/vuoto/magazziniere"
 c = docente()
 launch = c.get("/vuoto/")
 assert launch.status_code == 200 and url in launch.get_data(as_text=True)
-assert url in c.get("/docente/").get_data(as_text=True)
+# Il corso si apre dal Launchpad; il pannello docente dà priorità agli allievi.
+dashboard = c.get("/docente/")
+assert dashboard.status_code == 200
+dash = dashboard.get_data(as_text=True)
+assert "APRI IL CORSO MAGAZZINO 5.0" not in dash
+assert f'href="{url}"' not in dash
+assert 'href="/vuoto/"' in dash  # accesso al simulatore nel menu, non una CTA al corso
+assert "<h2>Allievi</h2>" in dash and "<h2>Consegne da correggere</h2>" in dash
+assert dash.index("<h2>Allievi</h2>") < dash.index("<h2>Consegne da correggere</h2>")
 for slug in ordine:
     page = c.get(f"{url}?lezione={slug}&pratica=completa")
     assert page.status_code == 200, (slug, page.status_code)
