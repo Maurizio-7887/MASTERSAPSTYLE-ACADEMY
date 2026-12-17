@@ -73,6 +73,8 @@ assert "riparte da zero" in d.get("/docente/chiudi-firenze").get_data(as_text=Tr
 # ripartenza di gruppo: ex Firenze e tutti gli allievi di Magazzino 5.0
 p3 = d.get("/docente/chiudi-firenze").get_data(as_text=True)
 assert "TUTTI gli ex Firenze" in p3 and "TUTTI gli allievi di Magazzino 5.0" in p3
+corpo = p3.split("</title>", 1)[1]   # i pulsanti devono stare nella pagina, non nel titolo
+assert "TUTTI gli ex Firenze" in corpo and "TUTTI gli allievi di Magazzino 5.0" in corpo and corpo.count("<form") >= 3
 with app.app_context():
     s = StatoLavoro.query.filter_by(utente_id=ids["cf.firenze"], versione="erp-ft").first(); s.dati = VECCHIO; db.session.commit()
 d.post("/docente/ricomincia-tutti", data={"csrf": csrf(p3), "conferma": "SI", "gruppo": "ex-firenze"})
