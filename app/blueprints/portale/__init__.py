@@ -81,6 +81,7 @@ def lezioni_magazzino(versione, percorso):
     lezioni = {**LEZIONI, **LEZIONI_5}
     teoria = {**TEORIA_PROFESSIONALE, **TEORIA_5}
     u = utente_corrente()
+    area_studio = bool(request.args.get("lezione"))
     slug = request.args.get("lezione") or PROGRAMMA_UNICO["ordine"][0]
     if slug not in PROGRAMMA_UNICO["ordine"]:
         abort(404)
@@ -91,7 +92,7 @@ def lezioni_magazzino(versione, percorso):
     if richiesto and richiesto not in disponibili:
         abort(403)
     if percorso != "unico":
-        parametri = {"lezione": slug}
+        parametri = {"lezione": slug} if area_studio else {}
         return redirect(url_for("portale.lezioni_magazzino", versione=versione, **parametri))
     if not disponibili:
         abort(403)
@@ -105,7 +106,7 @@ def lezioni_magazzino(versione, percorso):
                            approfondimenti=PISTOIA_APPROFONDIMENTI.get(slug, []),
                            professionale=teoria[slug], sezioni_professionali=teoria[slug]["sections"],
                            profilo=profilo, pratiche=disponibili,
-                           indice=idx, totale=len(programma["ordine"]))
+                           indice=idx, totale=len(programma["ordine"]), area_studio=area_studio)
 
 
 @bp.route("/<versione>/uf9-pistoia")
