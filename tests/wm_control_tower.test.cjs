@@ -270,3 +270,15 @@ test('business case UI: budget e importi ricalcolabili, errore visibile, scenari
  els['#ct-e-budget'].value='-1';els['#ct-e-calcola'].onclick();assert.match(els['#ct-e-errore'].textContent,/economica/);assert.equal(f.lab.dataset.ctEcobudget,'100');
  assert.equal(JSON.stringify(f.S),old);assert.equal(JSON.stringify(f.local),local);
 });
+
+test('link dal corso: apre direttamente Control Tower, non blocca il cambio vista e non muta le giacenze',()=>{
+ const f=fixture();f.window.LAB_PAGINA.pagina='monitor';f.context.location.search='?vista=tower';
+ const nav={dataset:{monitorVista:'operativo'}};
+ f.lab.querySelectorAll=k=>k==='[data-monitor-vista]'?[nav]:[];
+ const prima=JSON.stringify(f.S);
+ vm.runInContext(read('app/blueprints/erp_magazzino/static/wm-pagine.js'),f.context);
+ assert.equal(f.lab.dataset.monitorVista,'tower');assert.match(f.lab.innerHTML,/Previsione saturazioni giornaliere/);
+ assert.equal(JSON.stringify(f.S),prima);
+ nav.onclick();assert.equal(f.lab.dataset.monitorVista,'operativo');
+ assert.doesNotMatch(f.lab.innerHTML,/Previsione saturazioni giornaliere/);
+});

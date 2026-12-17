@@ -107,3 +107,39 @@ for path in (url, "/vuoto/lezioni-magazzino/firenze", "/vuoto/uf9-pistoia/labora
              "/vuoto/magazzino-5-0/drone", "/vuoto/int10-rfid/varco", "/vuoto/int11-regex/materiali/simulatore"):
     assert contabile.get(path).status_code == 403, path
 print("OK: corso unico, 18 lezioni, teoria prima dei simulatori, accessi e guide storiche conservati")
+
+# Laboratori integrativi illustrati e accesso alla Control Tower nel medesimo archivio ERP.
+from html.parser import HTMLParser
+class SchedeIntegrative(HTMLParser):
+    def __init__(self, html):
+        super().__init__()
+        self.cards = []
+        self.links = {}
+        self.images = {}
+        self.feed(html)
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "article" and "data-laboratorio-integrativo" in a:
+            self.cards.append(a["data-laboratorio-integrativo"])
+        if tag == "a" and "id" in a:
+            self.links[a["id"]] = a.get("href")
+        if tag == "img" and a.get("src", "").endswith(".webp") and "/img/warehouse5/" in a.get("src", ""):
+            assert a.get("alt")
+            self.images[a["src"].rsplit("/", 1)[-1]] = a["src"]
+catalogo = SchedeIntegrative(c.get(url).get_data(as_text=True))
+assert catalogo.cards == ["rfid", "regex", "control-tower"]
+for k in catalogo.cards:
+    assert catalogo.links["teoria-" + k] == f"{url}?lezione={k}#lezioni"
+    img = c.get(catalogo.images[k + ".webp"])
+    assert img.status_code == 200 and img.mimetype == "image/webp"
+    assert img.data[:4] == b"RIFF" and img.data[8:12] == b"WEBP"
+for k in ("rfid", "regex"):
+    assert catalogo.links["w5-mappa-apri-" + k] == f"{url}?lezione={k}#pratica"
+tower = catalogo.links["w5-mappa-apri-control-tower"]
+assert tower.startswith("/vuoto/s4/magazzino/monitor?")
+assert "vista=tower" in tower and "esercizio_guida=dicembre-magazzino" in tower
+lezione_tower = SchedeIntegrative(c.get(f"{url}?lezione=control-tower").get_data(as_text=True))
+assert lezione_tower.links["apri-control-tower"] == tower
+r = c.get(tower)
+assert r.status_code == 200 and "erp-ft-doc-dic-pistoia" in r.get_data(as_text=True)
+print("OK: RFID, REGEX e Control Tower illustrate; monitor sullo slot del corso, senza reset")

@@ -1,0 +1,40 @@
+{# ⑤–⑥: laboratori integrativi e pianificazione. Le immagini sono illustrazioni della tecnologia, non schermate dell'applicazione. #}
+{% set integrativi = [
+ ('rfid', 'RFID & Smart Warehouse (INT10)', 'Identificazione automatica della merce', 'Le antenne di un varco leggono i tag RFID dei colli e dei pallet al loro passaggio. Il sistema confronta i codici rilevati con i documenti previsti.', 'Configura il varco, simula il ricevimento, verifica i tag mancanti o duplicati, riconcilia il DDT e prova stoccaggio, inventario e spedizione.', 'Carrello elevatore con pallet che attraversa un varco dotato di antenne RFID', 'portale.int10_rfid', 'Materiali e laboratori INT10'),
+ ('regex', 'Riconoscimento documenti con REGEX (INT11)', 'Lettura e controllo automatico dei documenti', 'Le espressioni regolari individuano campi riconoscibili nei testi di DDT e fatture; OCR e XML completano il processo quando necessario.', 'Estrai numero, data, partita IVA e quantità, classifica i documenti, controlla i campi e abbina il contenuto del DDT ai colli rilevati dal varco RFID.', 'Postazione di lavoro con DDT e dati estratti automaticamente a schermo', 'portale.int11_regex', 'Programma e materiali INT11'),
+ ('control-tower', 'Logistics Control Tower', 'Pianificazione integrata e previsioni di capacità', 'Una centrale di controllo collega gli ordini e gli appuntamenti dei camion ai flussi di ricevimento, stoccaggio, produzione, picking, packing e spedizione.', 'Calcola le saturazioni future, individua le attività e le consegne a rischio, confronta scenari what-if e valuta le riprogrammazioni. Nel monitor WMS puoi analizzare anche risorse, tragitti e costi.', 'Sala operativa logistica con monitor di capacità, agenda, mappa e criticità', '', '')
+] %}
+<section class="mc-card mc-warehouse5" aria-labelledby="w5-extra-title">
+  <div class="w5-section-head">
+    <div class="mc-n">⑤–⑥</div>
+    <div><h3 id="w5-extra-title">Laboratori integrativi e Logistics Control Tower</h3>
+    <p>Prima impara a identificare la merce e leggere i documenti; poi diventa il responsabile che pianifica l’intero flusso logistico.</p></div>
+  </div>
+  <div class="w5-lab-grid">
+  {% for k, titolo, sottotitolo, descrizione, attivita, alt, materiali, label_materiali in integrativi %}
+    {% set foto = url_for('static', filename='img/warehouse5/' ~ k ~ '.webp') %}
+    <article class="w5-lab-card" data-laboratorio-integrativo="{{ k }}" aria-labelledby="w5-extra-title-{{ k }}">
+      <a class="w5-lab-preview" href="{{ foto }}" target="_blank" rel="noopener" aria-label="Ingrandisci illustrazione della tecnologia {{ titolo }} (nuova scheda)">
+        <img src="{{ foto }}" alt="{{ alt }}" width="1200" height="751" loading="lazy" decoding="async">
+        <span>Tecnologia illustrata · ingrandisci ↗</span>
+      </a>
+      <div class="w5-lab-body">
+        <h4 id="w5-extra-title-{{ k }}">{{ titolo }}</h4>
+        <p class="w5-lab-subtitle">{{ sottotitolo }}</p>
+        <p>{{ descrizione }}</p>
+        <div class="w5-lab-mission"><strong>Cosa imparerai nella pratica</strong><p>{{ attivita }}</p></div>
+        {% if k == 'control-tower' %}<div class="w5-lab-meta">Usa i dati della tua esercitazione ERP; il WMS deve essere attivo. Le previsioni non registrano movimenti.</div>{% endif %}
+        <div class="w5-lab-actions" style="margin-top:auto">
+          <a id="teoria-{{ k }}" class="w5-lab-button w5-lab-theory" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione=k, _anchor='lezioni') }}">① Studia la lezione →</a>
+          {% if k == 'control-tower' %}
+          <a id="w5-mappa-apri-control-tower" class="w5-lab-button w5-lab-practice" href="{{ url_for('erp_magazzino.monitor', versione=versione, vista='tower', esercizio_guida=programma.esercizio) }}" target="_blank" rel="noopener">② Apri la Control Tower ↗</a>
+          {% else %}
+          <a id="w5-mappa-apri-{{ k }}" class="w5-lab-button w5-lab-practice" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione=k, _anchor='pratica') }}">② Vai al simulatore nella lezione →</a>
+          <a class="w5-lab-technical" href="{{ url_for(materiali, versione=versione) }}">{{ label_materiali }} →</a>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+  {% endfor %}
+  </div>
+</section>
