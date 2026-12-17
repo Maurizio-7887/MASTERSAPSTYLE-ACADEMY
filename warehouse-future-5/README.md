@@ -34,7 +34,7 @@ A destra, in entrambi i simulatori: **percorso** delle fasi (fatte ✓, attuale 
 |---|---|---|
 | 1 | **MASTER DRONE WMS** — inventario con droni indoor | **Consegnato, collaudato, da approvare** |
 | 2 | **MASTER ROBOT WMS** — flotta AMR e AGV | **Consegnato, collaudato, da approvare** |
-| 3 | MASTER AUTOMATED STORAGE — AS/RS | Da sviluppare |
+| 3 | **MASTER AS/RS (AUTOMATED STORAGE)** — magazzino automatico a traslo | **Consegnato e collaudato** (priorità 4) |
 | 4 | **MASTER SMART PICKING** — pick-to-light, put-to-light, voice | **Consegnato e collaudato** (priorità 1 dei restanti) |
 | 5 | **MASTER VISION CONTROL** | **Consegnato e collaudato** (priorità 2) |
 | 6 | **MASTER YARD MANAGEMENT** | **Consegnato e collaudato** (priorità 3) |
@@ -194,6 +194,18 @@ File `master_yard_management.html` (archivio `MASTER_YARD_MANAGEMENT_v1`); testo
 - **KPI**: attesa media, permanenza media e massima, puntualità, saturazione per baia, riserve.
 - **Valutazione 100**: agenda 20, gate 20, baie e code 15, ritardi 10, carico/scarico 15, chiusura 15, autonomia 5.
 - **Collaudo** (clic reali seguendo solo Virgilio): Es. 1 = 100/100, Es. 2 = 100/100, Es. 2 con errori voluti = 78/100; pulsanti 9/9; test interno 15/15; contorno dorato presente a ogni passo; nessun errore JavaScript. Comando: `python3 tests/collaudo_yard.py`.
+
+## 13. MASTER AS/RS — sintesi
+
+File `master_asrs.html` (archivio `MASTER_ASRS_v1`); testo da studiare `studio_asrs.html`. Impianto virtuale a due corridoi (A, B), un traslo per corridoio, 6 colonne × 4 livelli (48 celle). Nessun comando verso macchine reali.
+
+- **Controllo sagoma**: altezza ≤ 1,80 m, sbordo ≤ 3 cm, peso ≤ 1.000 kg, bancale integro, SSCC leggibile, quantità confermata al ricevimento (l'SSCC non identifica la quantità); scarto con motivo verso la baia di rifacimento.
+- **Allocazione**: cella libera, altezza (livello 1 alto 1,80 m), portata (livelli 3–4 max 600 kg), classe ABC per colonne, distribuzione dell'articolo sui due corridoi contro il rischio guasto; cella più vicina tra le valide.
+- **Prelievo FIFO** solo da corridoi in automatico, con deroga registrata quando il lotto più vecchio è nel corridoio fermo.
+- **Sicurezza**: Es. 2 guasto del traslo B (fuori servizio, non reset né ingresso), Es. 1 ispezione programmata del traslo A; procedura LOTO in 7 passi con pulsanti in ordine sparso.
+- **KPI**: scarti, missioni, ciclo medio, missioni per corridoio, saturazione celle, deroghe FIFO. Interfaccia WMS in JSON con `movimenti_automatici: false`.
+- **Valutazione 100**: ingresso 25, stoccaggio 25, prelievo 20, sicurezza 15, chiusura 10, autonomia 5.
+- **Collaudo** (clic reali seguendo solo Virgilio): Es. 1 = 100/100, Es. 2 = 100/100, Es. 2 con 5 errori voluti = 75/100; pulsanti 9/9; test interno 19/19; contorno dorato presente a ogni passo; nessun errore JavaScript. Comando: `python3 tests/collaudo_asrs.py`.
 
 ## 9. Funzionalità completate e mancanti
 
