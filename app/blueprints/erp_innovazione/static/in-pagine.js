@@ -15,7 +15,7 @@
         '<div><b>' + v(k.ordiniPerfetti, ' %') + '</b><span>ordini perfetti: completi ed entro 3 giorni (' + k.consegneWm + ' consegne)</span></div>' +
         '<div><b>' + v(k.cicloMedio, ' gg') + '</b><span>tempo medio ordine → uscita merci</span></div>' +
         '<div><b>' + v(k.dockToStock, ' gg') + '</b><span>dock-to-stock: dall\'entrata alla messa a posto</span></div>' +
-        '<div><b>' + v(k.distanzaMedia, ' m') + '</b><span>metri percorsi per riga di prelievo (andata e ritorno)</span></div>' +
+        '<div><b>' + v(k.distanzaMedia, ' m') + '</b><span>metri teorici per riga di prelievo (andata e ritorno)</span></div>' +
         '<div><b>' + v(k.saturazione, ' %') + '</b><span>saturazione degli scaffali (001)</span></div>' +
         '<div><b>' + v(k.rotazione) + '</b><span>indice di rotazione (uscite / giacenza a valore) in ' + k.giorniOsservati + ' giorni</span></div>' +
         '<div><b>' + v(k.copertura, ' gg') + '</b><span>copertura: giorni di consumo coperti dalla giacenza</span></div></div>' +
@@ -26,18 +26,21 @@
     },
     slotting: function () {
       if (!WM.attivo()) { radice.innerHTML = nonAttivo(); return; }
-      var a = IN.abcPrelievi(), p = IN.propostaSlotting();
-      radice.innerHTML = '<div class="lab-griglia">' +
-        L.scheda('🔤', 'Classi per frequenza di prelievo', 'ABC sulle righe · slotting', L.tabella(['Materiale', 'Righe di prelievo›', '%›', '% cumulata›', 'Classe'], a.map(function (x) { return [x.mat, x.righe, n0(x.perc) + ' %', n0(x.cum) + ' %', '<b>' + x.classe + '</b>']; })) +
-          '<p class="lab-nota">Per lo slotting conta quante volte si va a prendere un articolo (righe), non il suo valore: i più prelevati vanno vicino alla porta e in basso.</p>') +
-        L.scheda('🧭', 'Applica lo slotting', '/SCWM/SLOT · rearrangement', L.modulo('sl', [['data', 'Data', 'date']], [['sl', 'Crea i compiti di trasferimento proposti']]) +
-          '<p class="lab-nota">Distanza dalla porta = 3 m per campata + 8 m per corsia + 2 m se al livello 2. I compiti si confermano con la pistola RF.</p>') + '</div>' +
-        L.scheda('🔁', 'Proposta di ricollocazione', 'slotting', L.tabella(['UdC', 'Materiale', 'Classe', 'Da', 'A', 'Distanza prima m›', 'Dopo m›', 'Metri risparmiati a viaggio›'], p.map(function (x) {
-          return [x.udc, x.mat, x.classe, x.da, '<b>' + x.a + '</b>', x.prima, x.dopo, '<b>' + x.risparmio * 2 + '</b>']; }), 'Nessuna proposta: gli articoli più prelevati sono già vicini alla porta.')) +
-        L.scheda('🗺️', 'Distanza di ogni ubicazione dalla porta', 'metri', '<div class="mappa">' + ['01', '02', '03'].map(function (c) {
-          var celle = []; [2, 1].forEach(function (l) { for (var k = 1; k <= 5; k++) { var b = c + '-0' + k + '-' + l, q = WM.inUbic(b)[0]; celle.push('<div class="ubic ' + (q ? 'm-' + q.mat : 'vuota') + '"><b>' + b + '</b>' + IN.dPorta(b) + ' m' + (q ? '<br>' + q.mat : '') + '</div>'); } });
-          return '<div class="mappa-corsia"><h4>Corsia ' + c + '</h4><div class="mappa-griglia">' + celle.join('') + '</div></div>'; }).join('') + '</div>');
-      L.collega(radice, 'sl', {sl: IN.applicaSlotting}, rendi);
+      var param={data:radice.dataset.slotData||WM.oggi(),osservazione:radice.dataset.slotOss||30,orizzonte:radice.dataset.slotOri||30},a=IN.abcPrelievi(param),p=IN.propostaSlotting(param);
+      var netto=p.reduce(function(s,x){return s+x.netto;},0),costo=p.reduce(function(s,x){return s+x.costoTrasferimento;},0),risp=p.reduce(function(s,x){return s+x.risparmioEuro;},0);
+      radice.innerHTML=L.scheda('','Slotting intelligente','ABC · convenienza economica',
+        '<div class="lab-filtro"><label>Data riferimento <input type="date" id="sl-data" value="'+e(param.data)+'"></label><label>Osservazione (giorni) <input type="number" min="1" max="365" id="sl-oss" value="'+e(param.osservazione)+'"></label><label>Orizzonte (giorni) <input type="number" min="1" max="365" id="sl-ori" value="'+e(param.orizzonte)+'"></label><button class="lab-btn sec" id="sl-simula" type="button">Ricalcola</button><span id="sl-errore" role="alert"></span></div>'+
+        '<div class="kpi4"><div><b>'+p.length+'</b><span>trasferimenti convenienti</span></div><div><b>'+eur(costo)+'</b><span>costo ricollocazione</span></div><div><b>'+eur(risp)+'</b><span>risparmio stimato</span></div><div><b>'+eur(netto)+'</b><span>beneficio netto</span></div></div>')+
+        L.scheda('','Classi per frequenza di prelievo','ABC sulle righe effettive',L.tabella(['Materiale','Prelievi›','%›','% cumulata›','Classe'],a.map(function(x){return [e(x.mat),x.righe,n0(x.perc)+' %',n0(x.cum)+' %','<b>'+x.classe+'</b>'];}))+
+          '<p class="lab-nota">Prelievi positivi del periodo, non quantità o valore. Senza storico non si presume alcun vantaggio. Proiezione lineare ripartita tra le UdC dello stesso articolo.</p>')+
+        L.scheda('','Proposta di ricollocazione','Solo destinazioni già libere, nessuna catena di spostamenti',L.tabella(['UdC','Articolo','ABC','Da → A','Prelievi previsti›','Metri evitati›','Risparmio›','Costo mossa›','Beneficio netto›','Rientro gg›'],p.map(function(x){return [e(x.udc),e(x.mat),x.classe,e(x.da+' → '+x.a),x.prelievi,x.metriOrizzonte,eur(x.risparmioEuro),eur(x.costoTrasferimento),'<b>'+eur(x.netto)+'</b>',x.giorniPayback];}),'Nessun trasferimento conveniente o praticabile.')+
+          L.modulo('sl',[['data','Data','date',param.data],['osservazione','Osservazione giorni','num',param.osservazione],['orizzonte','Orizzonte giorni','num',param.orizzonte]],[['sl','Crea i compiti di trasferimento proposti']])+
+          (p.length&&p[0].regola==='distanza'?'<p class="lab-nota"><b>Nessun prelievo nel periodo osservato:</b> senza storico non si può calcolare la convenienza economica, quindi si applica la regola classica dello slotting: i pallet degli articoli di vendita si avvicinano alla porta nelle ubicazioni libere più vicine. I valori economici restano a zero.</p>':'')+'<p class="lab-nota">Alla conferma vengono ricalcolati convenienza e disponibilità. Il magazzino cambia soltanto quando i compiti sono confermati in RF.</p>')+
+        L.scheda('','Distanza orizzontale dalla spedizione','W100 · metri di andata', '<div class="mappa">'+['01','02','03'].map(function(c){
+          var celle=[];[2,1].forEach(function(l){for(var k=1;k<=5;k++){var b=c+'-0'+k+'-'+l,q=WM.inUbic(b)[0];celle.push('<div class="ubic '+(q?'m-'+e(q.mat):'vuota')+'"><b>'+b+'</b>'+IN.dPorta(b)+' m · liv. '+l+(q?'<br>'+e(q.mat):'')+'</div>');}});
+          return '<div class="mappa-corsia"><h4>Corsia '+c+'</h4><div class="mappa-griglia">'+celle.join('')+'</div></div>';}).join('')+'</div><p class="lab-nota">Il costo include separatamente i sollevamenti ai livelli alti e i tempi di presa/deposito.</p>');
+      L.collega(radice,'sl',{sl:IN.applicaSlotting},rendi);
+      var b=radice.querySelector('#sl-simula');if(b)b.onclick=function(){var q={data:radice.querySelector('#sl-data').value,osservazione:radice.querySelector('#sl-oss').value,orizzonte:radice.querySelector('#sl-ori').value};try{IN.propostaSlotting(q);radice.dataset.slotData=q.data;radice.dataset.slotOss=q.osservazione;radice.dataset.slotOri=q.orizzonte;rendi();}catch(err){radice.querySelector('#sl-errore').textContent=err.message;}};
     },
     ondate: function () {
       if (!WM.attivo()) { radice.innerHTML = nonAttivo(); return; }
@@ -45,11 +48,11 @@
       radice.innerHTML = '<div class="lab-griglia">' +
         L.scheda('⚙️', 'Modo di lavoro del magazzino', 'customizing WMS', L.modulo('mo', [['ondate', 'Prelievo a ondate', 'select', w.ondate ? 'si' : 'no', [['no', 'no: compiti subito, consegna per consegna'], ['si', 'sì: le consegne aspettano l\'ondata']]],
           ['crossDock', 'Cross-docking opportunistico', 'select', w.crossDock ? 'si' : 'no', [['no', 'no'], ['si', 'sì: la merce appena entrata va direttamente in spedizione']]]], [['mo', 'Salva']]) +
-          '<p class="lab-nota">Cross-docking: se per una consegna c\'è merce in zona di ricevimento non ancora messa a posto, il sistema annulla la messa a posto e la porta subito alla porta di spedizione (niente doppia movimentazione).</p>') +
+          '<p class="lab-nota">Cross-docking: se per una consegna c\'è merce in zona di ricevimento non ancora messa a posto, il sistema invia la quantità assegnata direttamente alla spedizione e mantiene la messa a posto del residuo, se presente.</p>') +
         L.scheda('🌊', 'Rilascia l\'ondata', '/SCWM/WAVE · VL35', '<p class="lab-nota">Consegne in attesa: ' + (att.map(function (c) { return c.numero + ' ' + e(U.nome(S(), c.cliente)) + ' ' + c.qta + ' ' + c.materiale; }).join(' · ') || 'nessuna') + '.</p>' +
           L.modulo('on', [['data', 'Data', 'date']], [['on', 'Rilascia l\'ondata (compiti in ordine di percorso)']])) + '</div>' +
-        L.scheda('📊', 'Ondate rilasciate', '', L.tabella(['Ondata', 'Data', 'Consegne', 'Compiti', 'Metri un giro per ordine›', 'Metri con l\'ondata›', 'Risparmio›'], (w.ondateRilasciate || []).map(function (o) {
-          return [o.nome, fd(o.data), o.consegne.join(', '), o.compiti.length, n0(o.metriOrdine), n0(o.metriOnda), n0(o.metriOrdine ? (1 - o.metriOnda / o.metriOrdine) * 100 : 0) + ' %']; }), 'Nessuna ondata.') +
+        L.scheda('📊', 'Ondate rilasciate', '', L.tabella(['Ondata', 'Data', 'Consegne', 'Compiti', 'Metri teorici per ordine›', 'Metri teorici ondata›', 'Risparmio teorico›'], (w.ondateRilasciate || []).map(function (o) {
+          return [o.nome, fd(o.data), o.consegne.join(', '), o.compiti.length, n0(o.metriOrdine), n0(o.metriOnda), n0(o.metriOrdine ? (1 - o.metriOnda / o.metriOrdine) * 100 : 0) + ' %']; }), 'Nessuna ondata.') + '<p class="lab-nota">Giro consolidato teorico, distinto dalle missioni singole del carrello nel monitor Tragitti e costi.</p>' +
           L.tabella(['Seq.', 'Compito', 'Ondata', 'Da', 'Materiale', 'Q.tà›', 'Stato'], w.compiti.filter(function (t) { return t.ondata; }).sort(function (a, b) { return (a.seq || 0) - (b.seq || 0); }).map(function (t) {
             return [t.seq, t.numero, t.ondata, t.da, t.mat, n0(t.qta), t.stato]; }), '—'));
       L.collega(radice, 'mo', {mo: IN.impostazioni}, rendi); L.collega(radice, 'on', {on: IN.rilasciaOndata}, rendi);
@@ -58,7 +61,7 @@
       var trs = SP.SP().trasporti.filter(function (t) { return !t.partenza; });
       var tutti = SP.SP().colli;
       radice.innerHTML = nonAttivo() + '<div class="lab-griglia">' +
-        L.scheda('📡', 'Passaggio dal varco RFID della porta', 'ERP AII · EWM RFID', L.modulo('rf', [['trasporto', 'Trasporto in carico', 'select', '', U.lista(trs, function (t) { return t.numero + ' · ' + SP.VETTORI[t.vettore] + ' · ' + t.consegne.join(', '); }, '— nessun trasporto da caricare —')], ['data', 'Data', 'date']],
+        L.scheda('📡', 'Passaggio dal varco RFID della porta', 'ERP AII · EWM RFID', L.modulo('rf', [['trasporto', 'Trasporto in carico', 'select', '', U.lista(trs, function (t) { return t.numero + ' · ' + SP.VETTORI[t.vettore] + ' · ' + t.consegne.join(', '); }, '— nessun trasporto da caricare —')], ['data', 'Data', 'date'],['ora','Ora lettura HH:MM (se prenotato)','text','08:00']],
           [['rf', 'Fai passare il carrello dal varco']]) + '<p class="lab-nota">Ogni collo ha un tag RFID con l\'EPC derivato dall\'SSCC: il varco li legge tutti insieme, anche senza vederli. Il carico è registrato come con la pistola.</p>') +
         L.scheda('🔍', 'Barcode e RFID a confronto', '', L.tabella(['', 'Barcode (pistola)', 'RFID (varco)'], [['Lettura', 'una etichetta alla volta, a vista', 'tutti i tag insieme, anche coperti'], ['Distanza', 'pochi cm – 1 m', 'fino a 5–10 m (UHF)'],
           ['Tempo per 7 colli', 'circa 105 s', 'circa 1 s'], ['Costo per collo', 'etichetta di carta', 'tag (centesimi)'], ['Dato', 'SSCC stampato', 'EPC SSCC-96 nel chip']])) + '</div>' +

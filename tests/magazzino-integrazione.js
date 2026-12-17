@@ -66,8 +66,13 @@ no(() => SP.salvaRegola({materiale: 'TR-ALTA', imballo: 'EUR', pezzi: '80', alt:
 no(() => SP.salvaRegola({materiale: 'TR-STD', imballo: 'EUR', pezzi: '50', alt: '10'}), /più basso/, 'regola: collo più basso del pallet vuoto');
 // una consegna di prova già imballata, sul furgone: il piano lascia a terra i colli e la pistola li rifiuta
 const cliente = Object.keys(S().clienti)[0];
+// Le consegne di prova sono già prelevate e imballate: il carico RF richiede prelievo e imballo completi di tutte le consegne del camion.
+const prelievo0 = WM.statoPrelievo, uscita0 = WM.pianoUscitaSpedizione;
+WM.statoPrelievo = c => c.ordine === 'PROVA' ? {stato: 'C', prelevato: c.qta} : prelievo0(c);
+WM.pianoUscitaSpedizione = (c, ...r) => c.ordine === 'PROVA' ? null : uscita0(c, ...r);
 S().consegne.push({numero: '89990001', tipo: 'LF', ordine: 'PROVA', cliente: cliente, materiale: 'TR-STD', qta: 100, data: '2027-02-04', pgi: false, wm: true});
-['0001', '0002'].forEach((k, z) => S().sped.colli.push({sscc: '38012345999999' + k, consegna: '89990001', materiale: 'TR-STD', qta: 50, imballo: 'EUR', tara: 25, lung: 120, larg: 80, alt: 125, pesoNetto: 600, pesoLordo: 625, data: '2027-02-04', caricato: false}));
+const gs1 = b => { let t = 0; [...b].reverse().forEach((c, i) => { t += (+c) * (i % 2 ? 1 : 3); }); return b + ((10 - t % 10) % 10); };   // SSCC di prova con cifra di controllo GS1 valida
+['0001', '0002'].forEach((k, z) => S().sped.colli.push({sscc: gs1('3801234599999' + k), consegna: '89990001', materiale: 'TR-STD', qta: 50, imballo: 'EUR', tara: 25, lung: 120, larg: 80, alt: 125, pesoNetto: 600, pesoLordo: 625, data: '2027-02-04', caricato: false}));
 N.salva();
 SP.creaTrasporto({consegne: '89990001', vettore: 'V10', data: '2027-02-04', veicolo: 'FURGONE'});
 const tf = S().sped.trasporti.slice(-1)[0];
@@ -75,26 +80,29 @@ ok(tf.veicolo === 'FURGONE' && SP.statoPiano(tf).codice === 'manca', 'nuovo tras
 SP.salvaPiano({trasporto: tf.numero, veicolo: 'FURGONE', criterio: 'fermate'});
 ok(SP.statoPiano(tf).codice === 'ok' && tf.piano.kpi.caricati === 1 && tf.piano.scarti.length === 1, 'furgone: 1 collo sì, 1 resta a terra per la portata');
 const fuori = tf.piano.scarti[0].colli[0], dentro = tf.piano.posti[0].colli[0];
-no(() => SP.carica({sscc: fuori, trasporto: tf.numero, data: '2027-02-04'}), /resta a terra/, 'RF carico: rifiuta il collo che nel piano resta a terra');
-ok(/posto 1/.test(SP.carica({sscc: dentro, trasporto: tf.numero, data: '2027-02-04'})), 'RF carico: il collo del piano dice il suo posto');
-no(() => SP.salvaPiano({trasporto: tf.numero, veicolo: 'MOTRICE'}), /già cominciato/, 'piano: non si ricalcola a carico cominciato');
+// carico RF con regole del Control Tower: nessun collo si carica se il piano lascia colli a terra
+no(() => SP.carica({sscc: fuori, trasporto: tf.numero, data: '2027-02-04'}), /restano a terra/, 'RF carico: rifiuta il collo che nel piano resta a terra');
+no(() => SP.carica({sscc: dentro, trasporto: tf.numero, data: '2027-02-04'}), /restano a terra/, 'RF carico: con colli a terra non si comincia a caricare il furgone');
+SP.salvaPiano({trasporto: tf.numero, veicolo: 'MOTRICE'});
+ok(SP.statoPiano(tf).codice === 'ok' && tf.piano.scarti.length === 0, 'piano ricalcolato con la motrice: tutti i colli a bordo');
+ok(/posto/.test(SP.carica({sscc: dentro, trasporto: tf.numero, data: '2027-02-04'})), 'RF carico: il collo del piano dice il suo posto');
+no(() => SP.salvaPiano({trasporto: tf.numero, veicolo: 'FURGONE'}), /già cominciato/, 'piano: non si ricalcola a carico cominciato');
 // senza piano conta comunque la portata del veicolo scelto
 const prova = (num, colli) => { S().consegne.push({numero: num, tipo: 'LF', ordine: 'PROVA', cliente: cliente, materiale: 'TR-STD', qta: 50 * colli.length, data: '2027-02-05', pgi: false, wm: true});
   colli.forEach(k => S().sped.colli.push({sscc: k, consegna: num, materiale: 'TR-STD', qta: 50, imballo: 'EUR', tara: 25, lung: 120, larg: 80, alt: 125, pesoNetto: 600, pesoLordo: 625, data: '2027-02-05', caricato: false})); N.salva(); };
-prova('89990002', ['380123459999990003', '380123459999990004']);
+prova('89990002', [gs1('38012345999999000'.slice(0, 13) + '0003'), gs1('3801234599999' + '0004')]);
 SP.creaTrasporto({consegne: '89990002', vettore: 'V10', data: '2027-02-05', veicolo: 'FURGONE'});
 const t2 = S().sped.trasporti.slice(-1)[0];
-SP.carica({sscc: '380123459999990003', trasporto: t2.numero, data: '2027-02-05'});
-no(() => SP.carica({sscc: '380123459999990004', trasporto: t2.numero, data: '2027-02-05'}), /Portata superata/, 'senza piano: la portata del furgone blocca il secondo collo');
-// piano vecchio: dopo il calcolo si aggiunge un collo → il piano va ricalcolato e la pistola lo dice
-prova('89990003', ['380123459999990005']);
+no(() => SP.carica({sscc: gs1('3801234599999' + '0003'), trasporto: t2.numero, data: '2027-02-05'}), /restano a terra/, 'senza piano: la portata del furgone blocca il carico prima di cominciare');
+// piano vecchio: dopo il calcolo si aggiunge un collo → il piano va ricalcolato prima di caricare
+prova('89990003', [gs1('3801234599999' + '0005')]);
 SP.creaTrasporto({consegne: '89990003', vettore: 'V10', data: '2027-02-05'});
 const t3 = S().sped.trasporti.slice(-1)[0];
 SP.salvaPiano({trasporto: t3.numero, veicolo: 'MOTRICE', criterio: 'saturazione'});
 ok(SP.statoPiano(t3).codice === 'ok', 'piano calcolato su 1 collo');
-S().sped.colli.push({sscc: '380123459999990006', consegna: '89990003', materiale: 'TR-STD', qta: 50, imballo: 'EUR', tara: 25, lung: 120, larg: 80, alt: 125, pesoNetto: 600, pesoLordo: 625, data: '2027-02-05', caricato: false}); N.salva();
+S().sped.colli.push({sscc: gs1('3801234599999' + '0006'), consegna: '89990003', materiale: 'TR-STD', qta: 50, imballo: 'EUR', tara: 25, lung: 120, larg: 80, alt: 125, pesoNetto: 600, pesoLordo: 625, data: '2027-02-05', caricato: false}); S().consegne.find(c => c.numero === '89990003').qta = 100; N.salva();
 ok(SP.statoPiano(t3).codice === 'vecchio', 'un collo in più: il piano risulta da ricalcolare');
-ok(/da ricalcolare/.test(SP.carica({sscc: '380123459999990005', trasporto: t3.numero, data: '2027-02-05'})), 'la pistola avvisa che il piano è vecchio');
+no(() => SP.carica({sscc: gs1('3801234599999' + '0005'), trasporto: t3.numero, data: '2027-02-05'}), /ricalcola il piano/, 'la pistola blocca il carico finché il piano non è ricalcolato');
 const p3 = SP.calcolaPiano({trasporto: t3.numero, veicolo: 'MOTRICE', criterio: 'saturazione'});
 ok(p3.kpi.colli === 2 && p3.kpi.pile === 1 && p3.posti[0].strati.length === 2, 'ricalcolo: i 2 colli uguali si impilano (dati anche per il 3D)');
 ok(quadra(), 'fine: IM = WMS');
