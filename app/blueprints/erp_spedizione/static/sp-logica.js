@@ -101,7 +101,7 @@ window.SP4 = (function () {
     sp.colli=sp.colli.filter(function(x){return x.consegna!==c.numero;});n.salva();
     return '<p class="lab-nota">'+cs.length+' colli annullati. Gli SSCC non saranno riutilizzati. La merce resta in GI-ZONE: crea i nuovi colli e ristampa le etichette.</p>';
   }
-  function creaTrasporto(i) {
+  function creaTrasporto(i,opzioni) {
     var n=N(),data=n.data(i.data),v=i.vettore||'V10';
     if(!VETTORI[v])throw Error('Vettore sconosciuto.');
     var lista=(Array.isArray(i.consegne)?i.consegne:String(i.consegne||'').split(/[\s,;]+/)).map(function(k){return String(k).trim();}).filter(Boolean);
@@ -115,7 +115,7 @@ window.SP4 = (function () {
     });
     if(i.veicolo&&!veicoli()[i.veicolo])throw Error('Veicolo sconosciuto.');
     var t={numero:String(n.numero('trasporto')),data:data,vettore:v,veicolo:i.veicolo||'',targa:String(i.targa||'').trim().toUpperCase(),autista:String(i.autista||'').trim(),porto:i.porto||'franco',porta:'GI-ZONE',consegne:lista,stato:'pianificato',partenza:null};
-    SP().trasporti.push(t);n.salva();
+    SP().trasporti.push(t);if(!opzioni||!opzioni.differisciSalvataggio)n.salva();
     return '<p class="lab-nota">Trasporto <b>'+t.numero+'</b> creato con '+VETTORI[v]+': consegne '+t.consegne.join(', ')+'. Completa prelievo e imballo, poi carica gli SSCC.</p>';
   }
   function cercaCollo(i){
@@ -156,7 +156,7 @@ window.SP4 = (function () {
   function conflittoFinestra(t,baia,data,da,a){
     return SP().trasporti.find(function(x){var b=x.baia;return x!==t&&prenAttiva(x)&&b.data===data&&da<b.fine&&b.inizio<a&&(b.codice===baia||(t.targa&&x.targa===t.targa));});
   }
-  function prenotaBaia(i){
+  function prenotaBaia(i,opzioni){
     var n=N(),t=tr(i.trasporto),data=n.data(i.data),baia=String(i.baia),da=String(i.inizio||''),a=String(i.fine||'');
     stamp(data,da);stamp(data,a);
     if(!BAIE[baia])throw Error('Baia inesistente.');
@@ -170,7 +170,7 @@ window.SP4 = (function () {
     if(conflitto)throw Error('Finestra sovrapposta alla prenotazione del trasporto '+conflitto.numero+' (baia o targa). Nessuna modifica.');
     if(t.baia){(SP().storicoBaie=archivioBaie()).push(Object.assign({trasporto:t.numero,targa:t.targa},t.baia,{sostituita:true}));}
     t.baia={codice:baia,data:data,inizio:da,fine:a,arrivo:null,uscita:null,ultimoMovimento:null,annullata:false,rinuncia:false};
-    n.salva();return '<p>Baia '+baia+' prenotata per '+t.numero+' · '+L.fd(data)+' '+da+'–'+a+'. Registra l’arrivo prima del carico.</p>';
+    if(!opzioni||!opzioni.differisciSalvataggio)n.salva();return '<p>Baia '+baia+' prenotata per '+t.numero+' · '+L.fd(data)+' '+da+'–'+a+'. Registra l’arrivo prima del carico.</p>';
   }
   function orario(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}
   // Suggerimento deterministico, senza effettuare la prenotazione.
@@ -197,6 +197,7 @@ window.SP4 = (function () {
     var t=tr(i.trasporto),seq=String(i.fermate||'').trim().split(/[ ,;]+/).filter(Boolean);
     if(t.partenza||colliDelTrasporto(t).some(function(x){return x.caricato;}))throw Error('L’ordine delle fermate si modifica solo prima del carico.');
     if(seq.length!==t.consegne.length||new Set(seq).size!==seq.length||seq.some(function(k){return t.consegne.indexOf(k)<0;}))throw Error('Indica tutte le consegne del camion una sola volta, nell’ordine di consegna.');
+    if(t.consolidamento){var clienti=seq.map(k=>cons(k).cliente),visti=new Set();for(var j=0;j<clienti.length;j++){if(j&&clienti[j]===clienti[j-1])continue;if(visti.has(clienti[j]))throw Error('Raggruppa consecutivamente le consegne dello stesso destinatario.');visti.add(clienti[j]);}}
     t.consegne=seq;N().salva();return '<p>Sequenza fermate salvata. Ricalcola il piano di carico (ultimo destinatario vicino alla cabina).</p>';
   }
   function annullaBaia(i){
@@ -405,10 +406,16 @@ window.SP4 = (function () {
     var t = tr(i.trasporto), v = veicoli()[i.veicolo || t.veicolo]; if (!v) throw Error('Scegli il veicolo.');
     var criterio = i.criterio === 'saturazione' ? 'saturazione' : 'fermate';
     var colli = colliDelTrasporto(t); if (!colli.length) throw Error('Il trasporto ' + t.numero + ' non ha ancora colli: prima imballa le consegne.');
+    return calcolaPianoColli(t,v,colli,criterio,i.veicolo||t.veicolo);
+  }
+  function calcolaPianoColli(t,v,colli,criterio,veicolo){
     var scarti = [], unita = [];
+    // Per un consolidato le consegne dello stesso cliente condividono la fermata.
+    var clienti=t.consolidamento?Array.from(new Set(t.consegne.map(k=>cons(k).cliente))):null;
+    function fermata(x){return clienti?clienti.indexOf(cons(x.consegna).cliente):t.consegne.indexOf(x.consegna);}
     colli.forEach(function (x) {
       var m = misure(x), u = {sscc: x.sscc, consegna: x.consegna, materiale: x.materiale, lung: m.lung, larg: m.larg, alt: m.alt, peso: m.peso, impilabile: m.impilabile, sopra: m.sopra, pedana: m.pedana,
-        fermata: criterio === 'fermate' ? t.consegne.indexOf(x.consegna) : 0};
+        fermata: criterio === 'fermate' ? fermata(x) : 0};
       if (m.alt > v.alt + 1e-6) scarti.push({colli: [x.sscc], motivo: 'troppo alto: ' + m.alt + ' cm, il camion ne ha ' + v.alt, pezzi: [u]}); else unita.push(u);
     });
     var pile = impila(unita, v.alt);
@@ -436,14 +443,14 @@ window.SP4 = (function () {
     var peso = 0, tenuti = [];
     posti.forEach(function (p) { if (peso + p.u.pila.peso <= v.portata + 1e-6) { peso += p.u.pila.peso; tenuti.push(p); } else scarti.push({colli: p.u.pila.colli.map(function (c) { return c.sscc; }), motivo: 'portata superata: il camion porta ' + L.n0(v.portata) + ' kg', pezzi: p.u.pila.colli}); });
     var area = tenuti.reduce(function (a, p) { return a + p.lung * p.larg; }, 0), ncolli = tenuti.reduce(function (a, p) { return a + p.u.pila.colli.length; }, 0);
-    return {trasporto: t.numero, veicolo: i.veicolo || t.veicolo, criterio: criterio, v: v,
+    return {trasporto: t.numero, veicolo: veicolo, criterio: criterio, v: v,
       posti: tenuti.map(function (p, k) { return {n: k + 1, x: p.x, y: p.y, lung: p.lung, larg: p.larg, ruotato: p.ruotato, alt: p.u.pila.alt, peso: r2(p.u.pila.peso), scambio: !!p.scambio,
         colli: p.u.pila.colli.map(function (c) { return c.sscc; }), strati: p.u.pila.colli.map(function (c) { return {sscc: c.sscc, alt: c.alt, pedana: c.pedana, peso: r2(c.peso), materiale: c.materiale, consegna: c.consegna}; }), consegne: p.u.pila.colli.map(function (c) { return c.consegna; }).filter(function (c0, z, a) { return a.indexOf(c0) === z; }), materiali: p.u.pila.colli.map(function (c) { return c.materiale; })}; }),
       scarti: scarti.map(function (s0) { return {colli: s0.colli, motivo: s0.motivo, pezzi: (s0.pezzi || []).map(function (c) { return {sscc: c.sscc, lung: c.lung, larg: c.larg, alt: c.alt, pedana: c.pedana, consegna: c.consegna, materiale: c.materiale}; })}; }),
       kpi: {colli: colli.length, caricati: ncolli, scartati: colli.length - ncolli, posti: tenuti.length, pile: tenuti.filter(function (p) { return p.u.pila.colli.length > 1; }).length, scambi: scambi,
         saturazioneArea: Math.round(area / (v.lung * v.larg) * 1000) / 10, peso: r2(peso), saturazionePeso: Math.round(peso / v.portata * 1000) / 10, metriUsati: Math.round(avanti) / 100}};
   }
-  var firmaColli=function(t){return JSON.stringify({consegne:t.consegne,veicolo:t.veicolo,misureVeicolo:veicoli()[t.veicolo]||null,colli:colliDelTrasporto(t).map(function(x){return {sscc:x.sscc,consegna:x.consegna,misure:misure(x)};}).sort(function(a,b){return a.sscc.localeCompare(b.sscc);})});};
+  var firmaColli=function(t){return JSON.stringify({consegne:t.consegne,fermateClienti:t.consolidamento?t.consegne.map(k=>cons(k).cliente):undefined,veicolo:t.veicolo,misureVeicolo:veicoli()[t.veicolo]||null,colli:colliDelTrasporto(t).map(function(x){return {sscc:x.sscc,consegna:x.consegna,misure:misure(x)};}).sort(function(a,b){return a.sscc.localeCompare(b.sscc);})});};
   // il piano salvato vale finché i colli del trasporto sono gli stessi e il veicolo non è cambiato
   function statoPiano(t) {
     if (!t.piano) return {codice: 'manca', testo: 'piano di carico non ancora calcolato'};
@@ -482,6 +489,145 @@ window.SP4 = (function () {
     if (!SP().veicoli) SP().veicoli = {}; SP().veicoli[k] = x; N().salva();
     return '<p class="lab-nota">Veicolo <b>' + VEICOLI[k].nome + '</b>: pianale ' + x.lung + ' × ' + x.larg + ' cm, altezza utile ' + x.alt + ' cm, portata ' + L.n0(x.portata) + ' kg. Nessuna scrittura.</p>';
   }
-  return {BAIE:BAIE,TURNO:TURNO,suggerisciBaie:suggerisciBaie,riordinaFermate:riordinaFermate,prenotaBaia:prenotaBaia,annullaBaia:annullaBaia,arrivoBaia:arrivoBaia,liberaBaia:liberaBaia,agendaBaie:agendaBaie,attualeBaia:attualeBaia,confrontoVeicoli:confrontoVeicoli,statoPiano: statoPiano, IMBALLI: IMBALLI, VEICOLI: VEICOLI, REGOLE: REGOLE, imballi: imballi, veicoli: veicoli, regola: regola, calcolaPiano: calcolaPiano, salvaPiano: salvaPiano,
+  // Pianificazione trasporti didattica: solo colli SSCC realmente pronti e consegne intere.
+  // La regione in anagrafica identifica un corridoio ipotetico, non un itinerario stradale.
+  var REGIONI_IT=['Abruzzo','Basilicata','Calabria','Campania','Emilia-Romagna','Friuli-Venezia Giulia','Lazio','Liguria','Lombardia','Marche','Molise','Piemonte','Puglia','Sardegna','Sicilia','Toscana','Trentino-Alto Adige','Umbria','Valle d’Aosta','Veneto'];
+  var TARIFFE_CONS={FURGONE:{fisso:60,km:0.80},MOTRICE:{fisso:100,km:1.15},BILICO:{fisso:160,km:1.55}};
+  function dataConsolidamento(d){
+    var base=WM()&&WM().attivo()?WM().oggi():S().avviato;
+    if(WM()&&WM().attivo()&&S().wm.attivo>base)base=S().wm.attivo;
+    var data=d||base;stamp(data,'06:00');
+    if(data<base)throw Error('La pianificazione parte dallo stato corrente, non ricostruisce il passato.');
+    return data;
+  }
+  function prioritaSpedizione(c,data){
+    var o=(S().ordini||[]).find(x=>String(x.numero)===String(c.ordine)),due=o&&o.consegnaRichiesta||'',manuale=c.prioritaSpedizione&&c.prioritaSpedizione.urgente?c.prioritaSpedizione:c.prioritaPicking&&c.prioritaPicking.urgente?c.prioritaPicking:null;
+    return {scadenza:due,classe:due&&due<data?0:manuale?1:due===data?2:due?3:4,urgente:!!manuale||!!(due&&due<=data),motivo:manuale&&manuale.motivo||''};
+  }
+  function impostaPrioritaSpedizione(i){
+    var c=cons(i.consegna),motivo=String(i.motivo||'').trim();
+    if(!c.wm||c.tipo!=='LF'||c.pgi!==false)throw Error('Seleziona una consegna WMS in uscita ancora aperta.');
+    if(!['urgente','automatica'].includes(i.priorita))throw Error('Scegli priorità urgente o automatica.');
+    if(i.priorita==='urgente'&&!motivo||motivo.length>250)throw Error('Indica un motivo valido (massimo 250 caratteri).');
+    if(i.priorita==='urgente')c.prioritaSpedizione={urgente:true,motivo:motivo};else delete c.prioritaSpedizione;
+    N().salva();return '<p>Priorità spedizione aggiornata. Nessun movimento o prenotazione modificato.</p>';
+  }
+  function monitorPrioritaSpedizione(d){
+    var data=dataConsolidamento(d),s=S(),sp=s.sped||{},tras=sp.trasporti||[],colli=sp.colli||[];
+    return (s.consegne||[]).filter(c=>c.wm&&c.tipo==='LF'&&c.pgi===false).map(c=>{
+      var cli=s.clienti[c.cliente]||{},p=prioritaSpedizione(c,data),t=tras.find(t=>(t.consegne||[]).includes(c.numero)),cs=colli.filter(x=>x.consegna===c.numero),pre=WM()&&WM().attivo()?WM().statoPrelievo(c):{stato:'A'};
+      var imballato=pre.stato==='C'&&cs.length>0&&Math.abs(cs.reduce((a,x)=>a+x.qta,0)-c.qta)<1e-9&&cs.every(x=>x.materiale===c.materiale&&Number.isInteger(x.qta)&&x.qta>0&&ssccValido(x.sscc))&&new Set(cs.map(x=>x.sscc)).size===cs.length;
+      var pronta=imballato&&!cs.some(x=>x.caricato)&&c.data<=data&&cs.every(x=>x.data<=data),region=String(cli.regione||'').trim(),baia=t&&prenAttiva(t)&&!t.baia.uscita?t.baia:null;
+      var stato=t?'Trasporto assegnato':c.data>data?'Data futura':pre.stato!=='C'?'Picking da completare':!imballato?'Packing da completare':!pronta?'Colli caricati o data non compatibile':'Pronta al carico';
+      return {numero:c.numero,cliente:c.cliente,nome:cli.nome||c.cliente,regione:region,domestica:REGIONI_IT.includes(region)&&!cli.ue&&(!cli.paese||cli.paese==='IT'),materiale:c.materiale,qta:c.qta,data:c.data,scadenza:p.scadenza,classe:p.classe,urgente:p.urgente,motivo:p.motivo,stato:stato,pronta:pronta,trasporto:t&&t.numero||'',baia:baia?baia.codice+' '+baia.data+' '+baia.inizio:'',colli:cs.length};
+    }).sort((a,b)=>a.classe-b.classe||(a.scadenza||'9999').localeCompare(b.scadenza||'9999')||String(a.numero).localeCompare(String(b.numero)));
+  }
+  function paramConsolidamento(i){
+    i=i||{};var data=dataConsolidamento(i.data),inizio=i.inizio||'06:00',fine=i.fine||'22:00';stamp(data,inizio);stamp(data,fine);
+    if(inizio<TURNO[0]||fine>TURNO[1]||minuti(fine)-minuti(inizio)<15)throw Error('Finestra di carico: almeno 15 minuti nel turno 06:00–22:00.');
+    function val(k,def,min,max,intero){
+      var raw=i[k]==null?def:i[k],str=String(raw).trim(),v=typeof raw==='number'?raw:/^\d+(?:[.,]\d+)?$/.test(str)?Number(str.replace(',','.')):/^\d{1,3}(?:\.\d{3})+,\d+$/.test(str)?Number(str.replace(/\./g,'').replace(',','.')):NaN;
+      if(!Number.isFinite(v)||v<min||v>max||(intero&&!Number.isInteger(v)))throw Error(k+': valore '+(intero?'intero ':'')+'da '+min+' a '+max+'.');return v;
+    }
+    var regione=i.regione||'tutte',modo=i.modo||'regione',vettore=i.vettore||'V10';
+    if(regione!=='tutte'&&!REGIONI_IT.includes(regione))throw Error('Scegli un corridoio nazionale.');
+    if(!['regione','cliente'].includes(modo)||!Object.hasOwn(VETTORI,vettore))throw Error('Modalità o vettore non valido.');
+    var p={data:data,inizio:inizio,fine:fine,regione:regione,modo:modo,vettore:vettore,maxCamion:val('maxCamion',6,1,30,true),maxFermate:val('maxFermate',3,1,10,true),kmBase:val('kmBase',200,1,5000,false),kmExtra:val('kmExtra',20,0,500,false),costoFermata:val('costoFermata',15,0,1000,false)};
+    Object.keys(TARIFFE_CONS).forEach(k=>{p['fisso'+k]=val('fisso'+k,TARIFFE_CONS[k].fisso,0,100000,false);p['km'+k]=val('km'+k,TARIFFE_CONS[k].km,0,1000,false);});return p;
+  }
+  function pianoConsolidamento(i){
+    var p=paramConsolidamento(i),data=p.data,s=S(),sp=s.sped||{},rows=monitorPrioritaSpedizione(data),tras=sp.trasporti||[],colli=sp.colli||[],rinvii=[],carichi=[],baseCosto=Object.create(null),baseKm=Object.create(null),csById=new Map(),intervalli=[];
+    var candidati=rows.filter(r=>!r.trasporto&&(p.regione==='tutte'||r.regione===p.regione));
+    tras.forEach(t=>{
+      if(!t.baia)return;var b=t.baia;
+      if(attualeBaia(t)&&b.arrivo.slice(0,10)<=data){intervalli.push({baia:b.codice,da:0,a:1440});return;}
+      if(prenAttiva(t)&&b.data===data)intervalli.push({baia:b.codice,da:minuti(b.inizio),a:minuti(b.fine)});
+    });
+    function raggruppa(rs){var out=[];rs.forEach(r=>{if(!out.some(x=>x.cliente===r.cliente))out.push(r);});return out.flatMap(x=>rs.filter(r=>r.cliente===x.cliente));}
+    function varianti(rs){
+      rs=raggruppa(rs);var ids=rs.map(r=>r.numero),cs=ids.flatMap(k=>csById.get(k)||[]),fermate=new Set(rs.map(r=>r.cliente)).size;
+      if(!cs.length||fermate>p.maxFermate)return [];
+      var km=r2(p.kmBase+(fermate-1)*p.kmExtra);
+      return Object.keys(VEICOLI).map(k=>{
+        var t={numero:'PROPOSTA',consegne:ids,veicolo:k,consolidamento:{}};
+        var layout=calcolaPianoColli(t,veicoli()[k],cs,'fermate',k);
+        if(layout.scarti.length)return null;
+        return {consegne:ids,righe:rs,regione:rs[0].regione,fermate:fermate,veicolo:k,colli:cs.length,km:km,costo:r2(p['fisso'+k]+km*p['km'+k]+fermate*p.costoFermata),kpi:layout.kpi,durata:Math.ceil((10+3*cs.length)/15)*15,layout:layout};
+      }).filter(Boolean).sort((a,b)=>a.costo-b.costo||b.kpi.saturazionePeso-a.kpi.saturazionePeso||b.kpi.saturazioneArea-a.kpi.saturazioneArea||a.veicolo.localeCompare(b.veicolo));
+    }
+    // Agenda virtuale: nessuna baia occupata si presume liberata, nessuna proposta si sovrappone.
+    function agenda(gruppi){
+      var sched=[],busy=intervalli.slice();
+      for(var g of gruppi){
+        var slot=null;
+        for(var j=Math.ceil(minuti(p.inizio)/15)*15;j+g.durata<=minuti(p.fine)&&!slot;j+=15){
+          for(var k of Object.keys(BAIE)){
+            if(!compatibile(k,g.veicolo)||busy.some(b=>b.baia===k&&j<b.a&&b.da<j+g.durata))continue;
+            slot={baia:k,data:data,inizio:orario(j),fine:orario(j+g.durata),da:j,a:j+g.durata};break;
+          }
+        }
+        if(!slot)return null;
+        busy.push(slot);sched.push(Object.assign({},g,{finestra:slot}));
+      }
+      return sched;
+    }
+    candidati.forEach(r=>{
+      function rinvia(motivo){rinvii.push({consegna:r.numero,regione:r.regione,urgente:r.urgente,motivo:motivo});}
+      if(!r.domestica){rinvia('Destinazione estera o non definita: pianificazione manuale, non consolidata nel modello nazionale.');return;}
+      if(!r.pronta){rinvia(r.stato+'.');return;}
+      var c=cons(r.numero),cs=colli.filter(x=>x.consegna===r.numero);
+      try{
+        WM().pianoUscitaSpedizione(c,c.qta,data);
+        if(cs.some(x=>colli.filter(y=>y.sscc===x.sscc).length!==1))throw Error('SSCC duplicato nello stato.');
+        cs.forEach(x=>{var m=misure(x);if(![m.lung,m.larg,m.alt,m.peso].every(v=>Number.isFinite(v)&&v>0)||!Number.isFinite(m.sopra)||m.sopra<0)throw Error('Dati fisici dei colli non validi.');});
+      }catch(err){rinvia(err.message);return;}
+      csById.set(r.numero,cs);
+      var singoli=varianti([r]);if(!singoli.length){rinvia('Nessun veicolo idoneo per l’intera consegna: rivedere imballo o organizzare una soluzione dedicata.');return;}
+      baseCosto[r.numero]=singoli[0].costo;baseKm[r.numero]=singoli[0].km;
+      var opzioni=[];
+      function valuta(gs,delta){var a=agenda(gs);if(a)opzioni.push({gruppi:a,delta:delta});}
+      if(carichi.length<p.maxCamion)singoli.forEach(g=>valuta(carichi.concat(g),g.costo));
+      carichi.forEach((g,idx)=>{
+        if(g.regione!==r.regione||p.modo==='cliente'&&g.righe[0].cliente!==r.cliente)return;
+        varianti(g.righe.concat(r)).forEach(n=>valuta(carichi.map((x,j)=>idx===j?n:x),r2(n.costo-g.costo)));
+      });
+      if(!opzioni.length){rinvia('Nessuna capacità camion/baia disponibile nella finestra o limite fermate. Riprogrammare il carico.');return;}
+      opzioni.sort((a,b)=>a.delta-b.delta||a.gruppi.length-b.gruppi.length||a.gruppi.map(g=>g.finestra.inizio).join(',').localeCompare(b.gruppi.map(g=>g.finestra.inizio).join(',')));
+      carichi=opzioni[0].gruppi;
+    });
+    var incluse=carichi.flatMap(g=>g.consegne),costo=r2(carichi.reduce((a,g)=>a+g.costo,0)),km=r2(carichi.reduce((a,g)=>a+g.km,0)),separato=r2(incluse.reduce((a,k)=>a+baseCosto[k],0)),kmSeparati=r2(incluse.reduce((a,k)=>a+baseKm[k],0));
+    // Firma comprende layout effettivo, priorità, vincoli e tutte le proposte del giorno.
+    var riass=carichi.map((g,j)=>Object.assign({},g,{proposta:j+1,costoSeparato:r2(g.consegne.reduce((a,k)=>a+baseCosto[k],0)),risparmio:r2(g.consegne.reduce((a,k)=>a+baseCosto[k],0)-g.costo)}));
+    var firma=riass.length?JSON.stringify([p,intervalli,rows,riass.map(g=>[g.consegne,g.veicolo,g.finestra,g.layout.posti,g.kpi,g.costo])]):'';
+    return {parametri:p,consegne:rows,carichi:riass,rinvii:rinvii,kpi:{camion:carichi.length,consegne:incluse.length,colli:carichi.reduce((a,g)=>a+g.colli,0),km:km,kmSeparati:kmSeparati,costo:costo,costoSeparato:separato,risparmio:r2(separato-costo),perc:separato>0?r2(100*(separato-costo)/separato):null},firma:firma};
+  }
+  function rilasciaConsolidamento(i){
+    var m=pianoConsolidamento(i),g=m.carichi[0],n=N(),s=S();
+    if(!g)throw Error('Nessun carico fattibile da rilasciare.');
+    if(!i.firma||i.firma!==m.firma)throw Error('Proposta cambiata: ricalcola il consolidamento prima di rilasciare.');
+    var data=n.data(m.parametri.data),targa=String(i.targa||'').trim().toUpperCase(),autista=String(i.autista||'').trim();
+    if(!/^[A-Z0-9 -]{3,15}$/.test(targa)||targa.replace(/[ -]/g,'').length<3)throw Error('Indica la targa del camion da assegnare (3–15 caratteri).');
+    if(!['si','no'].includes(i.prenota))throw Error('Scegli se confermare la baia proposta.');
+    var snapshot=JSON.parse(JSON.stringify(s));
+    try{
+      creaTrasporto({consegne:g.consegne,vettore:m.parametri.vettore,veicolo:g.veicolo,targa:targa,autista:autista,data:data,porto:'franco'},{differisciSalvataggio:true});
+      var t=SP().trasporti.at(-1);
+      t.consolidamento={regione:g.regione,fermate:g.fermate,km:g.km,costo:g.costo,costoSeparato:g.costoSeparato,risparmio:g.risparmio,finestra:g.finestra,parametri:m.parametri};
+      var layout=calcolaPiano({trasporto:t.numero,veicolo:t.veicolo,criterio:'fermate'});
+      if(layout.scarti.length)throw Error('Il piano del camion non è più fattibile.');
+      var firma=firmaColli(t);
+      t.piano={veicolo:t.veicolo,criterio:layout.criterio,posti:layout.posti,scarti:layout.scarti,kpi:layout.kpi,data:t.data,firma:firma};t.consolidamento.firma=firma;
+      if(i.prenota==='si')prenotaBaia({trasporto:t.numero,baia:g.finestra.baia,data:data,inizio:g.finestra.inizio,fine:g.finestra.fine},{differisciSalvataggio:true});
+      n.salva();return '<p>Trasporto <b>'+L.esc(t.numero)+'</b> creato con '+g.consegne.length+' consegne e piano di carico verificato. '+(i.prenota==='si'?'Baia '+g.finestra.baia+' prenotata.':'Baia solo suggerita: prenotala da Spedizione → Trasporti.')+' Nessun collo caricato o 601 registrato.</p>';
+    }catch(err){Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,snapshot);throw err;}
+  }
+  function quadroConsolidamento(data){
+    var rows=monitorPrioritaSpedizione(data),ts=((S().sped||{}).trasporti||[]).filter(t=>t.consolidamento&&!t.partenza),pronte=rows.filter(r=>r.pronta&&!r.trasporto&&r.domestica),urgenti=rows.filter(r=>r.urgente&&!r.trasporto),avvisi=[];
+    urgenti.forEach(r=>avvisi.push({livello:r.classe===0?'critica':'attenzione',rif:r.numero,testo:'Spedizione prioritaria senza trasporto: '+r.stato+'.',azione:'Verificare priorità e consolidare senza ritardare la consegna'}));
+    var valide=ts.filter(t=>t.consolidamento.firma===firmaColli(t));
+    ts.forEach(t=>{if(!valide.includes(t))avvisi.push({livello:'attenzione',rif:t.numero,testo:'Piano o merce consolidata modificati: costo del rilascio non più confrontabile.',azione:'Rivedere il piano di carico e le ipotesi economiche'});else if(!prenAttiva(t))avvisi.push({livello:'attenzione',rif:t.numero,testo:'Carico consolidato senza appuntamento baia confermato.',azione:'Prenotare la baia prima del carico'});});
+    return {pronte:pronte.length,urgenti:urgenti.length,camion:ts.length,costo:r2(valide.reduce((a,t)=>a+t.consolidamento.costo,0)),risparmio:r2(valide.reduce((a,t)=>a+t.consolidamento.risparmio,0)),daRivalutare:ts.length-valide.length,avvisi:avvisi};
+  }
+  return {REGIONI_IT:REGIONI_IT,monitorPrioritaSpedizione:monitorPrioritaSpedizione,impostaPrioritaSpedizione:impostaPrioritaSpedizione,pianoConsolidamento:pianoConsolidamento,rilasciaConsolidamento:rilasciaConsolidamento,quadroConsolidamento:quadroConsolidamento,BAIE:BAIE,TURNO:TURNO,suggerisciBaie:suggerisciBaie,riordinaFermate:riordinaFermate,prenotaBaia:prenotaBaia,annullaBaia:annullaBaia,arrivoBaia:arrivoBaia,liberaBaia:liberaBaia,agendaBaie:agendaBaie,attualeBaia:attualeBaia,confrontoVeicoli:confrontoVeicoli,statoPiano: statoPiano, IMBALLI: IMBALLI, VEICOLI: VEICOLI, REGOLE: REGOLE, imballi: imballi, veicoli: veicoli, regola: regola, calcolaPiano: calcolaPiano, salvaPiano: salvaPiano,
     salvaImballo: salvaImballo, salvaRegola: salvaRegola, salvaVeicolo: salvaVeicolo, colliDelTrasporto: colliDelTrasporto, VETTORI: VETTORI, sscc:sscc,ssccValido:ssccValido,leggiSSCC:leggiSSCC,stato:stato,colliDi:colliDi,imballa:imballa,annullaImballo:annullaImballo,creaTrasporto:creaTrasporto,carica:carica,scaricaCollo:scaricaCollo,annullaTrasporto:annullaTrasporto,parti:parti, ddt: ddt, SP: SP};
 })();
