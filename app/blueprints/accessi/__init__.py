@@ -4,7 +4,7 @@ from urllib.parse import urlparse
 
 from flask import Blueprint, flash, make_response, redirect, render_template, request, session, url_for
 
-from ...accesso import apri_sessione, csrf_token, csrf_valido, utente_corrente
+from ...accesso import apri_sessione, csrf_token, csrf_valido, utente_corrente, corsi_assegnati, CORSI_MAGAZZINO
 from ...db import Utente, adesso, db
 
 bp = Blueprint("accessi", __name__, template_folder="templates")
@@ -29,6 +29,9 @@ def _casa(u):
     from ...db import Iscrizione
     if Iscrizione.query.filter_by(utente_id=u.id).first():     # iscritto online a un corso per privati
         return url_for("privati.area_generale")
+    corsi = corsi_assegnati(u)
+    if corsi and corsi <= CORSI_MAGAZZINO:
+        return url_for("portale.lezioni_magazzino", versione="vuoto")
     return url_for("riprendi.scelta")   # appena entra: continua l'esercizio dall'ultima volta o ne comincia uno nuovo
 
 

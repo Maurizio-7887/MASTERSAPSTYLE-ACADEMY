@@ -36,18 +36,18 @@ assert 'cpm-formas' not in s and 'dicembre-wms-legacy' not in s, s
 m = c.get('/vuoto/m/wms').get_data(as_text=True)
 assert config(m)['esercizio'] == 'dicembre-magazzino'   # la scelta resta nella sessione
 d = c.get('/vuoto/s4/dati/?esercizio_guida=dicembre-magazzino').get_data(as_text=True)
-assert 'PISTOIA · 80 ORE' in d and 'uf9-pistoia/laboratorio' in d and 'msa-attivita tabs' not in d
+assert 'MAGAZZINIERE 5.0 · GUIDA COMPLETA' in d and 'lezione=inventario' in d and 'msa-attivita tabs' not in d
 assert 'window.MSA_CORSO_GUIDA = "dicembre-magazzino"' in d
 sigle = ['SD', 'MM', 'PP', 'WMS']
 # Firenze 30 ore: la versione essenziale, con la catena di script completa
 f = c.get('/vuoto/s4/dati/?esercizio_guida=dicembre-magazzino-30').get_data(as_text=True)
-assert config(f)['esercizio'] == 'dicembre-magazzino-30' and 'FIRENZE · 30 ORE' in f and 'uf9-pistoia/laboratorio' not in f
+assert config(f)['esercizio'] == 'dicembre-magazzino-30' and 'MAGAZZINIERE 5.0 · GUIDA ESSENZIALE' in f and 'lezione=inventario' in f
 s30 = script_guida(f)
 assert s30.index('dicembre-wms') < s30.index('dicembre-wms-semplice') < s30.index('dicembre-magazzino') < s30.index('dicembre-magazzino-30'), s30
 # i pulsanti dei due corsi
 from app.blueprints.portale.lezioni_magazzino_contenuti import PERCORSI
 assert PERCORSI['pistoia']['esercizio'] == 'dicembre-magazzino' and PERCORSI['firenze']['esercizio'] == 'dicembre-magazzino-30'
-assert 'esercizio_guida=dicembre-magazzino-30' in c.get('/vuoto/lezioni-magazzino/firenze').get_data(as_text=True)
+assert 'esercizio_guida=dicembre-magazzino-30' in c.get('/vuoto/lezioni-magazzino/firenze', follow_redirects=True).get_data(as_text=True)
 # prove del docente in archivi nuovi e separati
 assert json.loads(re.search(r'window.LAB_PAGINA = (.*?);</script>', d).group(1))['slot'] == 'erp-ft-doc-dic-pistoia'
 assert json.loads(re.search(r'window.LAB_PAGINA = (.*?);</script>', f).group(1))['slot'] == 'erp-ft-doc-dic-firenze'
@@ -74,8 +74,8 @@ assert gh.index('giornale-magazzino.js') < gh.index('wm-pagine.js')
 assert 'libro giornale spiegato' in gh
 
 # aprire la pagina di un corso sceglie la sua guida anche per le pagine senza ?esercizio_guida (Launchpad, moduli)
-c.get('/vuoto/lezioni-magazzino/pistoia'); assert config(c.get('/vuoto/m/wms').get_data(as_text=True))['esercizio'] == 'dicembre-magazzino'
-c.get('/vuoto/lezioni-magazzino/firenze'); assert config(c.get('/vuoto/m/wms').get_data(as_text=True))['esercizio'] == 'dicembre-magazzino-30'
+c.get('/vuoto/lezioni-magazzino/pistoia', follow_redirects=True); assert config(c.get('/vuoto/m/wms').get_data(as_text=True))['esercizio'] == 'dicembre-magazzino'
+c.get('/vuoto/lezioni-magazzino/firenze', follow_redirects=True); assert config(c.get('/vuoto/m/wms').get_data(as_text=True))['esercizio'] == 'dicembre-magazzino-30'
 assert config(c.get('/vuoto/m/img?esercizio_guida=dicembre-magazzino').get_data(as_text=True))['esercizio'] == 'dicembre-magazzino'
 c.get('/vuoto/s4/dati/?esercizio_guida=dicembre-magazzino')
 

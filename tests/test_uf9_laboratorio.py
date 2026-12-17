@@ -29,7 +29,7 @@ for url in ["/vuoto/uf9-pistoia", "/vuoto/uf9-pistoia/laboratorio"]:
     assert response.status_code==200,(url,response.status_code)
 lab=c.get("/vuoto/uf9-pistoia/laboratorio").get_data(as_text=True)
 assert "Conta cieca" in lab
-assert "Pistoia" in lab
+assert "Magazziniere 5.0" in lab
 assert "uf9_laboratorio.js" in lab
 assert "u9-recount-area" in lab
 assert "u9-shipcheck" in lab and "u9-valuationcheck" in lab
@@ -39,9 +39,9 @@ exam=c.get("/vuoto/uf9-pistoia").get_data(as_text=True)
 assert "uf9-pistoia/laboratorio" in exam
 launch=c.get("/vuoto/").get_data(as_text=True)
 assert "uf9-pistoia/laboratorio" in launch
-lessons=c.get("/vuoto/lezioni-magazzino/pistoia").get_data(as_text=True)
+lessons=c.get("/vuoto/magazziniere?lezione=inventario&pratica=completa").get_data(as_text=True)
 assert "uf9-pistoia/laboratorio" in lessons
-assert "uf9-pistoia/laboratorio" not in c.get("/vuoto/lezioni-magazzino/firenze").get_data(as_text=True)
+assert "uf9-pistoia/laboratorio" in c.get("/vuoto/magazziniere?lezione=inventario&pratica=essenziale").get_data(as_text=True)
 assert c.get("/not-a-version/uf9-pistoia/laboratorio").status_code==404
 print("OK UF9: 40 ore, 4 materiali / 10 ubicazioni, documenti di trasporto, conte, valorizzazione, 4 indicatori")
 
@@ -57,10 +57,10 @@ assert "m.codice in ['sd', 'mm', 'pp', 'wms']" in shell
 pistoia = c.get("/vuoto/s4/dati/?esercizio_guida=magazziniere-5")
 assert pistoia.status_code == 200
 pistoia_html = pistoia.get_data(as_text=True)
-assert "PISTOIA · 80 ORE" in pistoia_html
+assert "MAGAZZINIERE 5.0 · GUIDA COMPLETA" in pistoia_html
 assert "Lezioni teoriche" in pistoia_html
 assert "Prova inventariale UF 9" in pistoia_html
-assert 'uf9-pistoia/laboratorio' in pistoia_html
+assert 'lezione=inventario' in pistoia_html
 assert "FI</b>" not in pistoia_html
 assert "Contabilità finanziaria" not in pistoia_html
 assert "Altri moduli" not in pistoia_html  # vista allievo essenziale, senza menu ERP
@@ -68,10 +68,10 @@ assert "Altri moduli" not in pistoia_html  # vista allievo essenziale, senza men
 firenze = c.get("/vuoto/s4/dati/?esercizio_guida=firenze-30")
 assert firenze.status_code == 200
 firenze_html = firenze.get_data(as_text=True)
-assert "FIRENZE · 30 ORE" in firenze_html
+assert "MAGAZZINIERE 5.0 · GUIDA ESSENZIALE" in firenze_html
 assert "Lezioni teoriche" in firenze_html
-assert "Prova inventariale UF 9" not in firenze_html
-assert "PISTOIA · 80 ORE" not in firenze_html
+assert "Prova inventariale UF 9" in firenze_html and "lezione=inventario" in firenze_html
+assert "MAGAZZINIERE 5.0 · GUIDA COMPLETA" not in firenze_html
 
 # La pagina avvio ha la barra compatta soltanto una volta.
 assert pistoia_html.count('aria-label="Strumenti del corso di magazzino"') == 1

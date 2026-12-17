@@ -69,30 +69,52 @@ def modulo_lp(versione, codice):
 
 
 @bp.route("/<versione>/lezioni-magazzino/<percorso>")
+@bp.route("/<versione>/magazziniere", defaults={"percorso": "unico"})
 def lezioni_magazzino(versione, percorso):
-    """Lezioni vere, distinte per Firenze e Pistoia; nessun movimento ERP qui."""
-    if versione not in VERSIONI:
+    """Un solo corso teorico; ogni allievo riprende la guida ERP assegnata."""
+    if versione not in VERSIONI or percorso not in {"unico", "firenze", "pistoia"}:
         abort(404)
+    from ...accesso import guida_autorizzata
     from .lezioni_magazzino_contenuti import LEZIONI, PERCORSI, PISTOIA_APPROFONDIMENTI
     from .lezioni_magazzino_professionali import TEORIA_PROFESSIONALE
-    programma = PERCORSI.get(percorso)
-    if programma is None:
+    from .lezioni_magazzino_5 import LEZIONI_5, TEORIA_5, PROGRAMMA_UNICO
+    lezioni = {**LEZIONI, **LEZIONI_5}
+    teoria = {**TEORIA_PROFESSIONALE, **TEORIA_5}
+    u = utente_corrente()
+    slug = request.args.get("lezione") or PROGRAMMA_UNICO["ordine"][0]
+    if slug not in PROGRAMMA_UNICO["ordine"]:
         abort(404)
-    slug = request.args.get("lezione", "")
-    if slug and slug not in programma["ordine"]:
-        abort(404)
-    if not slug:
-        slug = programma["ordine"][0]
-    idx = programma["ordine"].index(slug)
-    # aprire il corso sceglie la sua guida: dopo Pistoia, Firenze non deve ritrovarsi il tutor di Pistoia
+    pratiche = {
+        "essenziale": PERCORSI["firenze"]["esercizio"],
+        "completa": PERCORSI["pistoia"]["esercizio"],
+    }
+    disponibili = {k: v for k, v in pratiche.items() if guida_autorizzata(u, v)}
+    richiesto = request.args.get("pratica")
+    if richiesto and richiesto not in disponibili:
+        abort(403)
+    if percorso != "unico":
+        preferita = "essenziale" if percorso == "firenze" else "completa"
+        parametri = {"lezione": slug}
+        if richiesto or (preferita in disponibili and len(disponibili) > 1):
+            parametri["pratica"] = richiesto or preferita
+        return redirect(url_for("portale.lezioni_magazzino", versione=versione, **parametri))
+    if not disponibili:
+        abort(403)
+    # Il profilo storico non viene sostituito: nessuna migrazione o reset.
+    precedente = session.get("guida_integrata")
+    profilo = richiesto or next((k for k, v in disponibili.items() if v == precedente
+                                or precedente == {"essenziale": "firenze-30", "completa": "magazziniere-5"}[k]), None)
+    if not profilo:
+        profilo = "completa" if "completa" in disponibili else "essenziale"
+    programma = {**PROGRAMMA_UNICO, "esercizio": disponibili[profilo]}
     session["guida_integrata"] = programma["esercizio"]
+    idx = programma["ordine"].index(slug)
     return render_template("portale/lezioni_magazzino.html",
                            versione=versione, moduli=MODULI, modulo_attivo=None,
-                           percorso=percorso, programma=programma,
-                           lezioni=LEZIONI, ordine=programma["ordine"], lezione=LEZIONI[slug],
-                           approfondimenti=PISTOIA_APPROFONDIMENTI.get(slug, []) if percorso == "pistoia" else [],
-                           professionale=TEORIA_PROFESSIONALE[slug],
-                           sezioni_professionali=TEORIA_PROFESSIONALE[slug]["sections"] if percorso == "pistoia" else TEORIA_PROFESSIONALE[slug]["sections"][:2],
+                           programma=programma, lezioni=lezioni, ordine=programma["ordine"], lezione=lezioni[slug],
+                           approfondimenti=PISTOIA_APPROFONDIMENTI.get(slug, []),
+                           professionale=teoria[slug], sezioni_professionali=teoria[slug]["sections"],
+                           profilo=profilo, pratiche=disponibili,
                            indice=idx, totale=len(programma["ordine"]))
 
 
