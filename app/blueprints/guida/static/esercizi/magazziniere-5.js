@@ -261,7 +261,11 @@
     {g: 'UF 10 · 8 · Spedizione standard', data: '20/01/2027', titolo: 'Imballa Gamma in 3 colli', dove: {ep: X + 'imballo'}, percorso: 'WMS → Imballo e etichette SSCC',
      campi: [['Consegna', 'quella di Gamma'], ['Imballo', 'EUR'], ['Pezzi per collo', '50'], ['Data', '20/01/2027']], fatto: function (h) { return colli(h, 'GAMMA-150').length === 3; }},
     {g: 'UF 10 · 8 · Spedizione standard', data: '21/01/2027', titolo: 'Trasporto e carico da scrivania', dove: {ep: X + 'trasporti'}, percorso: 'WMS → Trasporti e carico',
-     campi: [['Crea il trasporto', 'consegna di Gamma, vettore V20, targa CD456EF, autista Luca Esempio, porto assegnato, 21/01/2027'], ['Carico (da scrivania)', 'scrivi uno alla volta i 3 SSCC dei colli di Gamma, data 21/01/2027']],
+     campi: [['1 · Trasporto', 'Se quello di Gamma esiste già, NON ricrearlo. Altrimenti usa il numero reale della consegna Gamma, V20, CD456EF, Luca Esempio, porto assegnato, 21/01/2027'],
+       ['2 · Fonte dei codici SSCC', 'Nel passo precedente, Imballo e etichette SSCC, hai premuto Crea i colli (SSCC). Il sistema ha assegnato un codice di 18 cifre diverso a ogni pallet. Li trovi nella colonna SSCC della tabella Colli della consegna, selezionando Gamma. Il tutor legge gli stessi codici dai tuoi dati salvati.'],
+       ['3 · Carico (da scrivania)', 'Scrivi il codice SSCC completo di un solo collo nella casella SSCC letto sul collo, imposta 21/01/2027 e premi Carica il collo. Ripeti SOLO per gli SSCC non ancora caricati. Non usare il numero della consegna.']],
+     nota: 'Il numero consegna identifica il documento con 150 transenne; i tre SSCC identificano i tre pallet fisici da 50. Non sono intercambiabili. Non ripetere l’imballaggio o la creazione del trasporto.',
+     diagnosi: diagnosiCaricoGamma,
      attesa: 'Trasporto con 3 colli caricati senza pistola: stesso risultato, più lento e con più rischio di errore di battitura.',
      fatto: function (h) { var c = colli(h, 'GAMMA-150'); return c.length === 3 && c.every(function (x) { return x.caricato; }); }},
     {g: 'UF 8 · 8 · Spedizione standard', data: '21/01/2027', titolo: 'Partenza di Gamma (601)', contabile: true, dove: {ep: X + 'trasporti'}, percorso: 'WMS → Trasporti e carico → Fine carico e uscita merci',
@@ -462,6 +466,69 @@
     ];
     return null;
   }
+  // Dati ricavati esclusivamente dallo stato dell'esercizio corrente.
+  // Non si suppone che i progressivi della consegna o dei pallet siano uguali per tutti.
+  function datiCaricoGamma(h) {
+    var c = consegna(h, 'GAMMA-150');
+    var tr = c && trasporti(h).find(function(t) {
+      return (t.consegne || []).some(function(n) { return String(n) === String(c.numero); });
+    });
+    return {consegna:c, trasporto:tr, colli:colli(h, 'GAMMA-150')};
+  }
+  function diagnosiCaricoGamma(h) {
+    var d = datiCaricoGamma(h), righe = [];
+    righe.push([!!d.consegna, d.consegna ? 'Documento di consegna Gamma: ' + d.consegna.numero + ' (non è un SSCC).' : 'Consegna Gamma non trovata: controlla SD → Consegne. Non inventare documenti.']);
+    righe.push([!!d.trasporto, d.trasporto ? 'Trasporto ' + d.trasporto.numero + ' già creato: NON ricrearlo.' : 'Trasporto di Gamma da creare, una sola volta.']);
+    righe.push([d.colli.length === 3, 'Fonte: passo precedente «Imballa Gamma in 3 colli» → tabella «Colli della consegna» → colonna SSCC. Il tuo imballaggio contiene ' + d.colli.length + ' colli.']);
+    d.colli.forEach(function(x, i) {
+      righe.push([!!x.caricato, 'Collo ' + (i + 1) + ' · SSCC ' + x.sscc + ' · ' + x.qta + ' pz · ' + (x.caricato ? 'GIÀ CARICATO: non ripetere' : 'DA CARICARE')]);
+    });
+    if (d.colli.length !== 3) righe.push([false, 'Controlla i colli già registrati nella pagina Imballo, selezionando Gamma. Non imballare due volte una consegna già imballata.']);
+    return righe;
+  }
+  function istruzioniCaricoGamma() {
+    var punti = [];
+    function controllato(t, sel, nome, valore, serve, verifica, fonte) {
+      var d = {t:t, sel:sel, nome:nome, serve:serve, ripeti:true, statoObbligatorio:true, fatto:verifica};
+      if (valore !== undefined) d.valore = valore;
+      if (fonte) d.valoreDaStato = fonte;
+      return d;
+    }
+    function haTrasporto(h) { return !!datiCaricoGamma(h).trasporto; }
+    function campoTrasporto(id, nome, valore, serve, t, fonte) {
+      return controllato(t || 'campo', '#vt-' + id, nome, valore, serve, function(h, el) {
+        if (haTrasporto(h)) return true;
+        var v = fonte ? fonte(h) : valore;
+        return v !== undefined && !!el && String(el.value).trim() === String(v);
+      }, fonte);
+    }
+    punti.push(campoTrasporto('consegne','Numero della consegna Gamma',undefined,
+      'Questo numero identifica la consegna, NON il collo. Se il trasporto esiste già, Virgilio salta automaticamente tutta la creazione.', 'campo',
+      function(h){var c=datiCaricoGamma(h).consegna;return c ? String(c.numero) : undefined;}));
+    punti.push(campoTrasporto('vettore','Vettore','V20','Scegli V20 — Corriere Centro Italia Spa.','scelta'));
+    punti.push(campoTrasporto('targa','Targa','CD456EF','Scrivi la targa del camion.'));
+    punti.push(campoTrasporto('autista','Autista','Luca Esempio','Scrivi il nome dell’autista.'));
+    punti.push(campoTrasporto('porto','Porto','assegnato','Il trasporto è pagato dal destinatario.','scelta'));
+    punti.push(campoTrasporto('data','Data di carico','2027-01-21','Imposta 21 gennaio 2027, data della simulazione.'));
+    punti.push(controllato('pulsante','[data-prefisso="vt"] [data-azione="vt"]','Crea trasporto',undefined,
+      'Premi UNA volta solo se il trasporto Gamma non esiste ancora. Il tutor controlla il documento realmente salvato.',haTrasporto));
+    // Tre coppie di istruzioni con lo stesso ordine del reale imballaggio.
+    // Verifica esatta come stringa: un SSCC di 18 cifre non è un numero aritmetico.
+    for (var k=0;k<3;k++) (function(i) {
+      function collo(h){return datiCaricoGamma(h).colli[i];}
+      function codice(h) {var x=collo(h);return x && /^\d{18}$/.test(String(x.sscc)) ? String(x.sscc) : undefined;}
+      function caricato(h){var x=collo(h);return !!(x && x.caricato);}
+      punti.push(controllato('campo','#ca-sscc','Collo ' + (i+1) + ' · SSCC letto sul collo',undefined,
+        'Questo codice di 18 cifre è stato generato dal TUO imballaggio di Gamma: passo precedente, WMS → Imballo e etichette SSCC → Colli della consegna → colonna SSCC. Copialo o digitalo per intero. Non scrivere il numero della consegna. Se è già caricato, il tutor lo salta.',
+        function(h,el){return caricato(h) || (!!codice(h) && !!el && String(el.value).trim() === codice(h));},codice));
+      punti.push(controllato('campo','#ca-data','Data del collo ' + (i+1),'2027-01-21',
+        'Imposta 21 gennaio 2027 anche per questo collo. La data non è quella del giorno reale.',
+        function(h,el){return caricato(h) || (!!el && el.value === '2027-01-21');}));
+      punti.push(controllato('pulsante','[data-prefisso="ca"] [data-azione="ca"]','Carica il collo ' + (i+1),undefined,
+        'Premi «Carica il collo» una sola volta, dopo aver scritto il codice SSCC e la data. Il tutor passa al collo successivo solo quando quello attuale risulta davvero caricato.',caricato));
+    })(k);
+    return punti;
+  }
   function istruzioniSscc(p) {
     var titolo=p.titolo||'';
     var imballo=/^Imballa (Beta|Delta|Gamma)/.test(titolo);
@@ -497,7 +564,7 @@
   }
   passi.forEach(function(p) {
     p.principiante = true; // tutor "prima volta": accesso, una sola azione, controllo, recupero
-    p.punti = introduzionePratica(p) || istruzioniSscc(p) || istruzioni(p);
+    p.punti = p.titolo === 'Trasporto e carico da scrivania' ? istruzioniCaricoGamma() : (introduzionePratica(p) || istruzioniSscc(p) || istruzioni(p));
     if(p.id==='mag5-avvio')p.punti=avvioDettagli();
     if(p.id==='mag5-attiva')p.punti=attivazioneWms();
     if(p.titolo.indexOf('MIRO: la fattura arriva')===0) {
