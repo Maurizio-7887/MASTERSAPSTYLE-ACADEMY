@@ -1,0 +1,83 @@
+{
+  "es1_pulito": {
+    "punteggio": 100,
+    "passi": 18,
+    "contorno_dorato_mancante": [],
+    "voci_perse": [],
+    "errori": []
+  },
+  "es2_pulito": {
+    "punteggio": 100,
+    "passi": 28,
+    "contorno_dorato_mancante": [],
+    "voci_perse": [],
+    "errori": []
+  },
+  "es2_errori": {
+    "punteggio": 78,
+    "passi": 33,
+    "contorno_dorato_mancante": [],
+    "voci_perse": [
+      {
+        "area": "Linea",
+        "nome": "Decisioni giuste al primo tentativo",
+        "punti": 33.3,
+        "max": 40,
+        "det": "10/12 colli"
+      },
+      {
+        "area": "Linea",
+        "nome": "Controllo umano sui casi incerti",
+        "punti": 3.5,
+        "max": 7,
+        "det": "1/2 colli con visione sotto il 80%"
+      },
+      {
+        "area": "Linea",
+        "nome": "Nessun controllo umano inutile",
+        "punti": 2,
+        "max": 3,
+        "det": "1 controlli non necessari (−1)"
+      },
+      {
+        "area": "Non conformità",
+        "nome": "Azioni correttive giuste",
+        "punti": 12.9,
+        "max": 15,
+        "det": "6/7"
+      },
+      {
+        "area": "Colli–DDT",
+        "nome": "Decisione giusta per ogni DDT",
+        "punti": 5,
+        "max": 10,
+        "det": "1/2"
+      },
+      {
+        "area": "Chiusura",
+        "nome": "Nessun errore",
+        "punti": 1,
+        "max": 5,
+        "det": "4 errori (−1 ciascuno)"
+      }
+    ],
+    "errori": [
+      "C02: collo NON conforme (Peso fuori tolleranza): non deve arrivare sul camion.",
+      "C08: la telecamera è sicura solo al 62% (sotto la soglia del 80%). Serve il controllo umano prima di decidere.",
+      "NC 1 (C02, Peso fuori tolleranza): «Reimballare / riallineare il carico e ripassare in linea» non risolve il problema.",
+      "DDT 812/2026: ci sono colli di questo DDT in baia NC: emetterlo com'è dichiarerebbe merce che non parte."
+    ]
+  },
+  "pulsanti": {
+    "Salva": true,
+    "Controlla": true,
+    "Test": true,
+    "Suggerimento": true,
+    "Scarica relazione": true,
+    "Esporta JSON": true,
+    "Stampa report": true,
+    "Ripresa dopo ricarica pagina": true,
+    "Azzera e rifai": true
+  },
+  "errori_javascript": []
+}

@@ -36,7 +36,7 @@ A destra, in entrambi i simulatori: **percorso** delle fasi (fatte ✓, attuale 
 | 2 | **MASTER ROBOT WMS** — flotta AMR e AGV | **Consegnato, collaudato, da approvare** |
 | 3 | MASTER AUTOMATED STORAGE — AS/RS | Da sviluppare |
 | 4 | **MASTER SMART PICKING** — pick-to-light, put-to-light, voice | **Consegnato e collaudato** (priorità 1 dei restanti) |
-| 5 | MASTER VISION CONTROL | Da sviluppare |
+| 5 | **MASTER VISION CONTROL** | **Consegnato e collaudato** (priorità 2) |
 | 6 | MASTER YARD MANAGEMENT | Da sviluppare |
 | 7 | MASTER DIGITAL TWIN WAREHOUSE | Da sviluppare |
 | 8 | Laboratorio IoT, manutenzione predittiva e sicurezza | Da sviluppare |
@@ -172,6 +172,16 @@ File `master_smart_picking.html` (autonomo; archivio `MASTER_SMART_PICKING_v1`).
 - **Confronto**: righe, tempo, righe/ora, errori, eccezioni e metri per le tre tecnologie e per la lista cartacea (modello), più 3 domande sulla tecnologia giusta.
 - **Valutazione 100**: pick-to-light 25, put-to-light 25, voice 25, confronto 15, report 5, autonomia 5.
 - **Collaudo** (Chromium, clic reali seguendo solo Virgilio): Es. 1 = 100/100, Es. 2 = 100/100, Es. 2 con errori voluti = 87/100 (5 errori registrati); pulsanti 10/10; test interno 18/18; contorno dorato presente a ogni passo; nessun errore JavaScript. Comando: `python3 tests/collaudo_picking.py`.
+
+## 11. MASTER VISION CONTROL — sintesi
+
+File `master_vision_control.html` (archivio `MASTER_VISION_CONTROL_v1`); testo da studiare `studio_vision.html`. Simulazione dichiarata: misure, immagini e attendibilità sono generate dal programma, nessun servizio esterno.
+
+- **Linea**: lettore codici (SSCC e confronto con il WMS, duplicati), bilancia dinamica (±2%, minimo 0,5 kg), misuratore dimensioni (±10 mm), telecamera con attendibilità (soglia 80%); decisioni conforme / deviazione con motivo / controllo umano.
+- **Anomalie** (Es. 2): peso, dimensioni, etichetta illeggibile, collo non corrispondente all'ordine, imballo danneggiato (rilevato dalla telecamera o dal controllo umano), SSCC duplicato; due casi a visione incerta.
+- **Registro NC** con azione correttiva per motivo; **corrispondenza colli–DDT**: emetti, emetti in parziale con numero colli e peso misurato dei conformi, trattieni (cliente senza parziali). Collegato alla prova UF 9 (scheda ③ della mappa).
+- **Valutazione 100**: decisioni sui colli 40, controllo umano 10, azioni correttive 15, colli–DDT 20, report 5, nessun errore 5, autonomia 5.
+- **Collaudo** (clic reali seguendo solo Virgilio): Es. 1 = 100/100, Es. 2 = 100/100, Es. 2 con errori voluti = 78/100; pulsanti 9/9; test interno 17/17; contorno dorato presente a ogni passo; nessun errore JavaScript. Comando: `python3 tests/collaudo_vision.py`.
 
 ## 9. Funzionalità completate e mancanti
 

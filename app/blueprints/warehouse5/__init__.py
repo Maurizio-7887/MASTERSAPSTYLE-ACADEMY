@@ -23,7 +23,9 @@ SIMULATORI = {
               "descrizione": "Assegni le missioni di trasporto al robot giusto (peso, altezza, percorso), gestisci batterie e ricariche, persone in corsia, congestioni, ostacoli, un guasto con robot di riserva e un'urgenza di linea ferma."},
     "picking": {"file": "master_smart_picking.html", "chiave": "MASTER_SMART_PICKING_v1", "icona": "💡",
                 "titolo": "MASTER SMART PICKING — Pick-to-Light, Put-to-Light, Voice", "ore": 4,
-                "descrizione": "Prelevi un ordine seguendo le luci, smisti la merce di 4 clienti sulla parete put-to-light, prelevi con la voce in cuffia e la cifra di controllo; gestisci mancanze e merce danneggiata e confronti le tecnologie."},
+                "descrizione": "Prelevi un ordine seguendo le luci, smisti la merce di 4 clienti sulla parete put-to-light, prelevi con la voce in cuffia e la cifra di controllo; gestisci mancanze e merce danneggiata e confronti le tecnologie."},    "vision": {"file": "master_vision_control.html", "chiave": "MASTER_VISION_CONTROL_v1", "icona": "📷",
+               "titolo": "MASTER VISION CONTROL — Controllo automatico dei colli", "ore": 4,
+               "descrizione": "Alla linea di controllo prima del carico verifichi codice SSCC, peso, dimensioni e foto di ogni collo; chiedi il controllo umano quando la telecamera è incerta, registri le non conformità e fai partire DDT che corrispondono ai colli caricati."},
 }
 
 

@@ -1,0 +1,91 @@
+{% extends "warehouse5/_studio_base.html" %}
+{% block titolo %}Controllo automatico dei colli{% endblock %}
+{% block h1 %}📷 Vision Control: il controllo automatico dei colli prima del carico{% endblock %}
+{% block sotto %}Tempo di studio: circa 40 minuti. Questo testo prepara il simulatore MASTER VISION CONTROL e la parte «corrispondenza dei colli ai DDT» della prova UF 9.{% endblock %}
+{% block corpo %}
+<section class="idx"><b>Indice</b><ol>
+<li><a href="#c1">Perché controllare i colli prima del carico</a></li><li><a href="#c2">L'identità del collo: SSCC, etichetta, packing list, DDT</a></li>
+<li><a href="#c3">Come è fatta la linea di controllo</a></li><li><a href="#c4">Le tolleranze: quando una differenza è un problema</a></li>
+<li><a href="#c5">La visione artificiale e il controllo umano</a></li><li><a href="#c6">Le sei anomalie e cosa fare</a></li>
+<li><a href="#c7">Il registro delle non conformità</a></li><li><a href="#c8">La corrispondenza dei colli ai DDT</a></li>
+<li><a href="#c9">Gli indicatori</a></li><li><a href="#c10">Dal testo al simulatore</a></li><li><a href="#c11">Parole da sapere</a></li></ol></section>
+
+<section id="c1"><h2>1. Perché controllare i colli prima del carico</h2>
+<p>Quando un collo sbagliato arriva al cliente, il costo non è solo quello della merce: c'è il reso, il nuovo trasporto, la correzione di DDT e fattura, il tempo del cliente e la sua fiducia. Fermare il collo <b>prima</b> del camion costa pochi minuti.</p>
+<p>La <b>linea di controllo automatico</b> verifica ogni collo in pochi secondi: identità, peso, dimensioni, stato dell'imballo. Il magazziniere in postazione guarda gli esiti e decide.</p>
+<div class="box ricorda"><b>Ricorda:</b> la macchina misura e segnala; la <b>decisione</b> e la responsabilità restano a chi è in postazione.</div></section>
+
+<section id="c2"><h2>2. L'identità del collo</h2>
+<ul><li><b>SSCC</b> (Serial Shipping Container Code): codice di 18 cifre dello standard GS1 che identifica <b>un solo</b> collo in tutta la filiera. Sull'etichetta è preceduto da <b>(00)</b>. Due colli non possono avere lo stesso SSCC.</li>
+<li><b>Etichetta logistica</b>: riporta SSCC in barcode e in chiaro, destinatario, ordine, peso.</li>
+<li><b>Packing list</b>: l'elenco dei colli preparati per un ordine, con peso e dimensioni attesi. Nel simulatore viene dal WMS.</li>
+<li><b>DDT</b> (documento di trasporto): accompagna la merce. Indica che cosa parte e, di solito, anche il numero dei colli e il peso. Deve corrispondere a ciò che è davvero sul camion.</li></ul>
+<div class="box esempio"><b>Esempio.</b> Il WMS dice che l'SSCC …10079 appartiene all'ordine OV-4519 di Edil Toscana. Se l'etichetta stampata sul collo riporta «Comune di Prato, OV-4512», il collo andrebbe al cliente sbagliato: le etichette sono state scambiate.</div></section>
+
+<section id="c3"><h2>3. Come è fatta la linea di controllo</h2>
+<figure><svg viewBox="0 0 640 150" xmlns="http://www.w3.org/2000/svg" font-family="Arial" font-size="12">
+<rect x="10" y="80" width="620" height="16" fill="#56636f"/>
+{% for t in ['🔎 Lettore codici','⚖ Bilancia','📏 Dimensioni','📷 Telecamera','↗ Deviatore'] %}<rect x="{{ 30+loop.index0*120 }}" y="20" width="105" height="40" rx="6" fill="#e8f1fb" stroke="#24658f"/><text x="{{ 82+loop.index0*120 }}" y="45" text-anchor="middle">{{ t }}</text>{% endfor %}
+<text x="530" y="120" fill="#107E3E">→ carico camion</text><text x="530" y="140" fill="#BB0000">→ baia NC</text></svg>
+<figcaption>Il collo scorre sul nastro e passa da quattro stazioni di misura; il deviatore lo manda al camion o in baia non conformità.</figcaption></figure>
+<table><tr><th>Stazione</th><th>Che cosa controlla</th></tr>
+<tr><td>Lettore codici</td><td>legge barcode o QR dell'etichetta e confronta l'SSCC con il WMS: esiste? è di questo ordine? è già passato?</td></tr>
+<tr><td>Bilancia dinamica</td><td>pesa il collo mentre scorre e confronta il peso con quello atteso</td></tr><tr><td>Misuratore delle dimensioni</td><td>misura lunghezza, larghezza e altezza</td></tr>
+<tr><td>Telecamera</td><td>fotografa etichetta e imballo e dà un giudizio con un grado di attendibilità</td></tr></table></section>
+
+<section id="c4"><h2>4. Le tolleranze: quando una differenza è un problema</h2>
+<p>Una piccola differenza tra valore atteso e misurato è normale (imballo, umidità, precisione della bilancia). La <b>tolleranza</b> dice quanto si accetta.</p>
+<ul><li><b>Peso</b>: ±2% del peso atteso, con un minimo di ±0,5 kg.</li><li><b>Dimensioni</b>: ±10 mm su ogni lato.</li></ul>
+<div class="box esempio"><b>Esempio 1.</b> Pallet di 10 transenne, peso atteso 205,0 kg. Tolleranza: 2% di 205 = 4,1 kg, quindi va bene da 200,9 a 209,1 kg. La bilancia legge 186,3 kg: mancano 18,7 kg, quasi esattamente il peso di una transenna. Il collo è <b>fuori tolleranza</b>: probabilmente manca un pezzo.</div>
+<div class="box esempio"><b>Esempio 2.</b> Cartone di 9,8 kg: il 2% sarebbe 0,2 kg, ma vale il minimo di <b>0,5 kg</b>. Va bene da 9,3 a 10,3 kg.</div>
+<div class="box esempio"><b>Esempio 3.</b> Pallet atteso alto 900 mm, misurato 985 mm: +85 mm, ben oltre ±10. Il carico è sporgente o deformato e va reimballato.</div></section>
+
+<section id="c5"><h2>5. La visione artificiale e il controllo umano</h2>
+<p>La telecamera fotografa il collo e un programma valuta se etichetta e imballo sono in ordine. Ogni giudizio ha un <b>grado di attendibilità</b> da 0 a 100%. Riflessi sulla pellicola, ombre o un lato nascosto abbassano l'attendibilità.</p>
+<div class="box attenzione"><b>La regola:</b> sotto l'<b>80%</b> di attendibilità non si decide sul giudizio della macchina: si chiede il <b>controllo umano</b>. Una persona guarda il collo, anche sui lati che la telecamera non vede, e riporta l'esito.</div>
+<div class="box esempio"><b>Esempio.</b> Pallet di catene, attendibilità 62% per un riflesso: il collega controlla, il riflesso era sulla pellicola, il collo è conforme. Cartone di lampeggiatori, attendibilità 66%: il collega trova due scatole schiacciate sul retro. Il collo è danneggiato.</div>
+<p>Chiedere il controllo umano quando la telecamera è già sicura (sopra l'80%) fa perdere tempo: si fa solo quando serve.</p>
+<div class="box reale"><b>Importante:</b> nel simulatore immagini, misure e attendibilità sono <b>generate dal programma</b> per l'esercitazione. Non è un sistema reale di riconoscimento delle immagini e non usa servizi esterni.</div></section>
+
+<section id="c6"><h2>6. Le sei anomalie e cosa fare</h2>
+<table><tr><th>Anomalia</th><th>Chi la rileva</th><th>Azione correttiva</th></tr>
+<tr><td>Peso fuori tolleranza</td><td>bilancia</td><td>aprire, ricontare il contenuto e ripesare</td></tr><tr><td>Dimensioni fuori tolleranza</td><td>misuratore</td><td>reimballare o riallineare il carico e ripassare in linea</td></tr>
+<tr><td>Etichetta illeggibile</td><td>lettore codici</td><td>ristampare l'etichetta SSCC e ripassare in linea</td></tr><tr><td>Collo non corrispondente all'ordine</td><td>confronto SSCC–WMS</td><td>togliere l'etichetta errata, rietichettare per l'ordine giusto, avvisare le spedizioni</td></tr>
+<tr><td>Imballo danneggiato</td><td>telecamera o controllo umano</td><td>sostituire la merce danneggiata e aprire la pratica di non conformità</td></tr><tr><td>SSCC duplicato</td><td>lettore codici + WMS</td><td>bloccare il collo, verificare nel WMS e assegnare un nuovo SSCC</td></tr></table>
+<p>Un collo conforme ha: codice letto, SSCC unico, ordine giusto, peso e dimensioni in tolleranza, imballo integro. Basta un solo «KO» per deviarlo.</p></section>
+
+<section id="c7"><h2>7. Il registro delle non conformità</h2>
+<p>Ogni collo deviato apre una riga nel <b>registro delle non conformità (NC)</b>: quale collo, quale problema, chi lo ha rilevato, quale azione correttiva. Il registro serve a due cose: risolvere il problema su quel collo <b>oggi</b>, e capire <b>domani</b> dove nascono gli errori (per esempio: tante etichette illeggibili significano una stampante da sistemare).</p></section>
+
+<section id="c8"><h2>8. La corrispondenza dei colli ai DDT</h2>
+<p>Prima di far partire il camion si confronta, per ogni DDT, ciò che era previsto con ciò che è pronto e conforme. Ci sono tre casi:</p>
+<table><tr><th>Situazione</th><th>Decisione</th></tr><tr><td>Tutti i colli del DDT sono conformi</td><td><b>Emetti</b> il DDT completo</td></tr>
+<tr><td>Alcuni colli sono in baia NC e il cliente <b>accetta</b> consegne parziali</td><td><b>Emetti in parziale</b>: sul DDT vanno solo i colli conformi, con il loro numero e il loro peso</td></tr>
+<tr><td>Alcuni colli sono in baia NC e il cliente <b>non accetta</b> consegne parziali</td><td><b>Trattieni</b> la spedizione finché le NC sono risolte</td></tr></table>
+<div class="box esempio"><b>Esempio (Esercitazione 2).</b> DDT 812 del Comune di Prato: previsti 8 colli, conformi 3 (205,6 + 18,3 + 140,4 kg). Il Comune accetta i parziali: DDT con <b>3 colli</b> e <b>364,3 kg</b>.<br>DDT 813 di Edil Toscana: 2 colli su 4 in NC, e il cliente vuole una consegna unica in cantiere: la spedizione si <b>trattiene</b>.</div>
+<div class="box attenzione">Un DDT che dichiara più colli o più peso di quelli caricati è un documento che non corrisponde alla realtà: il cliente contesterà la consegna e il magazzino perderà traccia della merce.</div></section>
+
+<section id="c9"><h2>9. Gli indicatori</h2><table><tr><th>Indicatore</th><th>Che cosa dice</th></tr>
+<tr><td>Tasso di non conformità</td><td>quanti colli su cento vengono deviati</td></tr><tr><td>First pass yield</td><td>quanti colli passano giusti al primo colpo, senza interventi</td></tr>
+<tr><td>Colli all'ora</td><td>la produttività della linea; nel modello 6 s per collo contro 40 s di un controllo manuale tradizionale</td></tr><tr><td>Controlli umani</td><td>quante volte la macchina non era abbastanza sicura</td></tr></table></section>
+
+<section id="c10"><h2>10. Dal testo al simulatore</h2><table><tr><th>Capitolo</th><th>Schermata</th></tr>
+<tr><td>2–6 Identità, linea, tolleranze, visione, anomalie</td><td>📷 Linea di controllo</td></tr><tr><td>6–7 Azioni correttive e registro</td><td>⚠ Registro NC</td></tr><tr><td>8 Corrispondenza colli–DDT</td><td>📄 Colli–DDT</td></tr><tr><td>9 Indicatori</td><td>📊 Report finale</td></tr></table>
+<p>Il punteggio è su 100: decisioni sui colli 40, controllo umano 10, azioni correttive 15, colli–DDT 20, report 5, nessun errore 5, autonomia 5.</p></section>
+
+<section id="c11"><h2>11. Parole da sapere</h2><dl class="gl">
+<dt>Collo</dt><dd>ogni unità che parte: pallet o cartone.</dd><dt>SSCC</dt><dd>codice GS1 di 18 cifre che identifica un solo collo, preceduto da (00).</dd><dt>Packing list</dt><dd>elenco dei colli preparati con peso e dimensioni attesi.</dd>
+<dt>DDT</dt><dd>documento di trasporto che accompagna la merce.</dd><dt>Tolleranza</dt><dd>differenza ammessa tra valore atteso e misurato.</dd><dt>Bilancia dinamica</dt><dd>pesa il collo mentre scorre sul nastro.</dd>
+<dt>Attendibilità</dt><dd>quanto la telecamera è sicura del suo giudizio (soglia 80%).</dd><dt>Controllo umano</dt><dd>verifica a vista di una persona quando la macchina non è sicura.</dd>
+<dt>Non conformità (NC)</dt><dd>collo che non rispetta i requisiti.</dd><dt>Azione correttiva</dt><dd>ciò che si fa per eliminare il problema.</dd><dt>Consegna parziale</dt><dd>si spedisce una parte dell'ordine, il resto dopo.</dd>
+<dt>First pass yield</dt><dd>percentuale di colli giusti al primo passaggio.</dd></dl></section>
+{% endblock %}
+{% block domande %}[
+{d:"Che cosa identifica l'SSCC?",r:["Un articolo a catalogo","Un solo collo in tutta la filiera","Il cliente"],c:1,s:"È il codice di 18 cifre, unico per ogni collo."},
+{d:"Pallet atteso 205,0 kg, tolleranza ±2%. La bilancia legge 186,3 kg. Che cosa fai?",r:["Conforme: 2% è poco","Devio per peso fuori tolleranza (manca circa una transenna)","Chiedo il controllo umano"],c:1,s:"La tolleranza è ±4,1 kg; mancano 18,7 kg: il collo va aperto, ricontato e ripesato."},
+{d:"La telecamera dà «imballo integro» con attendibilità 62%. Che cosa fai?",r:["Conforme: ha detto integro","Chiedo il controllo umano","Devio per imballo danneggiato"],c:1,s:"Sotto l'80% il giudizio della macchina non basta: decide una persona."},
+{d:"Il lettore trova lo stesso SSCC di un collo già passato. Quale anomalia?",r:["Peso","SSCC duplicato","Dimensioni"],c:1,s:"Due colli con lo stesso SSCC confondono WMS, DDT e cliente: si blocca e si assegna un nuovo codice."},
+{d:"Etichetta del collo: «Comune di Prato, OV-4512». WMS: SSCC dell'ordine OV-4519 di Edil Toscana. Che cosa fai?",r:["Conforme","Devio: collo non corrispondente all'ordine","Lo carico sul DDT del Comune"],c:1,s:"Le etichette sono state scambiate: il collo andrebbe al cliente sbagliato."},
+{d:"Qual è l'azione correttiva per un'etichetta illeggibile?",r:["Reimballare","Ristampare l'etichetta SSCC e ripassare in linea","Ricontare il contenuto"],c:1,s:"Il collo è a posto: manca solo un'etichetta leggibile."},
+{d:"DDT con 8 colli previsti, 3 conformi; il cliente accetta i parziali. Che cosa va sul DDT?",r:["8 colli e il peso previsto","3 colli e la somma dei loro pesi misurati","Nessun DDT"],c:1,s:"Il DDT deve dire esattamente ciò che parte."},
+{d:"Il cliente NON accetta consegne parziali e 2 colli su 4 sono in baia NC. Che cosa fai?",r:["Emetto il DDT completo","Emetto in parziale","Trattengo la spedizione finché le NC sono risolte"],c:2,s:"Il cliente vuole un'unica consegna: si aspetta la risoluzione delle non conformità."}]{% endblock %}
