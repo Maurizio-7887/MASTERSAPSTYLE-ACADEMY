@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MASTER VISION CONTROL · Controllo automatico dei colli · Master Academy</title>
+<style>
+:root{--shell:#18354b;--shell2:#24496f;--blu:#24658f;--blu-s:#194b70;--sfondo:#eef2f6;--bordo:#cbd5df;--testo:#32363A;--att:#6A6D70;
+--verde:#107E3E;--arancio:#E9730C;--rosso:#BB0000;--viola:#7C3AED;--oro:#e5a319}
+*{box-sizing:border-box}
+body{margin:0;font-family:"72","Segoe UI",Arial,sans-serif;background:var(--sfondo);color:var(--testo);font-size:14px}
+header{background:var(--shell);color:#fff;padding:8px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:1.05rem;margin:0;letter-spacing:.02em}
+header .sub{font-size:.8rem;opacity:.8}
+header .info{margin-left:auto;display:flex;gap:14px;font-size:.82rem;align-items:center}
+header .info b{color:#ffd277}
+.toolbar{background:#fff;border-bottom:1px solid var(--bordo);padding:6px 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.toolbar button{font:inherit;font-size:.82rem;padding:6px 10px;border:1px solid #8fbbd1;background:#fff;color:#174868;border-radius:6px;cursor:pointer}
+.toolbar button:hover{background:#eaf3fa}
+.toolbar .sep{flex:1}
+.toolbar label{font-size:.8rem;color:var(--att)}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr) 330px;gap:12px;padding:12px;align-items:start}
+nav.menu{background:#fff;border:1px solid var(--bordo);border-radius:10px;padding:8px;position:sticky;top:8px}
+nav.menu h2{font-size:.75rem;text-transform:uppercase;color:var(--att);margin:6px 6px 8px;letter-spacing:.05em}
+nav.menu button{display:flex;width:100%;text-align:left;gap:8px;align-items:center;font:inherit;padding:9px 8px;border:0;background:none;border-radius:7px;cursor:pointer;color:#183b58;margin-bottom:2px}
+nav.menu button:hover{background:#eaf3fa}
+nav.menu button.attivo{background:#dcebf6;font-weight:700}
+nav.menu .st{margin-left:auto;font-size:.72rem;padding:1px 6px;border-radius:9px;background:#e5e8ee;color:#555}
+nav.menu .st.ok{background:#d9f2e3;color:var(--verde)}
+nav.menu .st.att{background:#fde7d2;color:#9a4a00}
+main{min-width:0}
+.pannello{background:#fff;border:1px solid var(--bordo);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.pannello h2{margin:0 0 10px;font-size:1.05rem;color:var(--shell)}
+.pannello h3{margin:14px 0 8px;font-size:.95rem;color:var(--blu-s)}
+.nota{background:#f4f8fb;border-left:4px solid var(--blu);padding:8px 12px;font-size:.86rem;margin:8px 0;line-height:1.45}
+.avviso{background:#fff4e5;border-left:4px solid var(--arancio);padding:8px 12px;font-size:.86rem;margin:8px 0}
+.allarme{background:#fdecec;border:2px solid var(--rosso);border-radius:9px;padding:10px 14px;margin-bottom:10px}
+.allarme h3{margin:0 0 6px;color:var(--rosso)}
+.btn{font:inherit;font-size:.86rem;padding:8px 12px;border-radius:7px;border:1px solid #0e6895;background:#0c5e91;color:#fff;cursor:pointer;margin:2px 4px 2px 0}
+.btn.sec{background:#fff;color:#174868;border-color:#8fbbd1}
+.btn.ros{background:var(--rosso);border-color:#900}
+.btn.ver{background:var(--verde);border-color:#0b5e2e}
+.btn[disabled]{opacity:.45;cursor:default}
+table{border-collapse:collapse;width:100%;font-size:.82rem}
+th,td{border-bottom:1px solid #e1e6ec;padding:5px 6px;text-align:left;vertical-align:top}
+th{background:#f3f6f9;color:#40576a;font-weight:600;position:sticky;top:0}
+td.num,th.num{text-align:right}
+.scroll{max-height:520px;overflow:auto;border:1px solid #e1e6ec;border-radius:6px}
+.pill{display:inline-block;padding:1px 7px;border-radius:9px;font-size:.74rem;font-weight:600}
+.p-ok{background:#d9f2e3;color:var(--verde)}.p-att{background:#fde7d2;color:#9a4a00}.p-ko{background:#f9dcdc;color:var(--rosso)}.p-n{background:#e5e8ee;color:#555}.p-vi{background:#ece3fb;color:#5b21b6}
+select,input[type=number],input[type=text]{font:inherit;font-size:.82rem;padding:4px 6px;border:1px solid #b6c3cf;border-radius:5px;background:#fff}
+.griglia{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.kpi{background:#f6f9fb;border:1px solid #dde5ec;border-radius:8px;padding:8px 10px}
+.kpi .v{font-size:1.15rem;font-weight:700;color:var(--shell)}
+.kpi .l{font-size:.74rem;color:var(--att)}
+.cc{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:12px}
+.mappa svg{width:100%;height:auto;background:#f8fafc;border:1px solid #dde5ec;border-radius:8px}
+.tele{font-size:.82rem}
+.tele div{display:flex;justify-content:space-between;border-bottom:1px dashed #e1e6ec;padding:4px 0}
+.tele b{color:var(--shell)}
+.barra{height:12px;background:#e5e8ee;border-radius:6px;overflow:hidden;margin:4px 0}
+.barra i{display:block;height:100%;background:var(--verde)}
+aside.virgilio{background:#fff;border:2px solid #0a6ed1;border-radius:13px;padding:14px;position:sticky;top:8px;max-height:calc(100vh - 20px);overflow:auto;box-shadow:0 8px 28px rgba(15,45,70,.15)}
+aside.virgilio h2{margin:0;font-size:1.05rem;color:#0b4873}
+aside.virgilio .modo{font-size:.78rem;color:#536b7b;margin:4px 0 8px}
+aside.virgilio dl{margin:0;font-size:.85rem;line-height:1.45}
+aside.virgilio dt{font-weight:700;color:#0b4873;margin-top:8px;font-size:.78rem;text-transform:uppercase;letter-spacing:.03em}
+aside.virgilio dd{margin:2px 0 0}
+aside.virgilio .ult{font-size:.76rem;color:#596e7d;margin-top:10px;border-top:1px solid #e1e6ec;padding-top:6px}
+.vg-target{outline:4px solid var(--oro)!important;outline-offset:3px!important;box-shadow:0 0 0 8px rgba(245,187,51,.25)!important}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2000;display:flex;flex-direction:column;gap:6px;align-items:center}
+#toast div{background:#18354b;color:#fff;padding:9px 16px;border-radius:8px;font-size:.86rem;max-width:640px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#toast div.ko{background:var(--rosso)}
+#modal{position:fixed;inset:0;background:rgba(10,25,40,.45);display:none;align-items:center;justify-content:center;z-index:1500}
+#modal.on{display:flex}
+#modal .box{background:#fff;border-radius:12px;max-width:900px;width:calc(100% - 40px);max-height:88vh;overflow:auto;padding:18px 20px}
+#modal h2{margin:0 0 10px;color:var(--shell)}
+.thumb{cursor:zoom-in;border:1px solid #ccd;border-radius:4px;display:block}
+.chk-row td:first-child{width:28px;font-size:1.1rem}
+.small{font-size:.78rem;color:var(--att)}
+#print-area{display:none}
+@media (max-width:1150px){.layout{grid-template-columns:1fr}.cc{grid-template-columns:1fr}nav.menu,aside.virgilio{position:static}}
+@media print{body>*:not(#print-area){display:none!important}#print-area{display:block!important;font-size:11pt}}
+.vg-perc{background:#f4f8fb;border:1px solid #d6e3ee;border-radius:8px;padding:7px 10px;margin:6px 0}
+.vg-perc ol{list-style:none;margin:4px 0 0;padding:0;font-size:.8rem;line-height:1.55}
+.vg-perc li{color:#8a99a6}.vg-perc li.fatto{color:#107E3E}.vg-perc li.ora{color:#0b4873;font-weight:700}
+.vg-box{background:#fbfaf3;border:1px solid #eadfb8;border-radius:8px;padding:8px 10px;margin:8px 0}
+.vg-box p{margin:4px 0;font-size:.88rem;line-height:1.45}
+.vg-reale{font-size:.82rem;color:#5b4a12;background:#fff7dc;border-radius:6px;padding:5px 7px;margin-top:5px;line-height:1.4}
+.vg-tit{font-weight:700;color:#0b4873;font-size:.78rem;text-transform:uppercase;letter-spacing:.03em;margin-top:8px}
+.vg-ora{border:2px solid #e5a319;border-radius:9px;padding:8px 10px;margin:10px 0;background:#fffdf6}
+.vg-passi{margin:4px 0 0;padding-left:20px;font-size:.86rem;line-height:1.5}
+.vg-fb{font-size:.84rem;border-radius:6px;padding:6px 8px;margin:4px 0;line-height:1.4}
+.vg-fb.ok{background:#e8f6ee;color:#0b5e2e}.vg-fb.ko{background:#fdecec;color:#8a0000}.vg-fb.att{background:#fff4e5;color:#8a4a00}
+.vg-parole{font-size:.84rem;margin:8px 0}.vg-parole summary{cursor:pointer;color:#0b4873;font-weight:700}.vg-parole ul{padding-left:18px;margin:6px 0;line-height:1.45}
+aside.virgilio{width:auto}
+.layout{grid-template-columns:210px minmax(0,1fr) 360px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>MASTER VISION CONTROL · Controllo automatico dei colli</h1>
+  <div class="sub">Ferro &amp; Transenne Srl · Linea di controllo prima del carico · simulazione didattica Master Academy</div></div>
+  <div class="info"><span id="h-scen"></span><span>Tempo: <b id="h-tempo">00:00</b></span><span>Attività: <b id="h-att">00:00</b></span><span>Punteggio: <b id="h-punti">0</b>/100</span></div>
+</header>
+<div class="toolbar">
+  <button id="tb-salva" data-act="salva">💾 Salva</button>
+  <button id="tb-controlla" data-act="controlla">✔ Controlla</button>
+  <button id="tb-test" data-act="test">🧪 Test</button>
+  <button id="tb-sugg" data-act="sugg">💡 Suggerimento</button>
+  <button id="tb-azzera" data-act="azzera">↺ Azzera esercizio e rifallo da zero</button>
+  <button id="tb-relazione" data-act="relazione">📄 Scarica relazione</button>
+  <button id="tb-json" data-act="json">⬇ Esporta risultati JSON</button>
+  <button id="tb-stampa" data-act="stampa">🖨 Stampa report</button>
+  <span class="sep"></span><span class="small" id="salvato"></span>
+</div>
+<div class="layout">
+  <nav class="menu" id="menu"></nav>
+  <main id="centro"></main>
+  <aside class="virgilio" id="virgilio"></aside>
+</div>
+<div id="toast"></div>
+<div id="modal"><div class="box" id="modal-box"></div></div>
+<div id="print-area"></div>
+<script>
+'use strict';
+/* ============================================================
+   MASTER VISION CONTROL — motore (nessuna dipendenza dal DOM)
+   SIMULAZIONE: misure, immagini e punteggi di visione sono generati dal simulatore.
+   Non è un sistema reale di riconoscimento delle immagini.
+   ============================================================ */
+const VERSIONE='1.0.0', KEY='MASTER_VISION_CONTROL_v1';
+const SOGLIA=80, TOLL_DIM=10, T={auto:6,umano:45,nc:120,manuale:40};
+const tollPeso=p=>Math.max(0.5,+(p*0.02).toFixed(1));
+const DDT={'812':{n:'DDT 812/2026',cliente:'Comune di Prato',ordine:'OV-4512',parziale:true},'813':{n:'DDT 813/2026',cliente:'Edil Toscana',ordine:'OV-4519',parziale:false}};
+const MOTIVI={peso:'Peso fuori tolleranza',dimensioni:'Dimensioni fuori tolleranza',etichetta:'Etichetta illeggibile (codice non letto)',collo_ordine:'Collo non corrispondente all\'ordine/DDT',danneggiato:'Imballo danneggiato',duplicato:'Codice SSCC duplicato'};
+const AZIONI={ricontare:'Aprire, ricontare il contenuto e ripesare',reimballare:'Reimballare / riallineare il carico e ripassare in linea',ristampa:'Ristampare l\'etichetta SSCC e ripassare in linea',
+ riassegna:'Togliere l\'etichetta errata, rietichettare per l\'ordine corretto e avvisare l\'ufficio spedizioni',sostituire:'Sostituire la merce danneggiata e aprire la pratica di non conformità',verifica_wms:'Bloccare il collo, verificare nel WMS e assegnare un nuovo SSCC'};
+const AZ_OK={peso:'ricontare',dimensioni:'reimballare',etichetta:'ristampa',collo_ordine:'riassegna',danneggiato:'sostituire',duplicato:'verifica_wms'};
+const sscc=n=>'(00) 38012345000001'+String(n).padStart(3,'0')+(n*7%10);
+// id, ddt vero, contenuto, tipo, peso atteso, peso misurato, dim attese, dim misurate, etichetta, danno, confidenza visione, duplicato di
+const BASE={
+ C01:['812','Pallet transenne 2,0 m × 10','pallet',205.0,205.6,[2000,800,1100],[2002,801,1098]],
+ C02:['812','Pallet transenne 2,0 m × 10','pallet',205.0,186.3,[2000,800,1100],[2001,799,1101]],
+ C03:['812','Cartone accessori (ganci, tappi)','cartone',18.4,18.3,[600,400,400],[601,400,398]],
+ C04:['813','Pallet tubolari 40×40','pallet',312.0,313.1,[1200,800,700],[1203,800,702]],
+ C05:['812','Cartone rifrangenti','cartone',12.6,12.6,[400,300,300],[400,301,300]],
+ C06:['812','Pallet piedi in cemento','pallet',380.0,381.0,[1200,800,900],[1200,800,903]],
+ C07:['813','Cartone bulloneria M12','cartone',22.0,22.1,[500,400,300],[500,401,300]],
+ C08:['812','Pallet catene zincate','pallet',140.0,140.4,[1200,800,800],[1201,800,799]],
+ C09:['812','Cartone cartelli stradali','cartone',16.2,16.1,[800,600,200],[802,600,201]],
+ C10:['813','Pallet lamiere S235','pallet',410.0,409.2,[2000,1000,500],[2001,1000,502]],
+ C11:['812','Cartone nastro bianco-rosso','cartone',9.8,9.8,[400,400,300],[399,400,300]],
+ C12:['813','Cartone lampeggiatori LED','cartone',14.5,14.4,[500,300,300],[500,300,301]]};
+const SCEN={
+ 1:{titolo:'Esercitazione 1 — Otto colli, due DDT',colli:['C01','C02','C03','C04','C05','C06','C07','C08'],dif:{C02:{},C05:{etich:'illeggibile'},C08:{conf:62}},
+  obiettivo:'Caricare sul camion solo colli conformi e documenti che corrispondono esattamente a ciò che parte.'},
+ 2:{titolo:'Esercitazione 2 — Dodici colli, sei tipi di anomalia',colli:Object.keys(BASE),
+  dif:{C02:{},C05:{etich:'illeggibile'},C06:{dm:[1200,800,985]},C07:{etich:'altro'},C08:{conf:62},C09:{danno:true,conf:91},C11:{dup:'C03'},C12:{danno:true,conf:66}},
+  obiettivo:'Fermare ogni collo non conforme prima del camion, registrare le non conformità e far partire DDT veri.'}};
+const UMANO={C08:'Foto ad alta risoluzione e verifica a vista: il riflesso era sulla pellicola. Imballo integro, etichetta leggibile.',C12:'Verifica a vista: due scatole schiacciate sul lato posteriore, nascosto alla telecamera. Imballo danneggiato.'};
+
+function nuovo(scen){const s=SCEN[scen];
+ const colli=s.colli.map((id,i)=>{const b=BASE[id],d=s.dif[id]||{};const n=+id.slice(1);return {id,ddt:b[0],contenuto:b[1],tipo:b[2],pa:b[3],pm:b[4],da:b[5],dm:d.dm||(scen===1&&id==='C06'?b[6]:b[6]),
+  etich:d.etich||'ok',danno:!!d.danno,conf:d.conf||(93+(n%5)),sscc:d.dup?sscc(+d.dup.slice(1)):sscc(n),dup:d.dup||null,etichOrdine:d.etich==='altro'?'812':b[0]};});
+ return {v:VERSIONE,scen,t0:Date.now(),lastAct:Date.now(),activeMs:0,seq:0,rev:0,letto:false,modo:'guidata',hint:0,log:[],errori:[],report:null,
+  colli,i:0,avviata:false,esiti:{},umano:{},nc:[],ncChiuso:false,ddt:{},stats:{umaniSuperflui:0,tempo:0}};}
+const R=(ok,msg)=>({ok,msg});
+function log(S,op,det,esito){S.log.push({n:++S.seq,ora:new Date().toLocaleTimeString('it-IT'),op,det:det||'',esito:esito||'ok'});if(S.log.length>900)S.log.shift();}
+function err(S,codice,msg){S.errori.push({codice,msg,ora:new Date().toLocaleTimeString('it-IT')});log(S,'Errore',msg,'errore');S.rev++;return R(false,msg);}
+const sc=S=>SCEN[S.scen], col=(S,id)=>S.colli.find(c=>c.id===id), corrente=S=>S.colli[S.i];
+
+/* ---------- misure della linea (simulate) ---------- */
+function misure(S,c){const letto=c.etich!=='illeggibile';const prima=S.colli.slice(0,S.colli.indexOf(c));
+ const dup=letto&&prima.some(x=>x.etich!=='illeggibile'&&x.sscc===c.sscc);
+ const dOk=c.dm.every((v,k)=>Math.abs(v-c.da[k])<=TOLL_DIM),pOk=Math.abs(c.pm-c.pa)<=tollPeso(c.pa);
+ const imb=c.conf<SOGLIA?'incerto':c.danno?'danneggiato':'integro';
+ return {letto,codice:letto?c.sscc:null,ordineWms:letto?(dup?null:DDT[c.ddt].ordine):null,ordineEtichetta:c.etich==='illeggibile'?null:DDT[c.etichOrdine].ordine,
+  corrisponde:letto&&!dup&&c.etichOrdine===c.ddt,dup,pOk,dOk,imballo:imb,conf:c.conf};}
+function atteso(S,c){const u=S.umano[c.id];if(c.conf<SOGLIA&&!u)return {tipo:'umano'};
+ if(c.etich==='illeggibile')return {tipo:'devia',motivo:'etichetta'};if(c.dup)return {tipo:'devia',motivo:'duplicato'};if(c.etich==='altro')return {tipo:'devia',motivo:'collo_ordine'};
+ const m=misure(S,c);if(!m.pOk)return {tipo:'devia',motivo:'peso'};if(!m.dOk)return {tipo:'devia',motivo:'dimensioni'};if(c.danno)return {tipo:'devia',motivo:'danneggiato'};return {tipo:'conforme'};}
+function finale(S,c){const u=S.umano[c.id];const saved=S.umano[c.id];S.umano[c.id]=true;const a=atteso(S,c);S.umano[c.id]=saved;return a;}
+
+/* ---------- operazioni ---------- */
+function opAvvia(S){if(!S.letto)return R(false,'Prima leggi e conferma l\'incarico.');if(S.avviata)return R(false,'Operazione duplicata: linea già avviata.');S.avviata=true;S.rev++;log(S,'Linea avviata',S.colli.length+' colli in arrivo');return R(true,'Linea avviata: il primo collo è sotto la telecamera.');}
+function opUmano(S){const c=corrente(S);if(!S.avviata||!c)return R(false,'Nessun collo in ispezione.');if(S.umano[c.id]){log(S,'Operazione duplicata','controllo umano già fatto su '+c.id,'duplicato');return R(false,'Controllo umano già eseguito su questo collo.');}
+ const serve=c.conf<SOGLIA;S.umano[c.id]=UMANO[c.id]||(c.danno?'Verifica a vista: imballo danneggiato.':'Verifica a vista: nessun difetto visibile.');S.stats.tempo+=T.umano;
+ if(!serve){S.stats.umaniSuperflui++;log(S,'Controllo umano non necessario',c.id+': la visione era già sicura ('+c.conf+'%)','attenzione');}else log(S,'Controllo umano',c.id+': '+S.umano[c.id]);
+ if(!S.esiti[c.id])S.esiti[c.id]={tentativi:0,primoOk:null,umanoPrima:serve};S.rev++;return R(true,'Controllo umano: '+S.umano[c.id]);}
+function opDecidi(S,tipo,motivo){const c=corrente(S);if(!S.avviata||!c)return R(false,'Nessun collo in ispezione.');const e=S.esiti[c.id]||(S.esiti[c.id]={tentativi:0,primoOk:null,umanoPrima:false});e.tentativi++;
+ const a=atteso(S,c);
+ if(a.tipo==='umano'){if(e.primoOk===null)e.primoOk=false;return err(S,'VISIONE_INCERTA',`${c.id}: la telecamera è sicura solo al ${c.conf}% (sotto la soglia del ${SOGLIA}%). Serve il controllo umano prima di decidere.`);}
+ if(tipo==='devia'&&!motivo)return R(false,'Scegli il motivo della deviazione.');
+ if(tipo!==a.tipo||(tipo==='devia'&&motivo!==a.motivo)){if(e.primoOk===null)e.primoOk=false;
+  const m=a.tipo==='conforme'?'il collo è conforme: deviarlo ferma merce buona e rallenta la spedizione.':tipo==='conforme'?`collo NON conforme (${MOTIVI[a.motivo]}): non deve arrivare sul camion.`:`il motivo giusto è «${MOTIVI[a.motivo]}», non «${MOTIVI[motivo]}».`;
+  return err(S,'DECISIONE_ERRATA',`${c.id}: ${m}`);}
+ if(e.primoOk===null)e.primoOk=true;e.dec=tipo;e.motivo=motivo||null;S.stats.tempo+=T.auto;
+ if(tipo==='devia'){S.nc.push({n:S.nc.length+1,collo:c.id,sscc:c.etich==='illeggibile'?'non letto':c.sscc,ddt:DDT[c.ddt].n,motivo,rilevato:{peso:'bilancia dinamica',dimensioni:'misuratore volumetrico',etichetta:'lettore codici',collo_ordine:'confronto SSCC–WMS',danneggiato:S.umano[c.id]?'operatore (controllo umano)':'telecamera',duplicato:'lettore codici + WMS'}[motivo],azione:'',azOk:null,stato:'aperta'});log(S,'Collo deviato in baia NC',`${c.id} — ${MOTIVI[motivo]}`,'attenzione');}
+ else log(S,'Collo conforme',`${c.id} → corsia di carico`);
+ S.i++;S.rev++;if(S.i>=S.colli.length)log(S,'Linea completata',`${S.colli.filter(x=>S.esiti[x.id].dec==='conforme').length} conformi, ${S.nc.length} in baia NC`);
+ return R(true,tipo==='conforme'?`${c.id} conforme: va alla corsia di carico.`:`${c.id} deviato in baia non conformità.`);}
+function opAzione(S,n,az){const x=S.nc.find(z=>z.n===+n);if(!x)return R(false,'Non conformità inesistente.');if(S.ncChiuso)return R(false,'Registro già chiuso.');if(!az)return R(false,'Scegli un\'azione.');
+ if(x.azione===az){log(S,'Operazione duplicata','azione già impostata','duplicato');return R(false,'Azione già impostata.');}
+ if(az!==AZ_OK[x.motivo]){if(x.azOk===null)x.azOk=false;return err(S,'AZIONE_ERRATA',`NC ${x.n} (${x.collo}, ${MOTIVI[x.motivo]}): «${AZIONI[az]}» non risolve il problema.`);}
+ if(x.azOk===null)x.azOk=true;x.azione=az;x.stato='azione assegnata';S.rev++;log(S,'Azione correttiva',`NC ${x.n} ${x.collo}: ${AZIONI[az]}`);return R(true,`NC ${x.n}: azione correttiva registrata.`);}
+function opChiudiNC(S){if(S.i<S.colli.length)return R(false,'Completa prima il controllo di tutti i colli.');if(S.ncChiuso)return R(false,'Operazione duplicata: registro già chiuso.');
+ const ap=S.nc.filter(x=>!x.azione);if(ap.length)return err(S,'NC_SENZA_AZIONE','Registro non chiudibile: NC senza azione correttiva ('+ap.map(x=>x.n).join(', ')+').');
+ S.ncChiuso=true;S.stats.tempo+=T.nc*S.nc.length;S.rev++;log(S,'Registro NC chiuso',S.nc.length+' non conformità con azione');return R(true,'Registro delle non conformità chiuso.');}
+function ddtAtteso(S,k){const tutti=S.colli.filter(c=>c.ddt===k),ok=tutti.filter(c=>S.esiti[c.id]&&S.esiti[c.id].dec==='conforme');
+ const peso=+ok.reduce((a,c)=>a+c.pm,0).toFixed(1);const dec=ok.length===tutti.length?'emetti':DDT[k].parziale?'parziale':'trattieni';return {dec,colli:ok.length,peso,previsti:tutti.length,pesoPrev:+tutti.reduce((a,c)=>a+c.pa,0).toFixed(1)};}
+function opDDT(S,k,dec,colli,peso){if(!S.ncChiuso)return R(false,'Chiudi prima il registro delle non conformità.');const d=S.ddt[k]||(S.ddt[k]={decOk:null,numOk:null,fatto:false});if(d.fatto){log(S,'Operazione duplicata',DDT[k].n+' già deciso','duplicato');return R(false,'DDT già deciso.');}
+ const a=ddtAtteso(S,k);if(!dec)return R(false,'Scegli la decisione.');
+ if(dec!==a.dec){if(d.decOk===null)d.decOk=false;const m={emetti:'ci sono colli di questo DDT in baia NC: emetterlo com\'è dichiarerebbe merce che non parte.',parziale:DDT[k].parziale?'tutti i colli sono conformi: il DDT si emette completo.':`${DDT[k].cliente} non accetta consegne parziali.`,trattieni:a.dec==='emetti'?'tutti i colli sono conformi: non c\'è motivo di trattenere.':`${DDT[k].cliente} accetta le consegne parziali: si spedisce il conforme con DDT corretto.`}[dec];
+  return err(S,'DDT_ERRATO',`${DDT[k].n}: ${m}`);}
+ if(d.decOk===null)d.decOk=true;
+ if(dec!=='trattieni'){colli=+colli;peso=+String(peso).replace(',','.');if(colli!==a.colli||Math.abs(peso-a.peso)>0.5){if(d.numOk===null)d.numOk=false;return err(S,'DDT_NUMERI',`${DDT[k].n}: sul DDT vanno i colli che partono davvero. Controlla numero colli e peso (somma dei pesi misurati dei colli conformi).`);}if(d.numOk===null)d.numOk=true;d.colli=colli;d.peso=peso;}
+ d.dec=dec;d.fatto=true;S.rev++;log(S,{emetti:'DDT emesso',parziale:'DDT emesso in parziale',trattieni:'Spedizione trattenuta'}[dec],`${DDT[k].n}${dec!=='trattieni'?`: ${colli} colli, ${peso} kg`:''}`);
+ return R(true,`${DDT[k].n}: ${{emetti:'emesso completo',parziale:'emesso in parziale con colli e peso corretti',trattieni:'spedizione trattenuta fino alla chiusura delle NC'}[dec]}.`);}
+function opReport(S){if(!Object.keys(DDT).every(k=>S.ddt[k]&&S.ddt[k].fatto))return R(false,'Decidi prima entrambi i DDT.');if(S.report){log(S,'Operazione duplicata','report già prodotto','duplicato');return R(true,'Report già prodotto.');}
+ S.report={data:new Date().toLocaleString('it-IT')};S.rev++;log(S,'Report finale prodotto');return R(true,'Report finale prodotto.');}
+
+/* ---------- KPI e valutazione ---------- */
+function kpi(S){const n=S.colli.length,fatti=S.colli.filter(c=>S.esiti[c.id]&&S.esiti[c.id].dec);const conf=fatti.filter(c=>S.esiti[c.id].dec==='conforme');
+ const fpy=fatti.filter(c=>S.esiti[c.id].dec==='conforme'&&!S.umano[c.id]).length;const t=S.stats.tempo||1;
+ return {colli:n,controllati:fatti.length,conformi:conf.length,non_conformi:S.nc.length,tasso_nc_pct:fatti.length?Math.round(100*S.nc.length/fatti.length):0,first_pass_yield_pct:fatti.length?Math.round(100*fpy/fatti.length):0,
+  controlli_umani:Object.keys(S.umano).length,tempo_linea_s:Math.round(t),colli_ora_linea:Math.round(fatti.length/(t/3600))||0,colli_ora_manuale:Math.round(3600/T.manuale)};}
+function valuta(S){const V=[],add=(area,nome,p,max,det)=>V.push({area,nome,punti:Math.max(0,Math.min(max,Math.round(p*10)/10)),max,det});const n=S.colli.length;
+ const ok=S.colli.filter(c=>S.esiti[c.id]&&S.esiti[c.id].primoOk===true&&S.esiti[c.id].dec).length;add('Linea','Decisioni giuste al primo tentativo',40*ok/n,40,ok+'/'+n+' colli');
+ const amb=S.colli.filter(c=>c.conf<SOGLIA),ambOk=amb.filter(c=>S.esiti[c.id]&&S.esiti[c.id].umanoPrima&&S.esiti[c.id].primoOk!==false).length;
+ add('Linea','Controllo umano sui casi incerti',amb.length?7*ambOk/amb.length:0,7,ambOk+'/'+amb.length+' colli con visione sotto il '+SOGLIA+'%');add('Linea','Nessun controllo umano inutile',S.avviata?3-S.stats.umaniSuperflui:0,3,S.stats.umaniSuperflui+' controlli non necessari (−1)');
+ const az=S.nc.filter(x=>x.azOk===true).length;add('Non conformità','Azioni correttive giuste',S.nc.length?15*az/S.nc.length:0,15,az+'/'+S.nc.length);
+ const dd=Object.keys(DDT);const decOk=dd.filter(k=>S.ddt[k]&&S.ddt[k].decOk===true).length;add('Colli–DDT','Decisione giusta per ogni DDT',5*decOk,10,decOk+'/2');
+ const num=dd.filter(k=>S.ncChiuso&&ddtAtteso(S,k).dec!=='trattieni');const numOk=num.filter(k=>S.ddt[k]&&S.ddt[k].numOk===true).length;add('Colli–DDT','Numero colli e peso corretti sul DDT',num.length?10*numOk/num.length:0,10,numOk+'/'+num.length+' DDT da emettere');
+ add('Chiusura','Report finale',S.report?5:0,5,S.report?'prodotto':'non prodotto');add('Chiusura','Nessun errore',S.avviata?5-S.errori.length:0,5,S.errori.length+' errori (−1 ciascuno)');add('Autonomia','Suggerimenti richiesti',5-S.hint,5,S.hint+' suggerimenti (−1 ciascuno)');
+ return {tot:Math.round(V.reduce((a,v)=>a+v.punti,0)),voci:V};}
+
+/* ---------- percorso ideale e collaudo ---------- */
+function autopilota(S){opLetto(S);opAvvia(S);let g=0;while(S.i<S.colli.length&&g++<100){const c=corrente(S),a=atteso(S,c);if(a.tipo==='umano')opUmano(S);else opDecidi(S,a.tipo,a.motivo);}
+ for(const x of S.nc)opAzione(S,x.n,AZ_OK[x.motivo]);opChiudiNC(S);for(const k of Object.keys(DDT)){const a=ddtAtteso(S,k);opDDT(S,k,a.dec,a.colli,a.peso);}opReport(S);return S;}
+function autotest(){const T2=[],ok=(n,c,d)=>T2.push({nome:n,ok:!!c,det:d||''});
+ for(const n of [1,2]){const S=autopilota(nuovo(n)),v=valuta(S);ok('Esercitazione '+n+': percorso ideale = 100/100',v.tot===100,v.tot+'/100');}
+ {const S=autopilota(nuovo(2));ok('Es. 2: 7 colli in baia NC, 6 motivi diversi',S.nc.length===7&&new Set(S.nc.map(x=>x.motivo)).size===6,S.nc.map(x=>x.motivo).join(','));
+  ok('Es. 2: DDT 812 parziale con 3 colli',S.ddt['812'].dec==='parziale'&&S.ddt['812'].colli===3);ok('Es. 2: DDT 813 trattenuto (cliente senza parziali)',S.ddt['813'].dec==='trattieni');}
+ {const S=nuovo(2);opLetto(S);opAvvia(S);ok('Collo conforme (C01) accettato',opDecidi(S,'conforme').ok);
+  ok('Collo con 18,7 kg mancanti non passa come conforme',!opDecidi(S,'conforme').ok);ok('Motivo sbagliato rifiutato',!opDecidi(S,'devia','dimensioni').ok);opDecidi(S,'devia','peso');
+  while(corrente(S).id!=='C08'){const a=atteso(S,corrente(S));opDecidi(S,a.tipo,a.motivo);}ok('Visione incerta (62%): decisione senza controllo umano rifiutata',!opDecidi(S,'conforme').ok);
+  opUmano(S);ok('Dopo il controllo umano il collo è conforme',opDecidi(S,'conforme').ok);}
+ {const S=nuovo(2);opLetto(S);opAvvia(S);for(let k=0;k<10;k++){const a=atteso(S,corrente(S));if(a.tipo==='umano')opUmano(S);else opDecidi(S,a.tipo,a.motivo);}
+  ok('Duplicato riconosciuto (C11 ha lo stesso SSCC di C03)',misure(S,col(S,'C11')).dup);ok('Chiusura registro prima della fine linea rifiutata',!opChiudiNC(S).ok);}
+ {const S=autopilota(nuovo(2));const S2=nuovo(2);opLetto(S2);opAvvia(S2);while(S2.i<S2.colli.length){const a=atteso(S2,corrente(S2));if(a.tipo==='umano')opUmano(S2);else opDecidi(S2,a.tipo,a.motivo);}
+  ok('Registro con NC senza azione non chiudibile',!opChiudiNC(S2).ok);ok('Azione correttiva sbagliata rifiutata',!opAzione(S2,1,'reimballare').ok);
+  for(const x of S2.nc)opAzione(S2,x.n,AZ_OK[x.motivo]);opChiudiNC(S2);ok('DDT 812 emesso completo rifiutato (ci sono colli in NC)',!opDDT(S2,'812','emetti',8,800).ok);
+  ok('DDT parziale con numeri sbagliati rifiutato',!opDDT(S2,'812','parziale',8,500).ok);ok('Esportazione JSON valida',JSON.parse(JSON.stringify(esporta(S))).simulatore==='MASTER VISION CONTROL');}
+ return T2;}
+function esporta(S){return {simulatore:'MASTER VISION CONTROL',versione:VERSIONE,azienda:'Ferro & Transenne Srl',esercitazione:sc(S).titolo,esportato:new Date().toISOString(),nota:'Simulazione didattica: misure e immagini generate dal simulatore, non da un sistema reale di visione artificiale.',
+ tempi:{trascorso_s:Math.round((Date.now()-S.t0)/1000),attivita_s:Math.round(S.activeMs/1000)},valutazione:valuta(S),kpi:kpi(S),errori:S.errori,suggerimenti:S.hint,modalita_tutor:S.modo,sequenza_operazioni:S.log,
+ colli:S.colli.map(c=>({id:c.id,sscc:c.sscc,ddt:DDT[c.ddt].n,peso_atteso:c.pa,peso_misurato:c.pm,dim_attese:c.da,dim_misurate:c.dm,decisione:(S.esiti[c.id]||{}).dec||null,motivo:(S.esiti[c.id]||{}).motivo||null,controllo_umano:S.umano[c.id]||null})),
+ registro_non_conformita:S.nc,interfaccia_wms:{tipo:'ESITI_CONTROLLO_COLLI',versione:'1.0',origine:'MASTER VISION CONTROL',movimenti_automatici:false,
+  ddt:Object.keys(DDT).map(k=>({ddt:DDT[k].n,cliente:DDT[k].cliente,decisione:S.ddt[k]?S.ddt[k].dec:null,colli:S.ddt[k]?S.ddt[k].colli:null,peso_kg:S.ddt[k]?S.ddt[k].peso:null,stato:'Da confermare nel gestionale'}))},stato:S};}
+
+/* ---------- Virgilio ---------- */
+const FASI_INFO={
+ incarico:{cosa:'Leggi quali colli passano oggi sulla linea, a quali DDT appartengono, quali tolleranze valgono e come si comportano i clienti con le consegne parziali.',reale:'Un collo sbagliato sul camion costa un reso, un cliente arrabbiato e una correzione di fatture: fermarlo prima costa pochi minuti.',parole:[['Collo','ogni unità che parte: pallet o cartone, con la sua etichetta'],['SSCC','codice unico di 18 cifre che identifica un collo in tutta la filiera'],['DDT','documento di trasporto: dice cosa parte, quanti colli e quanto pesano']]},
+ linea:{cosa:'Ogni collo passa da lettore codici, bilancia, misuratore delle dimensioni e telecamera. Tu guardi gli indicatori e decidi: conforme, da deviare (con il motivo) o da far controllare a una persona.',reale:'La macchina misura e segnala; la responsabilità della decisione resta a chi è in postazione. Quando la telecamera non è sicura, decide l\'occhio umano.',parole:[['Tolleranza','la differenza ammessa tra valore atteso e misurato'],['Attendibilità della visione','quanto la telecamera è sicura del suo giudizio (soglia 80%)'],['Baia NC','zona dove si fermano i colli non conformi']]},
+ nc:{cosa:'Per ogni collo deviato scegli l\'azione correttiva giusta: ogni problema ha la sua soluzione.',reale:'Il registro delle non conformità è la memoria della qualità: serve a correggere oggi e a capire domani dove nascono gli errori.',parole:[['Non conformità (NC)','un collo che non rispetta i requisiti'],['Azione correttiva','ciò che si fa per eliminare il problema su quel collo']]},
+ ddt:{cosa:'Confronti i colli conformi pronti con quelli previsti da ogni DDT e decidi: emetti, emetti in parziale con numeri corretti, oppure trattieni la spedizione.',reale:'Il DDT deve dire esattamente ciò che è sul camion: numero colli e peso. È il controllo che la prova UF 9 chiama «corrispondenza dei colli ai DDT».',parole:[['Consegna parziale','si spedisce una parte dell\'ordine; il resto parte dopo'],['Peso lordo','peso totale dei colli, imballo compreso']]},
+ report:{cosa:'Produci il report: colli controllati, non conformità, controlli umani, decisioni sui DDT.',reale:'Il report serve al responsabile per capire quali difetti si ripetono e dove intervenire.',parole:[['First pass yield','percentuale di colli giusti al primo passaggio, senza interventi']]}};
+function percorso(S){return [{k:'incarico',t:'Leggi l\'incarico',fatto:!!S.letto},{k:'linea',t:'Controllo dei colli in linea',fatto:S.i>=S.colli.length},{k:'nc',t:'Registro delle non conformità',fatto:S.ncChiuso},{k:'ddt',t:'Corrispondenza colli–DDT',fatto:Object.keys(DDT).every(k=>S.ddt[k]&&S.ddt[k].fatto)},{k:'report',t:'Report finale',fatto:!!S.report}];}
+function spiega(S,c,a){const m=misure(S,c);if(a.tipo==='umano')return `La telecamera è sicura solo al ${c.conf}%: sotto l'${SOGLIA}% non ci si fida, decide una persona.`;
+ if(a.tipo==='conforme')return `Codice letto, collo dell'ordine giusto, peso ${c.pm} kg (atteso ${c.pa} ± ${tollPeso(c.pa)}), dimensioni entro ±${TOLL_DIM} mm, imballo integro.`;
+ return {peso:`Peso ${c.pm} kg contro ${c.pa} attesi: differenza ${(c.pm-c.pa).toFixed(1)} kg, oltre la tolleranza di ${tollPeso(c.pa)} kg. Probabilmente manca merce.`,dimensioni:`Altezza ${c.dm[2]} mm contro ${c.da[2]} attesi: oltre ±${TOLL_DIM} mm. Il carico è sporgente o deformato.`,
+  etichetta:'Il lettore non ha letto né il barcode né il QR: un collo senza identità non può partire.',duplicato:`Lo stesso SSCC è già passato (${c.dup}): due colli con lo stesso codice confondono WMS, DDT e cliente.`,
+  collo_ordine:`Il WMS dice che questo SSCC è dell'ordine ${DDT[c.ddt].ordine} (${DDT[c.ddt].cliente}), ma l'etichetta riporta ${DDT[c.etichOrdine].ordine}: andrebbe al cliente sbagliato.`,danneggiato:S.umano[c.id]?'Il controllo umano ha confermato il danno.':`La telecamera vede un imballo danneggiato con attendibilità ${c.conf}%.`}[a.motivo];}
+function tutor(S){const s=sc(S),G=o=>Object.assign({ob:s.obiettivo},o);
+ if(!S.letto)return G({op:'Leggi l\'incarico e confermalo',sch:'Incarico',scr:'brief',campo:'Pulsante «Ho letto l\'incarico»',val:'Leggi tutto, poi conferma',mot:'L\'incarico contiene colli, DDT, tolleranze e regole dei clienti sulle consegne parziali.',cons:'Si apre la linea di controllo.',err:'Puoi rileggerlo quando vuoi dal menu «Incarico».',tgt:'#btn-letto'});
+ if(!S.avviata)return G({op:'Avvia la linea di controllo',sch:'Linea di controllo',scr:'linea',campo:'Pulsante «Avvia la linea»',val:'Avvia',mot:'I colli cominciano a scorrere sotto i sensori.',cons:'Il primo collo arriva in ispezione.',err:'—',tgt:'#btn-avvia'});
+ const c=corrente(S);if(c){const a=atteso(S,c);
+  if(a.tipo==='umano')return G({op:`Richiedi il controllo umano per ${c.id}`,sch:'Linea di controllo',scr:'linea',campo:'Pulsante «Richiedi controllo umano»',val:'Controllo umano',mot:spiega(S,c,a),cons:'Un collega guarda il collo e riporta l\'esito; poi decidi tu.',err:'Decidere senza controllo quando la visione è incerta è un errore: la macchina potrebbe sbagliare.',tgt:'#btn-umano'});
+  if(a.tipo==='conforme')return G({op:`Dichiara ${c.id} conforme`,sch:'Linea di controllo',scr:'linea',campo:'Pulsante «Conforme → carico»',val:'Conforme',mot:spiega(S,c,a),cons:'Il collo va alla corsia di carico del camion.',err:'Deviare un collo buono ferma la spedizione senza motivo.',tgt:'#btn-conforme'});
+  return G({op:`Devia ${c.id} in baia NC: ${MOTIVI[a.motivo]}`,sch:'Linea di controllo',scr:'linea',campo:'Motivo e pulsante «Devia in baia NC»',val:MOTIVI[a.motivo],mot:spiega(S,c,a),cons:'Il collo si ferma in baia e nasce una riga nel registro delle non conformità.',err:'Un collo non conforme sul camion arriva al cliente; un motivo sbagliato porta all\'azione correttiva sbagliata.',tgt:'#sel-motivo'});}
+ if(!S.ncChiuso){const x=S.nc.find(z=>!z.azione);if(x)return G({op:`Scegli l'azione correttiva per la NC ${x.n} (${x.collo})`,sch:'Registro NC',scr:'nc',campo:'Azione correttiva della NC '+x.n,val:AZIONI[AZ_OK[x.motivo]],mot:`Motivo: ${MOTIVI[x.motivo]}. Ogni problema ha la sua soluzione.`,cons:'La NC passa a «azione assegnata».',err:'Un\'azione sbagliata lascia il problema dov\'è.',tgt:'#az-'+x.n});
+  return G({op:'Chiudi il registro delle non conformità',sch:'Registro NC',scr:'nc',campo:'Pulsante «Chiudi registro»',val:'Chiudi',mot:'Tutte le NC hanno un\'azione correttiva.',cons:'Si passa alla corrispondenza colli–DDT.',err:'—',tgt:'#btn-chiudi-nc'});}
+ for(const k of Object.keys(DDT))if(!(S.ddt[k]&&S.ddt[k].fatto)){const a=ddtAtteso(S,k);const val={emetti:`Emetti: ${a.colli} colli, ${a.peso} kg`,parziale:`Emetti in parziale: ${a.colli} colli, ${a.peso} kg`,trattieni:'Trattieni la spedizione'}[a.dec];
+  return G({op:`Decidi il ${DDT[k].n} (${DDT[k].cliente})`,sch:'Colli–DDT',scr:'ddt',campo:'Decisione, numero colli e peso del '+DDT[k].n,val,mot:`Previsti ${a.previsti} colli (${a.pesoPrev} kg); conformi pronti ${a.colli} (${a.peso} kg). ${DDT[k].parziale?DDT[k].cliente+' accetta consegne parziali.':DDT[k].cliente+' NON accetta consegne parziali.'}`,cons:a.dec==='trattieni'?'Il camion parte senza questo DDT; i colli aspettano la chiusura delle NC.':'Il DDT riporta esattamente ciò che è sul camion.',err:'Un DDT con più colli o più peso di quelli caricati è un documento falso: il cliente contesterà la consegna.',tgt:'#ddt-dec-'+k});}
+ if(!S.report)return G({op:'Produci il report finale',sch:'Report finale',scr:'rep',campo:'Pulsante «Produci report finale»',val:'Produci',mot:'Documenta colli, NC, controlli umani e DDT.',cons:'Potrai stamparlo o scaricarlo.',err:'—',tgt:'#btn-report'});
+ const v=valuta(S);return G({op:'Esercitazione completata',sch:'Report finale',scr:'rep',campo:'Tabella di valutazione',val:v.tot+'/100',mot:'Analizza le voci con punti persi.',cons:'Puoi azzerare e rifare.',err:v.tot<100?'Rifai per migliorare.':'Nessuno.',tgt:'#btn-stampa-rep'});}
+/* ---------- Virgilio: guida passo passo (comune ai simulatori Warehouse 5.0) ---------- */
+const OPS_SILENZIOSE=new Set(['Modalità tutor','Suggerimento richiesto','Controllo esercitazione','Collaudo automatico','Relazione scaricata','Risultati JSON esportati','Stampa report']);
+function comeSiFa(t){const p=[],c=esc(t.campo),v=t.val&&t.val!=='—'?esc(t.val):'';if(scr!==t.scr)p.push(`Nel menu a sinistra clicca <b>«${esc(t.sch)}»</b> (è contornato in oro).`);
+ if(/completata|concluso/i.test(t.op)){p.push(`Guarda la <b>tabella di valutazione</b>: punteggio <b>${v}</b>. Le righe con punti persi ti dicono cosa migliorare.`);p.push('Puoi stampare il report, scaricare la relazione, esportare il JSON per il docente o azzerare e rifare.');return p;}
+ if(/^(Attendi|Monitora)/.test(t.op)){p.push(`Guarda <b>${c}</b> (contorno dorato).`);if(v)p.push(`Aspetta: <b>${v}</b>.`);p.push('Non serve cliccare nulla: appena la condizione è raggiunta Virgilio ti indica il passo successivo.');return p;}
+ if(/Riquadro rosso/.test(t.campo)){p.push('Leggi il riquadro rosso: spiega che cosa è successo.');p.push(`Clicca la risposta sicura: <b>${v}</b>.`);}
+ else if(/Pulsante/.test(t.campo)){p.push(`Clicca <b>${c}</b> (contorno dorato).`);if(v&&!t.campo.includes(t.val))p.push(`Valore da ottenere: <b>${v}</b>.`);}
+ else if(/Riga /.test(t.campo)&&/«/.test(t.campo)){p.push(`Nella tabella trova la <b>${c}</b> e clicca il pulsante (contorno dorato).`);}
+ else{p.push(`Trova <b>${c}</b> (contorno dorato).`);if(v)p.push(`Imposta o scegli: <b>${v}</b>.`);}
+ p.push('Virgilio controlla il risultato e ti indica il passo successivo.');return p;}
+function ultimaAzione(){for(let i=S.log.length-1;i>=0;i--){const x=S.log[i];if(OPS_SILENZIOSE.has(x.op))continue;return x;}return null;}
+function renderVirgilio(){const t=tutor(S);window.__vgOp=t.op;const g=S.modo==='guidata',F=percorso(S),cur=F.find(f=>!f.fatto)||F[F.length-1],info=FASI_INFO[cur.k],ia=F.indexOf(cur)+1,ua=ultimaAzione();
+ const fb=ua?(ua.esito==='errore'?`<div class="vg-fb ko">❌ <b>Errore registrato.</b> ${esc(ua.det)}<br><span class="small">Leggi «Attenzione» qui sotto per correggere.</span></div>`:ua.esito==='duplicato'?`<div class="vg-fb att">⚠ <b>Operazione già fatta:</b> ${esc(ua.det)}. Non serve ripeterla.</div>`:ua.esito==='attenzione'?`<div class="vg-fb att">🔶 <b>${esc(ua.op)}</b> ${esc(ua.det)}</div>`:`<div class="vg-fb ok">✅ <b>${esc(ua.op)}</b> ${esc(ua.det)}</div>`):'';
+ $('#virgilio').innerHTML=`<h2>🧭 Virgilio · tutor digitale</h2><div class="modo">Modalità: <select id="sel-modo" data-act="modo"><option value="guidata" ${g?'selected':''}>Guidata passo passo</option><option value="autonoma" ${!g?'selected':''}>Autonoma (solo l'obiettivo)</option></select></div>
+ <div class="vg-perc"><div class="small"><b>Percorso · fase ${ia} di ${F.length}</b></div><ol>${F.map(f=>`<li class="${f.fatto?'fatto':f===cur?'ora':''}">${f.fatto?'✓':f===cur?'➜':'○'} ${esc(f.t)}</li>`).join('')}</ol></div>
+ <div class="vg-box"><div class="vg-tit">Cosa stiamo facendo</div><p>${esc(info.cosa)}</p><div class="vg-reale"><b>Nel lavoro reale:</b> ${esc(info.reale)}</div></div>
+ ${ua?`<div class="vg-tit">Hai appena fatto</div>${fb}`:''}
+ <div class="vg-ora"><div class="vg-tit">Ora fai questo</div><p style="font-size:1rem;margin:4px 0 6px"><b>${esc(t.op)}</b></p>
+ ${g?`<ol class="vg-passi">${comeSiFa(t).map(x=>`<li>${x}</li>`).join('')}</ol>`:'<p class="small">Modalità autonoma: i passi si vedono con «Suggerimento» (−1 punto ciascuno).</p>'}</div>
+ ${g?`<dl><dt>Perché</dt><dd>${esc(t.mot)}</dd><dt>Cosa succede dopo</dt><dd>${esc(t.cons)}</dd><dt>Attenzione agli errori</dt><dd>${esc(t.err)}</dd><dt>Obiettivo aziendale</dt><dd>${esc(t.ob)}</dd></dl>`:`<dl><dt>Obiettivo aziendale</dt><dd>${esc(t.ob)}</dd></dl>`}
+ <details class="vg-parole" ${info.parole.length?'':'hidden'}><summary>📖 Parole da sapere in questa fase</summary><ul>${info.parole.map(([a,b])=>`<li><b>${esc(a)}</b>: ${esc(b)}</li>`).join('')}</ul></details>
+ <p>${scr!==t.scr?`<button class="btn" id="vg-vai" data-act="scr" data-arg="${t.scr}">Portami a: ${esc(t.sch)}</button>`:''}<button class="btn sec" data-act="sugg">💡 Suggerimento</button></p>
+ <div class="ult"><b>Diario delle ultime operazioni</b>${S.log.filter(x=>!OPS_SILENZIOSE.has(x.op)).slice(-5).reverse().map(x=>`<div>${x.esito==='errore'?'❌':x.esito==='duplicato'?'⚠':x.esito==='attenzione'?'🔶':'•'} ${esc(x.op)} ${esc(x.det).slice(0,70)}</div>`).join('')}</div>`;
+ document.querySelectorAll('.vg-target').forEach(e=>e.classList.remove('vg-target'));const el=scr===t.scr?$('#centro').querySelector(t.tgt):null;if(el)el.classList.add('vg-target');else{const m=$('#menu-'+t.scr);if(m)m.classList.add('vg-target');}}
+function opLetto(S){if(S.letto){log(S,'Operazione duplicata','incarico già confermato','duplicato');return R(false,'Incarico già confermato.');}S.letto=true;S.rev++;log(S,'Incarico letto e confermato');return R(true,'Incarico confermato: si comincia.');}
+
+
+/* ============================================================
+   INTERFACCIA
+   ============================================================ */
+let S,scr='brief',lastSave=0;
+const $=q=>document.querySelector(q);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=sec=>{sec=Math.max(0,Math.round(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return (h?h+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');};
+const kg=n=>n.toLocaleString('it-IT',{minimumFractionDigits:1,maximumFractionDigits:1});
+function toast(m,ok){if(!m)return;const d=document.createElement('div');d.textContent=m;if(ok===false)d.className='ko';const T=$('#toast');T.appendChild(d);while(T.children.length>3)T.firstChild.remove();setTimeout(()=>d.remove(),4500);}
+function modal(t,html,btns){$('#modal-box').innerHTML=`<h2>${esc(t)}</h2>${html}<div style="margin-top:14px;text-align:right">${(btns||[['Chiudi','chiudimodal']]).map(([l,a,c])=>`<button class="btn ${c||'sec'}" data-act="${a}">${esc(l)}</button>`).join('')}</div>`;$('#modal').classList.add('on');}
+function chiudiModal(){$('#modal').classList.remove('on');}
+function salva(sil){try{localStorage.setItem(KEY,JSON.stringify(S));lastSave=Date.now();$('#salvato').textContent='Salvato alle '+new Date().toLocaleTimeString('it-IT');if(!sil)toast('Lavoro salvato (archivio separato del simulatore).');}catch(e){if(!sil)toast('Salvataggio non disponibile: esporta il JSON.',false);}}
+function carica(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.v===VERSIONE&&SCEN[j.scen])return j;}catch(e){}return null;}
+function touch(){const n=Date.now();if(n-S.lastAct<60000)S.activeMs+=n-S.lastAct;S.lastAct=n;}
+const MENU=[['brief','📋','Incarico'],['linea','📷','Linea di controllo'],['nc','⚠','Registro NC'],['ddt','📄','Colli–DDT'],['rep','📊','Report finale']];
+function renderMenu(){const t=tutor(S).scr,F=percorso(S),f={brief:F[0].fatto,linea:F[1].fatto,nc:F[2].fatto,ddt:F[3].fatto,rep:F[4].fatto};
+ $('#menu').innerHTML='<h2>Operazioni</h2>'+MENU.map(([k,i,n])=>`<button id="menu-${k}" data-act="scr" data-arg="${k}" class="${scr===k?'attivo':''}">${i} ${n}${f[k]?'<span class="st ok">✓</span>':t===k?'<span class="st att">●</span>':''}</button>`).join('')+`<h2 style="margin-top:14px">Esercitazione</h2><div class="small" style="padding:0 6px">${esc(sc(S).titolo)}</div>`;}
+function svgCollo(c,w,h){w=w||320;h=h||220;const pal=c.tipo==='pallet';const id='b'+c.id;let s=`<svg width="${w}" height="${h}" viewBox="0 0 320 220" xmlns="http://www.w3.org/2000/svg"><defs><filter id="${id}"><feGaussianBlur stdDeviation="2.6"/></filter></defs><rect width="320" height="220" fill="#2b3540"/>`;
+ s+=`<rect x="0" y="190" width="320" height="30" fill="#3d4a57"/>${[0,1,2,3,4,5,6,7].map(i=>`<rect x="${i*42}" y="196" width="30" height="6" fill="#56636f"/>`).join('')}`;
+ if(pal)s+=`<rect x="60" y="172" width="200" height="18" fill="#a8743f"/><rect x="65" y="40" width="190" height="132" fill="#c9cfd5" stroke="#8a949d"/>${[0,1,2,3].map(i=>`<line x1="65" y1="${73+i*26}" x2="255" y2="${73+i*26}" stroke="#9aa4ad"/>`).join('')}`;
+ else s+=`<rect x="90" y="70" width="140" height="120" fill="#c8a06a" stroke="#8d6a3b"/><line x1="160" y1="70" x2="160" y2="190" stroke="#a5824f" stroke-width="6"/>`;
+ if(c.danno)s+=`<path d="${pal?'M200 60 L230 95 L210 120 L240 150':'M190 80 L215 110 L200 135 L225 170'}" stroke="#4a2c12" stroke-width="5" fill="none"/><ellipse cx="${pal?222:205}" cy="${pal?110:120}" rx="18" ry="26" fill="#5a3a1a" opacity=".45"/>`;
+ const lx=pal?85:105,ly=pal?95:100;s+=`<g ${c.etich==='illeggibile'?`filter="url(#${id})"`:''}><rect x="${lx}" y="${ly}" width="110" height="64" fill="#fff"/>`;
+ for(let i=0;i<26;i++)s+=`<rect x="${lx+6+i*3.6}" y="${ly+6}" width="${i%3?1.6:2.4}" height="22" fill="#000"/>`;
+ s+=`<text x="${lx+6}" y="${ly+40}" font-size="7" font-family="monospace">${esc(c.sscc.slice(5))}</text><text x="${lx+6}" y="${ly+52}" font-size="8" font-weight="bold">${esc(DDT[c.etichOrdine].cliente)}</text><text x="${lx+6}" y="${ly+61}" font-size="7">${DDT[c.etichOrdine].ordine} · ${c.pa} kg</text></g>`;
+ if(c.etich==='illeggibile')s+=`<path d="M${lx} ${ly+10} L${lx+110} ${ly+50} M${lx+20} ${ly+64} L${lx+95} ${ly}" stroke="#6b4f33" stroke-width="5" opacity=".75"/>`;
+ if(c.conf<SOGLIA)s+=`<ellipse cx="${lx+60}" cy="${ly+30}" rx="70" ry="22" fill="#fff" opacity=".75"/>`;
+ return s+`<text x="6" y="14" font-size="10" fill="#cfd8e0">telecamera · ${c.id} · immagine simulata</text></svg>`;}
+function semaforo(ok,inc){return ok===null?'<span class="pill p-n">—</span>':inc?'<span class="pill p-att">INCERTO</span>':ok?'<span class="pill p-ok">OK</span>':'<span class="pill p-ko">KO</span>';}
+function scrBrief(){const s=sc(S);return `<div class="pannello"><h2>📋 Incarico del turno</h2><div class="nota">Cambiare esercitazione azzera il lavoro in corso (con conferma).</div>
+ ${[1,2].map(n=>`<label style="display:block;margin:6px 0"><input type="radio" name="scen" id="sc-${n}" data-act="scen" value="${n}" ${S.scen===n?'checked':''}> <b>${esc(SCEN[n].titolo)}</b></label>`).join('')}
+ <p>Sei alla postazione di controllo della <b>linea colli</b> prima della baia di carico. Oggi parte un camion con due DDT. Ogni collo passa sotto quattro stazioni: <b>lettore codici</b> (barcode e QR dell'etichetta SSCC), <b>bilancia dinamica</b>, <b>misuratore delle dimensioni</b>, <b>telecamera</b> (etichetta e imballo).</p>
+ <div class="avviso"><b>Simulazione didattica.</b> Misure, immagini e attendibilità della telecamera sono generate dal simulatore: <b>non è un sistema reale di riconoscimento delle immagini</b> e non usa servizi esterni.</div>
+ <h3>I due DDT del camion</h3><table><tr><th>DDT</th><th>Cliente</th><th>Ordine</th><th class="num">Colli previsti</th><th class="num">Peso previsto</th><th>Consegne parziali</th></tr>${Object.entries(DDT).map(([k,d])=>{const t=S.colli.filter(c=>c.ddt===k);return `<tr><td>${d.n}</td><td>${d.cliente}</td><td>${d.ordine}</td><td class="num">${t.length}</td><td class="num">${kg(t.reduce((a,c)=>a+c.pa,0))} kg</td><td>${d.parziale?'<b>accettate</b>':'<b>NON accettate</b> (consegna unica in cantiere)'}</td></tr>`;}).join('')}</table>
+ <h3>Packing list (dal WMS)</h3><table><tr><th>Collo</th><th>SSCC</th><th>DDT</th><th>Contenuto</th><th class="num">Peso atteso</th><th>Dimensioni attese (mm)</th></tr>${S.colli.map(c=>`<tr><td>${c.id}</td><td class="small">${c.dup?sscc(+c.id.slice(1)):c.sscc}</td><td>${DDT[c.ddt].n}</td><td>${esc(c.contenuto)}</td><td class="num">${kg(c.pa)} kg</td><td>${c.da.join(' × ')}</td></tr>`).join('')}</table>
+ <h3>Regole</h3><ul><li><b>Peso</b>: tolleranza ±2% del peso atteso (minimo ±0,5 kg). <b>Dimensioni</b>: ±${TOLL_DIM} mm su ogni lato.</li><li><b>Telecamera</b>: se l'attendibilità è sotto l'<b>${SOGLIA}%</b> serve il <b>controllo umano</b> prima di decidere.</li>
+ <li>Un collo è conforme solo se: codice letto, SSCC unico, collo dell'ordine giusto, peso e dimensioni in tolleranza, imballo integro.</li><li>Il DDT deve riportare <b>esattamente</b> i colli che partono e il loro peso (somma dei pesi misurati in linea). Se un cliente non accetta consegne parziali e ha colli in non conformità, la sua spedizione si <b>trattiene</b>.</li>
+ <li>Tempi del modello: ${T.auto} s per collo in linea, ${T.umano} s per controllo umano, ${T.nc} s per gestire una non conformità; controllo manuale tradizionale ${T.manuale} s per collo.</li></ul>
+ <h3>Criteri di valutazione (100 punti)</h3><table>${[['Decisioni sui colli giuste al primo tentativo',40],['Controllo umano sui casi incerti e nessun controllo inutile',10],['Azioni correttive delle non conformità',15],['Corrispondenza colli–DDT: decisioni, numero colli e peso',20],['Report finale',5],['Nessun errore (−1 per errore)',5],['Autonomia (−1 per suggerimento)',5]].map(([a,p])=>`<tr><td>${a}</td><td class="num">${p}</td></tr>`).join('')}</table>
+ <p>${S.letto?'<span class="pill p-ok">Incarico confermato</span> <button class="btn" data-act="scr" data-arg="linea">Vai alla linea →</button>':'<button class="btn ver" id="btn-letto" data-act="letto">✔ Ho letto l\'incarico</button>'}</p></div>`;}
+function linea(){const fatti=S.colli.slice(0,S.i),coda=S.colli.slice(S.i+1);const ok=fatti.filter(c=>S.esiti[c.id].dec==='conforme').length;
+ return `<svg viewBox="0 0 820 120" style="width:100%;background:#f8fafc;border:1px solid #dde5ec;border-radius:8px"><rect x="10" y="62" width="800" height="16" fill="#56636f"/>
+ ${['🔎 Lettore codici','⚖ Bilancia','📏 Dimensioni','📷 Telecamera'].map((t,i)=>`<g><rect x="${230+i*85}" y="4" width="78" height="30" rx="5" fill="#e8f1fb" stroke="#24658f"/><text x="${269+i*85}" y="23" font-size="10" text-anchor="middle">${t}</text><line x1="${269+i*85}" y1="34" x2="${269+i*85}" y2="60" stroke="#24658f" stroke-dasharray="3 2"/></g>`).join('')}
+ ${coda.slice(0,6).map((c,i)=>`<rect x="${170-i*28}" y="44" width="22" height="18" fill="${c.tipo==='pallet'?'#c9cfd5':'#c8a06a'}" stroke="#555"/>`).join('')}<text x="20" y="100" font-size="10">in arrivo: ${coda.length}</text>
+ ${S.i<S.colli.length?`<rect x="330" y="38" width="40" height="22" fill="#ffd277" stroke="#b98000"/><text x="350" y="53" font-size="10" text-anchor="middle">${corrente(S).id}</text>`:''}
+ <path d="M600 70 L700 30 M600 70 L700 110" stroke="#24658f" stroke-width="3" fill="none"/><text x="705" y="34" font-size="11" fill="#107E3E">→ carico camion: ${ok}</text><text x="705" y="114" font-size="11" fill="#BB0000">→ baia NC: ${S.nc.length}</text></svg>`;}
+function scrLinea(){const c=S.avviata?corrente(S):null;let box='';
+ if(c){const m=misure(S,c),u=S.umano[c.id];
+  box=`<div class="cc" style="grid-template-columns:340px minmax(0,1fr);margin-top:10px"><div>${svgCollo(c)}<p class="small">Immagine dimostrativa generata dal simulatore.</p></div><div><h3 style="margin-top:0">Collo ${c.id} · ${esc(c.contenuto)}</h3>
+  <table><tr><th>Stazione</th><th>Misura</th><th>Atteso</th><th>Esito</th></tr>
+  <tr><td>🔎 Lettore codici</td><td>${m.letto?esc(m.codice):'codice NON letto'}</td><td>SSCC leggibile</td><td>${semaforo(m.letto)}</td></tr>
+  <tr><td>🔗 SSCC ↔ WMS</td><td>${!m.letto?'—':m.dup?'SSCC già passato in linea':'ordine WMS '+m.ordineWms}</td><td>SSCC unico, ordine in etichetta ${m.ordineEtichetta||'—'}</td><td>${semaforo(m.letto?m.corrisponde:null)}</td></tr>
+  <tr><td>⚖ Bilancia</td><td>${kg(c.pm)} kg</td><td>${kg(c.pa)} ± ${kg(tollPeso(c.pa))} kg</td><td>${semaforo(m.pOk)}</td></tr>
+  <tr><td>📏 Dimensioni</td><td>${c.dm.join(' × ')}</td><td>${c.da.join(' × ')} ± ${TOLL_DIM}</td><td>${semaforo(m.dOk)}</td></tr>
+  <tr><td>📷 Telecamera</td><td>imballo ${m.imballo} · attendibilità <b>${m.conf}%</b></td><td>integro, ≥ ${SOGLIA}%</td><td>${semaforo(m.imballo==='integro',m.imballo==='incerto')}</td></tr></table>
+  ${u?`<div class="nota"><b>👁 Controllo umano:</b> ${esc(u)}</div>`:''}
+  <p><button class="btn ver" id="btn-conforme" data-act="conforme">✔ Conforme → carico</button> <button class="btn sec" id="btn-umano" data-act="umano">👁 Richiedi controllo umano</button></p>
+  <p><select id="sel-motivo"><option value="">— motivo della deviazione —</option>${Object.entries(MOTIVI).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select> <button class="btn ros" id="btn-devia" data-act="devia">⚠ Devia in baia NC</button></p></div></div>`;}
+ return `<div class="pannello"><h2>📷 Linea di controllo automatico dei colli</h2><p><button class="btn ver" id="btn-avvia" data-act="avvia" ${S.avviata?'disabled':''}>▶ Avvia la linea</button> <span class="small">Collo ${Math.min(S.i+1,S.colli.length)}/${S.colli.length} · conformi ${S.colli.filter(x=>S.esiti[x.id]&&S.esiti[x.id].dec==='conforme').length} · in baia NC ${S.nc.length} · errori ${S.errori.length}</span></p>
+ ${linea()}${box}${S.avviata&&!c?'<div class="nota" style="margin-top:10px"><b>Tutti i colli sono passati.</b> Ora completa il registro delle non conformità.</div>':''}</div>`;}
+function scrNC(){return `<div class="pannello"><h2>⚠ Registro delle non conformità</h2>${S.i<S.colli.length?'<div class="avviso">Il registro si completa dopo il controllo di tutti i colli; intanto vedi le NC già aperte.</div>':''}
+ <table><tr><th>N.</th><th>Collo</th><th>SSCC</th><th>DDT</th><th>Motivo</th><th>Rilevato da</th><th>Azione correttiva</th><th>Stato</th></tr>${S.nc.map(x=>`<tr><td>${x.n}</td><td>${x.collo}</td><td class="small">${esc(x.sscc)}</td><td>${x.ddt}</td><td>${MOTIVI[x.motivo]}</td><td class="small">${x.rilevato}</td>
+ <td><select id="az-${x.n}" data-act="azione" data-arg="${x.n}" ${S.ncChiuso?'disabled':''}><option value="">— scegli —</option>${Object.entries(AZIONI).map(([k,v])=>`<option value="${k}" ${x.azione===k?'selected':''}>${v}</option>`).join('')}</select></td><td class="small">${x.stato}</td></tr>`).join('')||'<tr><td colspan="8">Nessuna non conformità.</td></tr>'}</table>
+ <p><button class="btn" id="btn-chiudi-nc" data-act="chiudinc" ${S.ncChiuso||S.i<S.colli.length?'disabled':''}>Chiudi registro</button> ${S.ncChiuso?'<span class="pill p-ok">Registro chiuso</span>':''}</p></div>`;}
+function scrDDT(){return `<div class="pannello"><h2>📄 Corrispondenza colli–DDT</h2>${!S.ncChiuso?'<div class="avviso">Chiudi prima il registro delle non conformità.</div>':''}
+ <div class="nota">Il DDT deve riportare <b>esattamente</b> ciò che parte: numero di colli e peso lordo (somma dei pesi misurati in linea dei colli conformi).</div>
+ ${Object.entries(DDT).map(([k,d])=>{const t=S.colli.filter(c=>c.ddt===k),ok=t.filter(c=>S.esiti[c.id]&&S.esiti[c.id].dec==='conforme'),no=t.filter(c=>S.esiti[c.id]&&S.esiti[c.id].dec==='devia'),D=S.ddt[k]||{};
+  return `<div class="kpi" style="margin:10px 0;padding:12px"><h3 style="margin:0 0 6px">${d.n} · ${d.cliente} · ${d.ordine} ${d.parziale?'<span class="pill p-ok">accetta parziali</span>':'<span class="pill p-ko">NON accetta parziali</span>'}</h3>
+  <table><tr><th>Collo</th><th>Contenuto</th><th class="num">Peso misurato</th><th>Esito linea</th></tr>${t.map(c=>`<tr><td>${c.id}</td><td>${esc(c.contenuto)}</td><td class="num">${kg(c.pm)} kg</td><td>${!S.esiti[c.id]||!S.esiti[c.id].dec?'—':S.esiti[c.id].dec==='conforme'?'<span class="pill p-ok">conforme</span>':'<span class="pill p-ko">baia NC</span>'}</td></tr>`).join('')}</table>
+  <p class="small">Previsti ${t.length} colli · ${kg(t.reduce((a,c)=>a+c.pa,0))} kg — conformi ${ok.length} · in baia NC ${no.length}</p>
+  ${D.fatto?`<span class="pill p-ok">${{emetti:'Emesso',parziale:'Emesso in parziale',trattieni:'Spedizione trattenuta'}[D.dec]}${D.dec!=='trattieni'?`: ${D.colli} colli, ${kg(D.peso)} kg`:''}</span>`:
+  `<select id="ddt-dec-${k}" ${S.ncChiuso?'':'disabled'}><option value="">— decisione —</option><option value="emetti">Emetti DDT completo</option><option value="parziale">Emetti DDT in parziale (solo colli conformi)</option><option value="trattieni">Trattieni la spedizione</option></select>
+   <label>Colli sul DDT <input type="number" id="ddt-colli-${k}" min="0" style="width:70px"></label> <label>Peso lordo kg <input type="text" id="ddt-peso-${k}" style="width:90px"></label> <button class="btn" id="ddt-ok-${k}" data-act="ddt" data-arg="${k}" ${S.ncChiuso?'':'disabled'}>Conferma</button>`}</div>`;}).join('')}</div>`;}
+function tabValuta(v){return `<table id="tab-val"><tr><th>Area</th><th>Criterio</th><th>Dettaglio</th><th class="num">Punti</th></tr>${v.voci.map(x=>`<tr><td>${esc(x.area)}</td><td>${esc(x.nome)}</td><td class="small">${esc(x.det)}</td><td class="num">${x.punti}/${x.max}</td></tr>`).join('')}<tr><td colspan="3"><b>Totale</b></td><td class="num"><b>${v.tot}/100</b></td></tr></table>`;}
+function scrRep(){const v=valuta(S),k=kpi(S);return `<div class="pannello"><h2>📊 Report finale</h2><p><button class="btn" id="btn-report" data-act="report" ${Object.keys(DDT).every(x=>S.ddt[x]&&S.ddt[x].fatto)&&!S.report?'':'disabled'}>Produci report finale</button> <button class="btn sec" id="btn-stampa-rep" data-act="stampa">🖨 Stampa</button> <button class="btn sec" data-act="relazione">📄 Scarica relazione</button> ${S.report?`<span class="pill p-ok">Report prodotto il ${esc(S.report.data)}</span>`:''}</p>
+ <div class="griglia">${[['Colli controllati',k.controllati+'/'+k.colli],['Conformi',k.conformi],['Non conformità',k.non_conformi],['Tasso NC',k.tasso_nc_pct+'%'],['First pass yield',k.first_pass_yield_pct+'%'],['Controlli umani',k.controlli_umani],['Colli/ora linea (modello)',k.colli_ora_linea],['Colli/ora controllo manuale',k.colli_ora_manuale]].map(([l,x])=>`<div class="kpi"><div class="v">${x}</div><div class="l">${l}</div></div>`).join('')}</div>
+ <h3>Valutazione: ${v.tot}/100</h3>${tabValuta(v)}<h3>Tempi</h3><p>Tempo trascorso ${fmt((Date.now()-S.t0)/1000)} · attività effettiva ${fmt(S.activeMs/1000)} · errori ${S.errori.length} · suggerimenti ${S.hint} · tutor in modalità ${S.modo}</p>
+ <h3>Errori registrati</h3>${S.errori.length?'<ul>'+S.errori.map(e=>`<li class="small">[${e.ora}] ${esc(e.msg)}</li>`).join('')+'</ul>':'<p class="small">Nessun errore.</p>'}</div>`;}
+function renderAll(){renderMenu();$('#centro').innerHTML={brief:scrBrief,linea:scrLinea,nc:scrNC,ddt:scrDDT,rep:scrRep}[scr]();renderVirgilio();$('#h-scen').textContent='Es. '+S.scen;$('#h-punti').textContent=valuta(S).tot;live();}
+function live(){$('#h-tempo').textContent=fmt((Date.now()-S.t0)/1000);$('#h-att').textContent=fmt(S.activeMs/1000);}
+function relazioneHTML(){const v=valuta(S),k=kpi(S);return `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Relazione MASTER VISION CONTROL</title><style>body{font-family:Arial,sans-serif;font-size:12px;margin:24px}h1{color:#18354b}h2{color:#194b70;border-bottom:1px solid #ccc}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4px;text-align:left}</style></head><body>
+ <h1>Relazione — MASTER VISION CONTROL</h1><p>Ferro &amp; Transenne Srl · ${esc(sc(S).titolo)} · ${new Date().toLocaleString('it-IT')}</p><p><i>Simulazione didattica: misure e immagini generate dal simulatore, non da un sistema reale di visione artificiale.</i></p>
+ <h2>Risultato</h2><p><b>${v.tot}/100</b> · tempo trascorso ${fmt((Date.now()-S.t0)/1000)} · attività effettiva ${fmt(S.activeMs/1000)} · errori ${S.errori.length} · suggerimenti ${S.hint}</p>${tabValuta(v)}
+ <h2>Indicatori</h2><table>${Object.entries(k).map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
+ <h2>Colli</h2><table><tr><th>Collo</th><th>DDT</th><th>Peso att./mis.</th><th>Decisione</th><th>Motivo</th><th>Controllo umano</th></tr>${S.colli.map(c=>{const e=S.esiti[c.id]||{};return `<tr><td>${c.id}</td><td>${DDT[c.ddt].n}</td><td>${kg(c.pa)} / ${kg(c.pm)}</td><td>${e.dec||'—'}</td><td>${e.motivo?MOTIVI[e.motivo]:''}</td><td>${esc(S.umano[c.id]||'')}</td></tr>`;}).join('')}</table>
+ <h2>Registro delle non conformità</h2><table><tr><th>N.</th><th>Collo</th><th>Motivo</th><th>Rilevato da</th><th>Azione correttiva</th></tr>${S.nc.map(x=>`<tr><td>${x.n}</td><td>${x.collo}</td><td>${MOTIVI[x.motivo]}</td><td>${x.rilevato}</td><td>${x.azione?AZIONI[x.azione]:'—'}</td></tr>`).join('')||'<tr><td colspan="5">Nessuna</td></tr>'}</table>
+ <h2>DDT</h2><table><tr><th>DDT</th><th>Cliente</th><th>Decisione</th><th>Colli</th><th>Peso</th></tr>${Object.entries(DDT).map(([x,d])=>{const D=S.ddt[x]||{};return `<tr><td>${d.n}</td><td>${d.cliente}</td><td>${D.dec||'—'}</td><td>${D.colli??''}</td><td>${D.peso!=null?kg(D.peso)+' kg':''}</td></tr>`;}).join('')}</table>
+ <h2>Errori</h2><ul>${S.errori.map(e=>`<li>${e.ora} — ${esc(e.msg)}</li>`).join('')||'<li>Nessuno</li>'}</ul>
+ <h2>Sequenza delle operazioni</h2><table><tr><th>#</th><th>Ora</th><th>Operazione</th><th>Dettaglio</th><th>Esito</th></tr>${S.log.map(x=>`<tr><td>${x.n}</td><td>${x.ora}</td><td>${esc(x.op)}</td><td>${esc(x.det)}</td><td>${x.esito}</td></tr>`).join('')}</table></body></html>`;}
+function scarica(nome,testo,tipo){const b=new Blob([testo],{type:tipo});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
+function stamp(){const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'_'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');}
+const val=id=>{const e=$(id);return e?e.value:'';};
+const OPS={letto:()=>opLetto(S),avvia:()=>opAvvia(S),umano:()=>opUmano(S),conforme:()=>opDecidi(S,'conforme'),devia:()=>opDecidi(S,'devia',val('#sel-motivo')),azione:(a,v)=>opAzione(S,a,v),chiudinc:()=>opChiudiNC(S),
+ ddt:a=>opDDT(S,a,val('#ddt-dec-'+a),val('#ddt-colli-'+a),val('#ddt-peso-'+a)),report:()=>opReport(S)};
+function handle(act,arg,el,v){touch();try{handle2(act,arg,el,v);}finally{if(!['azzera','scen'].includes(act))salva(true);}}
+function handle2(act,arg,el,v){if(OPS[act]){const prima=S.i;const r=OPS[act](arg,v);if(act==='letto'&&r.ok)scr='linea';if(r.ok&&S.i>=S.colli.length&&prima<S.colli.length)scr='nc';if(act==='chiudinc'&&r.ok)scr='ddt';if(act==='report'&&r.ok)scr='rep';renderAll();if(r.msg)toast(r.msg,r.ok);return;}
+ switch(act){case 'scr':scr=arg;chiudiModal();renderAll();break;case 'modo':S.modo=v;log(S,'Modalità tutor',v);renderAll();break;case 'salva':salva(false);break;case 'chiudimodal':chiudiModal();break;
+ case 'controlla':{const vv=valuta(S),t=tutor(S);modal('Controllo dell\'esercitazione',`<p>Prossima operazione attesa: <b>${esc(t.op)}</b></p><ul><li>Colli controllati: ${S.i}/${S.colli.length}</li><li>Non conformità: ${S.nc.length} (${S.nc.filter(x=>!x.azione).length} senza azione)</li><li>DDT decisi: ${Object.keys(S.ddt).filter(k=>S.ddt[k].fatto).length}/2</li><li>Errori: ${S.errori.length}</li></ul><h3>Punteggio parziale: ${vv.tot}/100</h3>${tabValuta(vv)}`);log(S,'Controllo esercitazione',vv.tot+'/100');break;}
+ case 'test':{const T2=autotest(),ok=T2.filter(t=>t.ok).length;log(S,'Collaudo automatico',ok+'/'+T2.length);window.__ultimoTest=T2;modal('Collaudo automatico del simulatore',`<p>Il collaudo gira su copie separate: <b>il tuo lavoro non viene toccato</b>.</p><table><tr><th>Test</th><th>Esito</th><th>Dettaglio</th></tr>${T2.map(t=>`<tr><td>${esc(t.nome)}</td><td>${t.ok?'✅':'❌'}</td><td>${esc(t.det)}</td></tr>`).join('')}</table><p><b>${ok}/${T2.length} test superati.</b></p>`);break;}
+ case 'sugg':{S.hint++;const t=tutor(S);log(S,'Suggerimento richiesto',t.op);modal('💡 Suggerimento di Virgilio',`<dl><dt><b>Operazione</b></dt><dd>${esc(t.op)}</dd><dt><b>Schermata e campo</b></dt><dd>${esc(t.sch)} · ${esc(t.campo)}</dd><dt><b>Valore o decisione</b></dt><dd>${esc(t.val)}</dd><dt><b>Perché</b></dt><dd>${esc(t.mot)}</dd><dt><b>Se sbagli</b></dt><dd>${esc(t.err)}</dd></dl><p class="small">Suggerimenti: ${S.hint} (−1 punto ciascuno, massimo −5).</p>`,[['Vai alla schermata','scr'],['Chiudi','chiudimodal']]);$('#modal-box').querySelector('[data-act="scr"]').dataset.arg=t.scr;renderAll();break;}
+ case 'azzera':modal('Azzera esercizio','<p>Vuoi cancellare tutto il lavoro di questa esercitazione e rifarla da zero? L\'operazione non si può annullare.</p>',[['Annulla','chiudimodal'],['Sì, azzera e rifai da zero','azzera-ok','ros']]);break;
+ case 'azzera-ok':S=nuovo(S.scen);scr='brief';chiudiModal();salva(true);renderAll();toast('Esercizio azzerato: si riparte da zero.');break;
+ case 'scen':if(+v!==S.scen){modal('Cambia esercitazione','<p>Cambiando esercitazione il lavoro attuale viene azzerato. Procedere?</p>',[['Annulla','scen-no'],['Cambia e azzera','scen-ok','ros']]);$('#modal-box').dataset.n=v;}break;
+ case 'scen-no':chiudiModal();renderAll();break;case 'scen-ok':S=nuovo(+$('#modal-box').dataset.n);scr='brief';chiudiModal();salva(true);renderAll();break;
+ case 'relazione':scarica('relazione_master_vision_control_'+stamp()+'.html',relazioneHTML(),'text/html');log(S,'Relazione scaricata');toast('Relazione scaricata.');break;
+ case 'json':scarica('risultati_master_vision_control_'+stamp()+'.json',JSON.stringify(esporta(S),null,2),'application/json');log(S,'Risultati JSON esportati');toast('Risultati esportati in JSON.');break;
+ case 'stampa':{const doc=new DOMParser().parseFromString(relazioneHTML(),'text/html');$('#print-area').innerHTML=doc.body.innerHTML;log(S,'Stampa report');window.print();break;}}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT'||b.type==='radio'||b.type==='checkbox'||b.disabled)return;handle(b.dataset.act,b.dataset.arg,b);});
+document.addEventListener('change',e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName==='BUTTON')return;handle(b.dataset.act,b.dataset.arg,b,b.value);});
+document.addEventListener('keydown',()=>S&&touch());window.addEventListener('beforeunload',()=>salva(true));$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')chiudiModal();});
+S=carica()||nuovo(1);renderAll();setInterval(()=>{live();if(Date.now()-lastSave>5000)salva(true);},1000);
+window.MVC={tutor:()=>tutor(S),get S(){return S;},set S(v){S=v;},nuovo,autopilota,autotest,valuta,renderAll,ddtAtteso,MOTIVI,AZIONI};
+</script>
+</body>
+</html>

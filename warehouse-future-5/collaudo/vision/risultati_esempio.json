@@ -1,0 +1,1501 @@
+{
+  "simulatore": "MASTER VISION CONTROL",
+  "versione": "1.0.0",
+  "azienda": "Ferro & Transenne Srl",
+  "esercitazione": "Esercitazione 2 — Dodici colli, sei tipi di anomalia",
+  "esportato": "2026-12-17T09:00:04.912Z",
+  "nota": "Simulazione didattica: misure e immagini generate dal simulatore, non da un sistema reale di visione artificiale.",
+  "tempi": {
+    "trascorso_s": 3,
+    "attivita_s": 3
+  },
+  "valutazione": {
+    "tot": 77,
+    "voci": [
+      {
+        "area": "Linea",
+        "nome": "Decisioni giuste al primo tentativo",
+        "punti": 33.3,
+        "max": 40,
+        "det": "10/12 colli"
+      },
+      {
+        "area": "Linea",
+        "nome": "Controllo umano sui casi incerti",
+        "punti": 3.5,
+        "max": 7,
+        "det": "1/2 colli con visione sotto il 80%"
+      },
+      {
+        "area": "Linea",
+        "nome": "Nessun controllo umano inutile",
+        "punti": 2,
+        "max": 3,
+        "det": "1 controlli non necessari (−1)"
+      },
+      {
+        "area": "Non conformità",
+        "nome": "Azioni correttive giuste",
+        "punti": 12.9,
+        "max": 15,
+        "det": "6/7"
+      },
+      {
+        "area": "Colli–DDT",
+        "nome": "Decisione giusta per ogni DDT",
+        "punti": 5,
+        "max": 10,
+        "det": "1/2"
+      },
+      {
+        "area": "Colli–DDT",
+        "nome": "Numero colli e peso corretti sul DDT",
+        "punti": 10,
+        "max": 10,
+        "det": "1/1 DDT da emettere"
+      },
+      {
+        "area": "Chiusura",
+        "nome": "Report finale",
+        "punti": 5,
+        "max": 5,
+        "det": "prodotto"
+      },
+      {
+        "area": "Chiusura",
+        "nome": "Nessun errore",
+        "punti": 1,
+        "max": 5,
+        "det": "4 errori (−1 ciascuno)"
+      },
+      {
+        "area": "Autonomia",
+        "nome": "Suggerimenti richiesti",
+        "punti": 4,
+        "max": 5,
+        "det": "1 suggerimenti (−1 ciascuno)"
+      }
+    ]
+  },
+  "kpi": {
+    "colli": 12,
+    "controllati": 12,
+    "conformi": 5,
+    "non_conformi": 7,
+    "tasso_nc_pct": 58,
+    "first_pass_yield_pct": 25,
+    "controlli_umani": 3,
+    "tempo_linea_s": 1047,
+    "colli_ora_linea": 41,
+    "colli_ora_manuale": 90
+  },
+  "errori": [
+    {
+      "codice": "DECISIONE_ERRATA",
+      "msg": "C02: collo NON conforme (Peso fuori tolleranza): non deve arrivare sul camion.",
+      "ora": "10:00:01"
+    },
+    {
+      "codice": "VISIONE_INCERTA",
+      "msg": "C08: la telecamera è sicura solo al 62% (sotto la soglia del 80%). Serve il controllo umano prima di decidere.",
+      "ora": "10:00:02"
+    },
+    {
+      "codice": "AZIONE_ERRATA",
+      "msg": "NC 1 (C02, Peso fuori tolleranza): «Reimballare / riallineare il carico e ripassare in linea» non risolve il problema.",
+      "ora": "10:00:03"
+    },
+    {
+      "codice": "DDT_ERRATO",
+      "msg": "DDT 812/2026: ci sono colli di questo DDT in baia NC: emetterlo com'è dichiarerebbe merce che non parte.",
+      "ora": "10:00:03"
+    }
+  ],
+  "suggerimenti": 1,
+  "modalita_tutor": "guidata",
+  "sequenza_operazioni": [
+    {
+      "n": 1,
+      "ora": "10:00:01",
+      "op": "Incarico letto e confermato",
+      "det": "",
+      "esito": "ok"
+    },
+    {
+      "n": 2,
+      "ora": "10:00:01",
+      "op": "Linea avviata",
+      "det": "12 colli in arrivo",
+      "esito": "ok"
+    },
+    {
+      "n": 3,
+      "ora": "10:00:01",
+      "op": "Controllo umano non necessario",
+      "det": "C01: la visione era già sicura (94%)",
+      "esito": "attenzione"
+    },
+    {
+      "n": 4,
+      "ora": "10:00:01",
+      "op": "Collo conforme",
+      "det": "C01 → corsia di carico",
+      "esito": "ok"
+    },
+    {
+      "n": 5,
+      "ora": "10:00:01",
+      "op": "Errore",
+      "det": "C02: collo NON conforme (Peso fuori tolleranza): non deve arrivare sul camion.",
+      "esito": "errore"
+    },
+    {
+      "n": 6,
+      "ora": "10:00:02",
+      "op": "Collo deviato in baia NC",
+      "det": "C02 — Peso fuori tolleranza",
+      "esito": "attenzione"
+    },
+    {
+      "n": 7,
+      "ora": "10:00:02",
+      "op": "Collo conforme",
+      "det": "C03 → corsia di carico",
+      "esito": "ok"
+    },
+    {
+      "n": 8,
+      "ora": "10:00:02",
+      "op": "Collo conforme",
+      "det": "C04 → corsia di carico",
+      "esito": "ok"
+    },
+    {
+      "n": 9,
+      "ora": "10:00:02",
+      "op": "Collo deviato in baia NC",
+      "det": "C05 — Etichetta illeggibile (codice non letto)",
+      "esito": "attenzione"
+    },
+    {
+      "n": 10,
+      "ora": "10:00:02",
+      "op": "Collo deviato in baia NC",
+      "det": "C06 — Dimensioni fuori tolleranza",
+      "esito": "attenzione"
+    },
+    {
+      "n": 11,
+      "ora": "10:00:02",
+      "op": "Collo deviato in baia NC",
+      "det": "C07 — Collo non corrispondente all'ordine/DDT",
+      "esito": "attenzione"
+    },
+    {
+      "n": 12,
+      "ora": "10:00:02",
+      "op": "Errore",
+      "det": "C08: la telecamera è sicura solo al 62% (sotto la soglia del 80%). Serve il controllo umano prima di decidere.",
+      "esito": "errore"
+    },
+    {
+      "n": 13,
+      "ora": "10:00:02",
+      "op": "Controllo umano",
+      "det": "C08: Foto ad alta risoluzione e verifica a vista: il riflesso era sulla pellicola. Imballo integro, etichetta leggibile.",
+      "esito": "ok"
+    },
+    {
+      "n": 14,
+      "ora": "10:00:02",
+      "op": "Collo conforme",
+      "det": "C08 → corsia di carico",
+      "esito": "ok"
+    },
+    {
+      "n": 15,
+      "ora": "10:00:02",
+      "op": "Collo deviato in baia NC",
+      "det": "C09 — Imballo danneggiato",
+      "esito": "attenzione"
+    },
+    {
+      "n": 16,
+      "ora": "10:00:02",
+      "op": "Collo conforme",
+      "det": "C10 → corsia di carico",
+      "esito": "ok"
+    },
+    {
+      "n": 17,
+      "ora": "10:00:03",
+      "op": "Collo deviato in baia NC",
+      "det": "C11 — Codice SSCC duplicato",
+      "esito": "attenzione"
+    },
+    {
+      "n": 18,
+      "ora": "10:00:03",
+      "op": "Controllo umano",
+      "det": "C12: Verifica a vista: due scatole schiacciate sul lato posteriore, nascosto alla telecamera. Imballo danneggiato.",
+      "esito": "ok"
+    },
+    {
+      "n": 19,
+      "ora": "10:00:03",
+      "op": "Collo deviato in baia NC",
+      "det": "C12 — Imballo danneggiato",
+      "esito": "attenzione"
+    },
+    {
+      "n": 20,
+      "ora": "10:00:03",
+      "op": "Linea completata",
+      "det": "5 conformi, 7 in baia NC",
+      "esito": "ok"
+    },
+    {
+      "n": 21,
+      "ora": "10:00:03",
+      "op": "Errore",
+      "det": "NC 1 (C02, Peso fuori tolleranza): «Reimballare / riallineare il carico e ripassare in linea» non risolve il problema.",
+      "esito": "errore"
+    },
+    {
+      "n": 22,
+      "ora": "10:00:03",
+      "op": "Azione correttiva",
+      "det": "NC 1 C02: Aprire, ricontare il contenuto e ripesare",
+      "esito": "ok"
+    },
+    {
+      "n": 23,
+      "ora": "10:00:03",
+      "op": "Azione correttiva",
+      "det": "NC 2 C05: Ristampare l'etichetta SSCC e ripassare in linea",
+      "esito": "ok"
+    },
+    {
+      "n": 24,
+      "ora": "10:00:03",
+      "op": "Azione correttiva",
+      "det": "NC 3 C06: Reimballare / riallineare il carico e ripassare in linea",
+      "esito": "ok"
+    },
+    {
+      "n": 25,
+      "ora": "10:00:03",
+      "op": "Azione correttiva",
+      "det": "NC 4 C07: Togliere l'etichetta errata, rietichettare per l'ordine corretto e avvisare l'ufficio spedizioni",
+      "esito": "ok"
+    },
+    {
+      "n": 26,
+      "ora": "10:00:03",
+      "op": "Azione correttiva",
+      "det": "NC 5 C09: Sostituire la merce danneggiata e aprire la pratica di non conformità",
+      "esito": "ok"
+    },
+    {
+      "n": 27,
+      "ora": "10:00:03",
+      "op": "Azione correttiva",
+      "det": "NC 6 C11: Bloccare il collo, verificare nel WMS e assegnare un nuovo SSCC",
+      "esito": "ok"
+    },
+    {
+      "n": 28,
+      "ora": "10:00:03",
+      "op": "Azione correttiva",
+      "det": "NC 7 C12: Sostituire la merce danneggiata e aprire la pratica di non conformità",
+      "esito": "ok"
+    },
+    {
+      "n": 29,
+      "ora": "10:00:03",
+      "op": "Registro NC chiuso",
+      "det": "7 non conformità con azione",
+      "esito": "ok"
+    },
+    {
+      "n": 30,
+      "ora": "10:00:03",
+      "op": "Errore",
+      "det": "DDT 812/2026: ci sono colli di questo DDT in baia NC: emetterlo com'è dichiarerebbe merce che non parte.",
+      "esito": "errore"
+    },
+    {
+      "n": 31,
+      "ora": "10:00:03",
+      "op": "DDT emesso in parziale",
+      "det": "DDT 812/2026: 3 colli, 364.3 kg",
+      "esito": "ok"
+    },
+    {
+      "n": 32,
+      "ora": "10:00:03",
+      "op": "Spedizione trattenuta",
+      "det": "DDT 813/2026",
+      "esito": "ok"
+    },
+    {
+      "n": 33,
+      "ora": "10:00:03",
+      "op": "Report finale prodotto",
+      "det": "",
+      "esito": "ok"
+    },
+    {
+      "n": 34,
+      "ora": "10:00:04",
+      "op": "Controllo esercitazione",
+      "det": "78/100",
+      "esito": "ok"
+    },
+    {
+      "n": 35,
+      "ora": "10:00:04",
+      "op": "Collaudo automatico",
+      "det": "17/17",
+      "esito": "ok"
+    },
+    {
+      "n": 36,
+      "ora": "10:00:04",
+      "op": "Suggerimento richiesto",
+      "det": "Esercitazione completata",
+      "esito": "ok"
+    },
+    {
+      "n": 37,
+      "ora": "10:00:04",
+      "op": "Relazione scaricata",
+      "det": "",
+      "esito": "ok"
+    }
+  ],
+  "colli": [
+    {
+      "id": "C01",
+      "sscc": "(00) 380123450000010017",
+      "ddt": "DDT 812/2026",
+      "peso_atteso": 205,
+      "peso_misurato": 205.6,
+      "dim_attese": [
+        2000,
+        800,
+        1100
+      ],
+      "dim_misurate": [
+        2002,
+        801,
+        1098
+      ],
+      "decisione": "conforme",
+      "motivo": null,
+      "controllo_umano": "Verifica a vista: nessun difetto visibile."
+    },
+    {
+      "id": "C02",
+      "sscc": "(00) 380123450000010024",
+      "ddt": "DDT 812/2026",
+      "peso_atteso": 205,
+      "peso_misurato": 186.3,
+      "dim_attese": [
+        2000,
+        800,
+        1100
+      ],
+      "dim_misurate": [
+        2001,
+        799,
+        1101
+      ],
+      "decisione": "devia",
+      "motivo": "peso",
+      "controllo_umano": null
+    },
+    {
+      "id": "C03",
+      "sscc": "(00) 380123450000010031",
+      "ddt": "DDT 812/2026",
+      "peso_atteso": 18.4,
+      "peso_misurato": 18.3,
+      "dim_attese": [
+        600,
+        400,
+        400
+      ],
+      "dim_misurate": [
+        601,
+        400,
+        398
+      ],
+      "decisione": "conforme",
+      "motivo": null,
+      "controllo_umano": null
+    },
+    {
+      "id": "C04",
+      "sscc": "(00) 380123450000010048",
+      "ddt": "DDT 813/2026",
+      "peso_atteso": 312,
+      "peso_misurato": 313.1,
+      "dim_attese": [
+        1200,
+        800,
+        700
+      ],
+      "dim_misurate": [
+        1203,
+        800,
+        702
+      ],
+      "decisione": "conforme",
+      "motivo": null,
+      "controllo_umano": null
+    },
+    {
+      "id": "C05",
+      "sscc": "(00) 380123450000010055",
+      "ddt": "DDT 812/2026",
+      "peso_atteso": 12.6,
+      "peso_misurato": 12.6,
+      "dim_attese": [
+        400,
+        300,
+        300
+      ],
+      "dim_misurate": [
+        400,
+        301,
+        300
+      ],
+      "decisione": "devia",
+      "motivo": "etichetta",
+      "controllo_umano": null
+    },
+    {
+      "id": "C06",
+      "sscc": "(00) 380123450000010062",
+      "ddt": "DDT 812/2026",
+      "peso_atteso": 380,
+      "peso_misurato": 381,
+      "dim_attese": [
+        1200,
+        800,
+        900
+      ],
+      "dim_misurate": [
+        1200,
+        800,
+        985
+      ],
+      "decisione": "devia",
+      "motivo": "dimensioni",
+      "controllo_umano": null
+    },
+    {
+      "id": "C07",
+      "sscc": "(00) 380123450000010079",
+      "ddt": "DDT 813/2026",
+      "peso_atteso": 22,
+      "peso_misurato": 22.1,
+      "dim_attese": [
+        500,
+        400,
+        300
+      ],
+      "dim_misurate": [
+        500,
+        401,
+        300
+      ],
+      "decisione": "devia",
+      "motivo": "collo_ordine",
+      "controllo_umano": null
+    },
+    {
+      "id": "C08",
+      "sscc": "(00) 380123450000010086",
+      "ddt": "DDT 812/2026",
+      "peso_atteso": 140,
+      "peso_misurato": 140.4,
+      "dim_attese": [
+        1200,
+        800,
+        800
+      ],
+      "dim_misurate": [
+        1201,
+        800,
+        799
+      ],
+      "decisione": "conforme",
+      "motivo": null,
+      "controllo_umano": "Foto ad alta risoluzione e verifica a vista: il riflesso era sulla pellicola. Imballo integro, etichetta leggibile."
+    },
+    {
+      "id": "C09",
+      "sscc": "(00) 380123450000010093",
+      "ddt": "DDT 812/2026",
+      "peso_atteso": 16.2,
+      "peso_misurato": 16.1,
+      "dim_attese": [
+        800,
+        600,
+        200
+      ],
+      "dim_misurate": [
+        802,
+        600,
+        201
+      ],
+      "decisione": "devia",
+      "motivo": "danneggiato",
+      "controllo_umano": null
+    },
+    {
+      "id": "C10",
+      "sscc": "(00) 380123450000010100",
+      "ddt": "DDT 813/2026",
+      "peso_atteso": 410,
+      "peso_misurato": 409.2,
+      "dim_attese": [
+        2000,
+        1000,
+        500
+      ],
+      "dim_misurate": [
+        2001,
+        1000,
+        502
+      ],
+      "decisione": "conforme",
+      "motivo": null,
+      "controllo_umano": null
+    },
+    {
+      "id": "C11",
+      "sscc": "(00) 380123450000010031",
+      "ddt": "DDT 812/2026",
+      "peso_atteso": 9.8,
+      "peso_misurato": 9.8,
+      "dim_attese": [
+        400,
+        400,
+        300
+      ],
+      "dim_misurate": [
+        399,
+        400,
+        300
+      ],
+      "decisione": "devia",
+      "motivo": "duplicato",
+      "controllo_umano": null
+    },
+    {
+      "id": "C12",
+      "sscc": "(00) 380123450000010124",
+      "ddt": "DDT 813/2026",
+      "peso_atteso": 14.5,
+      "peso_misurato": 14.4,
+      "dim_attese": [
+        500,
+        300,
+        300
+      ],
+      "dim_misurate": [
+        500,
+        300,
+        301
+      ],
+      "decisione": "devia",
+      "motivo": "danneggiato",
+      "controllo_umano": "Verifica a vista: due scatole schiacciate sul lato posteriore, nascosto alla telecamera. Imballo danneggiato."
+    }
+  ],
+  "registro_non_conformita": [
+    {
+      "n": 1,
+      "collo": "C02",
+      "sscc": "(00) 380123450000010024",
+      "ddt": "DDT 812/2026",
+      "motivo": "peso",
+      "rilevato": "bilancia dinamica",
+      "azione": "ricontare",
+      "azOk": false,
+      "stato": "azione assegnata"
+    },
+    {
+      "n": 2,
+      "collo": "C05",
+      "sscc": "non letto",
+      "ddt": "DDT 812/2026",
+      "motivo": "etichetta",
+      "rilevato": "lettore codici",
+      "azione": "ristampa",
+      "azOk": true,
+      "stato": "azione assegnata"
+    },
+    {
+      "n": 3,
+      "collo": "C06",
+      "sscc": "(00) 380123450000010062",
+      "ddt": "DDT 812/2026",
+      "motivo": "dimensioni",
+      "rilevato": "misuratore volumetrico",
+      "azione": "reimballare",
+      "azOk": true,
+      "stato": "azione assegnata"
+    },
+    {
+      "n": 4,
+      "collo": "C07",
+      "sscc": "(00) 380123450000010079",
+      "ddt": "DDT 813/2026",
+      "motivo": "collo_ordine",
+      "rilevato": "confronto SSCC–WMS",
+      "azione": "riassegna",
+      "azOk": true,
+      "stato": "azione assegnata"
+    },
+    {
+      "n": 5,
+      "collo": "C09",
+      "sscc": "(00) 380123450000010093",
+      "ddt": "DDT 812/2026",
+      "motivo": "danneggiato",
+      "rilevato": "telecamera",
+      "azione": "sostituire",
+      "azOk": true,
+      "stato": "azione assegnata"
+    },
+    {
+      "n": 6,
+      "collo": "C11",
+      "sscc": "(00) 380123450000010031",
+      "ddt": "DDT 812/2026",
+      "motivo": "duplicato",
+      "rilevato": "lettore codici + WMS",
+      "azione": "verifica_wms",
+      "azOk": true,
+      "stato": "azione assegnata"
+    },
+    {
+      "n": 7,
+      "collo": "C12",
+      "sscc": "(00) 380123450000010124",
+      "ddt": "DDT 813/2026",
+      "motivo": "danneggiato",
+      "rilevato": "operatore (controllo umano)",
+      "azione": "sostituire",
+      "azOk": true,
+      "stato": "azione assegnata"
+    }
+  ],
+  "interfaccia_wms": {
+    "tipo": "ESITI_CONTROLLO_COLLI",
+    "versione": "1.0",
+    "origine": "MASTER VISION CONTROL",
+    "movimenti_automatici": false,
+    "ddt": [
+      {
+        "ddt": "DDT 812/2026",
+        "cliente": "Comune di Prato",
+        "decisione": "parziale",
+        "colli": 3,
+        "peso_kg": 364.3,
+        "stato": "Da confermare nel gestionale"
+      },
+      {
+        "ddt": "DDT 813/2026",
+        "cliente": "Edil Toscana",
+        "decisione": "trattieni",
+        "stato": "Da confermare nel gestionale"
+      }
+    ]
+  },
+  "stato": {
+    "v": "1.0.0",
+    "scen": 2,
+    "t0": 1797498001634,
+    "lastAct": 1797498004912,
+    "activeMs": 3278,
+    "seq": 37,
+    "rev": 32,
+    "letto": true,
+    "modo": "guidata",
+    "hint": 1,
+    "log": [
+      {
+        "n": 1,
+        "ora": "10:00:01",
+        "op": "Incarico letto e confermato",
+        "det": "",
+        "esito": "ok"
+      },
+      {
+        "n": 2,
+        "ora": "10:00:01",
+        "op": "Linea avviata",
+        "det": "12 colli in arrivo",
+        "esito": "ok"
+      },
+      {
+        "n": 3,
+        "ora": "10:00:01",
+        "op": "Controllo umano non necessario",
+        "det": "C01: la visione era già sicura (94%)",
+        "esito": "attenzione"
+      },
+      {
+        "n": 4,
+        "ora": "10:00:01",
+        "op": "Collo conforme",
+        "det": "C01 → corsia di carico",
+        "esito": "ok"
+      },
+      {
+        "n": 5,
+        "ora": "10:00:01",
+        "op": "Errore",
+        "det": "C02: collo NON conforme (Peso fuori tolleranza): non deve arrivare sul camion.",
+        "esito": "errore"
+      },
+      {
+        "n": 6,
+        "ora": "10:00:02",
+        "op": "Collo deviato in baia NC",
+        "det": "C02 — Peso fuori tolleranza",
+        "esito": "attenzione"
+      },
+      {
+        "n": 7,
+        "ora": "10:00:02",
+        "op": "Collo conforme",
+        "det": "C03 → corsia di carico",
+        "esito": "ok"
+      },
+      {
+        "n": 8,
+        "ora": "10:00:02",
+        "op": "Collo conforme",
+        "det": "C04 → corsia di carico",
+        "esito": "ok"
+      },
+      {
+        "n": 9,
+        "ora": "10:00:02",
+        "op": "Collo deviato in baia NC",
+        "det": "C05 — Etichetta illeggibile (codice non letto)",
+        "esito": "attenzione"
+      },
+      {
+        "n": 10,
+        "ora": "10:00:02",
+        "op": "Collo deviato in baia NC",
+        "det": "C06 — Dimensioni fuori tolleranza",
+        "esito": "attenzione"
+      },
+      {
+        "n": 11,
+        "ora": "10:00:02",
+        "op": "Collo deviato in baia NC",
+        "det": "C07 — Collo non corrispondente all'ordine/DDT",
+        "esito": "attenzione"
+      },
+      {
+        "n": 12,
+        "ora": "10:00:02",
+        "op": "Errore",
+        "det": "C08: la telecamera è sicura solo al 62% (sotto la soglia del 80%). Serve il controllo umano prima di decidere.",
+        "esito": "errore"
+      },
+      {
+        "n": 13,
+        "ora": "10:00:02",
+        "op": "Controllo umano",
+        "det": "C08: Foto ad alta risoluzione e verifica a vista: il riflesso era sulla pellicola. Imballo integro, etichetta leggibile.",
+        "esito": "ok"
+      },
+      {
+        "n": 14,
+        "ora": "10:00:02",
+        "op": "Collo conforme",
+        "det": "C08 → corsia di carico",
+        "esito": "ok"
+      },
+      {
+        "n": 15,
+        "ora": "10:00:02",
+        "op": "Collo deviato in baia NC",
+        "det": "C09 — Imballo danneggiato",
+        "esito": "attenzione"
+      },
+      {
+        "n": 16,
+        "ora": "10:00:02",
+        "op": "Collo conforme",
+        "det": "C10 → corsia di carico",
+        "esito": "ok"
+      },
+      {
+        "n": 17,
+        "ora": "10:00:03",
+        "op": "Collo deviato in baia NC",
+        "det": "C11 — Codice SSCC duplicato",
+        "esito": "attenzione"
+      },
+      {
+        "n": 18,
+        "ora": "10:00:03",
+        "op": "Controllo umano",
+        "det": "C12: Verifica a vista: due scatole schiacciate sul lato posteriore, nascosto alla telecamera. Imballo danneggiato.",
+        "esito": "ok"
+      },
+      {
+        "n": 19,
+        "ora": "10:00:03",
+        "op": "Collo deviato in baia NC",
+        "det": "C12 — Imballo danneggiato",
+        "esito": "attenzione"
+      },
+      {
+        "n": 20,
+        "ora": "10:00:03",
+        "op": "Linea completata",
+        "det": "5 conformi, 7 in baia NC",
+        "esito": "ok"
+      },
+      {
+        "n": 21,
+        "ora": "10:00:03",
+        "op": "Errore",
+        "det": "NC 1 (C02, Peso fuori tolleranza): «Reimballare / riallineare il carico e ripassare in linea» non risolve il problema.",
+        "esito": "errore"
+      },
+      {
+        "n": 22,
+        "ora": "10:00:03",
+        "op": "Azione correttiva",
+        "det": "NC 1 C02: Aprire, ricontare il contenuto e ripesare",
+        "esito": "ok"
+      },
+      {
+        "n": 23,
+        "ora": "10:00:03",
+        "op": "Azione correttiva",
+        "det": "NC 2 C05: Ristampare l'etichetta SSCC e ripassare in linea",
+        "esito": "ok"
+      },
+      {
+        "n": 24,
+        "ora": "10:00:03",
+        "op": "Azione correttiva",
+        "det": "NC 3 C06: Reimballare / riallineare il carico e ripassare in linea",
+        "esito": "ok"
+      },
+      {
+        "n": 25,
+        "ora": "10:00:03",
+        "op": "Azione correttiva",
+        "det": "NC 4 C07: Togliere l'etichetta errata, rietichettare per l'ordine corretto e avvisare l'ufficio spedizioni",
+        "esito": "ok"
+      },
+      {
+        "n": 26,
+        "ora": "10:00:03",
+        "op": "Azione correttiva",
+        "det": "NC 5 C09: Sostituire la merce danneggiata e aprire la pratica di non conformità",
+        "esito": "ok"
+      },
+      {
+        "n": 27,
+        "ora": "10:00:03",
+        "op": "Azione correttiva",
+        "det": "NC 6 C11: Bloccare il collo, verificare nel WMS e assegnare un nuovo SSCC",
+        "esito": "ok"
+      },
+      {
+        "n": 28,
+        "ora": "10:00:03",
+        "op": "Azione correttiva",
+        "det": "NC 7 C12: Sostituire la merce danneggiata e aprire la pratica di non conformità",
+        "esito": "ok"
+      },
+      {
+        "n": 29,
+        "ora": "10:00:03",
+        "op": "Registro NC chiuso",
+        "det": "7 non conformità con azione",
+        "esito": "ok"
+      },
+      {
+        "n": 30,
+        "ora": "10:00:03",
+        "op": "Errore",
+        "det": "DDT 812/2026: ci sono colli di questo DDT in baia NC: emetterlo com'è dichiarerebbe merce che non parte.",
+        "esito": "errore"
+      },
+      {
+        "n": 31,
+        "ora": "10:00:03",
+        "op": "DDT emesso in parziale",
+        "det": "DDT 812/2026: 3 colli, 364.3 kg",
+        "esito": "ok"
+      },
+      {
+        "n": 32,
+        "ora": "10:00:03",
+        "op": "Spedizione trattenuta",
+        "det": "DDT 813/2026",
+        "esito": "ok"
+      },
+      {
+        "n": 33,
+        "ora": "10:00:03",
+        "op": "Report finale prodotto",
+        "det": "",
+        "esito": "ok"
+      },
+      {
+        "n": 34,
+        "ora": "10:00:04",
+        "op": "Controllo esercitazione",
+        "det": "78/100",
+        "esito": "ok"
+      },
+      {
+        "n": 35,
+        "ora": "10:00:04",
+        "op": "Collaudo automatico",
+        "det": "17/17",
+        "esito": "ok"
+      },
+      {
+        "n": 36,
+        "ora": "10:00:04",
+        "op": "Suggerimento richiesto",
+        "det": "Esercitazione completata",
+        "esito": "ok"
+      },
+      {
+        "n": 37,
+        "ora": "10:00:04",
+        "op": "Relazione scaricata",
+        "det": "",
+        "esito": "ok"
+      }
+    ],
+    "errori": [
+      {
+        "codice": "DECISIONE_ERRATA",
+        "msg": "C02: collo NON conforme (Peso fuori tolleranza): non deve arrivare sul camion.",
+        "ora": "10:00:01"
+      },
+      {
+        "codice": "VISIONE_INCERTA",
+        "msg": "C08: la telecamera è sicura solo al 62% (sotto la soglia del 80%). Serve il controllo umano prima di decidere.",
+        "ora": "10:00:02"
+      },
+      {
+        "codice": "AZIONE_ERRATA",
+        "msg": "NC 1 (C02, Peso fuori tolleranza): «Reimballare / riallineare il carico e ripassare in linea» non risolve il problema.",
+        "ora": "10:00:03"
+      },
+      {
+        "codice": "DDT_ERRATO",
+        "msg": "DDT 812/2026: ci sono colli di questo DDT in baia NC: emetterlo com'è dichiarerebbe merce che non parte.",
+        "ora": "10:00:03"
+      }
+    ],
+    "report": {
+      "data": "17/12/2026, 10:00:03"
+    },
+    "colli": [
+      {
+        "id": "C01",
+        "ddt": "812",
+        "contenuto": "Pallet transenne 2,0 m × 10",
+        "tipo": "pallet",
+        "pa": 205,
+        "pm": 205.6,
+        "da": [
+          2000,
+          800,
+          1100
+        ],
+        "dm": [
+          2002,
+          801,
+          1098
+        ],
+        "etich": "ok",
+        "danno": false,
+        "conf": 94,
+        "sscc": "(00) 380123450000010017",
+        "dup": null,
+        "etichOrdine": "812"
+      },
+      {
+        "id": "C02",
+        "ddt": "812",
+        "contenuto": "Pallet transenne 2,0 m × 10",
+        "tipo": "pallet",
+        "pa": 205,
+        "pm": 186.3,
+        "da": [
+          2000,
+          800,
+          1100
+        ],
+        "dm": [
+          2001,
+          799,
+          1101
+        ],
+        "etich": "ok",
+        "danno": false,
+        "conf": 95,
+        "sscc": "(00) 380123450000010024",
+        "dup": null,
+        "etichOrdine": "812"
+      },
+      {
+        "id": "C03",
+        "ddt": "812",
+        "contenuto": "Cartone accessori (ganci, tappi)",
+        "tipo": "cartone",
+        "pa": 18.4,
+        "pm": 18.3,
+        "da": [
+          600,
+          400,
+          400
+        ],
+        "dm": [
+          601,
+          400,
+          398
+        ],
+        "etich": "ok",
+        "danno": false,
+        "conf": 96,
+        "sscc": "(00) 380123450000010031",
+        "dup": null,
+        "etichOrdine": "812"
+      },
+      {
+        "id": "C04",
+        "ddt": "813",
+        "contenuto": "Pallet tubolari 40×40",
+        "tipo": "pallet",
+        "pa": 312,
+        "pm": 313.1,
+        "da": [
+          1200,
+          800,
+          700
+        ],
+        "dm": [
+          1203,
+          800,
+          702
+        ],
+        "etich": "ok",
+        "danno": false,
+        "conf": 97,
+        "sscc": "(00) 380123450000010048",
+        "dup": null,
+        "etichOrdine": "813"
+      },
+      {
+        "id": "C05",
+        "ddt": "812",
+        "contenuto": "Cartone rifrangenti",
+        "tipo": "cartone",
+        "pa": 12.6,
+        "pm": 12.6,
+        "da": [
+          400,
+          300,
+          300
+        ],
+        "dm": [
+          400,
+          301,
+          300
+        ],
+        "etich": "illeggibile",
+        "danno": false,
+        "conf": 93,
+        "sscc": "(00) 380123450000010055",
+        "dup": null,
+        "etichOrdine": "812"
+      },
+      {
+        "id": "C06",
+        "ddt": "812",
+        "contenuto": "Pallet piedi in cemento",
+        "tipo": "pallet",
+        "pa": 380,
+        "pm": 381,
+        "da": [
+          1200,
+          800,
+          900
+        ],
+        "dm": [
+          1200,
+          800,
+          985
+        ],
+        "etich": "ok",
+        "danno": false,
+        "conf": 94,
+        "sscc": "(00) 380123450000010062",
+        "dup": null,
+        "etichOrdine": "812"
+      },
+      {
+        "id": "C07",
+        "ddt": "813",
+        "contenuto": "Cartone bulloneria M12",
+        "tipo": "cartone",
+        "pa": 22,
+        "pm": 22.1,
+        "da": [
+          500,
+          400,
+          300
+        ],
+        "dm": [
+          500,
+          401,
+          300
+        ],
+        "etich": "altro",
+        "danno": false,
+        "conf": 95,
+        "sscc": "(00) 380123450000010079",
+        "dup": null,
+        "etichOrdine": "812"
+      },
+      {
+        "id": "C08",
+        "ddt": "812",
+        "contenuto": "Pallet catene zincate",
+        "tipo": "pallet",
+        "pa": 140,
+        "pm": 140.4,
+        "da": [
+          1200,
+          800,
+          800
+        ],
+        "dm": [
+          1201,
+          800,
+          799
+        ],
+        "etich": "ok",
+        "danno": false,
+        "conf": 62,
+        "sscc": "(00) 380123450000010086",
+        "dup": null,
+        "etichOrdine": "812"
+      },
+      {
+        "id": "C09",
+        "ddt": "812",
+        "contenuto": "Cartone cartelli stradali",
+        "tipo": "cartone",
+        "pa": 16.2,
+        "pm": 16.1,
+        "da": [
+          800,
+          600,
+          200
+        ],
+        "dm": [
+          802,
+          600,
+          201
+        ],
+        "etich": "ok",
+        "danno": true,
+        "conf": 91,
+        "sscc": "(00) 380123450000010093",
+        "dup": null,
+        "etichOrdine": "812"
+      },
+      {
+        "id": "C10",
+        "ddt": "813",
+        "contenuto": "Pallet lamiere S235",
+        "tipo": "pallet",
+        "pa": 410,
+        "pm": 409.2,
+        "da": [
+          2000,
+          1000,
+          500
+        ],
+        "dm": [
+          2001,
+          1000,
+          502
+        ],
+        "etich": "ok",
+        "danno": false,
+        "conf": 93,
+        "sscc": "(00) 380123450000010100",
+        "dup": null,
+        "etichOrdine": "813"
+      },
+      {
+        "id": "C11",
+        "ddt": "812",
+        "contenuto": "Cartone nastro bianco-rosso",
+        "tipo": "cartone",
+        "pa": 9.8,
+        "pm": 9.8,
+        "da": [
+          400,
+          400,
+          300
+        ],
+        "dm": [
+          399,
+          400,
+          300
+        ],
+        "etich": "ok",
+        "danno": false,
+        "conf": 94,
+        "sscc": "(00) 380123450000010031",
+        "dup": "C03",
+        "etichOrdine": "812"
+      },
+      {
+        "id": "C12",
+        "ddt": "813",
+        "contenuto": "Cartone lampeggiatori LED",
+        "tipo": "cartone",
+        "pa": 14.5,
+        "pm": 14.4,
+        "da": [
+          500,
+          300,
+          300
+        ],
+        "dm": [
+          500,
+          300,
+          301
+        ],
+        "etich": "ok",
+        "danno": true,
+        "conf": 66,
+        "sscc": "(00) 380123450000010124",
+        "dup": null,
+        "etichOrdine": "813"
+      }
+    ],
+    "i": 12,
+    "avviata": true,
+    "esiti": {
+      "C01": {
+        "tentativi": 1,
+        "primoOk": true,
+        "umanoPrima": false,
+        "dec": "conforme",
+        "motivo": null
+      },
+      "C02": {
+        "tentativi": 2,
+        "primoOk": false,
+        "umanoPrima": false,
+        "dec": "devia",
+        "motivo": "peso"
+      },
+      "C03": {
+        "tentativi": 1,
+        "primoOk": true,
+        "umanoPrima": false,
+        "dec": "conforme",
+        "motivo": null
+      },
+      "C04": {
+        "tentativi": 1,
+        "primoOk": true,
+        "umanoPrima": false,
+        "dec": "conforme",
+        "motivo": null
+      },
+      "C05": {
+        "tentativi": 1,
+        "primoOk": true,
+        "umanoPrima": false,
+        "dec": "devia",
+        "motivo": "etichetta"
+      },
+      "C06": {
+        "tentativi": 1,
+        "primoOk": true,
+        "umanoPrima": false,
+        "dec": "devia",
+        "motivo": "dimensioni"
+      },
+      "C07": {
+        "tentativi": 1,
+        "primoOk": true,
+        "umanoPrima": false,
+        "dec": "devia",
+        "motivo": "collo_ordine"
+      },
+      "C08": {
+        "tentativi": 2,
+        "primoOk": false,
+        "umanoPrima": false,
+        "dec": "conforme",
+        "motivo": null
+      },
+      "C09": {
+        "tentativi": 1,
+        "primoOk": true,
+        "umanoPrima": false,
+        "dec": "devia",
+        "motivo": "danneggiato"
+      },
+      "C10": {
+        "tentativi": 1,
+        "primoOk": true,
+        "umanoPrima": false,
+        "dec": "conforme",
+        "motivo": null
+      },
+      "C11": {
+        "tentativi": 1,
+        "primoOk": true,
+        "umanoPrima": false,
+        "dec": "devia",
+        "motivo": "duplicato"
+      },
+      "C12": {
+        "tentativi": 1,
+        "primoOk": true,
+        "umanoPrima": true,
+        "dec": "devia",
+        "motivo": "danneggiato"
+      }
+    },
+    "umano": {
+      "C01": "Verifica a vista: nessun difetto visibile.",
+      "C08": "Foto ad alta risoluzione e verifica a vista: il riflesso era sulla pellicola. Imballo integro, etichetta leggibile.",
+      "C12": "Verifica a vista: due scatole schiacciate sul lato posteriore, nascosto alla telecamera. Imballo danneggiato."
+    },
+    "nc": [
+      {
+        "n": 1,
+        "collo": "C02",
+        "sscc": "(00) 380123450000010024",
+        "ddt": "DDT 812/2026",
+        "motivo": "peso",
+        "rilevato": "bilancia dinamica",
+        "azione": "ricontare",
+        "azOk": false,
+        "stato": "azione assegnata"
+      },
+      {
+        "n": 2,
+        "collo": "C05",
+        "sscc": "non letto",
+        "ddt": "DDT 812/2026",
+        "motivo": "etichetta",
+        "rilevato": "lettore codici",
+        "azione": "ristampa",
+        "azOk": true,
+        "stato": "azione assegnata"
+      },
+      {
+        "n": 3,
+        "collo": "C06",
+        "sscc": "(00) 380123450000010062",
+        "ddt": "DDT 812/2026",
+        "motivo": "dimensioni",
+        "rilevato": "misuratore volumetrico",
+        "azione": "reimballare",
+        "azOk": true,
+        "stato": "azione assegnata"
+      },
+      {
+        "n": 4,
+        "collo": "C07",
+        "sscc": "(00) 380123450000010079",
+        "ddt": "DDT 813/2026",
+        "motivo": "collo_ordine",
+        "rilevato": "confronto SSCC–WMS",
+        "azione": "riassegna",
+        "azOk": true,
+        "stato": "azione assegnata"
+      },
+      {
+        "n": 5,
+        "collo": "C09",
+        "sscc": "(00) 380123450000010093",
+        "ddt": "DDT 812/2026",
+        "motivo": "danneggiato",
+        "rilevato": "telecamera",
+        "azione": "sostituire",
+        "azOk": true,
+        "stato": "azione assegnata"
+      },
+      {
+        "n": 6,
+        "collo": "C11",
+        "sscc": "(00) 380123450000010031",
+        "ddt": "DDT 812/2026",
+        "motivo": "duplicato",
+        "rilevato": "lettore codici + WMS",
+        "azione": "verifica_wms",
+        "azOk": true,
+        "stato": "azione assegnata"
+      },
+      {
+        "n": 7,
+        "collo": "C12",
+        "sscc": "(00) 380123450000010124",
+        "ddt": "DDT 813/2026",
+        "motivo": "danneggiato",
+        "rilevato": "operatore (controllo umano)",
+        "azione": "sostituire",
+        "azOk": true,
+        "stato": "azione assegnata"
+      }
+    ],
+    "ncChiuso": true,
+    "ddt": {
+      "812": {
+        "decOk": false,
+        "numOk": true,
+        "fatto": true,
+        "colli": 3,
+        "peso": 364.3,
+        "dec": "parziale"
+      },
+      "813": {
+        "decOk": true,
+        "numOk": null,
+        "fatto": true,
+        "dec": "trattieni"
+      }
+    },
+    "stats": {
+      "umaniSuperflui": 1,
+      "tempo": 1047
+    }
+  }
+}
