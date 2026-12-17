@@ -42,12 +42,12 @@ for slug in ordine:
     assert "esercizio_guida=dicembre-magazzino" in html
     assert 'id="apri-simulatore-erp"' in html and 'target="_blank"' in html
     assert 'id="pratica"' in html and html.index("Domande per controllare") < html.index('id="pratica"')
-    assert "semilavorati in corso (WIP)" in html and "Ordini clienti (SD)" in html
-    assert "ESERCITAZIONE — SEMPRE DISPONIBILE" in html
     assert html.count('id="apri-simulatore-erp"') == 1
-    mappa = html.split('<section id="mappa" class="mc">', 1)[1].split('<div class="msa-lessoni-layout"', 1)[0]
-    assert "/s4/dati/" not in mappa, "il pulsante ERP principale non va duplicato nella mappa"
-    assert "sempre disponibile in alto" in mappa
+    assert 'id="lezioni"' in html and 'id="torna-al-corso"' in html
+    assert f'id="torna-al-corso" href="{url}"' in html
+    assert 'id="mappa"' not in html and 'data-simulatore=' not in html
+    assert 'data-laboratorio-integrativo=' not in html and 'id="tile-lezioni"' not in html
+    assert html.count('aria-current="page"') >= 1
 for slug, target in {
     "rfid": "/vuoto/int10-rfid/varco",
     "regex": "/vuoto/int11-regex/materiali/simulatore",
@@ -63,6 +63,19 @@ for slug, target in {
     assert f'href="{target}"' in html and html.index('id="pratica"') < html.index(f'href="{target}"')
     assert c.get(target).status_code == 200, target
 base = c.get(url).get_data(as_text=True)
+assert 'id="tile-lezioni"' in base and 'id="tile-mappa"' in base
+assert 'id="tile-lezioni" href="' + url + '?lezione=' + ordine[0] + '#lezioni"' in base
+assert 'id="mappa"' in base and 'id="lezioni"' not in base
+assert 'id="manuale-tecnico"' not in base and 'id="pratica"' not in base
+assert "Indice delle lezioni" not in base and "Domande per controllare" not in base
+assert base.count('id="apri-simulatore-erp"') == 1
+assert "semilavorati in corso (WIP)" in base and "Ordini clienti (SD)" in base
+mappa = base.split('<section id="mappa" class="mc">', 1)[1]
+assert "/s4/dati/" not in mappa, "la tile ERP non va duplicata nella mappa"
+# La tile apre la prima lezione in una pagina distinta, non scorre sotto il catalogo.
+first = c.get(f"{url}?lezione={ordine[0]}").get_data(as_text=True)
+assert 'id="lezioni"' in first and 'id="mappa"' not in first
+assert 'id="torna-al-corso"' in first and 'id="pratica"' in first
 for target in ("/vuoto/int10-rfid/varco", "/vuoto/int11-regex/materiali/simulatore",
                "/vuoto/magazzino-5-0/robot", "/vuoto/magazzino-5-0/drone",
                "/vuoto/magazzino-5-0/picking", "/vuoto/magazzino-5-0/vision",
@@ -99,10 +112,13 @@ for nome, guida in (("unico.firenze", "dicembre-magazzino"),   # ex Firenze: seg
     token = csrf(client.get("/accesso").get_data(as_text=True))
     login = client.post("/accesso", data={"username": nome, "password": "password-test-locale", "csrf": token})
     assert login.status_code == 302 and login.location.endswith(url), login.location
+    home = client.get(url).get_data(as_text=True)
+    assert 'id="tile-lezioni"' in home and 'id="mappa"' in home and 'id="lezioni"' not in home
     for slug in ordine:
         page = client.get(f"{url}?lezione={slug}")
         assert page.status_code == 200 and lezioni[slug]["titolo"] in page.get_data(as_text=True)
         assert f'esercizio_guida={guida}&amp;riprendi=1' in page.get_data(as_text=True)
+        assert 'id="torna-al-corso"' in page.get_data(as_text=True) and 'id="mappa"' not in page.get_data(as_text=True)
     for old in ("firenze", "pistoia"):
         assert client.get(f"/vuoto/lezioni-magazzino/{old}?lezione=qualita", follow_redirects=True).status_code == 200
     assert client.get("/vuoto/uf9-pistoia/laboratorio").status_code == 200

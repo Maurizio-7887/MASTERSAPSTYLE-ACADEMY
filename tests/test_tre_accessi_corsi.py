@@ -29,10 +29,12 @@ for url in ("/", "/vuoto/"):
     assert actual == expected, (url, actual)
     for _, target in parser.found:
         assert c.get(target).status_code == 200, target
-    theory_page = c.get("/vuoto/magazziniere").get_data(as_text=True)
-    assert "Indice delle lezioni" in theory_page
-    assert "ESERCITAZIONE — SEMPRE DISPONIBILE" in theory_page
-    assert 'id="apri-simulatore-erp"' in theory_page
+    course_page = c.get("/vuoto/magazziniere").get_data(as_text=True)
+    assert 'id="tile-lezioni"' in course_page and "Indice delle lezioni" not in course_page
+    assert 'id="mappa"' in course_page and 'id="apri-simulatore-erp"' in course_page
+    theory_page = c.get("/vuoto/magazziniere?lezione=fondamenti").get_data(as_text=True)
+    assert "Indice delle lezioni" in theory_page and 'id="mappa"' not in theory_page
+    assert 'id="torna-al-corso"' in theory_page and 'id="apri-simulatore-erp"' in theory_page
     assert landing.index('data-corso="magazziniere-5"') < landing.index('data-corso="firenze-amministrazione"')
     assert landing.index('data-corso="firenze-amministrazione"') < landing.index('data-corso="executive-assistant"')
     assert "EXECUTIVE ASSISTANT · SEGRETERIA" in landing

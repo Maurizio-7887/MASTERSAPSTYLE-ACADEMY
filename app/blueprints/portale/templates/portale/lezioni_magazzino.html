@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{ programma.titolo }} · Lezioni · MASTER ERP STYLE</title>
+<title>{{ programma.titolo }} · {{ "Area studio" if area_studio else "Corso e laboratori" }} · MASTER ERP STYLE</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/fiori.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/warehouse5-cards.css') }}">
 <style>
@@ -24,14 +24,8 @@
 @media print{.msa-lessoni-nav,.msa-naviga,.msa-lessoni-head a,.msa-sim{display:none!important}.msa-lessoni-layout{display:block}.msa-lezione{border:0;padding:0}}
 
 /* Accesso all'esercizio separato dal testo, sempre a portata di mano. */
-.msa-pratica-fissa{position:sticky;top:0;z-index:35;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;margin:0 0 15px;background:#123b63;color:#fff;border-radius:10px;box-shadow:0 3px 16px rgba(0,0,0,.18)}
-.msa-pratica-fissa strong{display:block;font-size:15px}.msa-pratica-fissa small{display:block;color:#e0edfa;margin:2px 0}
-.msa-pratica-fissa .msa-pratica-btn{display:inline-block;background:white;color:#123b63;border-radius:9px;padding:12px 18px;font-weight:800;text-decoration:none}
-.msa-pratica-fissa .msa-pratica-btn:focus-visible{outline:3px solid #ffca45;outline-offset:3px}
 .msa-flusso{background:#eaf2fb;color:#123b63;border-radius:10px;padding:13px 16px;margin-bottom:14px;line-height:1.55}
 .msa-flusso p{margin:6px 0;font-size:14px}
-@media(max-width:760px){.msa-pratica-fissa{padding:10px}.msa-pratica-fissa .msa-pratica-btn{width:100%;text-align:center}}
-@media print{.msa-pratica-fissa{display:none!important}}
 
 .msa-professionale{margin:18px 0;padding:17px 18px;border:1px solid #c7d9e8;border-radius:10px;background:#fbfdff}
 .msa-professionale>h3{font-size:1.17rem;color:#124b79;margin:0 0 11px}
@@ -57,8 +51,6 @@
 #lezioni{scroll-margin-top:90px}
 @media print{.mc{display:none}}
 /* Dal corso alla pratica: pulsanti riconoscibili, sempre con etichette descrittive. */
-.msa-pratica-fissa .msa-pratica-btn{font-size:1.04rem;min-height:44px;box-sizing:border-box}
-.msa-pratica-fissa .msa-erp-principale{background:#ffcf70;color:#172e47;font-size:1.25rem;padding:17px 22px;box-shadow:0 2px 6px #0003}
 .msa-sessione{margin:0 0 16px;padding:12px 16px;background:#e9f2fb;border-radius:10px;font-size:.95rem}
 .msa-sessione a{display:inline-block;margin:4px;padding:8px 12px;border:1px solid #17486f;border-radius:7px;text-decoration:none}
 .msa-sessione a[aria-current="true"]{background:#17486f;color:white;font-weight:700}
@@ -67,7 +59,6 @@
 .msa-lab a:first-of-type{background:#ffcf70;color:#172e47}
 .msa-lab a:focus-visible{outline:3px solid #ba7906;outline-offset:3px}
 #lezioni,#mappa{scroll-margin-top:155px}
-@media(max-width:760px){.msa-pratica-fissa{position:static}#lezioni,#mappa{scroll-margin-top:20px}.msa-pratica-fissa .msa-erp-principale{font-size:1.1rem}}
 @media print{.msa-lab,.msa-sessione{display:none!important}}
 
 /* Il manuale è parte integrante della lezione; nessun iframe o caricamento esterno. */
@@ -85,37 +76,78 @@
 .msa-manuale .gl dt{font-weight:700;color:#18354b;margin-top:8px}.msa-manuale .gl dd{margin:0 0 0 14px}
 @media(max-width:760px){.msa-manuale{padding:9px}.msa-manuale section{padding:10px;scroll-margin-top:20px}}
 @media print{.msa-manuale,.msa-manuale section{border:0;padding:0;background:white}.msa-manuale table{display:table}}
+
+/* Academy: tile di navigazione originali, ben distinte dalla parte di studio. */
+.msa-course-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 24px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.msa-course-tiles .msa-course-tile{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:20px;min-height:180px;box-sizing:border-box;border:1px solid #c6d5e0;border-radius:12px;text-decoration:none;box-shadow:0 3px 10px #173a5712;transition:box-shadow .16s,transform .16s}
+.msa-course-tile:hover{transform:translateY(-2px);box-shadow:0 7px 18px #173a5726}
+.msa-course-tile:focus-visible,.msa-study-bar a:focus-visible{outline:3px solid #127ba9;outline-offset:3px}
+.msa-course-tile .msa-tile-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:#ffffff25;font-size:1.55rem;font-weight:800;line-height:1}
+.msa-course-tile strong{font-size:clamp(1.05rem,1.8vw,1.32rem);line-height:1.25}
+.msa-tile-detail{font-size:.92rem;line-height:1.4}.msa-tile-action{margin-top:auto;font-size:.88rem;font-weight:750}
+.msa-course-tiles .msa-tile-study{background:#123b63;color:#fff;border-color:#123b63}
+.msa-tile-study .msa-tile-detail{color:#e0eefa}
+.msa-course-tiles .msa-tile-map{background:#fff;color:#123b63}.msa-tile-map .msa-tile-icon{background:#e8f1f8}
+.msa-course-tiles .msa-tile-erp{background:#ffcf70;border-color:#d6a64c;color:#172e47}.msa-tile-erp .msa-tile-icon{background:#ffe5ad}
+.msa-study-bar{position:sticky;top:0;z-index:25;display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;margin:0 0 18px;padding:12px 14px;border:1px solid #ccdae8;border-radius:10px;background:#edf4fa;font:600 .92rem/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+.msa-study-bar a{display:inline-block;padding:10px 12px;border:1px solid #b6ccdf;border-radius:8px;background:white;color:#17486f;text-decoration:none}
+.msa-study-bar .msa-study-erp{background:#ffcf70;color:#172e47;border-color:#d6a64c}
+.msa-study-label{color:#526a80}
+#lezioni{scroll-margin-top:100px}#mappa{scroll-margin-top:24px}
+@media(max-width:760px){.msa-course-tiles{grid-template-columns:1fr;gap:10px}.msa-course-tiles .msa-course-tile{min-height:0;padding:16px;gap:7px}.msa-course-tile .msa-tile-icon{width:35px;height:35px;font-size:1.2rem}.msa-study-bar{position:static;align-items:stretch}#lezioni{scroll-margin-top:24px}.msa-study-bar a{width:100%;box-sizing:border-box;text-align:center}.msa-study-label{order:-1;width:100%;text-align:center}}
+@media print{.msa-course-tiles,.msa-study-bar{display:none!important}}
 </style></head><body>
 {% include "simulatore/_shell.html" %}
 <main class="msa-lessoni">
 <div class="msa-lessoni-head">
 <a href="{{ url_for('portale.ingresso', versione=versione) }}">← Torna al Launchpad</a>
 <h1>📚 {{ programma.titolo }}</h1>
-<p>{{ programma.descrizione }}</p>
-<p>Prima leggi la spiegazione, poi svolgi l'operazione guidata. <b>È un simulatore didattico: non è un gestionale commerciale originale.</b></p>
+{% if not area_studio %}<p>{{ programma.descrizione }}</p>
+<p>Prima studia, poi fai pratica. <b>È un simulatore didattico: non è un gestionale commerciale originale.</b></p>{% endif %}
 </div>
-<div class="msa-pratica-fissa" role="navigation" aria-label="Navigazione del corso">
-<div><strong>ESERCITAZIONE — SEMPRE DISPONIBILE</strong>
-<small>Prima studia la lezione; il simulatore si apre in un'altra scheda.</small></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap">
-<a class="msa-pratica-btn" href="#lezioni">📚 Vai alle lezioni</a>
-<a class="msa-pratica-btn" href="#mappa">🧭 Mappa del corso</a>
-<a class="msa-pratica-btn msa-erp-principale" id="apri-simulatore-erp" href="{{ url_for('erp_dati.avvio', versione=versione, esercizio_guida=programma.esercizio, riprendi=1) }}" target="_blank" rel="noopener">▶ APRI / RIPRENDI SIMULATORE ERP ↗</a></div>
-</div>
+{% if area_studio %}
+<nav class="msa-study-bar" aria-label="Navigazione dell'area studio">
+  <a id="torna-al-corso" href="{{ url_for('portale.lezioni_magazzino', versione=versione) }}">← Torna al corso e ai laboratori</a>
+  <span class="msa-study-label">Area studio · Lezione {{ indice+1 }} di {{ totale }}</span>
+  <a class="msa-study-erp" id="apri-simulatore-erp" href="{{ url_for('erp_dati.avvio', versione=versione, esercizio_guida=programma.esercizio, riprendi=1) }}" target="_blank" rel="noopener">▶ Apri / riprendi simulatore ERP ↗</a>
+</nav>
+{% else %}
+<nav class="msa-course-tiles" aria-label="Navigazione del corso">
+  <a class="msa-course-tile msa-tile-study" id="tile-lezioni" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione=ordine[0], _anchor='lezioni') }}">
+    <span class="msa-tile-icon" aria-hidden="true">📚</span>
+    <strong>Lezioni del corso</strong>
+    <span class="msa-tile-detail">{{ totale }} lezioni · teoria, esempi e verifiche</span>
+    <span class="msa-tile-action">Entra nell'area studio →</span>
+  </a>
+  <a class="msa-course-tile msa-tile-map" id="tile-mappa" href="#mappa">
+    <span class="msa-tile-icon" aria-hidden="true">🧭</span>
+    <strong>Mappa e laboratori</strong>
+    <span class="msa-tile-detail">Percorso, inventari e tecnologie 5.0</span>
+    <span class="msa-tile-action">Esplora i laboratori ↓</span>
+  </a>
+  <a class="msa-course-tile msa-tile-erp" id="apri-simulatore-erp" href="{{ url_for('erp_dati.avvio', versione=versione, esercizio_guida=programma.esercizio, riprendi=1) }}" target="_blank" rel="noopener">
+    <span class="msa-tile-icon" aria-hidden="true">▸</span>
+    <strong>Apri / riprendi simulatore ERP</strong>
+    <span class="msa-tile-detail">Continua l'esercitazione dal punto salvato</span>
+    <span class="msa-tile-action">Apri il gestionale ↗</span>
+  </a>
+</nav>
+{% endif %}
 {% if pratiche|length > 1 %}
 <div class="msa-sessione"><strong>Guida operativa:</strong> scegli quale esercitazione consultare; teoria e laboratori restano identici.
 {% for key in pratiche %}
 <a href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione=lezione.id, pratica=key) }}" {% if profilo == key %}aria-current="true"{% endif %}>{{ 'Guida essenziale (storica)' if key == 'essenziale' else 'Guida completa' }}</a>
 {% endfor %}</div>
 {% endif %}
+{% if not area_studio %}
 <section id="mappa" class="mc">
 <h2>🧭 MAPPA DEL CORSO — dove andare e in che ordine</h2>
 <p class="mc-intro">Segui i numeri. <b>Prima studi, poi fai pratica.</b> Ogni scheda ti dice <b>che cos'è</b> e <b>quando</b> usarla.</p>
 <div class="mc-grid">
 <div class="mc-card"><div class="mc-n">①</div><div><h3>📚 Lezioni</h3><p><b>Che cos'è:</b> {{ totale }} lezioni comuni con spiegazione, esempi e domande: dal ricevimento alla produzione, dallo stoccaggio alla spedizione, fino alle tecnologie 5.0.</p><p><b>Quando:</b> sempre <b>prima</b> della pratica: leggi la lezione del giorno.</p>
-<a class="mc-b" href="#lezioni">Vai alle lezioni ↓</a></div></div>
+<p>Usa la tile <b>Lezioni del corso</b> in alto per entrare nell’area studio dedicata.</p></div></div>
 <div class="mc-card"><div class="mc-n">②</div><div><h3>🎯 Esercizio ERP guidato</h3><p><b>Che cos'è:</b> lavori nel gestionale della Ferro &amp; Transenne, con il tutor che ti indica campo e pulsante. Riprendi la tua esercitazione da dove l'hai lasciata.</p><p><b>Quando:</b> dopo ogni lezione, per fare le operazioni vere (ordini, ricevimento, ubicazioni, produzione, picking, DDT).</p>
-<p><b>Per iniziare o riprendere:</b> usa il pulsante giallo «APRI / RIPRENDI SIMULATORE ERP» sempre disponibile in alto.</p>
+<p><b>Per iniziare o riprendere:</b> usa la tile gialla «Apri / riprendi simulatore ERP» in alto.</p>
 <details><summary>Il percorso pratico della nostra azienda</summary><p>Ordini clienti (SD) → fabbisogno → ordine fornitori (MM) → ricevimento materie prime (MIGO) → ubicazioni e RF (WMS) → ordine produzione (PP) → staging e consumo ferro → lavorazioni e semilavorati in corso (WIP) → versamento prodotti finiti → picking → imballo SSCC → carico, DDT e consegna.</p><p><small>Taglio, Piegatura e Saldatura rappresentano il lavoro in corso: non una distinta produzione HALB a scorta.</small></p></details></div></div>
 <div class="mc-card"><div class="mc-n">③</div><div><h3>🎓 Inventari, valorizzazione e UF 9</h3><p><b>Che cos'è:</b> conte fisiche e contabili, rettifiche, FIFO/LIFO/costo medio, merce in viaggio, distinta di carico e colli/DDT; la prova inventariale UF 9 è valutata in centesimi (4 indicatori da 25 punti).</p><p><b>Quando:</b> prima studi le lezioni, poi la preparazione e il laboratorio.</p>
 <a class="mc-b oro" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='inventario', _anchor='lezioni') }}">Studia inventari →</a><a class="mc-b oro" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='valori', _anchor='lezioni') }}">Studia valorizzazione →</a><a class="mc-b oro" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='chiusura', _anchor='lezioni') }}">Studia merci in viaggio →</a>
@@ -127,6 +159,7 @@
 </section>
 {% include "portale/_laboratori_avanzati.html" %}
 </div></section>
+{% else %}
 <div class="msa-lessoni-layout" id="lezioni">
 <nav class="msa-lessoni-nav" aria-label="Indice lezioni">
 <b>Indice delle lezioni</b>
@@ -212,7 +245,10 @@
 {% endif %}
 </section>
 <div class="msa-naviga">
+<a href="{{ url_for('portale.lezioni_magazzino', versione=versione) }}">← Corso e laboratori</a>
 {% if indice > 0 %}<a href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione=ordine[indice-1], _anchor='lezioni') }}">← Lezione precedente</a>{% endif %}
 {% if indice+1 < totale %}<a href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione=ordine[indice+1], _anchor='lezioni') }}">Prossima lezione →</a>{% endif %}
 </div>
-</article></div></main></body></html>
+</article></div>
+{% endif %}
+</main></body></html>
