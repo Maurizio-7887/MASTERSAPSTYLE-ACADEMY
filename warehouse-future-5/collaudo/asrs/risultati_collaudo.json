@@ -1,0 +1,84 @@
+{
+  "es1_pulito": {
+    "punteggio": 100,
+    "passi": 24,
+    "contorno_dorato_mancante": [],
+    "voci_perse": [],
+    "errori": []
+  },
+  "es2_pulito": {
+    "punteggio": 100,
+    "passi": 30,
+    "contorno_dorato_mancante": [],
+    "voci_perse": [],
+    "errori": []
+  },
+  "es2_errori": {
+    "punteggio": 75,
+    "passi": 35,
+    "contorno_dorato_mancante": [],
+    "voci_perse": [
+      {
+        "area": "Ingresso",
+        "nome": "Controllo sagoma giusto al primo tentativo",
+        "punti": 21.9,
+        "max": 25,
+        "det": "7/8 pallet"
+      },
+      {
+        "area": "Stoccaggio",
+        "nome": "Cella giusta al primo tentativo (altezza, peso, ABC, corridoio)",
+        "punti": 18.8,
+        "max": 25,
+        "det": "3/4 pallet"
+      },
+      {
+        "area": "Prelievo",
+        "nome": "Prelievi FIFO dal corridoio disponibile",
+        "punti": 16,
+        "max": 20,
+        "det": "4/5 ordini"
+      },
+      {
+        "area": "Sicurezza",
+        "nome": "Decisione sull'allarme",
+        "punti": 0,
+        "max": 5,
+        "det": "prima scelta sbagliata"
+      },
+      {
+        "area": "Sicurezza",
+        "nome": "Procedura LOTO e ripristino nell'ordine giusto",
+        "punti": 8,
+        "max": 10,
+        "det": "7/7 passi · 1 errori di sequenza (−2)"
+      },
+      {
+        "area": "Chiusura",
+        "nome": "Nessun errore",
+        "punti": 0,
+        "max": 5,
+        "det": "5 errori (−1)"
+      }
+    ],
+    "errori": [
+      "P4 non può entrare: sbordo oltre 3 cm.",
+      "P2: TR-PED è già tutto nel corridoio A: questo pallet va nel corridoio B, così un guasto di un traslo non blocca l'articolo.",
+      "Mai entrare nel corridoio di un traslo che non è in manuale e messo in sicurezza: il traslo può muoversi in qualsiasi momento.",
+      "«Apri il cancello e fai entrare il tecnico» non è il passo giusto adesso: prima «Metti il traslo in modalità MANUALE».",
+      "O3: il traslo B non è in automatico (tecnico nel corridoio). Non si mandano missioni a un corridoio fermo."
+    ]
+  },
+  "pulsanti": {
+    "Salva": true,
+    "Controlla": true,
+    "Test": true,
+    "Suggerimento": true,
+    "Scarica relazione": true,
+    "Esporta JSON": true,
+    "Stampa report": true,
+    "Ripresa dopo ricarica pagina": true,
+    "Azzera e rifai": true
+  },
+  "errori_javascript": []
+}

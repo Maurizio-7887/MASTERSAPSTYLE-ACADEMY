@@ -29,6 +29,9 @@ SIMULATORI = {
     "yard": {"file": "master_yard_management.html", "chiave": "MASTER_YARD_MANAGEMENT_v1", "icona": "🚛",
              "titolo": "MASTER YARD MANAGEMENT — Piazzale, baie e camion", "ore": 4,
              "descrizione": "Prenoti le baie in agenda, registri gli arrivi e controlli i documenti al gate, chiami i camion in baia, gestisci ritardi, corrieri non prenotati e documenti mancanti, accetti con riserva e misuri permanenze e saturazione delle baie."},
+    "asrs": {"file": "master_asrs.html", "chiave": "MASTER_ASRS_v1", "icona": "🏗",
+             "titolo": "MASTER AS/RS — Magazzino automatico a traslo", "ore": 4,
+             "descrizione": "Controlli la sagoma dei pallet in ingresso (altezza, sbordo, peso, etichetta SSCC, quantità confermata), scegli la cella secondo altezza, portata, classe ABC e rischio guasto, prelevi in FIFO e gestisci in sicurezza il guasto di un traslo con la procedura LOTO."},
 }
 
 

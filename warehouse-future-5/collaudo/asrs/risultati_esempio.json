@@ -1,0 +1,1399 @@
+{
+  "simulatore": "MASTER AS/RS",
+  "versione": "1.0.0",
+  "azienda": "Ferro & Transenne Srl",
+  "esercitazione": "Esercitazione 2 — Otto pallet, cinque ordini e il traslo B in avaria",
+  "esportato": "2026-12-17T10:02:46.549Z",
+  "nota": "Impianto virtuale: nessun comando verso macchine reali.",
+  "tempi": {
+    "trascorso_s": 3,
+    "attivita_s": 3
+  },
+  "valutazione": {
+    "tot": 74,
+    "voci": [
+      {
+        "area": "Ingresso",
+        "nome": "Controllo sagoma giusto al primo tentativo",
+        "punti": 21.9,
+        "max": 25,
+        "det": "7/8 pallet"
+      },
+      {
+        "area": "Stoccaggio",
+        "nome": "Cella giusta al primo tentativo (altezza, peso, ABC, corridoio)",
+        "punti": 18.8,
+        "max": 25,
+        "det": "3/4 pallet"
+      },
+      {
+        "area": "Prelievo",
+        "nome": "Prelievi FIFO dal corridoio disponibile",
+        "punti": 16,
+        "max": 20,
+        "det": "4/5 ordini"
+      },
+      {
+        "area": "Sicurezza",
+        "nome": "Decisione sull'allarme",
+        "punti": 0,
+        "max": 5,
+        "det": "prima scelta sbagliata"
+      },
+      {
+        "area": "Sicurezza",
+        "nome": "Procedura LOTO e ripristino nell'ordine giusto",
+        "punti": 8,
+        "max": 10,
+        "det": "7/7 passi · 1 errori di sequenza (−2)"
+      },
+      {
+        "area": "Chiusura",
+        "nome": "Report AS/RS",
+        "punti": 5,
+        "max": 5,
+        "det": "prodotto"
+      },
+      {
+        "area": "Chiusura",
+        "nome": "Nessun errore",
+        "punti": 0,
+        "max": 5,
+        "det": "5 errori (−1)"
+      },
+      {
+        "area": "Autonomia",
+        "nome": "Suggerimenti richiesti",
+        "punti": 4,
+        "max": 5,
+        "det": "1 suggerimenti (−1)"
+      }
+    ]
+  },
+  "kpi": {
+    "pallet_arrivati": 8,
+    "accettati": 4,
+    "scartati": 4,
+    "missioni": 9,
+    "ciclo_medio_min": 3,
+    "ciclo_medio_deposito_min": 2.8,
+    "ordini_evasi": 5,
+    "ordini": 5,
+    "deroghe_fifo": 1,
+    "saturazione_celle_pct": 40,
+    "per_corridoio": {
+      "A": {
+        "missioni": 6,
+        "minuti": 17
+      },
+      "B": {
+        "missioni": 3,
+        "minuti": 9.6
+      }
+    }
+  },
+  "errori": [
+    {
+      "codice": "SAGOMA_ERRATA",
+      "msg": "P4 non può entrare: sbordo oltre 3 cm.",
+      "ora": "11:02:44"
+    },
+    {
+      "codice": "CELLA_ERRATA",
+      "msg": "P2: TR-PED è già tutto nel corridoio A: questo pallet va nel corridoio B, così un guasto di un traslo non blocca l'articolo.",
+      "ora": "11:02:44"
+    },
+    {
+      "codice": "GUASTO_ERRATO",
+      "msg": "Mai entrare nel corridoio di un traslo che non è in manuale e messo in sicurezza: il traslo può muoversi in qualsiasi momento.",
+      "ora": "11:02:44"
+    },
+    {
+      "codice": "PROCEDURA",
+      "msg": "«Apri il cancello e fai entrare il tecnico» non è il passo giusto adesso: prima «Metti il traslo in modalità MANUALE».",
+      "ora": "11:02:44"
+    },
+    {
+      "codice": "TRASLO_FERMO",
+      "msg": "O3: il traslo B non è in automatico (tecnico nel corridoio). Non si mandano missioni a un corridoio fermo.",
+      "ora": "11:02:45"
+    }
+  ],
+  "suggerimenti": 1,
+  "modalita_tutor": "guidata",
+  "sequenza_operazioni": [
+    {
+      "n": 1,
+      "ora": "11:02:43",
+      "op": "Incarico letto e confermato",
+      "det": "",
+      "esito": "ok"
+    },
+    {
+      "n": 2,
+      "ora": "11:02:43",
+      "op": "Sagoma OK",
+      "det": "P1 TR-STD: accettato, in attesa di cella",
+      "esito": "ok"
+    },
+    {
+      "n": 3,
+      "ora": "11:02:43",
+      "op": "Sagoma OK",
+      "det": "P2 TR-PED: accettato, in attesa di cella",
+      "esito": "ok"
+    },
+    {
+      "n": 4,
+      "ora": "11:02:43",
+      "op": "Sagoma OK",
+      "det": "P3 PAL-BASI: accettato, in attesa di cella",
+      "esito": "ok"
+    },
+    {
+      "n": 5,
+      "ora": "11:02:44",
+      "op": "Errore",
+      "det": "P4 non può entrare: sbordo oltre 3 cm.",
+      "esito": "errore"
+    },
+    {
+      "n": 6,
+      "ora": "11:02:44",
+      "op": "Pallet scartato",
+      "det": "P4: Sbordo oltre 3 cm → baia di rifacimento",
+      "esito": "attenzione"
+    },
+    {
+      "n": 7,
+      "ora": "11:02:44",
+      "op": "Sagoma OK",
+      "det": "P5 LAM-30: accettato, in attesa di cella",
+      "esito": "ok"
+    },
+    {
+      "n": 8,
+      "ora": "11:02:44",
+      "op": "Pallet scartato",
+      "det": "P6: Peso oltre 1.000 kg → baia di rifacimento",
+      "esito": "attenzione"
+    },
+    {
+      "n": 9,
+      "ora": "11:02:44",
+      "op": "Pallet scartato",
+      "det": "P7: Etichetta SSCC illeggibile → baia di rifacimento",
+      "esito": "attenzione"
+    },
+    {
+      "n": 10,
+      "ora": "11:02:44",
+      "op": "Pallet scartato",
+      "det": "P8: Quantità non confermata → baia di rifacimento",
+      "esito": "attenzione"
+    },
+    {
+      "n": 11,
+      "ora": "11:02:44",
+      "op": "Controllo sagoma concluso",
+      "det": "4 accettati, 4 scartati",
+      "esito": "ok"
+    },
+    {
+      "n": 12,
+      "ora": "11:02:44",
+      "op": "Missione di deposito",
+      "det": "P1 TR-STD → A-02-1 (traslo A, ciclo 2.2 min)",
+      "esito": "ok"
+    },
+    {
+      "n": 13,
+      "ora": "11:02:44",
+      "op": "Errore",
+      "det": "P2: TR-PED è già tutto nel corridoio A: questo pallet va nel corridoio B, così un guasto di un traslo non blocca l'articolo.",
+      "esito": "errore"
+    },
+    {
+      "n": 14,
+      "ora": "11:02:44",
+      "op": "Missione di deposito",
+      "det": "P2 TR-PED → B-01-2 (traslo B, ciclo 2.3 min)",
+      "esito": "ok"
+    },
+    {
+      "n": 15,
+      "ora": "11:02:44",
+      "op": "Missione di deposito",
+      "det": "P3 PAL-BASI → B-03-2 (traslo B, ciclo 2.9 min)",
+      "esito": "ok"
+    },
+    {
+      "n": 16,
+      "ora": "11:02:44",
+      "op": "Missione di deposito",
+      "det": "P5 LAM-30 → A-05-2 (traslo A, ciclo 3.7 min)",
+      "esito": "ok"
+    },
+    {
+      "n": 17,
+      "ora": "11:02:44",
+      "op": "Stoccaggio concluso",
+      "det": "tutti i pallet accettati sono in cella",
+      "esito": "ok"
+    },
+    {
+      "n": 18,
+      "ora": "11:02:44",
+      "op": "Prelievi avviati",
+      "det": "5 ordini clienti",
+      "esito": "ok"
+    },
+    {
+      "n": 19,
+      "ora": "11:02:44",
+      "op": "ALLARME traslo B",
+      "det": "errore di posizione: traslo fermo a metà corridoio",
+      "esito": "attenzione"
+    },
+    {
+      "n": 20,
+      "ora": "11:02:44",
+      "op": "Errore",
+      "det": "Mai entrare nel corridoio di un traslo che non è in manuale e messo in sicurezza: il traslo può muoversi in qualsiasi momento.",
+      "esito": "errore"
+    },
+    {
+      "n": 21,
+      "ora": "11:02:44",
+      "op": "Corridoio B fuori servizio",
+      "det": "missioni bloccate, manutenzione chiamata; si continua dal corridoio A",
+      "esito": "attenzione"
+    },
+    {
+      "n": 22,
+      "ora": "11:02:44",
+      "op": "Errore",
+      "det": "«Apri il cancello e fai entrare il tecnico» non è il passo giusto adesso: prima «Metti il traslo in modalità MANUALE».",
+      "esito": "errore"
+    },
+    {
+      "n": 23,
+      "ora": "11:02:44",
+      "op": "Sicurezza traslo B",
+      "det": "Metti il traslo in modalità MANUALE",
+      "esito": "ok"
+    },
+    {
+      "n": 24,
+      "ora": "11:02:45",
+      "op": "Sicurezza traslo B",
+      "det": "Apri il sezionatore e mettici il lucchetto personale (LOTO)",
+      "esito": "ok"
+    },
+    {
+      "n": 25,
+      "ora": "11:02:45",
+      "op": "Sicurezza traslo B",
+      "det": "Apri il cancello e fai entrare il tecnico",
+      "esito": "ok"
+    },
+    {
+      "n": 26,
+      "ora": "11:02:45",
+      "op": "Missione di prelievo",
+      "det": "O1 Comune di Prato: TR-STD da A-01-1 (lotto 2026-10-05, ciclo 1.8 min)",
+      "esito": "ok"
+    },
+    {
+      "n": 27,
+      "ora": "11:02:45",
+      "op": "Missione di prelievo",
+      "det": "O2 Noleggi Arno: TR-PED da A-02-3 (lotto 2026-11-02, ciclo 3.1 min)",
+      "esito": "ok"
+    },
+    {
+      "n": 28,
+      "ora": "11:02:45",
+      "op": "Errore",
+      "det": "O3: il traslo B non è in automatico (tecnico nel corridoio). Non si mandano missioni a un corridoio fermo.",
+      "esito": "errore"
+    },
+    {
+      "n": 29,
+      "ora": "11:02:45",
+      "op": "Missione di prelievo",
+      "det": "O3 Carpenteria Valdera: LAM-30 da A-05-2 (lotto 2026-12-17, ciclo 3.7 min) — deroga FIFO: il lotto più vecchio è nel corridoio fermo",
+      "esito": "attenzione"
+    },
+    {
+      "n": 30,
+      "ora": "11:02:45",
+      "op": "Missione di prelievo",
+      "det": "O5 Edil Toscana: PAL-BASI da A-03-1 (lotto 2026-09-15, ciclo 2.5 min)",
+      "esito": "ok"
+    },
+    {
+      "n": 31,
+      "ora": "11:02:45",
+      "op": "Esito del tecnico",
+      "det": "sensore di posizione del traslo B sostituito e tarato",
+      "esito": "ok"
+    },
+    {
+      "n": 32,
+      "ora": "11:02:45",
+      "op": "Sicurezza traslo B",
+      "det": "Tecnico fuori dal corridoio: chiudi il cancello",
+      "esito": "ok"
+    },
+    {
+      "n": 33,
+      "ora": "11:02:45",
+      "op": "Sicurezza traslo B",
+      "det": "Togli il lucchetto e richiudi il sezionatore",
+      "esito": "ok"
+    },
+    {
+      "n": 34,
+      "ora": "11:02:45",
+      "op": "Sicurezza traslo B",
+      "det": "Fai un ciclo di prova a vuoto",
+      "esito": "ok"
+    },
+    {
+      "n": 35,
+      "ora": "11:02:45",
+      "op": "Sicurezza traslo B",
+      "det": "Rimetti il traslo in AUTOMATICO",
+      "esito": "ok"
+    },
+    {
+      "n": 36,
+      "ora": "11:02:45",
+      "op": "Missione di prelievo",
+      "det": "O4 Comune di Empoli: CART-SEG da B-06-3 (lotto 2026-11-10, ciclo 4.4 min)",
+      "esito": "ok"
+    },
+    {
+      "n": 37,
+      "ora": "11:02:45",
+      "op": "Turno chiuso",
+      "det": "ordini evasi e trasli in automatico",
+      "esito": "ok"
+    },
+    {
+      "n": 38,
+      "ora": "11:02:45",
+      "op": "Report AS/RS prodotto",
+      "det": "",
+      "esito": "ok"
+    },
+    {
+      "n": 39,
+      "ora": "11:02:45",
+      "op": "Controllo esercitazione",
+      "det": "75/100",
+      "esito": "ok"
+    },
+    {
+      "n": 40,
+      "ora": "11:02:46",
+      "op": "Collaudo automatico",
+      "det": "19/19",
+      "esito": "ok"
+    },
+    {
+      "n": 41,
+      "ora": "11:02:46",
+      "op": "Suggerimento richiesto",
+      "det": "Esercitazione completata",
+      "esito": "ok"
+    },
+    {
+      "n": 42,
+      "ora": "11:02:46",
+      "op": "Relazione scaricata",
+      "det": "",
+      "esito": "ok"
+    }
+  ],
+  "pallet": [
+    {
+      "id": "P1",
+      "sscc": "380123450000001014",
+      "articolo": "TR-STD",
+      "pezzi_ddt": 40,
+      "esito": "accetta",
+      "cella": "A-02-1"
+    },
+    {
+      "id": "P2",
+      "sscc": "380123450000001021",
+      "articolo": "TR-PED",
+      "pezzi_ddt": 60,
+      "esito": "accetta",
+      "cella": "B-01-2"
+    },
+    {
+      "id": "P3",
+      "sscc": "380123450000001038",
+      "articolo": "PAL-BASI",
+      "pezzi_ddt": 36,
+      "esito": "accetta",
+      "cella": "B-03-2"
+    },
+    {
+      "id": "P4",
+      "sscc": "380123450000001045",
+      "articolo": "TUB-48",
+      "pezzi_ddt": 120,
+      "esito": "sbordo",
+      "cella": null
+    },
+    {
+      "id": "P5",
+      "sscc": "380123450000001052",
+      "articolo": "LAM-30",
+      "pezzi_ddt": 25,
+      "esito": "accetta",
+      "cella": "A-05-2"
+    },
+    {
+      "id": "P6",
+      "sscc": "380123450000001069",
+      "articolo": "TUB-48",
+      "pezzi_ddt": 200,
+      "esito": "peso",
+      "cella": null
+    },
+    {
+      "id": "P7",
+      "sscc": "380123450000001076",
+      "articolo": "CART-SEG",
+      "pezzi_ddt": 150,
+      "esito": "etichetta",
+      "cella": null
+    },
+    {
+      "id": "P8",
+      "sscc": "380123450000001083",
+      "articolo": "TR-PED",
+      "pezzi_ddt": 40,
+      "esito": "quantita",
+      "cella": null
+    }
+  ],
+  "ordini": [
+    {
+      "id": "O1",
+      "cliente": "Comune di Prato",
+      "articolo": "TR-STD",
+      "cella": "A-01-1",
+      "lotto": "2026-10-05",
+      "deroga_fifo": false
+    },
+    {
+      "id": "O2",
+      "cliente": "Noleggi Arno",
+      "articolo": "TR-PED",
+      "cella": "A-02-3",
+      "lotto": "2026-11-02",
+      "deroga_fifo": false
+    },
+    {
+      "id": "O3",
+      "cliente": "Carpenteria Valdera",
+      "articolo": "LAM-30",
+      "cella": "A-05-2",
+      "lotto": "2026-12-17",
+      "deroga_fifo": true
+    },
+    {
+      "id": "O4",
+      "cliente": "Comune di Empoli",
+      "articolo": "CART-SEG",
+      "cella": "B-06-3",
+      "lotto": "2026-11-10",
+      "deroga_fifo": false
+    },
+    {
+      "id": "O5",
+      "cliente": "Edil Toscana",
+      "articolo": "PAL-BASI",
+      "cella": "A-03-1",
+      "lotto": "2026-09-15",
+      "deroga_fifo": false
+    }
+  ],
+  "interfaccia_wms": {
+    "tipo": "MISSIONI_ASRS",
+    "versione": "1.0",
+    "origine": "MASTER AS/RS",
+    "movimenti_automatici": false,
+    "righe": [
+      {
+        "tipo": "deposito",
+        "pallet": "P1",
+        "art": "TR-STD",
+        "cella": "A-02-1",
+        "corr": "A",
+        "ciclo_min": 2.2,
+        "stato": "Da confermare nel gestionale"
+      },
+      {
+        "tipo": "deposito",
+        "pallet": "P2",
+        "art": "TR-PED",
+        "cella": "B-01-2",
+        "corr": "B",
+        "ciclo_min": 2.3,
+        "stato": "Da confermare nel gestionale"
+      },
+      {
+        "tipo": "deposito",
+        "pallet": "P3",
+        "art": "PAL-BASI",
+        "cella": "B-03-2",
+        "corr": "B",
+        "ciclo_min": 2.9,
+        "stato": "Da confermare nel gestionale"
+      },
+      {
+        "tipo": "deposito",
+        "pallet": "P5",
+        "art": "LAM-30",
+        "cella": "A-05-2",
+        "corr": "A",
+        "ciclo_min": 3.7,
+        "stato": "Da confermare nel gestionale"
+      },
+      {
+        "tipo": "prelievo",
+        "ordine": "O1",
+        "art": "TR-STD",
+        "cella": "A-01-1",
+        "corr": "A",
+        "ciclo_min": 1.8,
+        "stato": "Da confermare nel gestionale"
+      },
+      {
+        "tipo": "prelievo",
+        "ordine": "O2",
+        "art": "TR-PED",
+        "cella": "A-02-3",
+        "corr": "A",
+        "ciclo_min": 3.1,
+        "stato": "Da confermare nel gestionale"
+      },
+      {
+        "tipo": "prelievo",
+        "ordine": "O3",
+        "art": "LAM-30",
+        "cella": "A-05-2",
+        "corr": "A",
+        "ciclo_min": 3.7,
+        "stato": "Da confermare nel gestionale"
+      },
+      {
+        "tipo": "prelievo",
+        "ordine": "O5",
+        "art": "PAL-BASI",
+        "cella": "A-03-1",
+        "corr": "A",
+        "ciclo_min": 2.5,
+        "stato": "Da confermare nel gestionale"
+      },
+      {
+        "tipo": "prelievo",
+        "ordine": "O4",
+        "art": "CART-SEG",
+        "cella": "B-06-3",
+        "corr": "B",
+        "ciclo_min": 4.4,
+        "stato": "Da confermare nel gestionale"
+      }
+    ]
+  },
+  "stato": {
+    "v": "1.0.0",
+    "scen": 2,
+    "t0": 1797501763678,
+    "lastAct": 1797501766549,
+    "activeMs": 2871,
+    "seq": 42,
+    "rev": 35,
+    "letto": true,
+    "modo": "guidata",
+    "hint": 1,
+    "log": [
+      {
+        "n": 1,
+        "ora": "11:02:43",
+        "op": "Incarico letto e confermato",
+        "det": "",
+        "esito": "ok"
+      },
+      {
+        "n": 2,
+        "ora": "11:02:43",
+        "op": "Sagoma OK",
+        "det": "P1 TR-STD: accettato, in attesa di cella",
+        "esito": "ok"
+      },
+      {
+        "n": 3,
+        "ora": "11:02:43",
+        "op": "Sagoma OK",
+        "det": "P2 TR-PED: accettato, in attesa di cella",
+        "esito": "ok"
+      },
+      {
+        "n": 4,
+        "ora": "11:02:43",
+        "op": "Sagoma OK",
+        "det": "P3 PAL-BASI: accettato, in attesa di cella",
+        "esito": "ok"
+      },
+      {
+        "n": 5,
+        "ora": "11:02:44",
+        "op": "Errore",
+        "det": "P4 non può entrare: sbordo oltre 3 cm.",
+        "esito": "errore"
+      },
+      {
+        "n": 6,
+        "ora": "11:02:44",
+        "op": "Pallet scartato",
+        "det": "P4: Sbordo oltre 3 cm → baia di rifacimento",
+        "esito": "attenzione"
+      },
+      {
+        "n": 7,
+        "ora": "11:02:44",
+        "op": "Sagoma OK",
+        "det": "P5 LAM-30: accettato, in attesa di cella",
+        "esito": "ok"
+      },
+      {
+        "n": 8,
+        "ora": "11:02:44",
+        "op": "Pallet scartato",
+        "det": "P6: Peso oltre 1.000 kg → baia di rifacimento",
+        "esito": "attenzione"
+      },
+      {
+        "n": 9,
+        "ora": "11:02:44",
+        "op": "Pallet scartato",
+        "det": "P7: Etichetta SSCC illeggibile → baia di rifacimento",
+        "esito": "attenzione"
+      },
+      {
+        "n": 10,
+        "ora": "11:02:44",
+        "op": "Pallet scartato",
+        "det": "P8: Quantità non confermata → baia di rifacimento",
+        "esito": "attenzione"
+      },
+      {
+        "n": 11,
+        "ora": "11:02:44",
+        "op": "Controllo sagoma concluso",
+        "det": "4 accettati, 4 scartati",
+        "esito": "ok"
+      },
+      {
+        "n": 12,
+        "ora": "11:02:44",
+        "op": "Missione di deposito",
+        "det": "P1 TR-STD → A-02-1 (traslo A, ciclo 2.2 min)",
+        "esito": "ok"
+      },
+      {
+        "n": 13,
+        "ora": "11:02:44",
+        "op": "Errore",
+        "det": "P2: TR-PED è già tutto nel corridoio A: questo pallet va nel corridoio B, così un guasto di un traslo non blocca l'articolo.",
+        "esito": "errore"
+      },
+      {
+        "n": 14,
+        "ora": "11:02:44",
+        "op": "Missione di deposito",
+        "det": "P2 TR-PED → B-01-2 (traslo B, ciclo 2.3 min)",
+        "esito": "ok"
+      },
+      {
+        "n": 15,
+        "ora": "11:02:44",
+        "op": "Missione di deposito",
+        "det": "P3 PAL-BASI → B-03-2 (traslo B, ciclo 2.9 min)",
+        "esito": "ok"
+      },
+      {
+        "n": 16,
+        "ora": "11:02:44",
+        "op": "Missione di deposito",
+        "det": "P5 LAM-30 → A-05-2 (traslo A, ciclo 3.7 min)",
+        "esito": "ok"
+      },
+      {
+        "n": 17,
+        "ora": "11:02:44",
+        "op": "Stoccaggio concluso",
+        "det": "tutti i pallet accettati sono in cella",
+        "esito": "ok"
+      },
+      {
+        "n": 18,
+        "ora": "11:02:44",
+        "op": "Prelievi avviati",
+        "det": "5 ordini clienti",
+        "esito": "ok"
+      },
+      {
+        "n": 19,
+        "ora": "11:02:44",
+        "op": "ALLARME traslo B",
+        "det": "errore di posizione: traslo fermo a metà corridoio",
+        "esito": "attenzione"
+      },
+      {
+        "n": 20,
+        "ora": "11:02:44",
+        "op": "Errore",
+        "det": "Mai entrare nel corridoio di un traslo che non è in manuale e messo in sicurezza: il traslo può muoversi in qualsiasi momento.",
+        "esito": "errore"
+      },
+      {
+        "n": 21,
+        "ora": "11:02:44",
+        "op": "Corridoio B fuori servizio",
+        "det": "missioni bloccate, manutenzione chiamata; si continua dal corridoio A",
+        "esito": "attenzione"
+      },
+      {
+        "n": 22,
+        "ora": "11:02:44",
+        "op": "Errore",
+        "det": "«Apri il cancello e fai entrare il tecnico» non è il passo giusto adesso: prima «Metti il traslo in modalità MANUALE».",
+        "esito": "errore"
+      },
+      {
+        "n": 23,
+        "ora": "11:02:44",
+        "op": "Sicurezza traslo B",
+        "det": "Metti il traslo in modalità MANUALE",
+        "esito": "ok"
+      },
+      {
+        "n": 24,
+        "ora": "11:02:45",
+        "op": "Sicurezza traslo B",
+        "det": "Apri il sezionatore e mettici il lucchetto personale (LOTO)",
+        "esito": "ok"
+      },
+      {
+        "n": 25,
+        "ora": "11:02:45",
+        "op": "Sicurezza traslo B",
+        "det": "Apri il cancello e fai entrare il tecnico",
+        "esito": "ok"
+      },
+      {
+        "n": 26,
+        "ora": "11:02:45",
+        "op": "Missione di prelievo",
+        "det": "O1 Comune di Prato: TR-STD da A-01-1 (lotto 2026-10-05, ciclo 1.8 min)",
+        "esito": "ok"
+      },
+      {
+        "n": 27,
+        "ora": "11:02:45",
+        "op": "Missione di prelievo",
+        "det": "O2 Noleggi Arno: TR-PED da A-02-3 (lotto 2026-11-02, ciclo 3.1 min)",
+        "esito": "ok"
+      },
+      {
+        "n": 28,
+        "ora": "11:02:45",
+        "op": "Errore",
+        "det": "O3: il traslo B non è in automatico (tecnico nel corridoio). Non si mandano missioni a un corridoio fermo.",
+        "esito": "errore"
+      },
+      {
+        "n": 29,
+        "ora": "11:02:45",
+        "op": "Missione di prelievo",
+        "det": "O3 Carpenteria Valdera: LAM-30 da A-05-2 (lotto 2026-12-17, ciclo 3.7 min) — deroga FIFO: il lotto più vecchio è nel corridoio fermo",
+        "esito": "attenzione"
+      },
+      {
+        "n": 30,
+        "ora": "11:02:45",
+        "op": "Missione di prelievo",
+        "det": "O5 Edil Toscana: PAL-BASI da A-03-1 (lotto 2026-09-15, ciclo 2.5 min)",
+        "esito": "ok"
+      },
+      {
+        "n": 31,
+        "ora": "11:02:45",
+        "op": "Esito del tecnico",
+        "det": "sensore di posizione del traslo B sostituito e tarato",
+        "esito": "ok"
+      },
+      {
+        "n": 32,
+        "ora": "11:02:45",
+        "op": "Sicurezza traslo B",
+        "det": "Tecnico fuori dal corridoio: chiudi il cancello",
+        "esito": "ok"
+      },
+      {
+        "n": 33,
+        "ora": "11:02:45",
+        "op": "Sicurezza traslo B",
+        "det": "Togli il lucchetto e richiudi il sezionatore",
+        "esito": "ok"
+      },
+      {
+        "n": 34,
+        "ora": "11:02:45",
+        "op": "Sicurezza traslo B",
+        "det": "Fai un ciclo di prova a vuoto",
+        "esito": "ok"
+      },
+      {
+        "n": 35,
+        "ora": "11:02:45",
+        "op": "Sicurezza traslo B",
+        "det": "Rimetti il traslo in AUTOMATICO",
+        "esito": "ok"
+      },
+      {
+        "n": 36,
+        "ora": "11:02:45",
+        "op": "Missione di prelievo",
+        "det": "O4 Comune di Empoli: CART-SEG da B-06-3 (lotto 2026-11-10, ciclo 4.4 min)",
+        "esito": "ok"
+      },
+      {
+        "n": 37,
+        "ora": "11:02:45",
+        "op": "Turno chiuso",
+        "det": "ordini evasi e trasli in automatico",
+        "esito": "ok"
+      },
+      {
+        "n": 38,
+        "ora": "11:02:45",
+        "op": "Report AS/RS prodotto",
+        "det": "",
+        "esito": "ok"
+      },
+      {
+        "n": 39,
+        "ora": "11:02:45",
+        "op": "Controllo esercitazione",
+        "det": "75/100",
+        "esito": "ok"
+      },
+      {
+        "n": 40,
+        "ora": "11:02:46",
+        "op": "Collaudo automatico",
+        "det": "19/19",
+        "esito": "ok"
+      },
+      {
+        "n": 41,
+        "ora": "11:02:46",
+        "op": "Suggerimento richiesto",
+        "det": "Esercitazione completata",
+        "esito": "ok"
+      },
+      {
+        "n": 42,
+        "ora": "11:02:46",
+        "op": "Relazione scaricata",
+        "det": "",
+        "esito": "ok"
+      }
+    ],
+    "errori": [
+      {
+        "codice": "SAGOMA_ERRATA",
+        "msg": "P4 non può entrare: sbordo oltre 3 cm.",
+        "ora": "11:02:44"
+      },
+      {
+        "codice": "CELLA_ERRATA",
+        "msg": "P2: TR-PED è già tutto nel corridoio A: questo pallet va nel corridoio B, così un guasto di un traslo non blocca l'articolo.",
+        "ora": "11:02:44"
+      },
+      {
+        "codice": "GUASTO_ERRATO",
+        "msg": "Mai entrare nel corridoio di un traslo che non è in manuale e messo in sicurezza: il traslo può muoversi in qualsiasi momento.",
+        "ora": "11:02:44"
+      },
+      {
+        "codice": "PROCEDURA",
+        "msg": "«Apri il cancello e fai entrare il tecnico» non è il passo giusto adesso: prima «Metti il traslo in modalità MANUALE».",
+        "ora": "11:02:44"
+      },
+      {
+        "codice": "TRASLO_FERMO",
+        "msg": "O3: il traslo B non è in automatico (tecnico nel corridoio). Non si mandano missioni a un corridoio fermo.",
+        "ora": "11:02:45"
+      }
+    ],
+    "report": {
+      "data": "17/12/2026, 11:02:45"
+    },
+    "fase": "fine",
+    "celle": {
+      "A-01-1": null,
+      "A-01-2": {
+        "art": "MIN-VAR",
+        "lotto": "2026-08-01",
+        "pallet": null
+      },
+      "A-01-3": null,
+      "A-01-4": null,
+      "A-02-1": {
+        "art": "TR-STD",
+        "lotto": "2026-12-17",
+        "pallet": "P1"
+      },
+      "A-02-2": null,
+      "A-02-3": null,
+      "A-02-4": {
+        "art": "MIN-VAR",
+        "lotto": "2026-08-11",
+        "pallet": null
+      },
+      "A-03-1": null,
+      "A-03-2": {
+        "art": "MIN-VAR",
+        "lotto": "2026-08-05",
+        "pallet": null
+      },
+      "A-03-3": null,
+      "A-03-4": null,
+      "A-04-1": {
+        "art": "MIN-VAR",
+        "lotto": "2026-08-07",
+        "pallet": null
+      },
+      "A-04-2": null,
+      "A-04-3": null,
+      "A-04-4": {
+        "art": "MIN-VAR",
+        "lotto": "2026-08-12",
+        "pallet": null
+      },
+      "A-05-1": {
+        "art": "MIN-VAR",
+        "lotto": "2026-08-05",
+        "pallet": null
+      },
+      "A-05-2": null,
+      "A-05-3": null,
+      "A-05-4": null,
+      "A-06-1": null,
+      "A-06-2": null,
+      "A-06-3": {
+        "art": "MIN-VAR",
+        "lotto": "2026-08-09",
+        "pallet": null
+      },
+      "A-06-4": null,
+      "B-01-1": {
+        "art": "MIN-VAR",
+        "lotto": "2026-08-01",
+        "pallet": null
+      },
+      "B-01-2": {
+        "art": "TR-PED",
+        "lotto": "2026-12-17",
+        "pallet": "P2"
+      },
+      "B-01-3": {
+        "art": "MIN-VAR",
+        "lotto": "2026-08-14",
+        "pallet": null
+      },
+      "B-01-4": null,
+      "B-02-1": null,
+      "B-02-2": {
+        "art": "TR-STD",
+        "lotto": "2026-11-20",
+        "pallet": null
+      },
+      "B-02-3": null,
+      "B-02-4": {
+        "art": "MIN-VAR",
+        "lotto": "2026-08-12",
+        "pallet": null
+      },
+      "B-03-1": {
+        "art": "MIN-VAR",
+        "lotto": "2026-08-03",
+        "pallet": null
+      },
+      "B-03-2": {
+        "art": "PAL-BASI",
+        "lotto": "2026-12-17",
+        "pallet": "P3"
+      },
+      "B-03-3": null,
+      "B-03-4": null,
+      "B-04-1": null,
+      "B-04-2": null,
+      "B-04-3": {
+        "art": "MIN-VAR",
+        "lotto": "2026-08-07",
+        "pallet": null
+      },
+      "B-04-4": null,
+      "B-05-1": {
+        "art": "MIN-VAR",
+        "lotto": "2026-08-09",
+        "pallet": null
+      },
+      "B-05-2": {
+        "art": "LAM-30",
+        "lotto": "2026-10-30",
+        "pallet": null
+      },
+      "B-05-3": null,
+      "B-05-4": null,
+      "B-06-1": {
+        "art": "MIN-VAR",
+        "lotto": "2026-08-11",
+        "pallet": null
+      },
+      "B-06-2": null,
+      "B-06-3": null,
+      "B-06-4": null
+    },
+    "pallet": [
+      {
+        "id": "P1",
+        "sscc": "380123450000001014",
+        "art": "TR-STD",
+        "pz": 40,
+        "h": 1.7,
+        "sbordo": 0,
+        "peso": 620,
+        "bancale": true,
+        "etichetta": true,
+        "qtaOk": true,
+        "problema": null,
+        "lotto": "2026-12-17",
+        "stato": "stoccato",
+        "esito": "accetta",
+        "cella": "A-02-1",
+        "esiti": {
+          "sagoma": true,
+          "cella": true
+        }
+      },
+      {
+        "id": "P2",
+        "sscc": "380123450000001021",
+        "art": "TR-PED",
+        "pz": 60,
+        "h": 1.1,
+        "sbordo": 1,
+        "peso": 480,
+        "bancale": true,
+        "etichetta": true,
+        "qtaOk": true,
+        "problema": null,
+        "lotto": "2026-12-17",
+        "stato": "stoccato",
+        "esito": "accetta",
+        "cella": "B-01-2",
+        "esiti": {
+          "sagoma": true,
+          "cella": false
+        }
+      },
+      {
+        "id": "P3",
+        "sscc": "380123450000001038",
+        "art": "PAL-BASI",
+        "pz": 36,
+        "h": 0.9,
+        "sbordo": 0,
+        "peso": 950,
+        "bancale": true,
+        "etichetta": true,
+        "qtaOk": true,
+        "problema": null,
+        "lotto": "2026-12-17",
+        "stato": "stoccato",
+        "esito": "accetta",
+        "cella": "B-03-2",
+        "esiti": {
+          "sagoma": true,
+          "cella": true
+        }
+      },
+      {
+        "id": "P4",
+        "sscc": "380123450000001045",
+        "art": "TUB-48",
+        "pz": 120,
+        "h": 1.15,
+        "sbordo": 6,
+        "peso": 700,
+        "bancale": true,
+        "etichetta": true,
+        "qtaOk": true,
+        "problema": "sbordo",
+        "lotto": "2026-12-17",
+        "stato": "scartato",
+        "esito": "sbordo",
+        "cella": null,
+        "esiti": {
+          "sagoma": false
+        }
+      },
+      {
+        "id": "P5",
+        "sscc": "380123450000001052",
+        "art": "LAM-30",
+        "pz": 25,
+        "h": 0.6,
+        "sbordo": 0,
+        "peso": 980,
+        "bancale": true,
+        "etichetta": true,
+        "qtaOk": true,
+        "problema": null,
+        "lotto": "2026-12-17",
+        "stato": "stoccato",
+        "esito": "accetta",
+        "cella": "A-05-2",
+        "esiti": {
+          "sagoma": true,
+          "cella": true
+        }
+      },
+      {
+        "id": "P6",
+        "sscc": "380123450000001069",
+        "art": "TUB-48",
+        "pz": 200,
+        "h": 1,
+        "sbordo": 0,
+        "peso": 1180,
+        "bancale": true,
+        "etichetta": true,
+        "qtaOk": true,
+        "problema": "peso",
+        "lotto": "2026-12-17",
+        "stato": "scartato",
+        "esito": "peso",
+        "cella": null,
+        "esiti": {
+          "sagoma": true
+        }
+      },
+      {
+        "id": "P7",
+        "sscc": "380123450000001076",
+        "art": "CART-SEG",
+        "pz": 150,
+        "h": 1.1,
+        "sbordo": 0,
+        "peso": 300,
+        "bancale": true,
+        "etichetta": false,
+        "qtaOk": true,
+        "problema": "etichetta",
+        "lotto": "2026-12-17",
+        "stato": "scartato",
+        "esito": "etichetta",
+        "cella": null,
+        "esiti": {
+          "sagoma": true
+        }
+      },
+      {
+        "id": "P8",
+        "sscc": "380123450000001083",
+        "art": "TR-PED",
+        "pz": 40,
+        "h": 1.05,
+        "sbordo": 0,
+        "peso": 450,
+        "bancale": true,
+        "etichetta": true,
+        "qtaOk": false,
+        "problema": "quantita",
+        "lotto": "2026-12-17",
+        "stato": "scartato",
+        "esito": "quantita",
+        "cella": null,
+        "esiti": {
+          "sagoma": true
+        }
+      }
+    ],
+    "ordini": [
+      {
+        "id": "O1",
+        "cliente": "Comune di Prato",
+        "art": "TR-STD",
+        "stato": "evaso",
+        "cella": "A-01-1",
+        "lotto": "2026-10-05",
+        "deroga": false,
+        "esiti": {
+          "prelievo": true
+        }
+      },
+      {
+        "id": "O2",
+        "cliente": "Noleggi Arno",
+        "art": "TR-PED",
+        "stato": "evaso",
+        "cella": "A-02-3",
+        "lotto": "2026-11-02",
+        "deroga": false,
+        "esiti": {
+          "prelievo": true
+        }
+      },
+      {
+        "id": "O3",
+        "cliente": "Carpenteria Valdera",
+        "art": "LAM-30",
+        "stato": "evaso",
+        "cella": "A-05-2",
+        "lotto": "2026-12-17",
+        "deroga": true,
+        "esiti": {
+          "prelievo": false
+        }
+      },
+      {
+        "id": "O4",
+        "cliente": "Comune di Empoli",
+        "art": "CART-SEG",
+        "stato": "evaso",
+        "cella": "B-06-3",
+        "lotto": "2026-11-10",
+        "deroga": false,
+        "esiti": {
+          "prelievo": true
+        }
+      },
+      {
+        "id": "O5",
+        "cliente": "Edil Toscana",
+        "art": "PAL-BASI",
+        "stato": "evaso",
+        "cella": "A-03-1",
+        "lotto": "2026-09-15",
+        "deroga": false,
+        "esiti": {
+          "prelievo": true
+        }
+      }
+    ],
+    "missioni": [
+      {
+        "tipo": "deposito",
+        "pallet": "P1",
+        "art": "TR-STD",
+        "cella": "A-02-1",
+        "corr": "A",
+        "ciclo_min": 2.2
+      },
+      {
+        "tipo": "deposito",
+        "pallet": "P2",
+        "art": "TR-PED",
+        "cella": "B-01-2",
+        "corr": "B",
+        "ciclo_min": 2.3
+      },
+      {
+        "tipo": "deposito",
+        "pallet": "P3",
+        "art": "PAL-BASI",
+        "cella": "B-03-2",
+        "corr": "B",
+        "ciclo_min": 2.9
+      },
+      {
+        "tipo": "deposito",
+        "pallet": "P5",
+        "art": "LAM-30",
+        "cella": "A-05-2",
+        "corr": "A",
+        "ciclo_min": 3.7
+      },
+      {
+        "tipo": "prelievo",
+        "ordine": "O1",
+        "art": "TR-STD",
+        "cella": "A-01-1",
+        "corr": "A",
+        "ciclo_min": 1.8
+      },
+      {
+        "tipo": "prelievo",
+        "ordine": "O2",
+        "art": "TR-PED",
+        "cella": "A-02-3",
+        "corr": "A",
+        "ciclo_min": 3.1
+      },
+      {
+        "tipo": "prelievo",
+        "ordine": "O3",
+        "art": "LAM-30",
+        "cella": "A-05-2",
+        "corr": "A",
+        "ciclo_min": 3.7
+      },
+      {
+        "tipo": "prelievo",
+        "ordine": "O5",
+        "art": "PAL-BASI",
+        "cella": "A-03-1",
+        "corr": "A",
+        "ciclo_min": 2.5
+      },
+      {
+        "tipo": "prelievo",
+        "ordine": "O4",
+        "art": "CART-SEG",
+        "cella": "B-06-3",
+        "corr": "B",
+        "ciclo_min": 4.4
+      }
+    ],
+    "corr": {
+      "A": "automatico",
+      "B": "automatico"
+    },
+    "manut": {
+      "corr": "B",
+      "tipo": "guasto",
+      "decisione": "fuori servizio",
+      "passo": 7,
+      "tecnico": true,
+      "esitoDec": false
+    },
+    "stats": {
+      "errProc": 1
+    }
+  }
+}
