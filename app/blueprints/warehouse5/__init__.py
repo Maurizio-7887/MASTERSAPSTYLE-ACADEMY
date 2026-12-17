@@ -26,6 +26,9 @@ SIMULATORI = {
                 "descrizione": "Prelevi un ordine seguendo le luci, smisti la merce di 4 clienti sulla parete put-to-light, prelevi con la voce in cuffia e la cifra di controllo; gestisci mancanze e merce danneggiata e confronti le tecnologie."},    "vision": {"file": "master_vision_control.html", "chiave": "MASTER_VISION_CONTROL_v1", "icona": "📷",
                "titolo": "MASTER VISION CONTROL — Controllo automatico dei colli", "ore": 4,
                "descrizione": "Alla linea di controllo prima del carico verifichi codice SSCC, peso, dimensioni e foto di ogni collo; chiedi il controllo umano quando la telecamera è incerta, registri le non conformità e fai partire DDT che corrispondono ai colli caricati."},
+    "yard": {"file": "master_yard_management.html", "chiave": "MASTER_YARD_MANAGEMENT_v1", "icona": "🚛",
+             "titolo": "MASTER YARD MANAGEMENT — Piazzale, baie e camion", "ore": 4,
+             "descrizione": "Prenoti le baie in agenda, registri gli arrivi e controlli i documenti al gate, chiami i camion in baia, gestisci ritardi, corrieri non prenotati e documenti mancanti, accetti con riserva e misuri permanenze e saturazione delle baie."},
 }
 
 

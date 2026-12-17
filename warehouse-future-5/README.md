@@ -37,7 +37,7 @@ A destra, in entrambi i simulatori: **percorso** delle fasi (fatte ✓, attuale 
 | 3 | MASTER AUTOMATED STORAGE — AS/RS | Da sviluppare |
 | 4 | **MASTER SMART PICKING** — pick-to-light, put-to-light, voice | **Consegnato e collaudato** (priorità 1 dei restanti) |
 | 5 | **MASTER VISION CONTROL** | **Consegnato e collaudato** (priorità 2) |
-| 6 | MASTER YARD MANAGEMENT | Da sviluppare |
+| 6 | **MASTER YARD MANAGEMENT** | **Consegnato e collaudato** (priorità 3) |
 | 7 | MASTER DIGITAL TWIN WAREHOUSE | Da sviluppare |
 | 8 | Laboratorio IoT, manutenzione predittiva e sicurezza | Da sviluppare |
 | 9 | Missione finale integrata | Da sviluppare (richiede 1–8) |
@@ -182,6 +182,18 @@ File `master_vision_control.html` (archivio `MASTER_VISION_CONTROL_v1`); testo d
 - **Registro NC** con azione correttiva per motivo; **corrispondenza colli–DDT**: emetti, emetti in parziale con numero colli e peso misurato dei conformi, trattieni (cliente senza parziali). Collegato alla prova UF 9 (scheda ③ della mappa).
 - **Valutazione 100**: decisioni sui colli 40, controllo umano 10, azioni correttive 15, colli–DDT 20, report 5, nessun errore 5, autonomia 5.
 - **Collaudo** (clic reali seguendo solo Virgilio): Es. 1 = 100/100, Es. 2 = 100/100, Es. 2 con errori voluti = 78/100; pulsanti 9/9; test interno 17/17; contorno dorato presente a ogni passo; nessun errore JavaScript. Comando: `python3 tests/collaudo_vision.py`.
+
+## 12. MASTER YARD MANAGEMENT — sintesi
+
+File `master_yard_management.html` (archivio `MASTER_YARD_MANAGEMENT_v1`); testo da studiare `studio_yard.html`. Orologio a eventi dalle 07:00: avanza solo con «Avanza».
+
+- **Agenda**: 5 baie (2 rampe ricevimento, 2 rampe spedizione, baia furgoni) con compatibilità operazione/mezzo e controllo delle sovrapposizioni (durata + 15 min di margine); grafico dell'agenda e dell'occupazione reale.
+- **Gate**: ingresso / trattenere (riferimento ordine d'acquisto mancante, arrivo dopo 20 min) / respingere; corriere non prenotato; arrivo in anticipo.
+- **Code e baie**: chiamata in baia compatibile e libera, divieto di occupare una baia prenotata entro 20 min per un camion puntuale; ritardo oltre 30 min da riprogrammare.
+- **Controlli**: scarico con conteggio colli e accettazione con riserva (33 su 34), carico verificato con consegna del DDT; uscita che libera la baia.
+- **KPI**: attesa media, permanenza media e massima, puntualità, saturazione per baia, riserve.
+- **Valutazione 100**: agenda 20, gate 20, baie e code 15, ritardi 10, carico/scarico 15, chiusura 15, autonomia 5.
+- **Collaudo** (clic reali seguendo solo Virgilio): Es. 1 = 100/100, Es. 2 = 100/100, Es. 2 con errori voluti = 78/100; pulsanti 9/9; test interno 15/15; contorno dorato presente a ogni passo; nessun errore JavaScript. Comando: `python3 tests/collaudo_yard.py`.
 
 ## 9. Funzionalità completate e mancanti
 

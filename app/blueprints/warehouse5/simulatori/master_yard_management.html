@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MASTER YARD MANAGEMENT · Piazzale, baie e camion · Master Academy</title>
+<style>
+:root{--shell:#18354b;--shell2:#24496f;--blu:#24658f;--blu-s:#194b70;--sfondo:#eef2f6;--bordo:#cbd5df;--testo:#32363A;--att:#6A6D70;
+--verde:#107E3E;--arancio:#E9730C;--rosso:#BB0000;--viola:#7C3AED;--oro:#e5a319}
+*{box-sizing:border-box}
+body{margin:0;font-family:"72","Segoe UI",Arial,sans-serif;background:var(--sfondo);color:var(--testo);font-size:14px}
+header{background:var(--shell);color:#fff;padding:8px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:1.05rem;margin:0;letter-spacing:.02em}
+header .sub{font-size:.8rem;opacity:.8}
+header .info{margin-left:auto;display:flex;gap:14px;font-size:.82rem;align-items:center}
+header .info b{color:#ffd277}
+.toolbar{background:#fff;border-bottom:1px solid var(--bordo);padding:6px 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.toolbar button{font:inherit;font-size:.82rem;padding:6px 10px;border:1px solid #8fbbd1;background:#fff;color:#174868;border-radius:6px;cursor:pointer}
+.toolbar button:hover{background:#eaf3fa}
+.toolbar .sep{flex:1}
+.toolbar label{font-size:.8rem;color:var(--att)}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr) 330px;gap:12px;padding:12px;align-items:start}
+nav.menu{background:#fff;border:1px solid var(--bordo);border-radius:10px;padding:8px;position:sticky;top:8px}
+nav.menu h2{font-size:.75rem;text-transform:uppercase;color:var(--att);margin:6px 6px 8px;letter-spacing:.05em}
+nav.menu button{display:flex;width:100%;text-align:left;gap:8px;align-items:center;font:inherit;padding:9px 8px;border:0;background:none;border-radius:7px;cursor:pointer;color:#183b58;margin-bottom:2px}
+nav.menu button:hover{background:#eaf3fa}
+nav.menu button.attivo{background:#dcebf6;font-weight:700}
+nav.menu .st{margin-left:auto;font-size:.72rem;padding:1px 6px;border-radius:9px;background:#e5e8ee;color:#555}
+nav.menu .st.ok{background:#d9f2e3;color:var(--verde)}
+nav.menu .st.att{background:#fde7d2;color:#9a4a00}
+main{min-width:0}
+.pannello{background:#fff;border:1px solid var(--bordo);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.pannello h2{margin:0 0 10px;font-size:1.05rem;color:var(--shell)}
+.pannello h3{margin:14px 0 8px;font-size:.95rem;color:var(--blu-s)}
+.nota{background:#f4f8fb;border-left:4px solid var(--blu);padding:8px 12px;font-size:.86rem;margin:8px 0;line-height:1.45}
+.avviso{background:#fff4e5;border-left:4px solid var(--arancio);padding:8px 12px;font-size:.86rem;margin:8px 0}
+.allarme{background:#fdecec;border:2px solid var(--rosso);border-radius:9px;padding:10px 14px;margin-bottom:10px}
+.allarme h3{margin:0 0 6px;color:var(--rosso)}
+.btn{font:inherit;font-size:.86rem;padding:8px 12px;border-radius:7px;border:1px solid #0e6895;background:#0c5e91;color:#fff;cursor:pointer;margin:2px 4px 2px 0}
+.btn.sec{background:#fff;color:#174868;border-color:#8fbbd1}
+.btn.ros{background:var(--rosso);border-color:#900}
+.btn.ver{background:var(--verde);border-color:#0b5e2e}
+.btn[disabled]{opacity:.45;cursor:default}
+table{border-collapse:collapse;width:100%;font-size:.82rem}
+th,td{border-bottom:1px solid #e1e6ec;padding:5px 6px;text-align:left;vertical-align:top}
+th{background:#f3f6f9;color:#40576a;font-weight:600;position:sticky;top:0}
+td.num,th.num{text-align:right}
+.scroll{max-height:520px;overflow:auto;border:1px solid #e1e6ec;border-radius:6px}
+.pill{display:inline-block;padding:1px 7px;border-radius:9px;font-size:.74rem;font-weight:600}
+.p-ok{background:#d9f2e3;color:var(--verde)}.p-att{background:#fde7d2;color:#9a4a00}.p-ko{background:#f9dcdc;color:var(--rosso)}.p-n{background:#e5e8ee;color:#555}.p-vi{background:#ece3fb;color:#5b21b6}
+select,input[type=number],input[type=text]{font:inherit;font-size:.82rem;padding:4px 6px;border:1px solid #b6c3cf;border-radius:5px;background:#fff}
+.griglia{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.kpi{background:#f6f9fb;border:1px solid #dde5ec;border-radius:8px;padding:8px 10px}
+.kpi .v{font-size:1.15rem;font-weight:700;color:var(--shell)}
+.kpi .l{font-size:.74rem;color:var(--att)}
+.cc{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:12px}
+.mappa svg{width:100%;height:auto;background:#f8fafc;border:1px solid #dde5ec;border-radius:8px}
+.tele{font-size:.82rem}
+.tele div{display:flex;justify-content:space-between;border-bottom:1px dashed #e1e6ec;padding:4px 0}
+.tele b{color:var(--shell)}
+.barra{height:12px;background:#e5e8ee;border-radius:6px;overflow:hidden;margin:4px 0}
+.barra i{display:block;height:100%;background:var(--verde)}
+aside.virgilio{background:#fff;border:2px solid #0a6ed1;border-radius:13px;padding:14px;position:sticky;top:8px;max-height:calc(100vh - 20px);overflow:auto;box-shadow:0 8px 28px rgba(15,45,70,.15)}
+aside.virgilio h2{margin:0;font-size:1.05rem;color:#0b4873}
+aside.virgilio .modo{font-size:.78rem;color:#536b7b;margin:4px 0 8px}
+aside.virgilio dl{margin:0;font-size:.85rem;line-height:1.45}
+aside.virgilio dt{font-weight:700;color:#0b4873;margin-top:8px;font-size:.78rem;text-transform:uppercase;letter-spacing:.03em}
+aside.virgilio dd{margin:2px 0 0}
+aside.virgilio .ult{font-size:.76rem;color:#596e7d;margin-top:10px;border-top:1px solid #e1e6ec;padding-top:6px}
+.vg-target{outline:4px solid var(--oro)!important;outline-offset:3px!important;box-shadow:0 0 0 8px rgba(245,187,51,.25)!important}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2000;display:flex;flex-direction:column;gap:6px;align-items:center}
+#toast div{background:#18354b;color:#fff;padding:9px 16px;border-radius:8px;font-size:.86rem;max-width:640px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#toast div.ko{background:var(--rosso)}
+#modal{position:fixed;inset:0;background:rgba(10,25,40,.45);display:none;align-items:center;justify-content:center;z-index:1500}
+#modal.on{display:flex}
+#modal .box{background:#fff;border-radius:12px;max-width:900px;width:calc(100% - 40px);max-height:88vh;overflow:auto;padding:18px 20px}
+#modal h2{margin:0 0 10px;color:var(--shell)}
+.thumb{cursor:zoom-in;border:1px solid #ccd;border-radius:4px;display:block}
+.chk-row td:first-child{width:28px;font-size:1.1rem}
+.small{font-size:.78rem;color:var(--att)}
+#print-area{display:none}
+@media (max-width:1150px){.layout{grid-template-columns:1fr}.cc{grid-template-columns:1fr}nav.menu,aside.virgilio{position:static}}
+@media print{body>*:not(#print-area){display:none!important}#print-area{display:block!important;font-size:11pt}}
+.vg-perc{background:#f4f8fb;border:1px solid #d6e3ee;border-radius:8px;padding:7px 10px;margin:6px 0}
+.vg-perc ol{list-style:none;margin:4px 0 0;padding:0;font-size:.8rem;line-height:1.55}
+.vg-perc li{color:#8a99a6}.vg-perc li.fatto{color:#107E3E}.vg-perc li.ora{color:#0b4873;font-weight:700}
+.vg-box{background:#fbfaf3;border:1px solid #eadfb8;border-radius:8px;padding:8px 10px;margin:8px 0}
+.vg-box p{margin:4px 0;font-size:.88rem;line-height:1.45}
+.vg-reale{font-size:.82rem;color:#5b4a12;background:#fff7dc;border-radius:6px;padding:5px 7px;margin-top:5px;line-height:1.4}
+.vg-tit{font-weight:700;color:#0b4873;font-size:.78rem;text-transform:uppercase;letter-spacing:.03em;margin-top:8px}
+.vg-ora{border:2px solid #e5a319;border-radius:9px;padding:8px 10px;margin:10px 0;background:#fffdf6}
+.vg-passi{margin:4px 0 0;padding-left:20px;font-size:.86rem;line-height:1.5}
+.vg-fb{font-size:.84rem;border-radius:6px;padding:6px 8px;margin:4px 0;line-height:1.4}
+.vg-fb.ok{background:#e8f6ee;color:#0b5e2e}.vg-fb.ko{background:#fdecec;color:#8a0000}.vg-fb.att{background:#fff4e5;color:#8a4a00}
+.vg-parole{font-size:.84rem;margin:8px 0}.vg-parole summary{cursor:pointer;color:#0b4873;font-weight:700}.vg-parole ul{padding-left:18px;margin:6px 0;line-height:1.45}
+aside.virgilio{width:auto}
+.layout{grid-template-columns:210px minmax(0,1fr) 360px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>MASTER YARD MANAGEMENT · Piazzale, baie e camion</h1>
+  <div class="sub">Ferro &amp; Transenne Srl · Piazzale, gate e baie di carico/scarico · simulazione didattica Master Academy</div></div>
+  <div class="info"><span id="h-scen"></span><span>Tempo: <b id="h-tempo">00:00</b></span><span>Attività: <b id="h-att">00:00</b></span><span>Punteggio: <b id="h-punti">0</b>/100</span></div>
+</header>
+<div class="toolbar">
+  <button id="tb-salva" data-act="salva">💾 Salva</button>
+  <button id="tb-controlla" data-act="controlla">✔ Controlla</button>
+  <button id="tb-test" data-act="test">🧪 Test</button>
+  <button id="tb-sugg" data-act="sugg">💡 Suggerimento</button>
+  <button id="tb-azzera" data-act="azzera">↺ Azzera esercizio e rifallo da zero</button>
+  <button id="tb-relazione" data-act="relazione">📄 Scarica relazione</button>
+  <button id="tb-json" data-act="json">⬇ Esporta risultati JSON</button>
+  <button id="tb-stampa" data-act="stampa">🖨 Stampa report</button>
+  <span class="sep"></span><span class="small" id="salvato"></span>
+</div>
+<div class="layout">
+  <nav class="menu" id="menu"></nav>
+  <main id="centro"></main>
+  <aside class="virgilio" id="virgilio"></aside>
+</div>
+<div id="toast"></div>
+<div id="modal"><div class="box" id="modal-box"></div></div>
+<div id="print-area"></div>
+<script>
+'use strict';
+/* ============================================================
+   MASTER YARD MANAGEMENT — motore (nessuna dipendenza dal DOM)
+   Orologio in minuti dalle 07:00. Il tempo avanza solo con «Avanza».
+   ============================================================ */
+const VERSIONE='1.0.0', KEY='MASTER_YARD_MANAGEMENT_v1';
+const ATTRACCO=5, USCITA=5, MARGINE=15, RITARDO=30, DOC_ATTESA=20, FINESTRA=300;
+const hhmm=m=>{const t=420+Math.round(m);return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');};
+const BAIE={R1:{n:'Rampa 1',op:['scarico'],mezzi:['bilico','motrice'],d:'Ricevimento'},R2:{n:'Rampa 2',op:['scarico'],mezzi:['bilico','motrice'],d:'Ricevimento'},
+ R3:{n:'Rampa 3',op:['carico'],mezzi:['bilico','motrice'],d:'Spedizione'},R4:{n:'Rampa 4',op:['carico'],mezzi:['bilico','motrice'],d:'Spedizione'},
+ R5:{n:'Baia furgoni',op:['carico','scarico'],mezzi:['furgone'],d:'Piano terra, senza rampa'}};
+const MEZZI={bilico:'Bilico (semirimorchio 13,6 m)',motrice:'Motrice (camion 8 m)',furgone:'Furgone'};
+// id, targa, vettore, controparte, operazione, mezzo, slot (min da 07:00, null = non prenotato), arrivo reale, durata, documenti completi, colli DDT, colli reali, nota documenti
+const CAMION={
+ T1:['FG 512 KL','Trasporti Adriatici','Acciaierie Venete (fornitore lamiere)','scarico','bilico',0,0,60,true,22,22,'DDT 4471 · ordine d\'acquisto PO-2291'],
+ T2:['PT 118 ZA','Trasporti Toscani','Comune di Prato (cliente)','carico','bilico',30,28,45,true,3,3,'Ordine OV-4512 pronto · DDT 812/2026 da consegnare'],
+ T3:['RM 77 FD','Tubi Italia','Tubi Italia (fornitore tubolari)','scarico','motrice',30,20,40,true,34,33,'DDT 1180 · ordine d\'acquisto PO-2296'],
+ T4:['FI 903 BB','Logistica Valdarno','Edil Toscana (cliente)','carico','bilico',60,110,50,true,4,4,'Ordine OV-4519 pronto · DDT 813/2026 da consegnare'],
+ T5:['BO 245 TT','Autotrasporti Emilia','Ferramenta Nord (fornitore bulloneria)','scarico','bilico',90,88,45,false,18,18,'DDT 772 · riferimento ordine d\'acquisto MANCANTE'],
+ T6:['PO 61 GH','Noleggi Arno','Noleggi Arno (cliente)','carico','motrice',120,118,30,true,6,6,'Ordine OV-4527 pronto · DDT 815/2026 da consegnare'],
+ T7:['LU 3 CC','Corriere Espresso','Pacchi per l\'ufficio tecnico','scarico','furgone',null,105,15,true,2,2,'Lettera di vettura del corriere · non prenotato'],
+ T8:['AR 40 VR','Trasporti Aretini','Vernici Toscane (fornitore)','scarico','bilico',150,152,40,true,12,12,'DDT 309 · ordine d\'acquisto PO-2310']};
+const SCEN={
+ 1:{titolo:'Esercitazione 1 — Cinque camion, senza ritardi né documenti mancanti',camion:['T1','T2','T3','T6','T8'],obiettivo:'Far entrare, lavorare e uscire ogni camion con i documenti in regola e il minimo di attese.'},
+ 2:{titolo:'Esercitazione 2 — Otto camion con ritardo, documenti mancanti e corriere non prenotato',camion:Object.keys(CAMION),obiettivo:'Mantenere il piazzale fluido e in regola anche con ritardi, documenti mancanti, arrivi non prenotati e differenze di colli.'}};
+
+function nuovo(scen){const ids=SCEN[scen].camion;
+ const camion=ids.map(id=>{const c=CAMION[id];let a=c[6];if(scen===1&&id==='T3')a=28;return {id,targa:c[0],vettore:c[1],controparte:c[2],op:c[3],mezzo:c[4],slot:c[5],arrivo:a,dur:c[7],docOk:scen===1?true:c[8],colliDDT:c[9],colliReali:c[10],nota:scen===1&&id==='T5'?c[11]:c[11],
+  piano:null,origDocKo:!(scen===1?true:c[8]),stato:'previsto',tGate:null,tIngresso:null,tBaia:null,tFine:null,tUscita:null,baia:null,docArrivo:null,riprog:null,allarme:false,esiti:{}};});
+ return {v:VERSIONE,scen,t0:Date.now(),lastAct:Date.now(),activeMs:0,seq:0,rev:0,letto:false,modo:'guidata',hint:0,log:[],errori:[],report:null,
+  fase:'piano',t:0,camion,alert:[],stats:{errPiano:0}};}
+const R=(ok,msg)=>({ok,msg});
+function log(S,op,det,esito){S.log.push({n:++S.seq,ora:new Date().toLocaleTimeString('it-IT'),clock:hhmm(S.t),op,det:det||'',esito:esito||'ok'});if(S.log.length>900)S.log.shift();}
+function err(S,codice,msg){S.errori.push({codice,msg,clock:hhmm(S.t),ora:new Date().toLocaleTimeString('it-IT')});log(S,'Errore',msg,'errore');S.rev++;return R(false,msg);}
+const sc=S=>SCEN[S.scen], cam=(S,id)=>S.camion.find(c=>c.id===id);
+const prenotati=S=>S.camion.filter(c=>c.slot!==null);
+const compat=(c,b)=>BAIE[b].op.includes(c.op)&&BAIE[b].mezzi.includes(c.mezzo);
+function motivoIncompat(c,b){const B=BAIE[b];if(!B.mezzi.includes(c.mezzo))return `${B.n} non accoglie un ${c.mezzo}`;if(!B.op.includes(c.op))return `${B.n} è per ${B.op.join(' e ')}, non per ${c.op}`;return '';}
+const intervallo=c=>[c.slot,c.slot+c.dur+MARGINE];
+function sovrapposto(S,c,b){const [a1,a2]=intervallo(c);return prenotati(S).find(x=>x!==c&&x.piano===b&&!x.riprog&&(()=>{const [b1,b2]=intervallo(x);return a1<b2&&b1<a2;})());}
+
+/* ---------- 1. pianificazione dell'agenda ---------- */
+function opPianifica(S,id,b){if(S.fase!=='piano')return R(false,'L\'agenda si pianifica prima dell\'apertura del piazzale.');const c=cam(S,id);if(c.slot===null)return R(false,'Camion non prenotato.');
+ if(!b){c.piano=null;log(S,'Prenotazione tolta',id);return R(true,id+' senza baia.');}if(c.piano===b){log(S,'Operazione duplicata',id+' già su '+b,'duplicato');return R(false,'Già prenotato su '+BAIE[b].n+'.');}
+ const e=c.esiti;if(!compat(c,b)){if(e.piano===undefined)e.piano=false;S.stats.errPiano++;return err(S,'BAIA_INCOMPATIBILE',`${id}: ${motivoIncompat(c,b)}.`);}
+ const x=sovrapposto(S,c,b);if(x){if(e.piano===undefined)e.piano=false;S.stats.errPiano++;return err(S,'BAIA_SOVRAPPOSTA',`${id} su ${BAIE[b].n} dalle ${hhmm(c.slot)} si sovrappone a ${x.id} (${hhmm(x.slot)}–${hhmm(intervallo(x)[1])}).`);}
+ if(e.piano===undefined)e.piano=true;c.piano=b;S.rev++;log(S,'Baia prenotata',`${id} ${hhmm(c.slot)} → ${BAIE[b].n}`);return R(true,`${id} prenotato su ${BAIE[b].n} alle ${hhmm(c.slot)}.`);}
+function opApri(S){if(S.fase!=='piano')return R(false,'Operazione duplicata: piazzale già aperto.');if(!S.letto)return R(false,'Prima leggi l\'incarico.');
+ const m=prenotati(S).filter(c=>!c.piano);if(m.length)return R(false,'Prenota prima le baie di: '+m.map(c=>c.id).join(', ')+'.');
+ S.fase='run';S.t=0;S.rev++;log(S,'Piazzale aperto','ore 07:00');elabora(S);return R(true,'Piazzale aperto: sono le 07:00.');}
+
+/* ---------- 2. tempo ---------- */
+function prossimoEvento(S){const t=S.t,ev=[];for(const c of S.camion){if(c.stato==='previsto'&&c.arrivo>t)ev.push(c.arrivo);if(c.stato==='operazione'&&c.tFine>t)ev.push(c.tFine);
+ if(c.stato==='attesa documenti'&&c.docArrivo>t)ev.push(c.docArrivo);if(c.slot!==null&&c.stato==='previsto'&&!c.allarme&&!c.riprog&&c.slot+RITARDO>t)ev.push(c.slot+RITARDO);}return ev.length?Math.min(...ev):null;}
+function elabora(S){for(const c of S.camion){
+ if(c.stato==='previsto'&&c.arrivo<=S.t){c.stato='gate';c.tGate=c.arrivo;S.rev++;log(S,'Arrivo al gate',`${c.id} ${c.targa} ${c.vettore}${c.slot===null?' (NON prenotato)':c.arrivo<c.slot?` (in anticipo di ${c.slot-c.arrivo} min)`:c.arrivo>c.slot+15?` (in ritardo di ${c.arrivo-c.slot} min)`:''}`);}
+ if(c.stato==='operazione'&&c.tFine<=S.t){c.stato='controllo';S.rev++;log(S,'Operazione terminata',`${c.id} su ${BAIE[c.baia].n}: da controllare`);}
+ if(c.stato==='attesa documenti'&&c.docArrivo<=S.t){c.stato='gate';c.docOk=true;c.nota=c.nota.replace('MANCANTE','PO-2302 (inviato ora dall\'ufficio acquisti)');S.rev++;log(S,'Documenti arrivati',c.id+': riferimento ordine d\'acquisto ricevuto');}
+ if(c.slot!==null&&c.stato==='previsto'&&!c.allarme&&!c.riprog&&S.t>=c.slot+RITARDO){c.allarme=true;S.alert.push({id:c.id,t:S.t});S.rev++;log(S,'Ritardo',`${c.id} non è arrivato: ${S.t-c.slot} min di ritardo, baia ${BAIE[c.piano].n} ferma`,'attenzione');}}
+ if(S.camion.every(c=>['uscito','respinto'].includes(c.stato))&&S.fase==='run'){S.fase='fine';S.rev++;log(S,'Piazzale chiuso',`ore ${hhmm(S.t)}`);}}
+function opAvanza(S){if(S.fase!=='run')return R(false,S.fase==='piano'?'Apri prima il piazzale.':'Tutti i camion sono usciti.');const n=prossimoEvento(S);
+ if(n===null)return R(false,'Non ci sono eventi in arrivo: completa le operazioni aperte (controlli, uscite, baie).');S.t=n;log(S,'Avanza',`ore ${hhmm(n)}`);elabora(S);S.rev++;return R(true,'Sono le '+hhmm(n)+'.');}
+
+/* ---------- 3. gate, rampe, controlli, uscite ---------- */
+function opGate(S,id,dec){const c=cam(S,id);if(c.stato!=='gate'){log(S,'Operazione duplicata',id+' non è al gate','duplicato');return R(false,id+' non è al gate.');}
+ const giusta=c.docOk?'ingresso':'trattieni',k=c.docArrivo!==null?'gate2':'gate';
+ if(dec!==giusta){if(c.esiti[k]===undefined)c.esiti[k]=false;const m={respingi:c.docOk?'documenti in regola: respingerlo blocca una consegna attesa.':'manca solo un riferimento che l\'ufficio acquisti può inviare: si trattiene, non si respinge.',ingresso:'manca il riferimento dell\'ordine d\'acquisto: senza, la merce non si può ricevere né registrare.',trattieni:'documenti completi: trattenerlo crea attesa inutile.'}[dec];return err(S,'GATE_ERRATO',`${id}: ${m}`);}
+ if(c.esiti[k]===undefined)c.esiti[k]=true;
+ if(dec==='trattieni'){c.stato='attesa documenti';c.docArrivo=S.t+DOC_ATTESA;S.rev++;log(S,'Trattenuto al gate',`${id}: richiesto il riferimento all\'ufficio acquisti (circa ${DOC_ATTESA} min)`,'attenzione');return R(true,`${id} trattenuto al gate: documenti richiesti.`);}
+ c.stato='piazzale';c.tIngresso=S.t;S.rev++;log(S,'Ingresso registrato',`${id} ${c.targa} in piazzale`);return R(true,`${id} entra e attende in piazzale.`);}
+const occupante=(S,b)=>S.camion.find(c=>c.baia===b&&['in baia','operazione','controllo','pronto uscita'].includes(c.stato));
+function bloccataDaRitardo(S,b){return S.camion.some(c=>c.allarme&&!c.riprog&&c.piano===b&&c.stato==='previsto');}
+function opRampa(S,id,b){const c=cam(S,id);if(c.stato!=='piazzale')return R(false,id+' non è in attesa in piazzale.');if(!b)return R(false,'Scegli la baia.');
+ if(!compat(c,b)){if(c.esiti.rampa===undefined)c.esiti.rampa=false;return err(S,'RAMPA_INCOMPATIBILE',`${id}: ${motivoIncompat(c,b)}.`);}
+ const o=occupante(S,b);if(o){if(c.esiti.rampa===undefined)c.esiti.rampa=false;return err(S,'RAMPA_OCCUPATA',`${BAIE[b].n} è occupata da ${o.id}.`);}
+ const ris=S.camion.find(x=>x!==c&&x.piano===b&&x.stato==='previsto'&&!x.riprog&&x.slot<=S.t+20&&x.slot+x.dur+MARGINE>S.t);
+ if(ris&&!ris.allarme){if(c.esiti.rampa===undefined)c.esiti.rampa=false;return err(S,'RAMPA_PRENOTATA',`${BAIE[b].n} è prenotata per ${ris.id} alle ${hhmm(ris.slot)}: occuparla adesso farebbe aspettare un camion puntuale.`);}
+ if(c.esiti.rampa===undefined)c.esiti.rampa=true;c.stato='operazione';c.baia=b;c.baiaUsata=b;c.tBaia=S.t;c.tFine=S.t+ATTRACCO+c.dur;S.rev++;log(S,'Chiamato in baia',`${id} → ${BAIE[b].n}, fine prevista ${hhmm(c.tFine)}`);return R(true,`${id} in ${BAIE[b].n}: ${c.op} fino alle ${hhmm(c.tFine)}.`);}
+function opControllo(S,id,es){const c=cam(S,id);if(c.stato!=='controllo')return R(false,id+' non è da controllare.');const giusto=c.op==='carico'?'chiudi':c.colliReali===c.colliDDT?'accetta':'riserva';
+ if(es!==giusto){if(c.esiti.controllo===undefined)c.esiti.controllo=false;const m=c.op==='carico'?'per un carico si verifica che i colli caricati corrispondano al DDT e si chiude.':giusto==='riserva'?`contati ${c.colliReali} colli contro ${c.colliDDT} del DDT: la merce si accetta CON RISERVA, scritta sul documento e firmata dall\'autista.`:'colli corrispondenti al DDT: si accetta senza riserva.';return err(S,'CONTROLLO_ERRATO',`${id}: ${m}`);}
+ if(c.esiti.controllo===undefined)c.esiti.controllo=true;c.stato='pronto uscita';c.controllo=es;S.rev++;log(S,{accetta:'Scarico accettato',riserva:'Scarico accettato con riserva',chiudi:'Carico chiuso'}[es],`${id}: ${c.op==='carico'?c.colliDDT+' colli caricati, DDT consegnato all\'autista':es==='riserva'?`mancano ${c.colliDDT-c.colliReali} colli: riserva annotata sul DDT`:c.colliReali+' colli conformi'}`,es==='riserva'?'attenzione':'ok');
+ return R(true,{accetta:'Scarico accettato.',riserva:'Accettato con riserva: differenza annotata sul DDT.',chiudi:'Carico chiuso e documenti consegnati.'}[es]);}
+function opUscita(S,id){const c=cam(S,id);if(c.stato!=='pronto uscita'){if(c.stato==='uscito'){log(S,'Operazione duplicata',id+' già uscito','duplicato');}return R(false,id+' non è pronto per uscire.');}
+ c.stato='uscito';c.tUscita=S.t+USCITA;c.baia=null;S.rev++;log(S,'Uscita registrata',`${id}: permanenza ${c.tUscita-c.tGate} min`);elabora(S);return R(true,`${id} uscito. Baia libera.`);}
+function opRitardo(S,id,scelta){const a=S.alert.find(x=>x.id===id&&!x.fatto);if(!a)return R(false,'Nessun ritardo da gestire.');const c=cam(S,id);
+ if(scelta!=='riprogramma'){if(c.esiti.ritardo===undefined)c.esiti.ritardo=false;return err(S,'RITARDO_ERRATO',`${id}: tenere ${BAIE[c.piano].n} ferma in attesa fa perdere la baia a chi è già in piazzale. Si riprogramma l\'appuntamento e la baia si libera.`);}
+ if(c.esiti.ritardo===undefined)c.esiti.ritardo=true;a.fatto=true;c.riprog=true;S.rev++;log(S,'Appuntamento riprogrammato',`${id}: baia ${BAIE[c.piano].n} liberata; all\'arrivo entrerà nella prima baia compatibile libera`,'attenzione');return R(true,`${id} riprogrammato: ${BAIE[c.piano].n} di nuovo disponibile.`);}
+function opReport(S){if(S.fase!=='fine')return R(false,'Il report si produce quando tutti i camion sono usciti.');if(S.report){log(S,'Operazione duplicata','report già prodotto','duplicato');return R(true,'Report già prodotto.');}S.report={data:new Date().toLocaleString('it-IT')};S.rev++;log(S,'Report del piazzale prodotto');return R(true,'Report prodotto.');}
+
+/* ---------- KPI e valutazione ---------- */
+function kpi(S){const u=S.camion.filter(c=>c.stato==='uscito');const att=u.map(c=>c.tBaia-c.tGate),perm=u.map(c=>c.tUscita-c.tGate);const media=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0;
+ const sat={};for(const b of Object.keys(BAIE))sat[b]=0;
+ for(const c of S.camion)if(c.tBaia!==null){const b=c.baiaUsata||c.baia;if(b)sat[b]+=((c.tUscita??c.tFine)-c.tBaia);}
+ for(const b in sat)sat[b]=Math.round(100*sat[b]/FINESTRA);
+ const pr=u.filter(c=>c.slot!==null);return {camion:S.camion.length,usciti:u.length,attesa_media_min:media(att),permanenza_media_min:media(perm),permanenza_max_min:perm.length?Math.max(...perm):0,
+  puntuali_pct:pr.length?Math.round(100*pr.filter(c=>Math.abs(c.arrivo-c.slot)<=15).length/pr.length):0,saturazione_baie_pct:sat,riserve:S.camion.filter(c=>c.controllo==='riserva').length,ora_chiusura:hhmm(S.t)};}
+let BENCH={};function bench(scen){if(BENCH[scen]===undefined){BENCH[scen]=-1;const S=autopilota(nuovo(scen));BENCH[scen]=kpi(S).attesa_media_min;}return BENCH[scen]===-1?null:BENCH[scen];}
+function valuta(S){const V=[],add=(area,nome,p,max,det)=>V.push({area,nome,punti:Math.max(0,Math.min(max,Math.round(p*10)/10)),max,det});const P=prenotati(S),avv=S.fase!=='piano';
+ const pOk=P.filter(c=>c.esiti.piano===true).length;add('Agenda','Baie prenotate giuste al primo tentativo',15*pOk/P.length,15,pOk+'/'+P.length);add('Agenda','Nessun conflitto di prenotazione',avv?5-2*S.stats.errPiano:0,5,S.stats.errPiano+' tentativi errati (−2)');
+ const gs=S.camion.flatMap(c=>['gate','gate2'].filter(k=>c.esiti[k]!==undefined).map(k=>c.esiti[k]));const nG=S.camion.length+S.camion.filter(c=>c.origDocKo).length;add('Gate','Controllo documentale giusto',gs.length?20*gs.filter(x=>x).length/nG:0,20,gs.filter(x=>x).length+'/'+nG+' decisioni al gate');
+ const rs=S.camion.filter(c=>c.esiti.rampa!==undefined);add('Baie e code','Chiamate in baia giuste',10*rs.filter(c=>c.esiti.rampa).length/S.camion.length,10,rs.filter(c=>c.esiti.rampa).length+'/'+S.camion.length);
+ const k=kpi(S),b=bench(S.scen);add('Baie e code','Attesa media in piazzale',S.fase==='fine'&&b!==null?(k.attesa_media_min<=b+2?5:5*Math.max(0,1-(k.attesa_media_min-b-2)/20)):0,5,S.fase==='fine'?`${k.attesa_media_min} min (riferimento ${b} min)`:'calcolata a fine mattinata');
+ const al=S.camion.filter(c=>c.allarme);add('Ritardi','Appuntamenti in ritardo riprogrammati',al.length?10*al.filter(c=>c.esiti.ritardo===true).length/al.length:(avv?10:0),10,al.length?al.filter(c=>c.esiti.ritardo).length+'/'+al.length:'nessun ritardo in questa esercitazione');
+ const cs=S.camion.filter(c=>c.esiti.controllo!==undefined);add('Carico e scarico','Controlli giusti (accetta, riserva, chiudi)',15*cs.filter(c=>c.esiti.controllo).length/S.camion.length,15,cs.filter(c=>c.esiti.controllo).length+'/'+S.camion.length);
+ add('Chiusura','Tutti i camion usciti',S.fase==='fine'?5:0,5,k.usciti+'/'+k.camion);add('Chiusura','Report del piazzale',S.report?5:0,5,S.report?'prodotto':'non prodotto');
+ add('Chiusura','Nessun errore',avv?5-S.errori.length:0,5,S.errori.length+' errori (−1)');add('Autonomia','Suggerimenti richiesti',5-S.hint,5,S.hint+' suggerimenti (−1)');
+ return {tot:Math.round(V.reduce((a,v)=>a+v.punti,0)),voci:V};}
+
+/* ---------- piano di riferimento e collaudo ---------- */
+function bayLibera(S,c){const pref=c.piano&&!c.riprog?[c.piano]:[];for(const b of [...pref,...Object.keys(BAIE)]){if(!compat(c,b)||occupante(S,b))continue;const ris=S.camion.find(x=>x!==c&&x.piano===b&&x.stato==='previsto'&&!x.riprog&&!x.allarme&&x.slot<=S.t+20&&x.slot+x.dur+MARGINE>S.t);if(!ris)return b;}return null;}
+function prossima(S){for(const a of S.alert)if(!a.fatto)return {k:'ritardo',id:a.id};
+ for(const c of S.camion)if(c.stato==='controllo')return {k:'controllo',id:c.id,v:c.op==='carico'?'chiudi':c.colliReali===c.colliDDT?'accetta':'riserva'};
+ for(const c of S.camion)if(c.stato==='pronto uscita')return {k:'uscita',id:c.id};
+ for(const c of S.camion)if(c.stato==='gate')return {k:'gate',id:c.id,v:c.docOk?'ingresso':'trattieni'};
+ for(const c of [...S.camion].filter(c=>c.stato==='piazzale').sort((a,b)=>a.tIngresso-b.tIngresso)){const b=bayLibera(S,c);if(b)return {k:'rampa',id:c.id,v:b};}
+ return S.fase==='run'?{k:'avanza'}:null;}
+function autopilota(S){opLetto(S);for(const c of [...prenotati(S)].sort((a,b)=>a.slot-b.slot)){for(const b of Object.keys(BAIE))if(compat(c,b)&&!sovrapposto(S,c,b)){opPianifica(S,c.id,b);break;}}opApri(S);
+ let g=0;while(S.fase==='run'&&g++<300){const p=prossima(S);if(!p)break;({ritardo:()=>opRitardo(S,p.id,'riprogramma'),controllo:()=>opControllo(S,p.id,p.v),uscita:()=>opUscita(S,p.id),gate:()=>opGate(S,p.id,p.v),rampa:()=>opRampa(S,p.id,p.v),avanza:()=>opAvanza(S)})[p.k]();}
+ opReport(S);return S;}
+function autotest(){const T=[],ok=(n,c,d)=>T.push({nome:n,ok:!!c,det:d||''});
+ for(const n of [1,2]){const S=autopilota(nuovo(n)),v=valuta(S);ok('Esercitazione '+n+': percorso ideale = 100/100',v.tot===100,v.tot+'/100');ok('Esercitazione '+n+': tutti i camion usciti',S.fase==='fine');}
+ {const S=nuovo(2);opLetto(S);ok('Bilico sulla baia furgoni rifiutato',!opPianifica(S,'T1','R5').ok);ok('Scarico su rampa di carico rifiutato',!opPianifica(S,'T1','R3').ok);opPianifica(S,'T1','R1');
+  ok('Sovrapposizione su Rampa 1 rifiutata (T3 alle 07:30 mentre T1 occupa fino alle 08:15)',!opPianifica(S,'T3','R1').ok);ok('Piazzale non apribile con camion senza baia',!opApri(S).ok);}
+ {const S=autopilota(nuovo(2));const t4=cam(S,'T4'),t5=cam(S,'T5'),t3=cam(S,'T3');ok('Ritardo di T4 riprogrammato',t4.riprog&&t4.esiti.ritardo===true);ok('T5 trattenuto per documenti e poi entrato',t5.docArrivo!==null&&t5.stato==='uscito');
+  ok('T3: 33 colli su 34 accettati con riserva',t3.controllo==='riserva');ok('Corriere non prenotato servito sulla baia furgoni',cam(S,'T7').tBaia!==null);}
+ {const S=nuovo(2);opLetto(S);for(const c of [...prenotati(S)].sort((a,b)=>a.slot-b.slot))for(const b of Object.keys(BAIE))if(compat(c,b)&&!sovrapposto(S,c,b)){opPianifica(S,c.id,b);break;}opApri(S);
+  let g=0;while(!cam(S,'T5').stato.startsWith('gate')&&g++<40){const p=prossima(S);if(p.k==='gate'&&p.id==='T5')break;({ritardo:()=>opRitardo(S,p.id,'riprogramma'),controllo:()=>opControllo(S,p.id,p.v),uscita:()=>opUscita(S,p.id),gate:()=>opGate(S,p.id,p.v),rampa:()=>opRampa(S,p.id,p.v),avanza:()=>opAvanza(S)})[p.k]();}
+  ok('Ingresso senza riferimento d\'ordine rifiutato',!opGate(S,'T5','ingresso').ok);ok('Respingere per un riferimento mancante è un errore',!opGate(S,'T5','respingi').ok);}
+ ok('Esportazione JSON valida',JSON.parse(JSON.stringify(esporta(nuovo(1)))).simulatore==='MASTER YARD MANAGEMENT');return T;}
+function esporta(S){return {simulatore:'MASTER YARD MANAGEMENT',versione:VERSIONE,azienda:'Ferro & Transenne Srl',esercitazione:sc(S).titolo,esportato:new Date().toISOString(),
+ tempi:{trascorso_s:Math.round((Date.now()-S.t0)/1000),attivita_s:Math.round(S.activeMs/1000),orologio_piazzale:hhmm(S.t)},valutazione:valuta(S),kpi:kpi(S),errori:S.errori,suggerimenti:S.hint,modalita_tutor:S.modo,sequenza_operazioni:S.log,
+ camion:S.camion.map(c=>({id:c.id,targa:c.targa,vettore:c.vettore,controparte:c.controparte,operazione:c.op,mezzo:c.mezzo,appuntamento:c.slot!==null?hhmm(c.slot):'non prenotato',baia_prenotata:c.piano,arrivo:hhmm(c.arrivo),ingresso:c.tIngresso!==null?hhmm(c.tIngresso):null,in_baia:c.tBaia!==null?hhmm(c.tBaia):null,uscita:c.tUscita!==null?hhmm(c.tUscita):null,permanenza_min:c.tUscita!==null?c.tUscita-c.tGate:null,controllo:c.controllo||null,riprogrammato:!!c.riprog})),
+ interfaccia_wms:{tipo:'REGISTRO_PIAZZALE',versione:'1.0',origine:'MASTER YARD MANAGEMENT',movimenti_automatici:false,righe:S.camion.filter(c=>c.stato==='uscito').map(c=>({targa:c.targa,operazione:c.op,colli_ddt:c.colliDDT,colli_ricevuti_o_caricati:c.colliReali,riserva:c.controllo==='riserva',stato:'Da confermare nel gestionale'}))},stato:S};}
+
+/* ---------- Virgilio ---------- */
+const FASI_INFO={
+ incarico:{cosa:'Leggi l\'agenda della mattina: quali camion arrivano, a che ora, per caricare o scaricare, con quale mezzo; quali baie hai e che cosa accolgono.',reale:'Il piazzale è il collo di bottiglia del magazzino: un camion che aspetta costa all\'azienda e al trasportatore, e blocca chi arriva dopo.',parole:[['Yard management','gestione del piazzale: agenda, ingressi, code, baie, uscite'],['Baia (o rampa)','il punto di attracco dove il camion carica o scarica'],['Slot','l\'orario prenotato per un camion su una baia']]},
+ piano:{cosa:'Prenoti una baia per ogni camion atteso: deve essere compatibile (carico o scarico, tipo di mezzo) e libera per tutta la durata più 15 minuti di margine.',reale:'Un\'agenda ben fatta evita due camion sulla stessa rampa e baie vuote quando fuori c\'è la coda.',parole:[['Compatibilità','la baia deve accogliere quel tipo di operazione e di mezzo'],['Margine','15 minuti tra un camion e l\'altro per attracco, sgancio e pulizia'],['Saturazione','quanto una baia è occupata nella mattina']]},
+ gate:{cosa:'Al gate registri gli arrivi: targa, vettore, documenti. Se i documenti sono completi il camion entra; se manca un riferimento lo trattieni finché arriva; i camion in ritardo si riprogrammano.',reale:'Il gate è il primo controllo: una merce senza riferimento d\'ordine non si può ricevere né registrare, e una baia tenuta ferma per un ritardatario fa aspettare gli altri.',parole:[['Ingresso','registrazione del camion che entra in piazzale'],['Trattenere','fermare il camion al gate finché i documenti sono completi'],['Riprogrammare','spostare l\'appuntamento e liberare la baia']]},
+ baie:{cosa:'Chiami in baia i camion che aspettano in piazzale, controlli il carico o lo scarico finito e registri l\'uscita, che libera la baia.',reale:'In scarico si contano i colli e si confrontano con il DDT: se non tornano si firma «con riserva». In carico si verifica che i colli corrispondano al DDT che parte.',parole:[['Accettazione con riserva','si riceve la merce scrivendo sul DDT la differenza, firmata dall\'autista'],['Tempo di permanenza','dall\'arrivo al gate all\'uscita'],['Tempo di attesa','dall\'arrivo alla chiamata in baia']]},
+ report:{cosa:'Produci il report del piazzale: permanenze, attese, puntualità, saturazione delle baie, riserve.',reale:'Con questi numeri il responsabile decide se servono più baie, slot diversi o regole più severe con i trasportatori.',parole:[['KPI','indicatori numerici del lavoro']]}};
+function percorso(S){const run=S.fase!=='piano';return [{k:'incarico',t:'Leggi l\'incarico',fatto:!!S.letto},{k:'piano',t:'Prenota le baie in agenda',fatto:run},
+ {k:'gate',t:'Gate, documenti e ritardi',fatto:S.fase==='fine'},{k:'baie',t:'Baie: chiamate, controlli, uscite',fatto:S.fase==='fine'},{k:'report',t:'Report del piazzale',fatto:!!S.report}];}
+function tutor(S){const s=sc(S),G=o=>Object.assign({ob:s.obiettivo},o);
+ if(!S.letto)return G({op:'Leggi l\'incarico e confermalo',sch:'Incarico',scr:'brief',campo:'Pulsante «Ho letto l\'incarico»',val:'Leggi tutto, poi conferma',mot:'L\'incarico contiene camion, orari, mezzi, baie e regole del piazzale.',cons:'Si apre l\'agenda delle baie.',err:'Puoi rileggerlo quando vuoi dal menu «Incarico».',tgt:'#btn-letto'});
+ if(S.fase==='piano'){const c=[...prenotati(S)].sort((a,b)=>a.slot-b.slot).find(x=>!x.piano);
+  if(c){const b=Object.keys(BAIE).find(b=>compat(c,b)&&!sovrapposto(S,c,b));const scarti=Object.keys(BAIE).filter(x=>x!==b).map(x=>!compat(c,x)?`${BAIE[x].n}: ${motivoIncompat(c,x)}`:sovrapposto(S,c,x)?`${BAIE[x].n}: occupata da ${sovrapposto(S,c,x).id}`:'').filter(Boolean).slice(0,2).join('; ');
+   return G({op:`Prenota una baia per ${c.id} alle ${hhmm(c.slot)}`,sch:'Agenda baie',scr:'agenda',campo:'Baia di '+c.id,val:BAIE[b].n,mot:`${c.id} è un ${c.mezzo} che viene a ${c.op==='carico'?'caricare':'scaricare'} per ${c.dur} min (+${MARGINE} di margine). ${BAIE[b].n} è compatibile e libera.${scarti?' Scartate: '+scarti+'.':''}`,cons:'La prenotazione compare nel grafico dell\'agenda.',err:'Una baia incompatibile o già occupata viene rifiutata e toglie punti.',tgt:'#pb-'+c.id});}
+  return G({op:'Apri il piazzale',sch:'Agenda baie',scr:'agenda',campo:'Pulsante «Apri il piazzale»',val:'Apri',mot:'Tutti i camion prenotati hanno la loro baia.',cons:'L\'orologio parte dalle 07:00 e arrivano i primi camion.',err:'—',tgt:'#btn-apri'});}
+ if(S.fase==='fine'){if(!S.report)return G({op:'Produci il report del piazzale',sch:'Report',scr:'rep',campo:'Pulsante «Produci report»',val:'Produci',mot:'Tutti i camion sono usciti.',cons:'Vedrai permanenze, attese e saturazione delle baie.',err:'—',tgt:'#btn-report'});
+  const v=valuta(S);return G({op:'Esercitazione completata',sch:'Report',scr:'rep',campo:'Tabella di valutazione',val:v.tot+'/100',mot:'Analizza le voci con punti persi.',cons:'Puoi azzerare e rifare.',err:v.tot<100?'Rifai per migliorare.':'Nessuno.',tgt:'#btn-stampa-rep'});}
+ const p=prossima(S),c=p.id?cam(S,p.id):null;
+ if(p.k==='ritardo')return G({op:`Riprogramma l'appuntamento di ${c.id}`,sch:'Piazzale',scr:'piazzale',campo:'Pulsante «Riprogramma e libera la baia»',val:'Riprogramma',mot:`${c.id} doveva arrivare alle ${hhmm(c.slot)}: sono le ${hhmm(S.t)} e non c'è. Tenere ${BAIE[c.piano].n} ferma fa aspettare gli altri.`,cons:'Quando arriverà entrerà nella prima baia compatibile libera.',err:'«Tieni la baia ferma» è una scelta sbagliata: spreca la risorsa più preziosa del piazzale.',tgt:`#rit-${c.id}-riprogramma`});
+ if(p.k==='controllo'){const riserva=p.v==='riserva';return G({op:c.op==='carico'?`Chiudi il carico di ${c.id}`:riserva?`Accetta lo scarico di ${c.id} CON RISERVA`:`Accetta lo scarico di ${c.id}`,sch:'Piazzale',scr:'piazzale',campo:`Pulsante «${{chiudi:'Carico verificato: chiudi',accetta:'Accetta',riserva:'Accetta con riserva'}[p.v]}» in ${BAIE[c.baia].n}`,val:{chiudi:'Carico verificato: chiudi',accetta:'Accetta',riserva:'Accetta con riserva'}[p.v],
+  mot:c.op==='carico'?`Caricati ${c.colliDDT} colli, come sul DDT.`:`Colli contati ${c.colliReali}, colli sul DDT ${c.colliDDT}.${riserva?' Manca '+(c.colliDDT-c.colliReali)+' collo: si scrive la riserva sul DDT e la fa firmare all\'autista.':''}`,cons:'Il camion è pronto per uscire.',err:riserva?'Accettare senza riserva significa dichiarare di aver ricevuto merce che non c\'è: il fornitore non risponderà più della mancanza.':'Una riserva senza differenze crea contestazioni inutili.',tgt:`#ctl-${c.id}-${p.v}`});}
+ if(p.k==='uscita')return G({op:`Registra l'uscita di ${c.id}`,sch:'Piazzale',scr:'piazzale',campo:`Pulsante «Registra uscita» di ${c.id}`,val:'Uscita',mot:'Operazione e controlli conclusi.',cons:`${BAIE[c.baia].n} si libera per il prossimo camion; si calcola il tempo di permanenza.`,err:'Finché non registri l\'uscita la baia resta occupata.',tgt:'#usc-'+c.id});
+ if(p.k==='gate')return G({op:p.v==='ingresso'?`Fai entrare ${c.id}`:`Trattieni ${c.id} al gate`,sch:'Piazzale',scr:'piazzale',campo:`Pulsante «${p.v==='ingresso'?'Documenti OK: ingresso':'Trattieni: documenti incompleti'}» di ${c.id} al gate`,val:p.v==='ingresso'?'Documenti OK: ingresso':'Trattieni: documenti incompleti',mot:`Documenti: ${c.nota}.${c.slot===null?' Non è prenotato, ma un corriere con documenti in regola si accoglie in una baia libera.':''}`,cons:p.v==='ingresso'?'Il camion entra e aspetta la chiamata in baia.':`L'ufficio acquisti invia il riferimento in circa ${DOC_ATTESA} min, poi il camion entra.`,err:p.v==='ingresso'?'Trattenere un camion in regola crea attesa inutile.':'Far entrare merce senza riferimento d\'ordine: non si può registrare il ricevimento. Respingere è eccessivo: manca solo un riferimento.',tgt:`#gate-${c.id}-${p.v}`});
+ if(p.k==='rampa')return G({op:`Chiama ${c.id} in ${BAIE[p.v].n}`,sch:'Piazzale',scr:'piazzale',campo:'Baia per '+c.id,val:BAIE[p.v].n,mot:`${c.id} aspetta in piazzale dalle ${hhmm(c.tIngresso)}. ${BAIE[p.v].n} è compatibile, libera e non prenotata a breve per un altro camion.`,cons:`Il camion attracca e ${c.op==='carico'?'carica':'scarica'} per ${c.dur} min.`,err:'Una baia occupata, incompatibile o prenotata a breve per un camion puntuale è una scelta sbagliata.',tgt:'#rampa-'+c.id});
+ const n=prossimoEvento(S);return G({op:'Avanza al prossimo evento',sch:'Piazzale',scr:'piazzale',campo:'Pulsante «Avanza»',val:n!==null?'fino alle '+hhmm(n):'—',mot:'Non ci sono azioni in sospeso: gli arrivi, i ritardi e le operazioni in corso faranno avanzare la mattina.',cons:'L\'orologio va al prossimo arrivo, fine operazione o scadenza.',err:'Avanzare con camion in attesa e baie libere allunga le attese.',tgt:'#btn-avanza'});}
+/* ---------- Virgilio: guida passo passo (comune ai simulatori Warehouse 5.0) ---------- */
+const OPS_SILENZIOSE=new Set(['Modalità tutor','Suggerimento richiesto','Controllo esercitazione','Collaudo automatico','Relazione scaricata','Risultati JSON esportati','Stampa report']);
+function comeSiFa(t){const p=[],c=esc(t.campo),v=t.val&&t.val!=='—'?esc(t.val):'';if(scr!==t.scr)p.push(`Nel menu a sinistra clicca <b>«${esc(t.sch)}»</b> (è contornato in oro).`);
+ if(/completata|concluso/i.test(t.op)){p.push(`Guarda la <b>tabella di valutazione</b>: punteggio <b>${v}</b>. Le righe con punti persi ti dicono cosa migliorare.`);p.push('Puoi stampare il report, scaricare la relazione, esportare il JSON per il docente o azzerare e rifare.');return p;}
+ if(/^(Attendi|Monitora)/.test(t.op)){p.push(`Guarda <b>${c}</b> (contorno dorato).`);if(v)p.push(`Aspetta: <b>${v}</b>.`);p.push('Non serve cliccare nulla: appena la condizione è raggiunta Virgilio ti indica il passo successivo.');return p;}
+ if(/Riquadro rosso/.test(t.campo)){p.push('Leggi il riquadro rosso: spiega che cosa è successo.');p.push(`Clicca la risposta sicura: <b>${v}</b>.`);}
+ else if(/Pulsante/.test(t.campo)){p.push(`Clicca <b>${c}</b> (contorno dorato).`);if(v&&!t.campo.includes(t.val))p.push(`Valore da ottenere: <b>${v}</b>.`);}
+ else if(/Riga /.test(t.campo)&&/«/.test(t.campo)){p.push(`Nella tabella trova la <b>${c}</b> e clicca il pulsante (contorno dorato).`);}
+ else{p.push(`Trova <b>${c}</b> (contorno dorato).`);if(v)p.push(`Imposta o scegli: <b>${v}</b>.`);}
+ p.push('Virgilio controlla il risultato e ti indica il passo successivo.');return p;}
+function ultimaAzione(){for(let i=S.log.length-1;i>=0;i--){const x=S.log[i];if(OPS_SILENZIOSE.has(x.op))continue;return x;}return null;}
+function renderVirgilio(){const t=tutor(S);window.__vgOp=t.op;const g=S.modo==='guidata',F=percorso(S),cur=F.find(f=>!f.fatto)||F[F.length-1],info=FASI_INFO[cur.k],ia=F.indexOf(cur)+1,ua=ultimaAzione();
+ const fb=ua?(ua.esito==='errore'?`<div class="vg-fb ko">❌ <b>Errore registrato.</b> ${esc(ua.det)}<br><span class="small">Leggi «Attenzione» qui sotto per correggere.</span></div>`:ua.esito==='duplicato'?`<div class="vg-fb att">⚠ <b>Operazione già fatta:</b> ${esc(ua.det)}. Non serve ripeterla.</div>`:ua.esito==='attenzione'?`<div class="vg-fb att">🔶 <b>${esc(ua.op)}</b> ${esc(ua.det)}</div>`:`<div class="vg-fb ok">✅ <b>${esc(ua.op)}</b> ${esc(ua.det)}</div>`):'';
+ $('#virgilio').innerHTML=`<h2>🧭 Virgilio · tutor digitale</h2><div class="modo">Modalità: <select id="sel-modo" data-act="modo"><option value="guidata" ${g?'selected':''}>Guidata passo passo</option><option value="autonoma" ${!g?'selected':''}>Autonoma (solo l'obiettivo)</option></select></div>
+ <div class="vg-perc"><div class="small"><b>Percorso · fase ${ia} di ${F.length}</b></div><ol>${F.map(f=>`<li class="${f.fatto?'fatto':f===cur?'ora':''}">${f.fatto?'✓':f===cur?'➜':'○'} ${esc(f.t)}</li>`).join('')}</ol></div>
+ <div class="vg-box"><div class="vg-tit">Cosa stiamo facendo</div><p>${esc(info.cosa)}</p><div class="vg-reale"><b>Nel lavoro reale:</b> ${esc(info.reale)}</div></div>
+ ${ua?`<div class="vg-tit">Hai appena fatto</div>${fb}`:''}
+ <div class="vg-ora"><div class="vg-tit">Ora fai questo</div><p style="font-size:1rem;margin:4px 0 6px"><b>${esc(t.op)}</b></p>
+ ${g?`<ol class="vg-passi">${comeSiFa(t).map(x=>`<li>${x}</li>`).join('')}</ol>`:'<p class="small">Modalità autonoma: i passi si vedono con «Suggerimento» (−1 punto ciascuno).</p>'}</div>
+ ${g?`<dl><dt>Perché</dt><dd>${esc(t.mot)}</dd><dt>Cosa succede dopo</dt><dd>${esc(t.cons)}</dd><dt>Attenzione agli errori</dt><dd>${esc(t.err)}</dd><dt>Obiettivo aziendale</dt><dd>${esc(t.ob)}</dd></dl>`:`<dl><dt>Obiettivo aziendale</dt><dd>${esc(t.ob)}</dd></dl>`}
+ <details class="vg-parole" ${info.parole.length?'':'hidden'}><summary>📖 Parole da sapere in questa fase</summary><ul>${info.parole.map(([a,b])=>`<li><b>${esc(a)}</b>: ${esc(b)}</li>`).join('')}</ul></details>
+ <p>${scr!==t.scr?`<button class="btn" id="vg-vai" data-act="scr" data-arg="${t.scr}">Portami a: ${esc(t.sch)}</button>`:''}<button class="btn sec" data-act="sugg">💡 Suggerimento</button></p>
+ <div class="ult"><b>Diario delle ultime operazioni</b>${S.log.filter(x=>!OPS_SILENZIOSE.has(x.op)).slice(-5).reverse().map(x=>`<div>${x.esito==='errore'?'❌':x.esito==='duplicato'?'⚠':x.esito==='attenzione'?'🔶':'•'} ${esc(x.op)} ${esc(x.det).slice(0,70)}</div>`).join('')}</div>`;
+ document.querySelectorAll('.vg-target').forEach(e=>e.classList.remove('vg-target'));const el=scr===t.scr?$('#centro').querySelector(t.tgt):null;if(el)el.classList.add('vg-target');else{const m=$('#menu-'+t.scr);if(m)m.classList.add('vg-target');}}
+function opLetto(S){if(S.letto){log(S,'Operazione duplicata','incarico già confermato','duplicato');return R(false,'Incarico già confermato.');}S.letto=true;S.rev++;log(S,'Incarico letto e confermato');return R(true,'Incarico confermato: si comincia.');}
+
+
+/* ============================================================
+   INTERFACCIA
+   ============================================================ */
+let S,scr='brief',lastSave=0;
+const $=q=>document.querySelector(q);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=sec=>{sec=Math.max(0,Math.round(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return (h?h+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');};
+function toast(m,ok){if(!m)return;const d=document.createElement('div');d.textContent=m;if(ok===false)d.className='ko';const T=$('#toast');T.appendChild(d);while(T.children.length>3)T.firstChild.remove();setTimeout(()=>d.remove(),4500);}
+function modal(t,html,btns){$('#modal-box').innerHTML=`<h2>${esc(t)}</h2>${html}<div style="margin-top:14px;text-align:right">${(btns||[['Chiudi','chiudimodal']]).map(([l,a,c])=>`<button class="btn ${c||'sec'}" data-act="${a}">${esc(l)}</button>`).join('')}</div>`;$('#modal').classList.add('on');}
+function chiudiModal(){$('#modal').classList.remove('on');}
+function salva(sil){try{localStorage.setItem(KEY,JSON.stringify(S));lastSave=Date.now();$('#salvato').textContent='Salvato alle '+new Date().toLocaleTimeString('it-IT');if(!sil)toast('Lavoro salvato (archivio separato del simulatore).');}catch(e){if(!sil)toast('Salvataggio non disponibile: esporta il JSON.',false);}}
+function carica(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.v===VERSIONE&&SCEN[j.scen])return j;}catch(e){}return null;}
+function touch(){const n=Date.now();if(n-S.lastAct<60000)S.activeMs+=n-S.lastAct;S.lastAct=n;}
+const MENU=[['brief','📋','Incarico'],['agenda','🗓','Agenda baie'],['piazzale','🚛','Piazzale'],['rep','📊','Report']];
+function renderMenu(){const t=tutor(S).scr,f={brief:S.letto,agenda:S.fase!=='piano',piazzale:S.fase==='fine',rep:!!S.report};
+ $('#menu').innerHTML='<h2>Operazioni</h2>'+MENU.map(([k,i,n])=>`<button id="menu-${k}" data-act="scr" data-arg="${k}" class="${scr===k?'attivo':''}">${i} ${n}${f[k]?'<span class="st ok">✓</span>':t===k?'<span class="st att">●</span>':''}</button>`).join('')+`<h2 style="margin-top:14px">Orologio piazzale</h2><div style="padding:0 6px;font-size:1.6rem;font-weight:800;color:#18354b">${hhmm(S.t)}</div><div class="small" style="padding:0 6px">${esc(sc(S).titolo)}</div>`;}
+const COL={scarico:'#24658f',carico:'#c35500'};
+function gantt(reale){const X=m=>90+m*2.2,W=90+FINESTRA*2.2+20;let s=`<svg viewBox="0 0 ${W} ${40+Object.keys(BAIE).length*34}" style="width:100%;background:#f8fafc;border:1px solid #dde5ec;border-radius:8px">`;
+ for(let m=0;m<=FINESTRA;m+=30)s+=`<line x1="${X(m)}" y1="18" x2="${X(m)}" y2="${30+Object.keys(BAIE).length*34}" stroke="#e1e6ec"/><text x="${X(m)}" y="13" font-size="9" text-anchor="middle" fill="#6a6d70">${hhmm(m)}</text>`;
+ Object.keys(BAIE).forEach((b,i)=>{const y=24+i*34;s+=`<text x="6" y="${y+18}" font-size="10" font-weight="bold" fill="#18354b">${BAIE[b].n}</text>`;
+  for(const c of S.camion){if(!reale&&c.piano===b&&c.slot!==null){s+=`<rect x="${X(c.slot)}" y="${y+4}" width="${(c.dur)*2.2}" height="20" rx="4" fill="${COL[c.op]}" opacity="${c.riprog?.25:.85}"/><rect x="${X(c.slot+c.dur)}" y="${y+4}" width="${MARGINE*2.2}" height="20" fill="${COL[c.op]}" opacity=".2"/><text x="${X(c.slot)+4}" y="${y+18}" font-size="10" fill="#fff">${c.id}</text>`;}
+   if(reale&&c.baiaUsata===b&&c.tBaia!==null){const fine=c.tUscita??c.tFine;s+=`<rect x="${X(c.tBaia)}" y="${y+4}" width="${(fine-c.tBaia)*2.2}" height="20" rx="4" fill="${COL[c.op]}"/><text x="${X(c.tBaia)+4}" y="${y+18}" font-size="10" fill="#fff">${c.id}</text>`;}}});
+ if(reale)s+=`<line x1="${X(S.t)}" y1="18" x2="${X(S.t)}" y2="${30+Object.keys(BAIE).length*34}" stroke="#BB0000" stroke-width="2"/>`;return s+`</svg>`;}
+function scrBrief(){return `<div class="pannello"><h2>📋 Incarico: la mattina del piazzale</h2><div class="nota">Cambiare esercitazione azzera il lavoro in corso (con conferma).</div>
+ ${[1,2].map(n=>`<label style="display:block;margin:6px 0"><input type="radio" name="scen" id="sc-${n}" data-act="scen" value="${n}" ${S.scen===n?'checked':''}> <b>${esc(SCEN[n].titolo)}</b></label>`).join('')}
+ <p>Sei l'addetto al piazzale della Ferro &amp; Transenne dalle <b>07:00</b>. Prima prenoti le baie per i camion attesi, poi apri il piazzale e gestisci arrivi, documenti, code, baie, controlli e uscite. L'orologio avanza solo quando premi <b>«Avanza»</b>: nel frattempo puoi fare tutte le operazioni.</p>
+ <h3>Le baie</h3><table><tr><th>Baia</th><th>Zona</th><th>Operazioni</th><th>Mezzi</th></tr>${Object.entries(BAIE).map(([k,b])=>`<tr><td>${b.n}</td><td>${b.d}</td><td>${b.op.join(', ')}</td><td>${b.mezzi.map(m=>MEZZI[m]).join(', ')}</td></tr>`).join('')}</table>
+ <h3>Agenda dei camion</h3><table><tr><th>Camion</th><th>Targa · vettore</th><th>Controparte</th><th>Operazione</th><th>Mezzo</th><th>Appuntamento</th><th class="num">Durata</th><th>Documenti</th></tr>${S.camion.map(c=>`<tr><td>${c.id}</td><td class="small">${c.targa} · ${esc(c.vettore)}</td><td class="small">${esc(c.controparte)}</td><td>${c.op}</td><td>${c.mezzo}</td><td>${c.slot===null?'<b>non prenotato</b>':hhmm(c.slot)}</td><td class="num">${c.dur} min</td><td class="small">${c.op==='scarico'?'DDT del fornitore + riferimento ordine d\'acquisto':'ordine pronto + DDT da consegnare'}${c.colliDDT?' · '+c.colliDDT+' colli':''}</td></tr>`).join('')}</table>
+ <h3>Regole del piazzale</h3><ul><li>Ogni camion prenotato occupa la baia per la <b>durata + ${MARGINE} min di margine</b>; due prenotazioni sulla stessa baia non si possono sovrapporre.</li>
+ <li>Al gate: documenti completi → ingresso; manca il riferimento dell'ordine d'acquisto → si <b>trattiene</b> il camion e lo si chiede all'ufficio acquisti (circa ${DOC_ATTESA} min). I corrieri non prenotati con documenti in regola si accolgono in una baia libera.</li>
+ <li>Un camion prenotato che non arriva entro <b>${RITARDO} min</b> dall'appuntamento si <b>riprogramma</b> e la sua baia si libera.</li><li>Una baia libera ma prenotata entro 20 min per un camion puntuale non si occupa con un altro.</li>
+ <li>In scarico si contano i colli: se non corrispondono al DDT si accetta <b>con riserva</b>. In carico si verifica che i colli caricati corrispondano al DDT. Attracco ${ATTRACCO} min, uscita ${USCITA} min.</li></ul>
+ <h3>Criteri di valutazione (100 punti)</h3><table>${[['Agenda: baie giuste e nessun conflitto',20],['Gate: controllo documentale',20],['Baie e code: chiamate giuste e attesa media',15],['Ritardi: riprogrammazioni',10],['Carico e scarico: accetta, riserva, chiudi',15],['Chiusura: camion usciti, report, nessun errore',15],['Autonomia (−1 per suggerimento)',5]].map(([a,p])=>`<tr><td>${a}</td><td class="num">${p}</td></tr>`).join('')}</table>
+ <p>${S.letto?'<span class="pill p-ok">Incarico confermato</span> <button class="btn" data-act="scr" data-arg="agenda">Vai all\'agenda →</button>':'<button class="btn ver" id="btn-letto" data-act="letto">✔ Ho letto l\'incarico</button>'}</p></div>`;}
+function scrAgenda(){const P=[...prenotati(S)].sort((a,b)=>a.slot-b.slot),dis=S.fase!=='piano'?'disabled':'';return `<div class="pannello"><h2>🗓 Agenda e prenotazione delle baie</h2>
+ <table><tr><th>Camion</th><th>Controparte</th><th>Operazione</th><th>Mezzo</th><th>Slot</th><th>Occupa fino</th><th>Baia</th></tr>${P.map(c=>`<tr><td><b>${c.id}</b></td><td class="small">${esc(c.controparte)}</td><td>${c.op}</td><td>${c.mezzo}</td><td>${hhmm(c.slot)}</td><td>${hhmm(intervallo(c)[1])}</td>
+ <td><select id="pb-${c.id}" data-act="pianifica" data-arg="${c.id}" ${dis}><option value="">—</option>${Object.entries(BAIE).map(([k,b])=>`<option value="${k}" ${c.piano===k?'selected':''}>${b.n}</option>`).join('')}</select></td></tr>`).join('')}</table>
+ <h3>Agenda grafica</h3>${gantt(false)}<p class="small"><span class="pill" style="background:#24658f;color:#fff">scarico</span> <span class="pill" style="background:#c35500;color:#fff">carico</span> · la parte chiara è il margine di ${MARGINE} min.</p>
+ <p><button class="btn ver" id="btn-apri" data-act="apri" ${dis}>🚦 Apri il piazzale (07:00)</button></p></div>`;}
+function scrPiazzale(){if(S.fase==='piano')return `<div class="pannello"><h2>🚛 Piazzale</h2><div class="avviso">Prenota prima le baie e apri il piazzale dall'agenda.</div></div>`;
+ const al=S.alert.filter(a=>!a.fatto),gate=S.camion.filter(c=>['gate','attesa documenti'].includes(c.stato)),attesa=S.camion.filter(c=>c.stato==='piazzale').sort((a,b)=>a.tIngresso-b.tIngresso),n=prossimoEvento(S);
+ return `<div class="pannello"><h2>🚛 Piazzale · ore ${hhmm(S.t)}</h2><p><button class="btn" id="btn-avanza" data-act="avanza" ${S.fase==='run'?'':'disabled'}>⏩ Avanza ${n!==null?'alle '+hhmm(n):''}</button> <span class="small">L'orologio salta al prossimo arrivo, fine operazione o scadenza.</span></p>
+ ${al.map(a=>{const c=cam(S,a.id);return `<div class="allarme"><h3>⏰ Ritardo: ${c.id} (${esc(c.controparte)})</h3><p>Appuntamento alle ${hhmm(c.slot)} su ${BAIE[c.piano].n}: sono le ${hhmm(S.t)} e il camion non è arrivato.</p><button class="btn" id="rit-${c.id}-riprogramma" data-act="ritardo" data-arg="${c.id}|riprogramma">Riprogramma e libera la baia</button><button class="btn sec" id="rit-${c.id}-attendi" data-act="ritardo" data-arg="${c.id}|attendi">Tieni la baia ferma in attesa</button></div>`;}).join('')}
+ <div class="cc" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div><h3>🚧 Gate</h3>${gate.length?gate.map(c=>`<div class="kpi" style="margin-bottom:8px"><b>${c.id}</b> ${c.targa} · ${esc(c.vettore)} — ${c.op} ${c.mezzo}<br><span class="small">${esc(c.controparte)} · ${c.slot===null?'non prenotato':'appuntamento '+hhmm(c.slot)} · arrivato ${hhmm(c.tGate)}</span><br><span class="small">📄 ${esc(c.nota)}</span><br>
+ ${c.stato==='gate'?`<button class="btn ver" id="gate-${c.id}-ingresso" data-act="gate" data-arg="${c.id}|ingresso">Documenti OK: ingresso</button><button class="btn sec" id="gate-${c.id}-trattieni" data-act="gate" data-arg="${c.id}|trattieni">Trattieni: documenti incompleti</button><button class="btn ros" id="gate-${c.id}-respingi" data-act="gate" data-arg="${c.id}|respingi">Respingi</button>`:`<span class="pill p-att">attesa documenti fino alle ${hhmm(c.docArrivo)}</span>`}</div>`).join(''):'<p class="small">Nessun camion al gate.</p>'}
+ <h3>🅿 In attesa in piazzale (coda)</h3>${attesa.length?attesa.map(c=>`<div class="kpi" style="margin-bottom:8px"><b>${c.id}</b> ${c.op} ${c.mezzo} · in attesa da ${S.t-c.tIngresso} min<br><select id="rampa-${c.id}"><option value="">— baia —</option>${Object.entries(BAIE).map(([k,b])=>`<option value="${k}">${b.n}${occupante(S,k)?' (occupata)':''}</option>`).join('')}</select> <button class="btn" id="rampa-ok-${c.id}" data-act="rampa" data-arg="${c.id}">Chiama in baia</button></div>`).join(''):'<p class="small">Nessun camion in attesa.</p>'}</div>
+ <div><h3>🏭 Baie</h3>${Object.entries(BAIE).map(([k,b])=>{const o=occupante(S,k);return `<div class="kpi" style="margin-bottom:8px;border-left:5px solid ${o?COL[o.op]:'#107E3E'}"><b>${b.n}</b> <span class="small">${b.op.join('/')} · ${b.mezzi.join('/')}</span><br>${!o?'<span class="pill p-ok">libera</span>':`<b>${o.id}</b> ${o.op} · ${o.stato==='operazione'?'in corso fino alle '+hhmm(o.tFine):o.stato}
+  ${o.stato==='controllo'?`<br><span class="small">${o.op==='carico'?`Colli caricati: ${o.colliDDT} · DDT: ${o.colliDDT}`:`Colli contati: <b>${o.colliReali}</b> · colli sul DDT: <b>${o.colliDDT}</b>`}</span><br>${o.op==='carico'?`<button class="btn ver" id="ctl-${o.id}-chiudi" data-act="controllo" data-arg="${o.id}|chiudi">Carico verificato: chiudi</button>`:`<button class="btn ver" id="ctl-${o.id}-accetta" data-act="controllo" data-arg="${o.id}|accetta">Accetta</button><button class="btn sec" id="ctl-${o.id}-riserva" data-act="controllo" data-arg="${o.id}|riserva">Accetta con riserva</button>`}`:''}
+  ${o.stato==='pronto uscita'?`<br><button class="btn" id="usc-${o.id}" data-act="uscita" data-arg="${o.id}">Registra uscita</button>`:''}`}</div>`;}).join('')}</div></div>
+ <h3>Occupazione reale delle baie</h3>${gantt(true)}</div>`;}
+function tabValuta(v){return `<table id="tab-val"><tr><th>Area</th><th>Criterio</th><th>Dettaglio</th><th class="num">Punti</th></tr>${v.voci.map(x=>`<tr><td>${esc(x.area)}</td><td>${esc(x.nome)}</td><td class="small">${esc(x.det)}</td><td class="num">${x.punti}/${x.max}</td></tr>`).join('')}<tr><td colspan="3"><b>Totale</b></td><td class="num"><b>${v.tot}/100</b></td></tr></table>`;}
+function scrRep(){const v=valuta(S),k=kpi(S);return `<div class="pannello"><h2>📊 Report del piazzale</h2><p><button class="btn" id="btn-report" data-act="report" ${S.fase==='fine'&&!S.report?'':'disabled'}>Produci report</button> <button class="btn sec" id="btn-stampa-rep" data-act="stampa">🖨 Stampa</button> <button class="btn sec" data-act="relazione">📄 Scarica relazione</button> ${S.report?`<span class="pill p-ok">Report prodotto il ${esc(S.report.data)}</span>`:''}</p>
+ <div class="griglia">${[['Camion usciti',k.usciti+'/'+k.camion],['Attesa media',k.attesa_media_min+' min'],['Permanenza media',k.permanenza_media_min+' min'],['Permanenza massima',k.permanenza_max_min+' min'],['Puntualità',k.puntuali_pct+'%'],['Accettazioni con riserva',k.riserve],['Chiusura piazzale',k.ora_chiusura]].map(([l,x])=>`<div class="kpi"><div class="v">${x}</div><div class="l">${l}</div></div>`).join('')}</div>
+ <h3>Saturazione delle baie (07:00–12:00)</h3><table><tr>${Object.keys(BAIE).map(b=>`<th class="num">${BAIE[b].n}</th>`).join('')}</tr><tr>${Object.keys(BAIE).map(b=>`<td class="num">${k.saturazione_baie_pct[b]}%</td>`).join('')}</tr></table>
+ <h3>Camion</h3><table><tr><th>Camion</th><th>Appuntamento</th><th>Arrivo</th><th>In baia</th><th>Uscita</th><th class="num">Attesa</th><th class="num">Permanenza</th><th>Esito</th></tr>${S.camion.map(c=>`<tr><td>${c.id}</td><td>${c.slot===null?'—':hhmm(c.slot)}${c.riprog?' (riprogr.)':''}</td><td>${c.tGate!==null?hhmm(c.tGate):'—'}</td><td>${c.tBaia!==null?hhmm(c.tBaia)+' '+(c.baiaUsata||''):'—'}</td><td>${c.tUscita!==null?hhmm(c.tUscita):'—'}</td><td class="num">${c.tBaia!==null?c.tBaia-c.tGate+' min':'—'}</td><td class="num">${c.tUscita!==null?c.tUscita-c.tGate+' min':'—'}</td><td>${c.controllo||c.stato}</td></tr>`).join('')}</table>
+ <h3>Valutazione: ${v.tot}/100</h3>${tabValuta(v)}<h3>Tempi</h3><p>Tempo trascorso ${fmt((Date.now()-S.t0)/1000)} · attività effettiva ${fmt(S.activeMs/1000)} · errori ${S.errori.length} · suggerimenti ${S.hint} · tutor in modalità ${S.modo}</p>
+ <h3>Errori registrati</h3>${S.errori.length?'<ul>'+S.errori.map(e=>`<li class="small">[${e.clock}] ${esc(e.msg)}</li>`).join('')+'</ul>':'<p class="small">Nessun errore.</p>'}</div>`;}
+function renderAll(){renderMenu();$('#centro').innerHTML={brief:scrBrief,agenda:scrAgenda,piazzale:scrPiazzale,rep:scrRep}[scr]();renderVirgilio();$('#h-scen').textContent='Es. '+S.scen;$('#h-punti').textContent=valuta(S).tot;live();}
+function live(){$('#h-tempo').textContent=fmt((Date.now()-S.t0)/1000);$('#h-att').textContent=fmt(S.activeMs/1000);}
+function relazioneHTML(){const v=valuta(S),k=kpi(S);return `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Relazione MASTER YARD MANAGEMENT</title><style>body{font-family:Arial,sans-serif;font-size:12px;margin:24px}h1{color:#18354b}h2{color:#194b70;border-bottom:1px solid #ccc}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4px;text-align:left}</style></head><body>
+ <h1>Relazione — MASTER YARD MANAGEMENT</h1><p>Ferro &amp; Transenne Srl · ${esc(sc(S).titolo)} · ${new Date().toLocaleString('it-IT')}</p><h2>Risultato</h2><p><b>${v.tot}/100</b> · tempo trascorso ${fmt((Date.now()-S.t0)/1000)} · attività effettiva ${fmt(S.activeMs/1000)} · errori ${S.errori.length} · suggerimenti ${S.hint}</p>${tabValuta(v)}
+ <h2>Indicatori</h2><table>${Object.entries(k).map(([a,b])=>`<tr><td>${a}</td><td>${typeof b==='object'?Object.entries(b).map(([x,y])=>x+' '+y+'%').join(' · '):b}</td></tr>`).join('')}</table>
+ <h2>Camion</h2><table><tr><th>Camion</th><th>Targa</th><th>Controparte</th><th>Appuntamento</th><th>Arrivo</th><th>Baia</th><th>Uscita</th><th>Permanenza</th><th>Esito</th></tr>${S.camion.map(c=>`<tr><td>${c.id}</td><td>${c.targa}</td><td>${esc(c.controparte)}</td><td>${c.slot===null?'—':hhmm(c.slot)}</td><td>${c.tGate!==null?hhmm(c.tGate):'—'}</td><td>${c.baiaUsata||'—'}</td><td>${c.tUscita!==null?hhmm(c.tUscita):'—'}</td><td>${c.tUscita!==null?c.tUscita-c.tGate+' min':'—'}</td><td>${c.controllo||c.stato}</td></tr>`).join('')}</table>
+ <h2>Errori</h2><ul>${S.errori.map(e=>`<li>[${e.clock}] ${esc(e.msg)}</li>`).join('')||'<li>Nessuno</li>'}</ul>
+ <h2>Sequenza delle operazioni</h2><table><tr><th>#</th><th>Ora reale</th><th>Ora piazzale</th><th>Operazione</th><th>Dettaglio</th><th>Esito</th></tr>${S.log.map(x=>`<tr><td>${x.n}</td><td>${x.ora}</td><td>${x.clock}</td><td>${esc(x.op)}</td><td>${esc(x.det)}</td><td>${x.esito}</td></tr>`).join('')}</table></body></html>`;}
+function scarica(nome,testo,tipo){const b=new Blob([testo],{type:tipo});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
+function stamp(){const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'_'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');}
+const val=id=>{const e=$(id);return e?e.value:'';};const due=a=>String(a).split('|');
+const OPS={letto:()=>opLetto(S),pianifica:(a,v)=>opPianifica(S,a,v),apri:()=>opApri(S),avanza:()=>opAvanza(S),gate:a=>opGate(S,...due(a)),rampa:a=>opRampa(S,a,val('#rampa-'+a)),controllo:a=>opControllo(S,...due(a)),uscita:a=>opUscita(S,a),ritardo:a=>opRitardo(S,...due(a)),report:()=>opReport(S)};
+function handle(act,arg,el,v){touch();try{handle2(act,arg,el,v);}finally{if(!['azzera','scen'].includes(act))salva(true);}}
+function handle2(act,arg,el,v){if(OPS[act]){const r=OPS[act](arg,v);if(act==='letto'&&r.ok)scr='agenda';if(act==='apri'&&r.ok)scr='piazzale';if(S.fase==='fine'&&r.ok&&act!=='report'&&scr==='piazzale'){scr='rep';}renderAll();if(r.msg)toast(r.msg,r.ok);return;}
+ switch(act){case 'scr':scr=arg;chiudiModal();renderAll();break;case 'modo':S.modo=v;log(S,'Modalità tutor',v);renderAll();break;case 'salva':salva(false);break;case 'chiudimodal':chiudiModal();break;
+ case 'controlla':{const vv=valuta(S),t=tutor(S);modal('Controllo dell\'esercitazione',`<p>Prossima operazione attesa: <b>${esc(t.op)}</b></p><ul><li>Ora del piazzale: ${hhmm(S.t)}</li><li>Camion usciti: ${S.camion.filter(c=>c.stato==='uscito').length}/${S.camion.length}</li><li>Al gate: ${S.camion.filter(c=>c.stato==='gate').length} · in coda: ${S.camion.filter(c=>c.stato==='piazzale').length}</li><li>Errori: ${S.errori.length}</li></ul><h3>Punteggio parziale: ${vv.tot}/100</h3>${tabValuta(vv)}`);log(S,'Controllo esercitazione',vv.tot+'/100');break;}
+ case 'test':{const T2=autotest(),ok=T2.filter(t=>t.ok).length;log(S,'Collaudo automatico',ok+'/'+T2.length);window.__ultimoTest=T2;modal('Collaudo automatico del simulatore',`<p>Il collaudo gira su copie separate: <b>il tuo lavoro non viene toccato</b>.</p><table><tr><th>Test</th><th>Esito</th><th>Dettaglio</th></tr>${T2.map(t=>`<tr><td>${esc(t.nome)}</td><td>${t.ok?'✅':'❌'}</td><td>${esc(t.det)}</td></tr>`).join('')}</table><p><b>${ok}/${T2.length} test superati.</b></p>`);break;}
+ case 'sugg':{S.hint++;const t=tutor(S);log(S,'Suggerimento richiesto',t.op);modal('💡 Suggerimento di Virgilio',`<dl><dt><b>Operazione</b></dt><dd>${esc(t.op)}</dd><dt><b>Schermata e campo</b></dt><dd>${esc(t.sch)} · ${esc(t.campo)}</dd><dt><b>Valore o decisione</b></dt><dd>${esc(t.val)}</dd><dt><b>Perché</b></dt><dd>${esc(t.mot)}</dd><dt><b>Se sbagli</b></dt><dd>${esc(t.err)}</dd></dl><p class="small">Suggerimenti: ${S.hint} (−1 punto ciascuno, massimo −5).</p>`,[['Vai alla schermata','scr'],['Chiudi','chiudimodal']]);$('#modal-box').querySelector('[data-act="scr"]').dataset.arg=t.scr;renderAll();break;}
+ case 'azzera':modal('Azzera esercizio','<p>Vuoi cancellare tutto il lavoro di questa esercitazione e rifarla da zero? L\'operazione non si può annullare.</p>',[['Annulla','chiudimodal'],['Sì, azzera e rifai da zero','azzera-ok','ros']]);break;
+ case 'azzera-ok':S=nuovo(S.scen);scr='brief';chiudiModal();salva(true);renderAll();toast('Esercizio azzerato: si riparte da zero.');break;
+ case 'scen':if(+v!==S.scen){modal('Cambia esercitazione','<p>Cambiando esercitazione il lavoro attuale viene azzerato. Procedere?</p>',[['Annulla','scen-no'],['Cambia e azzera','scen-ok','ros']]);$('#modal-box').dataset.n=v;}break;
+ case 'scen-no':chiudiModal();renderAll();break;case 'scen-ok':S=nuovo(+$('#modal-box').dataset.n);scr='brief';chiudiModal();salva(true);renderAll();break;
+ case 'relazione':scarica('relazione_master_yard_management_'+stamp()+'.html',relazioneHTML(),'text/html');log(S,'Relazione scaricata');toast('Relazione scaricata.');break;
+ case 'json':scarica('risultati_master_yard_management_'+stamp()+'.json',JSON.stringify(esporta(S),null,2),'application/json');log(S,'Risultati JSON esportati');toast('Risultati esportati in JSON.');break;
+ case 'stampa':{const doc=new DOMParser().parseFromString(relazioneHTML(),'text/html');$('#print-area').innerHTML=doc.body.innerHTML;log(S,'Stampa report');window.print();break;}}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT'||b.type==='radio'||b.type==='checkbox'||b.disabled)return;handle(b.dataset.act,b.dataset.arg,b);});
+document.addEventListener('change',e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName==='BUTTON')return;handle(b.dataset.act,b.dataset.arg,b,b.value);});
+document.addEventListener('keydown',()=>S&&touch());window.addEventListener('beforeunload',()=>salva(true));$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')chiudiModal();});
+S=carica()||nuovo(1);renderAll();setInterval(()=>{live();if(Date.now()-lastSave>5000)salva(true);},1000);
+window.MYM={tutor:()=>tutor(S),get S(){return S;},set S(v){S=v;},nuovo,autopilota,autotest,valuta,renderAll,kpi,BAIE};
+
+</script>
+</body>
+</html>

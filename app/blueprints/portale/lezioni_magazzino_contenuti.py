@@ -95,7 +95,7 @@ LEZIONI = {
     "uf": "UF 11",
     "titolo": "Magazzino 5.0: RFID, slotting, KPI e automazione",
     "teoria": "Innovare non significa comprare macchine senza conoscere i problemi. Lo slotting sceglie le ubicazioni più adatte per ridurre gli spostamenti; un articolo molto richiesto dovrebbe essere facile da prelevare, compatibilmente con sicurezza e vincoli. L'RFID identifica via radio gli oggetti etichettati e consente controlli di passaggio ai varchi. Le ondate ottimizzano l'organizzazione del picking. I KPI trasformano le sensazioni in numeri: errori di prelievo, accuratezza inventariale, tempo medio, saturazione, giacenza e rotazione. Per dimostrare un miglioramento si misura una situazione iniziale, si interviene e si confrontano dati omogenei.",
-    "esempio": "Un varco RFID deve segnalare eventuali colli non attesi sul camion. Uno slotting ben progettato può ridurre i metri percorsi senza cambiare la quantità in deposito. Nei simulatori Magazzino 5.0 (scheda ④ della mappa del corso) provi quattro tecnologie: Smart Picking con luci e voce, Vision Control per il controllo automatico dei colli, inventario con droni, flotta di robot AMR/AGV.",
+    "esempio": "Un varco RFID deve segnalare eventuali colli non attesi sul camion. Uno slotting ben progettato può ridurre i metri percorsi senza cambiare la quantità in deposito. Nei simulatori Magazzino 5.0 (scheda ④ della mappa del corso) provi cinque tecnologie: Smart Picking con luci e voce, Vision Control per il controllo automatico dei colli, Yard Management per piazzale e baie, inventario con droni, flotta di robot AMR/AGV.",
     "operativo": "Apri Innovazione → Slotting; leggi i suggerimenti; misura prima/dopo; prova il varco RFID sui colli previsti; apri KPI e annota tre indicatori da presentare al docente.",
     "quiz": "Qual è la prima cosa da fare prima di comprare un nuovo sistema RFID?|Misurare il processo attuale e identificare il problema che la tecnologia dovrebbe risolvere."
   },
@@ -141,7 +141,7 @@ LEZIONI["flussi"] = {
 PERCORSI = {
   "firenze": {
     "titolo": "Firenze · Innovazione digitale del magazzino · 30 ore",
-    "descrizione": "Otto lezioni introduttive compatte, concentrate su digitalizzazione, mappa, RF, interoperabilità SD/MM/PP, spedizioni smart, inventario, valorizzazione essenziale e innovazione. Nessun quiz Dare/Avere. Include il laboratorio RFID & Smart Warehouse (INT10, 6 ore) e i simulatori Magazzino 5.0: Smart Picking (pick-to-light, put-to-light, voice), Vision Control (controllo colli e corrispondenza ai DDT), inventario con droni e flotta di robot AMR/AGV.",
+    "descrizione": "Otto lezioni introduttive compatte, concentrate su digitalizzazione, mappa, RF, interoperabilità SD/MM/PP, spedizioni smart, inventario, valorizzazione essenziale e innovazione. Nessun quiz Dare/Avere. Include il laboratorio RFID & Smart Warehouse (INT10, 6 ore) e i simulatori Magazzino 5.0: Smart Picking (pick-to-light, put-to-light, voice), Vision Control (controllo colli e corrispondenza ai DDT), Yard Management (piazzale, baie e camion), inventario con droni e flotta di robot AMR/AGV.",
     "esercizio": "dicembre-magazzino-30",   # Dicembre in magazzino · essenziale (chi aveva iniziato firenze-30 lo continua)
     "ordine": [
       "fondamenti",
@@ -156,7 +156,7 @@ PERCORSI = {
   },
   "pistoia": {
     "titolo": "Pistoia · Magazziniere 5.0 · UF 8, 9, 10, 11",
-    "descrizione": "Percorso approfondito: contabilità di magazzino, inventari, sistemi informativi e innovazione, con esercitazioni complete e il laboratorio RFID & Smart Warehouse (INT10, 6 ore) e i simulatori Magazzino 5.0: Smart Picking (pick-to-light, put-to-light, voice), Vision Control (controllo colli e corrispondenza ai DDT), inventario con droni e flotta di robot AMR/AGV.",
+    "descrizione": "Percorso approfondito: contabilità di magazzino, inventari, sistemi informativi e innovazione, con esercitazioni complete e il laboratorio RFID & Smart Warehouse (INT10, 6 ore) e i simulatori Magazzino 5.0: Smart Picking (pick-to-light, put-to-light, voice), Vision Control (controllo colli e corrispondenza ai DDT), Yard Management (piazzale, baie e camion), inventario con droni e flotta di robot AMR/AGV.",
     "esercizio": "dicembre-magazzino",   # Dicembre in magazzino completo (chi aveva iniziato magazziniere-5 lo continua)
     "ordine": [
       "fondamenti",

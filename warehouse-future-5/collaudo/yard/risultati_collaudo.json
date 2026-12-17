@@ -1,0 +1,83 @@
+{
+  "es1_pulito": {
+    "punteggio": 100,
+    "passi": 37,
+    "contorno_dorato_mancante": [],
+    "voci_perse": [],
+    "errori": []
+  },
+  "es2_pulito": {
+    "punteggio": 100,
+    "passi": 61,
+    "contorno_dorato_mancante": [],
+    "voci_perse": [],
+    "errori": []
+  },
+  "es2_errori": {
+    "punteggio": 78,
+    "passi": 65,
+    "contorno_dorato_mancante": [],
+    "voci_perse": [
+      {
+        "area": "Agenda",
+        "nome": "Baie prenotate giuste al primo tentativo",
+        "punti": 12.9,
+        "max": 15,
+        "det": "6/7"
+      },
+      {
+        "area": "Agenda",
+        "nome": "Nessun conflitto di prenotazione",
+        "punti": 3,
+        "max": 5,
+        "det": "1 tentativi errati (−2)"
+      },
+      {
+        "area": "Gate",
+        "nome": "Controllo documentale giusto",
+        "punti": 17.8,
+        "max": 20,
+        "det": "8/9 decisioni al gate"
+      },
+      {
+        "area": "Ritardi",
+        "nome": "Appuntamenti in ritardo riprogrammati",
+        "punti": 0,
+        "max": 10,
+        "det": "0/1"
+      },
+      {
+        "area": "Carico e scarico",
+        "nome": "Controlli giusti (accetta, riserva, chiudi)",
+        "punti": 13.1,
+        "max": 15,
+        "det": "7/8"
+      },
+      {
+        "area": "Chiusura",
+        "nome": "Nessun errore",
+        "punti": 1,
+        "max": 5,
+        "det": "4 errori (−1)"
+      }
+    ],
+    "errori": [
+      "T1: Baia furgoni non accoglie un bilico.",
+      "T3: contati 33 colli contro 34 del DDT: la merce si accetta CON RISERVA, scritta sul documento e firmata dall'autista.",
+      "T5: manca il riferimento dell'ordine d'acquisto: senza, la merce non si può ricevere né registrare.",
+      "T4: tenere Rampa 4 ferma in attesa fa perdere la baia a chi è già in piazzale. Si riprogramma l'appuntamento e la baia si libera."
+    ]
+  },
+  "pulsanti": {
+    "Salva": true,
+    "Controlla": true,
+    "Test": true,
+    "Suggerimento": true,
+    "Scarica relazione": true,
+    "Esporta JSON": true,
+    "Stampa report": true,
+    "Ripresa dopo ricarica pagina": true,
+    "Azzera e rifai": true
+  },
+  "errori_javascript": []
+}
