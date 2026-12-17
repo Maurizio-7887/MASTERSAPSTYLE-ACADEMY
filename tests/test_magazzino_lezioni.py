@@ -44,6 +44,10 @@ for slug in ordine:
     assert 'id="pratica"' in html and html.index("Domande per controllare") < html.index('id="pratica"')
     assert "semilavorati in corso (WIP)" in html and "Ordini clienti (SD)" in html
     assert "ESERCITAZIONE — SEMPRE DISPONIBILE" in html
+    assert html.count('id="apri-simulatore-erp"') == 1
+    mappa = html.split('<section id="mappa" class="mc">', 1)[1].split('<div class="msa-lessoni-layout"', 1)[0]
+    assert "/s4/dati/" not in mappa, "il pulsante ERP principale non va duplicato nella mappa"
+    assert "sempre disponibile in alto" in mappa
 for slug, target in {
     "rfid": "/vuoto/int10-rfid/varco",
     "regex": "/vuoto/int11-regex/materiali/simulatore",
