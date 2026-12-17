@@ -37,7 +37,7 @@ window.IV4 = (function () {
     var lista=String(selezione||'').toUpperCase().split(/[\s,;]+/).filter(Boolean);
     lista.forEach(function(b){
       if(!u[b])throw Error('Ubicazione '+b+' inesistente.');
-      if(u[b].tipo==='930')throw Error('La merce in viaggio si conta all’arrivo con il 101.');
+      if(u[b].tipo==='930')throw Error('La merce in viaggio non si conta: è sul camion. Si conta all’arrivo, con l’entrata 101.');
       if(mag.indexOf(b)<0)throw Error('Inventario fisico W100: scegli scaffali 001 o cataste 002. Le aree tecniche si gestiscono con i relativi flussi.');
     });
     return Array.from(new Set(lista));
