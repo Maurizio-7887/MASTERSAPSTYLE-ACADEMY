@@ -121,8 +121,11 @@ def create_app():
         if endpoint and (endpoint == "static" or endpoint.endswith(".static")) and "filename" in values:
             values.setdefault("v", versione_file)
 
+    from .virgilio import arricchisci
+
     @app.after_request
     def intestazioni(resp):
+        resp = arricchisci(resp)
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("Referrer-Policy", "same-origin")
         resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
@@ -131,3 +134,4 @@ def create_app():
         return resp
 
     return app
+
