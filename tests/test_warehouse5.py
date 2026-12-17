@@ -44,3 +44,8 @@ r = m.get("/vuoto/magazzino-5-0/robot")
 assert r.status_code == 200 and "KEY='MASTER_ROBOT_WMS_v1_w5.magazzino'" in r.get_data(as_text=True)
 assert entra("w5.ragioneria", "password-test-locale").get("/vuoto/magazzino-5-0").status_code == 403
 print("OK Magazzino 5.0: visibile agli allievi di magazzino, negato agli altri corsi")
+
+# la pagina iniziale e le schede dei corsi citano i simulatori
+for url in ("/vuoto/lezioni-magazzino/pistoia", "/vuoto/lezioni-magazzino/firenze", "/"):
+    assert "Smart Picking" in c.get(url).get_data(as_text=True), url
+print("OK Magazzino 5.0 citato nella pagina iniziale del corso e nelle schede")
