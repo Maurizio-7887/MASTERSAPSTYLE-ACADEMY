@@ -54,7 +54,7 @@ assert(cfg.includes('"firenze-30"'));
 const tpl=fs.readFileSync(path.join(__dirname,'../app/blueprints/guida/templates/guida/_pannello.html'),'utf8');
 assert(tpl.includes("esercizi/magazziniere-5.js"));
 const launch=fs.readFileSync(path.join(__dirname,'../app/blueprints/portale/templates/portale/launchpad.html'),'utf8');
-assert(launch.includes("percorso='firenze'"), 'Launchpad opens Firenze lessons before the exercise');
+assert(launch.includes("url_for('portale.lezioni_magazzino',versione=versione)"), 'Launchpad opens the Magazziniere 5.0 lessons (Firenze keeps its essential guide) before the exercise');
 const lessons=fs.readFileSync(path.join(__dirname,'../app/blueprints/portale/templates/portale/lezioni_magazzino.html'),'utf8');
 assert(lessons.includes('esercizio_guida=programma.esercizio'), 'Lessons retain explicit course selection');
 const start=fs.readFileSync(path.join(__dirname,'../app/blueprints/erp_dati/static/dati-pagine.js'),'utf8');
