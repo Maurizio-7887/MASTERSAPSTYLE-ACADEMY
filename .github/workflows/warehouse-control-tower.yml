@@ -2,6 +2,10 @@ name: Logistics Control Tower — evoluzione e compatibilità corsi
 on:
   pull_request:
     paths:
+      - 'app/blueprints/portale/**'
+      - 'app/blueprints/warehouse5/**'
+      - 'tests/test_magazzino_lezioni.py'
+      - 'tests/test_warehouse5.py'
       - 'app/blueprints/erp_magazzino/**'
       - 'app/blueprints/erp_spedizione/**'
       - 'app/blueprints/erp_acquisti/**'
@@ -39,6 +43,8 @@ jobs:
       - run: npm ci
       - run: python -m pip install -r requirements.txt
       - run: npm run test:magazziniere
+      - if: always()
+        run: python -m tests.test_warehouse5
       - if: always()
         run: npm run test:dicembre-magazzino
       - if: always()
