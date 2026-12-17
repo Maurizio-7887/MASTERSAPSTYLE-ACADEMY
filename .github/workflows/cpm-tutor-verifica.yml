@@ -8,6 +8,9 @@ on:
       - 'app/blueprints/erp_bpc/static/bpc-logica.js'
       - 'tests/cpm-tutor-verifica.js'
       - 'tests/guida-punti.js'
+      - 'tests/guida-carico-sscc-gamma.js'
+      - 'app/blueprints/guida/static/esercizi/magazziniere-5.js'
+      - 'app/blueprints/erp_spedizione/static/sp-pagine.js'
       - '.github/workflows/cpm-tutor-verifica.yml'
   workflow_dispatch:
 jobs:
@@ -27,4 +30,7 @@ jobs:
           node tests/guida-punti.js
           node tests/budget-guida-campi.js
           node tests/cpm-centri.js
+          node tests/guida-carico-sscc-gamma.js
+          # Il percorso CPM confronta l’utile con la fotografia generata dal caso base.
+          node tests/esercizio-dicembre-wms.js
           node tests/percorso-cpm-completo.js
