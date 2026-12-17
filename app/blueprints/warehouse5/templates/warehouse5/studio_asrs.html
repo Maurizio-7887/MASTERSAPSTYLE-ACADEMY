@@ -2,58 +2,7 @@
 {% block titolo %}Magazzino automatico AS/RS{% endblock %}
 {% block h1 %}🏗 Il magazzino automatico (AS/RS): celle, trasli e sicurezza{% endblock %}
 {% block sotto %}Tempo di studio: circa 40 minuti. Questo testo prepara il simulatore MASTER AS/RS. L'impianto del simulatore è virtuale: nessun comando arriva a macchine reali.{% endblock %}
-{% block corpo %}
-<section class="idx"><b>Indice</b><ol>
-<li><a href="#c1">Che cos'è un AS/RS</a></li><li><a href="#c2">Com'è fatto: corridoi, celle, trasli</a></li><li><a href="#c3">Il controllo sagoma in ingresso</a></li>
-<li><a href="#c4">L'SSCC e la quantità</a></li><li><a href="#c5">Dove mettere il pallet: le regole di allocazione</a></li><li><a href="#c6">Il prelievo FIFO</a></li>
-<li><a href="#c7">Quando un traslo si guasta</a></li><li><a href="#c8">La procedura LOTO e il ripristino</a></li><li><a href="#c9">Gli indicatori</a></li><li><a href="#c10">Dal testo al simulatore</a></li><li><a href="#c11">Parole da sapere</a></li></ol></section>
-
-<section id="c1"><h2>1. Che cos'è un AS/RS</h2>
-<p><b>AS/RS</b> sta per <i>Automated Storage and Retrieval System</i>: sistema automatico di deposito e prelievo. Al posto dei carrellisti che girano tra gli scaffali, una macchina, il <b>traslo</b>, corre lungo un corridoio e porta i pallet nelle celle e dalle celle alla postazione di uscita. Il <b>WMS</b> decide quale cella usare e manda al traslo una <b>missione</b>.</p>
-<p>Vantaggi: scaffalature alte e corridoi stretti (più posti nello stesso spazio), nessun errore di ubicazione, lavoro anche di notte, meno incidenti con i carrelli. Limiti: costa molto, accetta solo pallet in sagoma e, se un traslo si ferma, il suo corridoio non è raggiungibile.</p></section>
-
-<section id="c2"><h2>2. Com'è fatto: corridoi, celle, trasli</h2>
-<p>Nel simulatore il magazzino ha <b>due corridoi (A e B)</b>, un traslo per corridoio, 6 colonne e 4 livelli per corridoio: 48 celle. Le celle si chiamano con corridoio-colonna-livello: <b>A-02-1</b> è corridoio A, colonna 2, livello 1. La colonna 1 è la più vicina alla postazione di ingresso/uscita.</p>
-<table><tr><th>Livello</th><th>Altezza massima del pallet</th><th>Portata</th></tr><tr><td>1 (in basso)</td><td>1,80 m</td><td>1.000 kg</td></tr><tr><td>2</td><td>1,20 m</td><td>1.000 kg</td></tr><tr><td>3 e 4</td><td>1,20 m</td><td>600 kg</td></tr></table>
-<p>Il <b>ciclo</b> del traslo (andata e ritorno) cresce con la distanza: nel simulatore dura 1 + 0,35 × colonna + 0,45 × livello minuti.</p></section>
-
-<section id="c3"><h2>3. Il controllo sagoma in ingresso</h2>
-<p>Prima di entrare, ogni pallet passa dalla <b>postazione di controllo sagoma</b>: fotocellule e bilancia misurano altezza, sporgenze e peso; un lettore legge l'etichetta.</p>
-<table><tr><th>Controllo</th><th>Limite</th><th>Perché</th></tr><tr><td>Altezza</td><td>max 1,80 m</td><td>non entra in nessuna cella</td></tr><tr><td>Sbordo</td><td>max 3 cm</td><td>la merce sporgente urta la cella o il pallet vicino</td></tr><tr><td>Peso</td><td>max 1.000 kg</td><td>supera la portata delle celle e del traslo</td></tr><tr><td>Bancale</td><td>integro</td><td>un bancale rotto cede sulle forche</td></tr><tr><td>Etichetta SSCC</td><td>leggibile</td><td>il WMS deve sapere quale pallet sta depositando</td></tr></table>
-<p>Il pallet non conforme va alla <b>baia di rifacimento</b>, dove si sistema e poi ripassa dal controllo. Scegliere il <b>motivo giusto</b> serve a chi lo deve rifare.</p></section>
-
-<section id="c4"><h2>4. L'SSCC e la quantità</h2>
-<div class="box attenzione"><b>Attenzione.</b> L'<b>SSCC</b> (il codice a 18 cifre sull'etichetta logistica) identifica <b>quale</b> pallet è, non <b>quanti pezzi</b> contiene. La quantità la conferma il <b>conteggio al ricevimento</b>. Un pallet con «40 pezzi da DDT, conteggio non eseguito» non entra nel magazzino automatico: si registrerebbe una quantità mai verificata, e dentro un AS/RS nessuno passa a controllare.</div></section>
-
-<section id="c5"><h2>5. Dove mettere il pallet: le regole di allocazione</h2>
-<ol><li><b>Cella libera.</b></li><li><b>Altezza</b>: un pallet più alto di 1,20 m va solo al livello 1.</li><li><b>Portata</b>: un pallet di più di 600 kg va ai livelli 1 o 2.</li>
-<li><b>Classe ABC</b>: gli articoli più movimentati (A) nelle colonne 1–2, vicino all'uscita, perché i loro cicli sono i più frequenti; B nelle colonne 3–4; C nelle 5–6.</li>
-<li><b>Rischio guasto</b>: se un articolo è già tutto in un corridoio, il nuovo pallet va nell'altro. Così, se un traslo si ferma, l'articolo resta raggiungibile.</li></ol>
-<p>Tra le celle valide si sceglie la più vicina (colonna e livello più bassi): ciclo più corto.</p>
-<div class="box esempio"><b>Esempio.</b> Le basi in cemento PAL-BASI (classe B, 950 kg, alte 0,90 m) sono già tutte nel corridoio A. Il nuovo pallet va nel corridoio <b>B</b>, colonne 3–4, livello 1 o 2. Se B-03-1 è occupata, la prima valida è <b>B-03-2</b>.</div></section>
-
-<section id="c6"><h2>6. Il prelievo FIFO</h2>
-<p>Quando un cliente ordina un pallet di un articolo, si preleva il <b>lotto più vecchio</b> (FIFO, <i>first in, first out</i>). Ma il traslo deve poterlo raggiungere: <b>nessuna missione a un corridoio che non è in automatico</b>. Se il lotto più vecchio è in un corridoio fermo, si preleva il più vecchio tra quelli raggiungibili e si registra la <b>deroga FIFO</b>.</p>
-<div class="box esempio"><b>Esempio.</b> LAM-30 è in B-05-2 (lotto del 30 ottobre) e in A-05-2 (lotto di oggi). Con il traslo B guasto si preleva da A-05-2: deroga registrata.</div></section>
-
-<section id="c7"><h2>7. Quando un traslo si guasta</h2>
-<p>Un traslo fermo con un allarme (per esempio un errore del sensore di posizione) <b>non si resetta alla cieca</b>: ripartire senza diagnosi può farlo muovere da una posizione sbagliata e danneggiare le scaffalature. E <b>non si entra mai</b> nel corridoio per «liberarlo»: la macchina può ripartire in qualsiasi momento. La decisione giusta è mettere il corridoio <b>fuori servizio</b>, chiamare la manutenzione e continuare a lavorare con l'altro corridoio.</p></section>
-
-<section id="c8"><h2>8. La procedura LOTO e il ripristino</h2>
-<p><b>LOTO</b> (Lock-Out Tag-Out) significa togliere l'energia alla macchina e bloccarla con il lucchetto e il cartellino personali di chi lavora, così nessuno può riavviarla.</p>
-<table><tr><th>#</th><th>Passo</th></tr><tr><td>1</td><td>Traslo in modalità <b>manuale</b>: non riceve più missioni</td></tr><tr><td>2</td><td><b>Sezionatore aperto</b> e lucchetto personale (LOTO)</td></tr><tr><td>3</td><td>Apertura del cancello e <b>ingresso del tecnico</b></td></tr><tr><td>—</td><td>Intervento del tecnico</td></tr><tr><td>4</td><td>Tecnico fuori, <b>cancello chiuso</b></td></tr><tr><td>5</td><td>Tolto il lucchetto (da chi l'ha messo), sezionatore richiuso</td></tr><tr><td>6</td><td><b>Ciclo di prova a vuoto</b></td></tr><tr><td>7</td><td>Traslo di nuovo in <b>automatico</b></td></tr></table>
-<p>La stessa procedura vale per la <b>manutenzione programmata</b>: la sicurezza è un'abitudine, non un'eccezione.</p></section>
-
-<section id="c9"><h2>9. Gli indicatori</h2><table><tr><th>Indicatore</th><th>Che cosa dice</th></tr><tr><td>Pallet scartati</td><td>la qualità dei pallet in arrivo dai fornitori e dal ricevimento</td></tr><tr><td>Ciclo medio</td><td>quanto bene sono allocati gli articoli (classe A vicino all'uscita)</td></tr><tr><td>Missioni per corridoio</td><td>se il lavoro è distribuito tra i trasli</td></tr><tr><td>Saturazione delle celle</td><td>quanto è pieno il magazzino</td></tr><tr><td>Deroghe FIFO</td><td>quante volte un fermo ha costretto a uscire con merce più recente</td></tr></table></section>
-
-<section id="c10"><h2>10. Dal testo al simulatore</h2><table><tr><th>Capitoli</th><th>Schermata</th></tr><tr><td>3–4 Sagoma e SSCC</td><td>📐 Ingresso</td></tr><tr><td>2 e 5 Celle e allocazione</td><td>🏗 Stoccaggio</td></tr><tr><td>6–8 FIFO, guasto, LOTO</td><td>🚨 Prelievi e sicurezza</td></tr><tr><td>9 Indicatori</td><td>📊 Report</td></tr></table>
-<p>Punteggio su 100: ingresso 25, stoccaggio 25, prelievo 20, sicurezza 15, chiusura 10, autonomia 5.</p></section>
-
-<section id="c11"><h2>11. Parole da sapere</h2><dl class="gl">
-<dt>AS/RS</dt><dd>magazzino automatico di deposito e prelievo.</dd><dt>Traslo</dt><dd>macchina che corre nel corridoio e muove i pallet.</dd><dt>Missione</dt><dd>ordine di movimento mandato dal WMS al traslo.</dd><dt>Controllo sagoma</dt><dd>misura di altezza, sporgenze e peso all'ingresso.</dd>
-<dt>Sbordo</dt><dd>merce che sporge oltre il bancale.</dd><dt>SSCC</dt><dd>codice che identifica il pallet, non la quantità.</dd><dt>Classe ABC</dt><dd>A molto movimentati, B medi, C poco movimentati.</dd><dt>FIFO</dt><dd>esce prima il lotto entrato prima.</dd>
-<dt>Deroga FIFO</dt><dd>prelievo di un lotto più recente, motivato e registrato.</dd><dt>LOTO</dt><dd>sezionatore aperto con lucchetto e cartellino personali.</dd><dt>Ciclo di prova a vuoto</dt><dd>movimento senza pallet prima di tornare in automatico.</dd></dl></section>
-{% endblock %}
+{% block corpo %}{% include "warehouse5/testi/asrs.html" %}{% endblock %}
 {% block domande %}[
 {d:"Un pallet è alto 1,70 m: in quale livello può andare?",r:["Qualsiasi livello","Solo al livello 1","Livelli 3 e 4"],c:1,s:"Solo il livello 1 ha celle alte 1,80 m."},
 {d:"Un pallet pesa 950 kg: in quali livelli può andare?",r:["Livelli 1 e 2","Solo livello 4","Qualsiasi livello"],c:0,s:"I livelli 3 e 4 portano al massimo 600 kg."},
@@ -64,3 +13,4 @@
 {d:"Il traslo B si ferma con un errore di posizione. Che cosa fai?",r:["Premo reset e riparto","Entro nel corridoio a sbloccarlo","Lo metto fuori servizio e chiamo la manutenzione"],c:2,s:"Prima la diagnosi del manutentore; mai entrare con la macchina non in sicurezza."},
 {d:"Qual è il passo che viene subito prima dell'ingresso del tecnico nel corridoio?",r:["Ciclo di prova a vuoto","Sezionatore aperto con lucchetto personale (LOTO)","Traslo in automatico"],c:1,s:"Sequenza: manuale → LOTO → cancello e ingresso."},
 {d:"Il lotto più vecchio di LAM-30 è nel corridoio B fermo. Che cosa fai?",r:["Aspetto la riparazione","Prelevo il più vecchio disponibile nel corridoio A e registro la deroga FIFO","Mando comunque la missione al traslo B"],c:1,s:"Nessuna missione a un corridoio fermo; la deroga si registra."}]{% endblock %}
+

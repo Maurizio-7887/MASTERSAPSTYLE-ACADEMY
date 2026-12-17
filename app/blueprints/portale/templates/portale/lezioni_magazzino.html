@@ -69,6 +69,22 @@
 #lezioni,#mappa{scroll-margin-top:155px}
 @media(max-width:760px){.msa-pratica-fissa{position:static}#lezioni,#mappa{scroll-margin-top:20px}.msa-pratica-fissa .msa-erp-principale{font-size:1.1rem}}
 @media print{.msa-lab,.msa-sessione{display:none!important}}
+
+/* Il manuale è parte integrante della lezione; nessun iframe o caricamento esterno. */
+.msa-manuale{min-width:0;margin:20px 0;padding:16px;border:1px solid #c7d9e8;border-radius:12px;background:#f8fbfd;overflow-wrap:anywhere}
+.msa-manuale>h3{margin-top:0;font-size:1.28rem}
+.msa-manuale section{background:white;border:1px solid #d5e0e9;border-radius:9px;padding:14px;margin:14px 0;scroll-margin-top:130px}
+.msa-manuale section h2{font-size:1.17rem;margin:0 0 10px}.msa-manuale section h3{font-size:1.04rem;margin:14px 0 6px}
+.msa-manuale .idx{background:white;border-left:4px solid #24658f;padding:12px 16px;border-radius:7px}.msa-manuale .idx ol{margin:6px 0;padding-left:22px}
+.msa-manuale .box{border-radius:8px;padding:10px 12px;margin:10px 0}
+.msa-manuale .box.reale{background:#fff7dc;border-left:4px solid #e5a319}.msa-manuale .box.ricorda{background:#e8f6ee;border-left:4px solid #107e3e}
+.msa-manuale .box.attenzione{background:#fdecec;border-left:4px solid #bb0000}.msa-manuale .box.esempio{background:#eef6fc;border-left:4px solid #3480ac}
+.msa-manuale table{border-collapse:collapse;display:block;width:100%;max-width:100%;overflow-x:auto;font-size:.95rem;margin:8px 0}
+.msa-manuale th,.msa-manuale td{border:1px solid #cfdae4;padding:7px 9px;text-align:left;vertical-align:top}.msa-manuale th{background:#eaf2f8}
+.msa-manuale figure{margin:14px 0;text-align:center}.msa-manuale figure svg,.msa-manuale img{max-width:100%;height:auto}.msa-manuale figcaption{font-size:.88rem;color:#55697a}
+.msa-manuale .gl dt{font-weight:700;color:#18354b;margin-top:8px}.msa-manuale .gl dd{margin:0 0 0 14px}
+@media(max-width:760px){.msa-manuale{padding:9px}.msa-manuale section{padding:10px;scroll-margin-top:20px}}
+@media print{.msa-manuale,.msa-manuale section{border:0;padding:0;background:white}.msa-manuale table{display:table}}
 </style></head><body>
 {% include "simulatore/_shell.html" %}
 <main class="msa-lessoni">
@@ -103,7 +119,7 @@
 <details><summary>Il percorso pratico della nostra azienda</summary><p>Ordini clienti (SD) → fabbisogno → ordine fornitori (MM) → ricevimento materie prime (MIGO) → ubicazioni e RF (WMS) → ordine produzione (PP) → staging e consumo ferro → lavorazioni e semilavorati in corso (WIP) → versamento prodotti finiti → picking → imballo SSCC → carico, DDT e consegna.</p><p><small>Taglio, Piegatura e Saldatura rappresentano il lavoro in corso: non una distinta produzione HALB a scorta.</small></p></details></div></div>
 <div class="mc-card"><div class="mc-n">③</div><div><h3>🎓 Inventari, valorizzazione e UF 9</h3><p><b>Che cos'è:</b> conte fisiche e contabili, rettifiche, FIFO/LIFO/costo medio, merce in viaggio, distinta di carico e colli/DDT; la prova inventariale UF 9 è valutata in centesimi (4 indicatori da 25 punti).</p><p><b>Quando:</b> prima studi le lezioni, poi la preparazione e il laboratorio.</p>
 <a class="mc-b oro" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='inventario', _anchor='lezioni') }}">Studia inventari →</a><a class="mc-b oro" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='valori', _anchor='lezioni') }}">Studia valorizzazione →</a><a class="mc-b oro" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='chiusura', _anchor='lezioni') }}">Studia merci in viaggio →</a>
-<a class="mc-b" href="{{ url_for('portale.uf9_pistoia', versione=versione) }}" target="_blank" rel="noopener">a) Preparazione, traccia e griglia UF 9 ↗</a><a class="mc-b blu" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='inventario', _anchor='pratica') }}">b) Laboratorio prova inventariale: in fondo alla lezione Inventari →</a><a class="mc-b" href="{{ url_for('warehouse5.simulatore', versione=versione, nome='vision') }}" target="_blank" rel="noopener">c) Allenamento colli–DDT: Vision Control ↗</a></div></div>
+<a class="mc-b" href="{{ url_for('portale.uf9_pistoia', versione=versione) }}" target="_blank" rel="noopener">a) Preparazione, traccia e griglia UF 9 ↗</a><a class="mc-b blu" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='inventario', _anchor='pratica') }}">b) Laboratorio prova inventariale: in fondo alla lezione Inventari →</a><a class="mc-b" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='vision', _anchor='lezioni') }}">c) Allenamento colli–DDT: studia Vision Control →</a></div></div>
 <section class="mc-card mc-warehouse5" aria-labelledby="w5-course-title">
 <div class="w5-section-head"><div class="mc-n">④</div><div><h3 id="w5-course-title">Magazzino 5.0 — Laboratori delle tecnologie avanzate</h3>
 <p>Sei simulatori interattivi in cui impari a gestire le tecnologie del magazzino moderno. Virgilio ti guida passo passo: <b>prima studia la teoria, poi svolgi la pratica</b> e verifica il risultato.</p></div></div>
@@ -148,6 +164,17 @@
 {% for testo in approfondimenti %}<p>{{ testo }}</p>{% endfor %}
 </section>
 {% endif %}
+{% if lezione.id in ('picking', 'vision', 'yard', 'asrs', 'drone', 'robot', 'rfid', 'regex', 'control-tower') %}
+<section class="msa-manuale" id="manuale-tecnico" data-manuale="{{ lezione.id }}" aria-label="Manuale tecnico completo">
+<h3>Manuale tecnico completo della lezione</h3>
+<p>Studia tutti i capitoli qui, nell'ordine indicato. Gli esempi e i controlli preparano le operazioni del simulatore che trovi in fondo alla lezione.</p>
+{% if lezione.id in ('picking', 'vision', 'yard', 'asrs', 'drone', 'robot') %}
+{% include 'warehouse5/testi/' ~ lezione.id ~ '.html' %}
+{% else %}
+{% include 'portale/testi/' ~ lezione.id ~ '.html' %}
+{% endif %}
+</section>
+{% endif %}
 <div class="esempio"><h3>3. Esempio concreto: Ferro &amp; Transenne</h3><p>{{ lezione.esempio }}</p></div>
 <div class="operazioni">
 <h3>4. Alterniamo spiegazione e pratica</h3>
@@ -162,9 +189,9 @@
 <section class="msa-lab" id="pratica" aria-label="Simulatore della lezione">
 <h3>6. Ora mettiti alla prova</h3>
 <p>Hai letto la spiegazione, ragionato sull'esempio e risposto alle domande? Apri il laboratorio. La lezione resta aperta.</p>
-{% if lezione.id in ('drone', 'robot') %}
-<a id="w5-apri-{{ lezione.id }}" href="{{ url_for('warehouse5.simulatore', versione=versione, nome=lezione.id) }}" target="_blank" rel="noopener">▶ APRI IL SIMULATORE {{ 'DRONI' if lezione.id == 'drone' else 'ROBOT AMR / AGV' }} ↗</a>
-<a id="w5-studio-lezione-{{ lezione.id }}" href="{{ url_for('warehouse5.studio', versione=versione, nome=lezione.id) }}" target="_blank" rel="noopener">📖 Testo tecnico e ulteriore verifica ↗</a>
+{% if lezione.id in ('picking', 'vision', 'yard', 'asrs', 'drone', 'robot') %}
+<a id="w5-apri-{{ lezione.id }}" href="{{ url_for('warehouse5.simulatore', versione=versione, nome=lezione.id) }}" target="_blank" rel="noopener">▶ APRI IL SIMULATORE {{ {'picking':'SMART PICKING','vision':'VISION CONTROL','yard':'YARD MANAGEMENT','asrs':'AS/RS','drone':'DRONI','robot':'ROBOT AMR / AGV'}[lezione.id] }} ↗</a>
+<a id="w5-studio-lezione-{{ lezione.id }}" href="{{ url_for('warehouse5.studio', versione=versione, nome=lezione.id) }}" target="_blank" rel="noopener">📖 Versione stampabile e verifica aggiuntiva ↗</a>
 {% elif lezione.id == 'rfid' %}
 <a id="apri-rfid" href="{{ url_for('portale.int10_varco', versione=versione) }}" target="_blank" rel="noopener">▶ APRI IL SIMULATORE VARCO RFID ↗</a>
 <a href="{{ url_for('portale.int10_materiale', versione=versione, nome='simulatore') }}" target="_blank" rel="noopener">▶ Laboratorio RFID completo ↗</a>

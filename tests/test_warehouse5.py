@@ -24,16 +24,24 @@ assert c.get("/vuoto/magazzino-5-0/inesistente/studio").status_code == 404
 assert c.get("/vuoto/magazzino-5-0/inesistente").status_code == 404
 assert c.get("/non-esiste/magazzino-5-0").status_code == 404
 lz = c.get("/vuoto/magazziniere").get_data(as_text=True)
-for k in ("picking", "vision", "yard", "asrs"):   # simulatori senza lezione propria: dalla mappa testo e simulatore
-    assert f'href="/vuoto/magazzino-5-0/{k}"' in lz and f'href="/vuoto/magazzino-5-0/{k}/studio"' in lz
-for k in ("drone", "robot"):   # con lezione propria: dalla mappa prima la lezione, il simulatore è in fondo alla lezione
-    assert f'href="/vuoto/magazziniere?lezione={k}#lezioni"' in lz and f'href="/vuoto/magazzino-5-0/{k}/studio"' in lz
+for k in ("picking", "vision", "yard", "asrs", "drone", "robot"):
+    assert f'href="/vuoto/magazziniere?lezione={k}#lezioni"' in lz
+    assert f'href="/vuoto/magazziniere?lezione={k}#pratica"' in lz
+    assert f'href="/vuoto/magazzino-5-0/{k}/studio"' in lz
+    assert f'href="/vuoto/magazzino-5-0/{k}"' not in lz
 for p in ("pistoia", "firenze"):
     assert c.get(f"/vuoto/lezioni-magazzino/{p}").status_code == 302, "i vecchi indirizzi portano al corso unico"
-for k in ("drone", "robot"):
+for k in ("picking", "vision", "yard", "asrs", "drone", "robot"):
     lz = c.get(f"/vuoto/magazziniere?lezione={k}").get_data(as_text=True)
     assert f'href="/vuoto/magazzino-5-0/{k}"' in lz and f'href="/vuoto/magazzino-5-0/{k}/studio"' in lz
     assert lz.index('Domande per controllare') < lz.index(f'href="/vuoto/magazzino-5-0/{k}"')
+    # Stesso identico testo (compresi schemi e tabelle), non soltanto un link.
+    studio = c.get(f"/vuoto/magazzino-5-0/{k}/studio").get_data(as_text=True)
+    from pathlib import Path
+    from flask import render_template
+    with app.test_request_context():
+        shared = render_template(f"warehouse5/testi/{k}.html").strip()
+    assert shared in lz and shared in studio, k
 anonimo = app.test_client()
 assert anonimo.get("/vuoto/magazzino-5-0/drone").status_code in (302, 401)
 print("OK Magazzino 5.0: indice, 2 testi da studiare con verifica, 2 simulatori, salvataggio per utente, link nelle lezioni, accesso protetto")
@@ -89,7 +97,7 @@ for pagina, prefix in (("/vuoto/magazziniere", "w5-"), ("/vuoto/magazzino-5-0", 
     assert html.count("Anteprima reale") == len(attesi)
     for k in attesi:
         assert catalogo.links[prefix + "studio-" + k] == f"/vuoto/magazzino-5-0/{k}/studio"
-        if prefix and k in ("drone", "robot"):
+        if prefix:
             assert catalogo.links["teoria-" + k] == f"/vuoto/magazziniere?lezione={k}#lezioni"
             assert catalogo.links["w5-mappa-apri-" + k] == f"/vuoto/magazziniere?lezione={k}#pratica"
         else:
@@ -99,3 +107,4 @@ for pagina, prefix in (("/vuoto/magazziniere", "w5-"), ("/vuoto/magazzino-5-0", 
         assert img.status_code == 200 and img.mimetype == "image/png"
         assert img.data.startswith(b"\x89PNG\r\n\x1a\n")
 print("OK: sei schede illustrate, anteprime accessibili, teoria e pratica collegate dal corso e dall'indice")
+
