@@ -9,9 +9,269 @@
   var nonAttivo = function () { return WM.attivo() ? '' : '<div class="lab-esito ko">⚠ Il WMS non è ancora attivo: vai su <b>Magazzino → Struttura e attivazione</b>.</div>'; };
   var um = function (m) { return (S().materiali[m] || {}).um || 'pz'; };
   var tabCompiti = function (lista, vuoto) {
-    return L.tabella(['Compito', 'Tipo', 'Creato', 'Materiale', 'Q.tà›', 'UdC', 'Da', 'A', 'Rif.', 'Stato', 'Risorsa', 'Diff.›'], lista.map(function (t) {
-      return [t.numero, WM.TIPI_COMPITO[t.tipo], fd(t.creato), t.mat, n0(t.qta) + ' ' + um(t.mat), t.udc, '<b>' + t.da + '</b>', '<b>' + t.a + '</b>', t.rif, t.stato === 'aperto' ? '<b>aperto</b>' : 'confermato ' + fd(t.confermato), e(t.risorsa), t.diff ? n0(t.diff) : '']; }), vuoto || 'Nessun compito.');
+    return L.tabella(['Compito', 'Tipo', 'Creato', 'Materiale', 'Prevista›', 'Effettiva›', 'UdC', 'Da', 'A', 'Rif.', 'Stato', 'Risorsa', 'Diff.›'], lista.map(function (t) {
+      return [t.numero, WM.TIPI_COMPITO[t.tipo], fd(t.creato), t.mat, t.qta + ' ' + um(t.mat), t.stato === 'confermato' ? t.qtaEff + ' ' + um(t.mat) : '—', t.udc, '<b>' + t.da + '</b>', '<b>' + t.a + '</b>', t.rif, t.stato === 'aperto' ? '<b>aperto</b>' : e(t.stato) + ' ' + fd(t.confermato), e(t.risorsa), t.diff ? t.diff : '']; }), vuoto || 'Nessun compito.');
   };
+  function pannelloRecupero(pendenti) {
+    if (!pendenti.length) return '';
+    return L.scheda('⚠️','Recupero prelievi incompleti','PICK / STAGING',
+      '<p class="lab-nota">Il compito originario è già confermato per la quantità trovata. Non ripeterlo: la differenza rimane in 999 fino all’inventario. Dopo aver ricevuto e messo a posto altra merce, crea i compiti per la quantità non ancora assegnata e confermali in RF.</p>'+
+      L.tabella(['Compito originario','Riferimento','Materiale','Differenza 999','Ancora da assegnare'],pendenti.map(function(t) {
+        return [e(t.numero),e(t.rif),e(t.mat),t.diff+' '+um(t.mat),WM.residuoRecupero(t)+' '+um(t.mat)];
+      }))+
+      L.modulo('rcp',[['compito','Compito con differenza','select','',[['','— seleziona —']].concat(U.lista(pendenti,function(t){return t.numero+' · '+t.mat+' · da recuperare '+WM.residuoRecupero(t)+' '+um(t.mat);},'— nessuno —').filter(function(o){return o[0];}))],['data','Data recupero','date']],[['rcp','Crea compiti di recupero']]));
+  }
+  function navMonitor(){
+    var vista=radice.dataset.monitorVista||'operativo';
+    return '<div class="lab-filtro" style="gap:8px;margin-bottom:12px">'+[['operativo','Monitor operativo'],['yard','Piazzale e ricevimento'],['risorse','Operatori e carrelli'],['tragitti','Tragitti e costi'],['flussi','Flussi e congestione'],['tower','Control Tower']].map(function(x){return '<button type="button" class="lab-btn '+(x[0]===vista?'':'sec')+'" data-monitor-vista="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
+  }
+  function collegaNavMonitor(){radice.querySelectorAll('[data-monitor-vista]').forEach(function(b){b.onclick=function(){radice.dataset.monitorVista=b.dataset.monitorVista;rendi();};});}
+  function dataPiano(){return radice.dataset.giornoPiano||WM.oggi()||W().attivo;}
+  function oraPiano(){return radice.dataset.oraPiano||'22:00';}
+  function filtroPiano(){return '<div class="lab-filtro"><label>Giorno <input id="piano-giorno" type="date" value="'+e(dataPiano())+'"></label><label>Ora osservazione <input id="piano-ora" type="time" value="'+e(oraPiano())+'"></label><button type="button" class="lab-btn sec" id="piano-aggiorna">Aggiorna</button></div>';}
+  function legaFiltro(){var b=radice.querySelector('#piano-aggiorna');if(b)b.onclick=function(){var d=radice.querySelector('#piano-giorno').value,o=radice.querySelector('#piano-ora').value;if(d&&o){radice.dataset.giornoPiano=d;radice.dataset.oraPiano=o;rendi();}};}
+  function etVis(v){return v.id+' · '+v.tipo+' · '+v.targa+' · '+v.baia+' · '+v.stato;}
+  function dataOra(ts){return ts?fd(ts.slice(0,10))+' '+ts.slice(11):'—';}
+  function barraK(p){return '<b>'+n0(p)+'%</b><div style="height:8px;min-width:80px;background:#dbe2ea;border-radius:4px;overflow:hidden"><div style="height:100%;width:'+Math.min(100,p)+'%;background:'+(p>=90?'#c2410c':p>=75?'#ca8a04':'#137c65')+'"></div></div>';}
+  function mostraYard(){
+    var d=dataPiano(),m=WM.monitorYard(d,oraPiano()),v=WM.visiteYard(),att=v.filter(function(x){return ['uscito','annullato'].indexOf(x.stato)<0;}),inb=(S().acquisti||[]).filter(function(o){return o.qta>(o.entrato||0)&&o.categoria!=='L'&&o.categoria!=='R';}),out=((S().sped||{}).trasporti||[]).filter(function(t){return t.baia&&!t.partenza&&!t.baia.annullata&&!t.baia.rinuncia&&!t.baia.arrivo&&!WM.visitaTrasporto(t);});
+    function op(xs){return U.lista(xs,etVis,'— seleziona visita —',function(v){return v.id;});}
+    var stato=function(x){return x.stato==='in_baia'?'In baia':x.stato==='in_piazzale'?'In attesa':x.stato==='pronto_uscita'?'Pronto gate-out':x.stato==='prenotato'?'Prenotato':x.stato==='uscito'?'Uscito':'Annullato';};
+    var filtra=function(s){return att.filter(function(x){return x.stato===s;});};
+    radice.innerHTML=navMonitor()+filtroPiano()+'<div class="kpi4"><div><b>'+m.presenti+'</b><span>camion presenti (stato corrente)</span></div><div><b>'+m.attesa+' / '+m.posti.length+'</b><span>posti attesa occupati</span></div><div><b>'+att.filter(function(x){return x.stato==='in_baia';}).length+'</b><span>camion in baia</span></div><div><b>'+att.filter(function(x){return x.stato==='pronto_uscita';}).length+'</b><span>in corsia uscita</span></div></div>'+
+      L.scheda('🅿️','Piazzale camion W100','Gate-in → attesa → baia → gate-out','<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px">'+m.posti.map(function(p){return '<div style="border:1px solid #aebac7;padding:12px;border-radius:6px;background:'+(p.visita?'#fff3cd':'transparent')+'"><b>'+p.posto+'</b><p>'+(p.visita?e(p.visita.targa)+' · '+e(p.visita.tipo):'Libero')+'</p></div>';}).join('')+'</div><p class="lab-nota">I sei posti sono aree di attesa; dopo l’attracco il posto torna libero. Il rilascio baia porta il camion nella corsia di uscita.</p>')+
+      L.scheda('🚪','Baie ricevimento','Turno 06:00–22:00',L.tabella(['Baia','Visita in servizio','Min prenotati›','Saturazione pianificata','Min occupati›','Utilizzo effettivo'],m.baie.map(function(b){return [e(b.baia),e(b.inUso.join(', ')||'Libera'),b.prenotati,barraK(b.saturazione),b.effettivi,barraK(b.utilizzo)];})))+
+      '<div class="lab-griglia">'+
+      L.scheda('📅','Prenota ricevimento inbound','Ordine acquisto e DDT atteso',L.modulo('yin',[['ordine','Ordine acquisto','select','',U.lista(inb,function(o){return o.numero+' · '+o.materiale+' · residuo '+n0(o.qta-o.entrato);},'— nessun ordine aperto —')],['qta','Quantità attesa','num'],['ddt','Numero DDT atteso','text'],['targa','Targa simulata','text'],['baia','Baia ricevimento','select','R01',Object.keys(WM.BAIE_GR)],['data','Giorno','date',d],['inizio','Dalle HH:MM','text','08:00'],['fine','Alle HH:MM','text','09:00']],[['yin','Prenota ricevimento']]))+
+      L.scheda('🚛','Registra visita outbound','Collega trasporto e appuntamento già prenotati',L.modulo('yout',[['trasporto','Trasporto prenotato','select','',U.lista(out,function(t){return t.numero+' · '+t.targa+' · '+t.baia.codice+' '+t.baia.inizio;},'— nessuno —')]], [['yout','Crea visita outbound']]))+
+      L.scheda('🛂','Registra ingresso al gate','Check targa e posto libero',L.modulo('ygi',[['visita','Visita prenotata','select','',op(filtra('prenotato'))],['targa','Targa rilevata','text'],['data','Giorno','date',d],['ora','Ora effettiva HH:MM','text','07:45']],[['ygi','Gate-in']]))+
+      L.scheda('🚪','Chiama camion alla baia','Inbound o outbound',L.modulo('ydk',[['visita','Visita in attesa','select','',op(filtra('in_piazzale'))],['data','Giorno','date',d],['ora','Ora effettiva HH:MM','text','08:00']],[['ydk','Registra attracco']])+'<p class="lab-nota">Per inbound registra poi la MIGO 101 in Acquisti (visita, DDT, quantità, ora). Per outbound usa Spedizione → Carico e partenza.</p>')+
+      L.scheda('↩️','Libera baia inbound','Dopo il ricevimento MIGO',L.modulo('ylb',[['visita','Visita inbound in baia','select','',op(filtra('in_baia').filter(function(v){return v.tipo==='IN';}))],['motivo','Motivo se quantità non completa','text'],['data','Giorno','date',d],['ora','Ora effettiva HH:MM','text','09:00']],[['ylb','Libera baia']]))+
+      L.scheda('🏁','Uscita dal gate','Camion pronto in corsia uscita',L.modulo('ygo',[['visita','Visita','select','',op(att.filter(function(x){return ['pronto_uscita','in_piazzale'].indexOf(x.stato)>=0;}))],['motivo','Motivo se esce senza servizio','text'],['data','Giorno','date',d],['ora','Ora uscita HH:MM','text','09:10']],[['ygo','Gate-out']]))+
+      L.scheda('🗑️','Annulla visita prenotata','Solo prima dell’ingresso',L.modulo('yan',[['visita','Visita','select','',op(filtra('prenotato'))],['motivo','Motivo','text']],[['yan','Annulla visita']]))+'</div>'+
+      L.scheda('📋','Visite e tracciabilità','Cronologia camion',L.tabella(['Visita','Flusso','Doc.','Targa','Stato','Posto','Baia / finestra','Arrivo','Attesa min›','Permanenza min›','Ricevuto›','Doc. MIGO'],m.visite.map(function(v){return [e(v.id),v.tipo,e(v.doc),e(v.targa),stato(v),e(v.posto),e(v.baia)+' · '+fd(v.data)+' '+v.inizio+'–'+v.fine,e(dataOra(v.arrivo)),v.attesa==null?'—':v.attesa,v.permanenza==null?'—':v.permanenza,v.tipo==='IN'?n0(v.ricevuto)+' / '+n0(v.qta):'—',v.entrate.map(function(x){return e(x.doc);}).join(', ')];}),'Nessuna visita.')+L.tabella(['Visita','Evento','Data / ora','Dettaglio'],v.flatMap(function(x){return x.eventi.map(function(y){return [e(x.id),e(y.tipo),e(dataOra(y.ts)),e(y.doc||y.posto||y.motivo||'')];});}),'Nessun evento.'));
+    L.collega(radice,'yin',{yin:WM.prenotaInbound},rendi);L.collega(radice,'yout',{yout:WM.registraOutbound},rendi);L.collega(radice,'ygi',{ygi:WM.ingressoYard},rendi);
+    L.collega(radice,'ydk',{ydk:function(i){var v=WM.visiteYard().find(function(v){return v.id===i.visita;});if(!v)throw Error('Scegli una visita.');return v.tipo==='IN'?WM.attraccaInbound(i):window.SP4.arrivoBaia({trasporto:v.doc,data:i.data,ora:i.ora});}},rendi);
+    L.collega(radice,'ylb',{ylb:WM.liberaInbound},rendi);L.collega(radice,'ygo',{ygo:WM.uscitaYard},rendi);L.collega(radice,'yan',{yan:WM.annullaVisita},rendi);collegaNavMonitor();legaFiltro();
+  }
+  function mostraTower(){
+    var ds=radice.dataset,base=WM.oggi()>W().attivo?WM.oggi():W().attivo,cfg={data:ds.ctData&&ds.ctData>=base?ds.ctData:base,giorni:ds.ctGiorni||7,oreWms:ds.ctOreWms||8,oreCentro:ds.ctOreCentro||8,addettiPack:ds.ctAddettiPack||1,minPack:ds.ctMinPack||5,leadPutaway:ds.ctLeadPutaway==null?1:ds.ctLeadPutaway,soglia:ds.ctSoglia||85};
+    var p=WM.controlTower(cfg),q=p.parametri,sel=p.giorni.find(function(d){return d.data===ds.ctDay;})||p.giorni[0],crit=p.allarmi.filter(function(a){return a.livello==='critica';}),avv=p.allarmi.filter(function(a){return a.livello==='attenzione';});
+    function nm(n){return n==null?'—':Number(n).toLocaleString('it-IT',{maximumFractionDigits:2});}
+    function numero(id,lab,v,min,max){return '<label>'+lab+' <input id="ct-'+id+'" type="number" min="'+min+'" max="'+max+'" value="'+e(v)+'"></label>';}
+    function press(v){
+      if(v==null)return '<b style="color:#b91c1c">Cap. zero</b>';
+      var color=v>100?'#b91c1c':v>=q.soglia?'#b45309':v>=60?'#2563eb':'#0f766e';
+      return '<div style="min-width:76px"><b style="color:'+color+'">'+nm(v)+'%</b><div style="height:7px;background:#dbe2ea;border-radius:4px;overflow:hidden"><div style="height:100%;width:'+Math.max(0,Math.min(v,100))+'%;background:'+color+'"></div></div></div>';
+    }
+    function pct(n,c){return c>0?n/c*100:n>0?null:0;}
+    function seleziona(xs,v){return xs.map(function(x){return '<option value="'+e(x[0])+'" '+(String(x[0])===String(v)?'selected':'')+'>'+e(x[1])+'</option>';}).join('');}
+    function cardKpi(v,l){return '<div><b>'+v+'</b><span>'+l+'</span></div>';}
+    function somma(k){return p.giorni.reduce(function(s,x){return s+x[k];},0);}
+    var chiaviEco=['wms','pp','packing','putaway','ritardo','budget'],ipotesiEco={};
+    chiaviEco.forEach(function(k){var x=ds['ctEco'+k];if(x!==undefined)ipotesiEco[k]=x;});
+    var economia=ds.ctConfronto==='1'?WM.economiaTower(cfg,ipotesiEco):null,confronto=economia?economia.confronto:null;
+    function businessCase(){
+      if(!economia)return '';
+      var eco=economia.ipotesi,rec=economia.righe.find(function(x){return x.id===economia.raccomandato;});
+      function price(k,label){return '<label>'+label+' <input id="ct-e-'+k+'" type="number" min="0" max="'+(k==='budget'?100000000:1000000)+'" step="0.01" value="'+e(eco[k])+'"></label>';}
+      var esito=rec?'<b>Scenario economicamente preferibile nelle ipotesi: '+e(rec.titolo)+'</b> · costo incrementale '+eur(rec.costo)+' · beneficio netto indicativo '+eur(rec.netto)+'.':'<b>Nessun intervento testato è economicamente preferibile</b> con il budget e i valori impostati; un intervento può comunque essere necessario per il servizio.';
+      return L.scheda('','Business case degli interventi','Budget, costo incrementale e beneficio stimato',
+        '<p class="lab-nota">Importi ipotetici modificabili. La tariffa WMS di partenza somma operatore e carrello dalla tariffa logistica in vigore; gli altri valori sono didattici. Non sono penali, fatture o costi registrati.</p>'+
+        '<div class="lab-filtro">'+price('wms','€/ora coppia WMS')+price('pp','€/ora centro PP')+price('packing','€/ora addetto packing')+price('putaway','€ per giorno di lead ridotto (una tantum)')+price('ritardo','€ per documento/giorno di ritardo')+price('budget','Budget massimo € nell’orizzonte')+'</div><button type="button" class="lab-btn" id="ct-e-calcola">Ricalcola business case</button> <span id="ct-e-errore" role="alert"></span>'+
+        '<p class="lab-nota">'+esito+' Esposizione indicativa base: '+eur(economia.esposizioneBase)+'.</p>'+
+        L.tabella(['Scenario','WMS €›','PP €›','Packing €›','Processo €›','Costo aggiuntivo €›','Gg-doc evitati›','Beneficio ipotetico €›','Netto €›','Pareggio €/gg-doc›','Budget / esito'],economia.righe.map(function(x){return [e(x.titolo),eur(x.costi.wms),eur(x.costi.pp),eur(x.costi.packing),eur(x.costi.putaway),eur(x.costo),nm(x.giorniEvitati),eur(x.beneficio),'<b style="color:'+(x.netto>0?'#0f766e':x.netto<0?'#b91c1c':'inherit')+'">'+eur(x.netto)+'</b>',x.pareggioEuroGiorno==null?'—':eur(x.pareggioEuroGiorno),x.id==='base'?'Riferimento':!x.entroBudget?'Fuori budget':!x.ammissibile?'Non migliora tutti i vincoli':x.netto<=0?'Netto non positivo':rec&&rec.id===x.id?'<b style="color:#0f766e">✓ Suggerito economicamente</b>':'Entro budget'];}))+
+        '<p class="lab-nota">Costo = ore di capacità aggiuntiva × tariffe + intervento sul lead. Beneficio = differenza dei giorni-documento di ritardo nello stesso orizzonte × valore ipotizzato. I documenti non pronti usano il ritardo troncato al giorno dopo l’orizzonte: non è un risparmio garantito. Il pareggio indica il valore per giorno-documento che coprirebbe il costo. La proposta economica esclude peggioramenti dei rischi misurati, ma non sostituisce la raccomandazione operativa né crea assegnazioni.</p>');
+    }
+    function scenari(){
+      if(!confronto)return '';
+      var rec=confronto.scenari.find(function(x){return x.id===confronto.raccomandato;});
+      function delta(x,k){var n=x.delta[k];return nm(x.metriche[k])+(n===0?'':' <b style="color:'+(n<0?'#0f766e':'#b91c1c')+'">('+(n>0?'+':'')+nm(n)+')</b>');}
+      function oreExtra(x,k){var n=x.delta[k];return (n>0?'+':'')+nm(n);}
+      var cause=Object.entries(confronto.base.metriche.causa);
+      var detail=rec?'<p class="lab-nota"><b>Scenario da approfondire: '+e(rec.titolo)+'</b> · '+e(rec.nota)+'. Non peggiora gli indicatori di rischio confrontati; non è un piano operativo esecutivo.</p>':'<p class="lab-nota"><b>Nessun intervento testato migliora i rischi misurati senza peggiorarne altri.</b> Verifica materiali, appuntamenti, missioni bloccate e altre cause prima di aumentare le risorse.</p>';
+      return L.scheda('','Confronto scenari e raccomandazioni','Stessi documenti e orizzonte, capacità alternative',
+        detail+L.tabella(['Scenario','Turno WMS / centro PP','Addetti packing / lead','Consegne a rischio','Trasporti a rischio','PP in ritardo o non previsti','Giorni-area sovraccarichi','Ritardo SD minimo (gg)','Ore WMS in più','Ore PP in più','Ore packing in più','Simula'],confronto.scenari.map(function(x){
+          var c=x.config;return ['<b>'+e(x.titolo)+'</b>'+(rec&&x.id===rec.id?' <strong style="color:#0f766e">✓ Suggerito</strong>':'')+'<br><small>'+e(x.nota)+'</small>',c.oreWms+' h / '+c.oreCentro+' h',c.addettiPack+' / '+c.leadPutaway+' gg',delta(x,'consegneRischio'),delta(x,'trasportiRischio'),delta(x,'ppRischio'),delta(x,'giorniAreaSovraccarichi'),delta(x,'giorniRitardoSD'),oreExtra(x,'oreWms'),oreExtra(x,'orePP'),oreExtra(x,'orePacking'),x.id==='base'?'Attivo':'<button type="button" class="lab-btn sec" data-ct-scenario="'+e(x.id)+'">Usa ipotesi</button>'];
+        }))+
+        L.tabella(['Cause alla scadenza · scenario corrente','Documenti›'],cause.map(function(x){return [e(x[0]),nm(x[1])];}),'Nessuna preparazione a rischio alla data obiettivo.')+
+        '<p class="lab-nota">Le variazioni tra parentesi sono rispetto allo scenario corrente. Il ritardo SD per un documento non pronto è un minimo fino al giorno successivo all’orizzonte, non una promessa. Ore in più: capacità disponibile stimata per mezzo/operatore, centro PP e addetto packing, non costi o ore lavorate; a parità di rischio la graduatoria preferisce il minore incremento totale indicativo, non un ottimo economico. L’estensione WMS estende anche il turno packing. L’effetto di WMS/baie/posti rimane un confronto di pressione, non una schedulazione di dettaglio. Le ipotesi non assegnano persone né registrano movimenti.</p>');
+    }
+    var filtroArea=ds.ctArea||'',filtroAlert=ds.ctAlert||'tutti',filtroGiorno=ds.ctAlertDay||'tutti',fasi=Array.from(new Set(p.agenda.map(function(a){return a.fase;})));
+    var ag=p.agenda.filter(function(a){return a.data===sel.data&&(!filtroArea||a.fase===filtroArea);}),alar=p.allarmi.filter(function(a){return (filtroAlert==='tutti'||a.livello===filtroAlert)&&(filtroGiorno==='tutti'||a.data===sel.data);});
+    var capacityRows=p.giorni.map(function(x){
+      var a=x.zone.find(function(z){return z.tipo==='001';}),b=x.zone.find(function(z){return z.tipo==='002';}),hot=p.allarmi.filter(function(z){return z.data===x.data&&z.livello==='critica';}).length;
+      return ['<button type="button" class="lab-btn sec" data-ct-day="'+x.data+'">'+fd(x.data)+(x.data===sel.data?' ✓':'')+'</button>',press(x.yardPerc),press(x.inPerc),press(a.perc),press(b.perc),press(x.prodPerc),press(x.wmsPerc),press(x.packPerc),press(x.outPerc),'<b>'+x.consegneARischio+'</b> / '+x.consegneDovute,hot?'<b style="color:#b91c1c">'+hot+'</b>':'0'];
+    });
+    function tabArea(){return L.tabella(['Area','Carico / domanda','Capacità disponibile','Saturazione'],[
+      ['Piazzale · picco',sel.yardPicco+' posti',WM.YARD_POSTI.length+' posti',press(sel.yardPerc)],
+      ['Ricevimento · baie',nm(sel.baieIn)+' min prenotati + '+nm(sel.inStima)+' min stimati',nm(sel.inCap)+' min',press(sel.inPerc)],
+      ['WMS · missioni',nm(sel.wmsMin)+' min',nm(sel.wmsDisponibili)+' min',press(sel.wmsPerc)],
+      ['Packing · domanda pronta',nm(sel.packDomanda)+' min',nm(sel.packDisponibili)+' min',press(sel.packPerc)],
+      ['Spedizioni · baie',nm(sel.baieOut)+' min prenotati + '+nm(sel.outStima)+' min stimati',nm(sel.outCap)+' min',press(sel.outPerc)]
+    ]);}
+    var allBaie=Object.keys(WM.BAIE_GR).concat(Object.keys(window.SP4&&window.SP4.BAIE||{B01:1,B02:1,B03:1}));
+    radice.innerHTML=navMonitor()+L.scheda('','Logistics Control Tower · W100','Pianificazione integrata e previsioni di capacità',
+      '<p class="lab-nota">Fotografia del gestionale al '+fd(q.snapshot)+'. Scenario dal '+fd(q.data)+' al '+fd(q.fine)+'. Nessuna scrittura, assegnazione o modifica automatica.</p>'+
+      '<div class="lab-filtro"><label>Inizio previsione <input type="date" id="ct-data" min="'+e(q.snapshot)+'" value="'+e(q.data)+'"></label>'+numero('giorni','Orizzonte (giorni)',q.giorni,1,30)+numero('oreWms','Ore WMS dalle 06:00',q.oreWms,1,16)+numero('oreCentro','Ore/giorno per centro PP',q.oreCentro,1,16)+numero('addettiPack','Addetti packing dedicati',q.addettiPack,1,8)+numero('minPack','Minuti per collo',q.minPack,1,60)+numero('leadPutaway','Lead messa a posto (gg)',q.leadPutaway,0,3)+numero('soglia','Preallarme (%)',q.soglia,50,100)+'</div><button class="lab-btn" type="button" id="ct-calcola">Ricalcola scenario</button> <button class="lab-btn sec" type="button" id="ct-confronta">'+(confronto?'Chiudi confronto':'Confronta scenari what-if')+'</button> <span id="ct-errore" role="alert"></span>')+
+      '<div class="kpi4">'+cardKpi('<span style="color:#b91c1c">'+crit.length+'</span>','criticità nell’orizzonte')+cardKpi('<span style="color:#b45309">'+avv.length+'</span>','preallarmi')+cardKpi(somma('consegneARischio')+' / '+somma('consegneDovute'),'preparazioni a rischio / dovute')+cardKpi(p.senzaData.length,'documenti senza data')+'</div>'+
+      scenari()+businessCase()+
+      '<div class="lab-griglia">'+L.scheda('','Fotografia corrente','Giacenza fisica distinta dalle riserve',L.tabella(['Tipo','Presenti›','Impegni attuali›','Capacità fisica›','Capacità utile›'],p.zoneAttuali.map(function(z){return [e(z.tipo),z.presenti,z.impegnati,z.capacita,z.capacitaEffettiva];}))+'<p>Compiti aperti '+p.aperti+' · visite fisiche '+p.visitePresenti+' · camion in attesa '+p.piazzaleAttuale+'.</p>')+
+      L.scheda('','Flusso integrato nell’orizzonte','Volumi stimati, non operazioni confermate','<div class="kpi4">'+cardKpi(somma('arriviUdC'),'UdC inbound')+cardKpi(somma('produzioneUdC'),'UdC da PP')+cardKpi(somma('putaway'),'missioni putaway')+cardKpi(somma('picking'),'missioni picking')+cardKpi(somma('staging'),'missioni staging')+cardKpi(somma('colliPronti'),'nuovi colli pronti')+cardKpi(somma('prodCompletati'),'ordini PP con versamento previsto')+cardKpi(somma('trasportiARischio')+' / '+somma('trasporti'),'trasporti a rischio')+'</div>')+'</div>'+
+      L.scheda('','Previsione saturazioni giornaliere','Seleziona il giorno per approfondire',
+        L.tabella(['Giorno','Piazzale','Baie IN','Scaffali 001','Catasta 002','Produzione¹','WMS','Packing','Baie OUT','A rischio / dovute','Criticità'],capacityRows)+
+        '<p class="lab-nota">¹ Pressione del centro PP più carico. Arancio da '+q.soglia+'%, rosso oltre capacità. Posti: picco teorico prima dei rilasci di UdC intere. Baie: minuti prenotati + lavoro datato senza appuntamento; i trasporti da creare non sono camion inventati. Piazzale: ingressi prenotati con anticipo ipotetico di 15 min + coda corrente prudenzialmente nel primo giorno.</p>')+
+      L.scheda('','Priorità operative e preallarmi','Criticità prima degli avvisi',
+        '<div class="lab-filtro"><label>Gravità <select id="ct-alert">'+seleziona([['tutti','Tutte'],['critica','Solo criticità'],['attenzione','Solo preallarmi']],filtroAlert)+'</select></label><label>Periodo <select id="ct-alert-day">'+seleziona([['tutti','Intero orizzonte'],['giorno','Solo '+fd(sel.data)]],filtroGiorno)+'</select></label></div>'+
+        L.tabella(['Livello','Data','Area / riferimento','Criticità','Intervento suggerito'],alar.map(function(a){return ['<b style="color:'+(a.livello==='critica'?'#b91c1c':'#b45309')+'">'+e(a.livello.toUpperCase())+'</b>',fd(a.data),e(a.area+' · '+a.rif),e(a.testo),e(a.azione)+' <button type="button" class="lab-btn sec" data-ct-vista="'+e(a.vista)+'" data-ct-rif-data="'+e(a.data)+'">Apri monitor</button>'];}),'Nessuna criticità secondo i dati e i parametri dello scenario.'))+
+      L.scheda('','Carico di lavoro · '+fd(sel.data),'Dettaglio giornaliero',
+        '<div class="lab-filtro"><label>Giorno <select id="ct-day">'+seleziona(p.giorni.map(function(x){return [x.data,fd(x.data)];}),sel.data)+'</select></label></div>'+tabArea()+
+        L.tabella(['Magazzino','Arrivi UdC›','Rilasci potenziali›','Picco posti›','Saldo teorico›','Capacità utile›'],sel.zone.map(function(z){return [z.tipo,z.arrivi,z.rilasci,z.picco,z.netto,z.capacita];})))+
+      '<div class="lab-griglia">'+L.scheda('','Baie · appuntamenti registrati','Turno banchine 06–22',L.tabella(['Baia','Minuti prenotati›','Saturazione'],allBaie.map(function(b){var m=sel.slot[b]||0;return [e(b),m,press(pct(m,960))];})))+
+      L.scheda('','WMS · profili e mezzi','Capacità condivise: i profili non si sommano',L.tabella(['Profilo','Minuti richiesti›','Minuti disponibili›','Saturazione'],Object.keys(sel.wmsProfilo).map(function(k){var n=sel.wmsProfilo[k],c=sel.profiloDisponibili[k];return [e(k),nm(n),nm(c),press(pct(n,c))];}))+'<p>Putaway '+sel.putaway+' · staging '+sel.staging+' · picking '+sel.picking+' · altre '+sel.trasferimenti+'.</p>')+'</div>'+
+      L.scheda('','Produzione · carico per centro','Ore standard residue, capacità al netto delle conferme del giorno',
+        L.tabella(['Centro','Ore già registrate›','Ore residue richieste›','Ore disponibili›','Ore allocate previste›','Pressione'],Object.keys(sel.centri).map(function(k){var c=sel.centri[k];return [e(k),nm(c.registrate),nm(c.carico),nm(c.capacita),nm(c.allocate),press(pct(c.carico,c.capacita))];}),'Nessun centro da pianificare nel giorno.'))+
+      L.scheda('','Agenda integrata · '+fd(sel.data),'Orari solo per appuntamenti e piani già registrati',
+        '<div class="lab-filtro"><label>Fase <select id="ct-area">'+seleziona([['','Tutte']].concat(fasi.map(function(k){return [k,k];})),filtroArea)+'</select></label></div>'+
+        L.tabella(['Fase','Ora','Riferimento','Materiale','Quantità›','UdC / colli›','Stato','Azione','Fonte'],ag.map(function(a){return [e(a.fase),e(a.ora||'—'),e(a.rif),e(a.mat||'—'),a.qta==null?'—':nm(a.qta)+' '+e(a.um),a.udc||'—',e(a.stato),e(a.azione),e(a.fonte)];}),'Nessuna attività per il filtro.'))+
+      L.scheda('','Ordini di produzione · previsione versamento','Il materiale non disponibile o la capacità insufficiente spostano l’uscita',
+        L.tabella(['Ordine','Prodotto','Residuo›','Componente','Fabbisogno residuo iniziale›','Manca a scadenza›','Manca a fine scenario›','Fine pianificata','Versamento previsto','Ore residue finali›'],p.produzione.map(function(a){return [e(a.rif),e(a.materiale),nm(a.residuo),e(a.componente),nm(a.fabbisogno),nm(a.mancanteAllaScadenza),nm(a.mancante),a.fine?fd(a.fine):'Da pianificare',a.finePrevista?fd(a.finePrevista):'Non previsto',nm(a.oreResidue)];}),'Nessun ordine residuo.'))+
+      L.scheda('','Ordini cliente e consegne · prontezza stimata','Prontezza per preparazione, non prova dell’uscita merci',
+        L.tabella(['Documento','Materiale','Quantità›','Data cliente','Target scenario','Manca al target›','Manca a fine scenario›','Diagnosi al target','Pronta stimata','Trasporto'],p.spedizioni.map(function(a){return [e(a.rif+(a.consegna?' · consegna':' · ordine')),e(a.mat),nm(a.qta),a.scadenza?fd(a.scadenza):'—',fd(a.target),nm(a.allaScadenza?a.allaScadenza.mancante:null),nm(a.mancante),e(a.allaScadenza?a.allaScadenza.causa:'Fuori orizzonte'),a.bloccata?'Bloccata':a.pronta?fd(a.pronta):'Non prevista',e(a.trasporto||'Da creare')];}),'Nessun residuo SD.'))+
+      L.scheda('','Documenti senza data operativa','Da completare prima di una pianificazione certa',
+        L.tabella(['Area','Riferimento','Materiale','Residuo›','Azione'],p.senzaData.map(function(a){return [e(a.area),e(a.rif),e(a.mat),nm(a.qta),e(a.azione)];}),'Nessun documento undatato.'))+
+      L.scheda('','Ipotesi del modello','Leggere prima di usare la previsione',
+        '<ul class="lab-elenco"><li>Scenario sulla fotografia corrente: arretrati riportati al primo giorno, non ricostruzione delle giacenze storiche. Giorni di calendario, incluse festività.</li><li>Ricevimenti datati senza prenotazione e versamenti PP previsti sono condizionali; il materiale entra nel pool virtuale dopo il lead di messa a posto. I PP senza fine pianificata non alimentano la previsione. I fabbisogni PP vengono allocati per scadenza prima del residuo SD nel giorno.</li><li>Ore centri da ciclo standard corrente, avanzamenti non stornati; PP e packing limitati dalle capacità impostate. Packing con addetti dedicati, non sottratti ai magazzinieri. Stima colli da regole aziendali disponibili o 50 pz/collo.</li><li>WMS: durata standard missioni non assegnate, finestre dei piani esistenti, capacità per profilo al netto di assenze/consuntivi. La pressione WMS, dei posti e delle baie evidenzia fabbisogni e attese potenziali, non ripianifica automaticamente le date di prontezza; usare Flussi e congestione per la simulazione di dettaglio. Compiti in corso bloccano cautelativamente il primo giorno, si assume disponibilità nei successivi.</li><li>Stoccaggio: picco prudenziale, i soli rilasci di posti derivano da compiti esistenti su UdC intere. Gli arrivi ipotetici possono superare la capacità, senza implicare una registrazione fisica. Nessuna previsione certificata di sicurezza o di tempi garantiti.</li></ul>');
+    collegaNavMonitor();
+    var calc=radice.querySelector('#ct-calcola');if(calc)calc.onclick=function(){
+      var keys=['data','giorni','oreWms','oreCentro','addettiPack','minPack','leadPutaway','soglia'],x={};keys.forEach(function(k){x[k]=radice.querySelector('#ct-'+k).value;});
+      try{WM.controlTower(x);keys.forEach(function(k){ds['ct'+k[0].toUpperCase()+k.slice(1)]=x[k];});ds.ctDay=x.data;ds.ctArea='';rendi();}catch(err){radice.querySelector('#ct-errore').textContent=err.message;}
+    };
+    var ecoCalc=radice.querySelector('#ct-e-calcola');if(ecoCalc)ecoCalc.onclick=function(){
+      var x={};chiaviEco.forEach(function(k){x[k]=radice.querySelector('#ct-e-'+k).value;});
+      try{WM.economiaTower(cfg,x);chiaviEco.forEach(function(k){ds['ctEco'+k]=x[k];});rendi();}catch(err){radice.querySelector('#ct-e-errore').textContent=err.message;}
+    };
+    var compare=radice.querySelector('#ct-confronta');if(compare)compare.onclick=function(){ds.ctConfronto=confronto?'0':'1';rendi();};
+    radice.querySelectorAll('[data-ct-scenario]').forEach(function(b){b.onclick=function(){
+      var x=confronto&&confronto.scenari.find(function(s){return s.id===b.dataset.ctScenario;});if(!x)return;
+      Object.keys(x.config).forEach(function(k){ds['ct'+k[0].toUpperCase()+k.slice(1)]=x.config[k];});ds.ctDay=x.config.data;ds.ctArea='';rendi();
+    };});
+    [['day','ctDay'],['area','ctArea'],['alert','ctAlert'],['alert-day','ctAlertDay']].forEach(function(k){var x=radice.querySelector('#ct-'+k[0]);if(x)x.onchange=function(){ds[k[1]]=x.value;rendi();};});
+    radice.querySelectorAll('[data-ct-day]').forEach(function(b){b.onclick=function(){ds.ctDay=b.dataset.ctDay;rendi();};});
+    radice.querySelectorAll('[data-ct-vista]').forEach(function(b){b.onclick=function(){ds.monitorVista=b.dataset.ctVista;ds.giornoPiano=b.dataset.ctRifData;ds.monitorData=b.dataset.ctRifData;rendi();};});
+  }
+  function mostraFlussi(){
+    var cfg={data:radice.dataset.flData||(dataPiano()<W().attivo?W().attivo:dataPiano()),inizio:radice.dataset.flInizio||'06:00',fine:radice.dataset.flFine||'14:00',capacita:radice.dataset.flCap||'1',rilascio:radice.dataset.flRil||'0'};
+    if(radice.dataset.flCar)cfg.carrelli=radice.dataset.flCar.split(',');
+    if(radice.dataset.flRis)cfg.operatori=radice.dataset.flRis.split(',');
+    var p=WM.simulaFlussi(cfg),par=p.parametri,real=WM.produttivitaTurno(cfg),policy=radice.dataset.flPolicy==='standard'?'standard':'adattiva',r=p[policy],m=r.metriche;
+    var sec=Number(radice.dataset.flSec||par.da);if(!Number.isFinite(sec)||sec<par.da||sec>par.a)sec=par.da;
+    function minuti(s){return s==null?'—':(s/60).toLocaleString('it-IT',{maximumFractionDigits:2});}
+    function num(n){return n==null?'—':Number(n).toLocaleString('it-IT',{maximumFractionDigits:2});}
+    function hh(s){return s==null?'—':String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(Math.floor(s)%60).padStart(2,'0');}
+    function compare(){
+      var a=p.standard.metriche,b=p.adattiva.metriche;
+      function row(label,k,f){return [label,f(a[k]),f(b[k])];}
+      return L.tabella(['Indicatore','Standard','Adattiva'],[row('Compiti conclusi','completati',num),row('Residuo eleggibile','pendenti',num),row('Compiti/ora del turno','produttivita',num),row('Metri totali','metri',num),row('Metri a vuoto','metriVuoto',num),row('Metri a carico','metriCarico',num),row('Attesa traffico (min)','attesaCorsie',minuti),row('Attesa risorse/dispatch (min)','attesaRisorse',minuti),row('Attesa precedenze/UdC (min)','attesaPrecedenze',minuti),row('Picco backlog','piccoBacklog',num),row('Ultima missione conclusa','ultimo',hh),row('Costo missioni','costo',eur),['Costo medio per conclusa',a.completati?eur(a.costo/a.completati):'—',b.completati?eur(b.costo/b.completati):'—']])+
+        '<p class="lab-nota">Le due politiche utilizzano lo stesso carico e le stesse disponibilità. Standard: prima coppia disponibile e percorso più corto; adattiva: valuta completamento, traffico e corridoi alternativi. L’euristica non garantisce un ottimo globale. Se i compiti conclusi differiscono, confronta capacità e residuo prima di interpretare i costi.</p>';
+    }
+    function checks(xs,sel,prefix,et){return xs.map(function(x){return '<label style="display:inline-flex;align-items:center;gap:4px;margin-right:12px"><input type="checkbox" data-fl-check="'+prefix+'" value="'+e(x)+'" '+(sel.includes(x)?'checked':'')+'> '+e(et(x))+'</label>';}).join('');}
+    function snapshot(s){
+      var v=WM.statoFlussi(r,s),q=v.zona.reduce(function(t,z){return t+z.coda.length;},0),by=Object.fromEntries(v.zona.map(function(z){return [z.id,z];}));
+      function colore(z){return z.coda.length?'#b45309':z.occupati.length>=z.capacita?'#c2410c':z.occupati.length?'#2563eb':'#cbd5e1';}
+      function rett(k,x,y,w,h,lab){var z=by[k];return '<g><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx=".25" fill="'+colore(z)+'" stroke="#64748b" stroke-width=".08"/><title>'+e(z.nome+' · occupati '+z.occupati.length+'/'+z.capacita+' · in coda '+z.coda.length)+'</title><text x="'+(x+w/2)+'" y="'+(y+h/2+.32)+'" text-anchor="middle" font-size=".92" font-weight="600" fill="'+(z.occupati.length||z.coda.length?'white':'#1e293b')+'">'+lab+'</text></g>';}
+      var map='<svg viewBox="-10 -5 42 29" role="img" aria-label="Mappa della congestione simulata per area del W100" style="width:100%;max-height:370px;display:block">'+rett('NORD',-7,-.65,35,1.3,'Corridoio anteriore')+rett('SUD',-7,17.35,35,1.3,'Corridoio posteriore')+
+        rett('C01',-.7,1.1,1.4,15.8,'01')+rett('C02',7.3,1.1,1.4,15.8,'02')+rett('C03',15.3,1.1,1.4,15.8,'03')+rett('FERRO',25.3,1.1,1.9,15.8,'F')+
+        rett('PARCO',-8,-4,4,2,'P')+rett('GI',-2,-4,4,2,'GI')+rett('GR',6,-4,4,2,'GR')+rett('Q',14,-4,4,2,'Q')+rett('999',-8,20,4,2,'999')+rett('PSA',18,20,4,2,'PSA')+'</svg>';
+      return '<div class="kpi4"><div><b>'+e(v.ora)+'</b><span>tempo simulato</span></div><div><b>'+v.completati+'</b><span>missioni concluse</span></div><div><b>'+v.inCorso+'</b><span>missioni in corso</span></div><div><b>'+v.inCoda+'</b><span>backlog rilasciato</span></div></div>'+
+        '<div class="lab-griglia">'+L.scheda('','Pianta congestione W100','Occupazione al tempo selezionato',map+'<p class="lab-nota"><span style="color:#64748b">● Libero</span> · <span style="color:#2563eb">● In uso</span> · <span style="color:#c2410c">● Capacità modellata esaurita</span> · <span style="color:#b45309">● Coda</span></p>')+
+        L.scheda('','Stato dei veicoli','Missioni in corso · '+q+' carrelli in attesa di segmento',L.tabella(['Carrello','Operatore','Missione','Zona','Attività'],v.mezzi.map(function(x){var z=by[x.zona];return [e(x.carrello),e(x.risorsa),e(x.compito),e(z?z.nome:'—'),e(x.stato)];}),'Nessuna missione in corso.')+
+          L.tabella(['Zona','Occupazione','Carrelli in coda'],v.zona.filter(function(z){return z.occupati.length||z.coda.length;}).map(function(z){return [e(z.nome),e(z.occupati.length+'/'+z.capacita+' · '+z.occupati.join(', ')),e(z.coda.join(', ')||'—')];}),'Nessuna zona occupata.')+'<p>Compiti non ancora rilasciati: '+v.nonRilasciati+'</p>')+'</div>';
+    }
+    function util(xs){return L.tabella(['Risorsa','Minuti indisponibili/prenotati›','Minuti disponibili›','Minuti servizio›','Minuti coda›','Utilizzo›','Compiti›','Compiti/ora disponibile›'],xs.map(function(x){return [e(x.id),minuti(x.impegni),minuti(x.disponibili),minuti(x.servizio),minuti(x.attesa),x.utilizzo==null?'—':barraK(x.utilizzo),x.completati,num(x.produttivita)];}));}
+    function actual(xs){return L.tabella(['Risorsa','Completati nel turno›','Minuti registrati nel turno›','Compiti/ora registrata›'],xs.map(function(x){return [e(x.id),x.completati,num(x.minuti),num(x.compitiOraRegistrata)];}));}
+    var bott=r.zone[0],attivi=r.zone.filter(function(z){return z.accessi>0;});
+    radice.innerHTML=navMonitor()+L.scheda('','Simulazione dinamica dei flussi','Scenario what-if · nessun movimento o prenotazione reale',
+      '<div class="lab-filtro"><label>Giorno <input id="fl-data" type="date" value="'+e(par.data)+'"></label><label>Inizio <input id="fl-inizio" type="time" value="'+e(par.inizio)+'"></label><label>Fine <input id="fl-fine" type="time" value="'+e(par.fine)+'"></label><label>Capacità teorica corsie/corridoi <select id="fl-cap"><option value="1" '+(par.capacita===1?'selected':'')+'>1 missione per zona</option><option value="2" '+(par.capacita===2?'selected':'')+'>2 missioni per zona (what-if)</option></select></label><label>Rilascio scaglionato (min/compito) <input id="fl-ril" type="number" min="0" max="60" value="'+par.rilascio+'"></label></div>'+
+      '<p><b>Carrelli</b> '+checks(Object.keys(WM.CARRELLI),par.carrelli,'car',function(x){return x+' · '+WM.CARRELLI[x].nome;})+'</p><p><b>Operatori</b> '+checks(W().risorse,par.operatori,'ris',function(x){return x;})+'</p>'+
+      '<button class="lab-btn" type="button" id="fl-simula">Simula turno e confronta</button> <span id="fl-errore" role="alert"></span>'+
+      '<p class="lab-nota">Carico: compiti aperti del magazzino corrente. Compiti già assegnati esclusi dal carico da distribuire e impegni riservati sui mezzi/operatori; il loro traffico nelle corsie non è modellato. Posizione iniziale corrente o PARCO; dopo un impegno esterno si assume PARCO. Le zone sono risorse astratte: capacità e attese non sono indicazioni di sicurezza reale. Lo scaglionamento è un’ipotesi didattica.</p>')+
+      '<div class="kpi4"><div><b>'+p.backlog+'</b><span>compiti aperti attuali</span></div><div><b>'+m.completati+'</b><span>missioni simulate concluse</span></div><div><b>'+m.pendenti+'</b><span>residuo eleggibile</span></div><div><b>'+m.esclusi+'</b><span>compiti esclusi</span></div></div>'+
+      L.scheda('','Confronto delle politiche di lavoro','Stesso turno, stesse risorse, stesso carico',compare())+
+      L.scheda('','Riproduzione temporale','Avanza nel turno simulato',
+        '<div class="lab-filtro"><label>Politica osservata <select id="fl-policy"><option value="standard" '+(policy==='standard'?'selected':'')+'>Standard</option><option value="adattiva" '+(policy==='adattiva'?'selected':'')+'>Adattiva</option></select></label><button class="lab-btn sec" type="button" id="fl-prev">−5 min</button><button class="lab-btn sec" type="button" id="fl-next">+5 min</button><button class="lab-btn sec" type="button" id="fl-event-prev">Evento precedente</button><button class="lab-btn sec" type="button" id="fl-event-next">Prossimo evento</button><button class="lab-btn sec" type="button" id="fl-start">Inizio</button><button class="lab-btn sec" type="button" id="fl-end">Fine</button></div><label style="display:block">Orario simulato <input id="fl-time" aria-label="Orario simulato" type="range" min="'+par.da+'" max="'+par.a+'" step="1" value="'+sec+'" style="width:100%"></label><div id="fl-snapshot">'+snapshot(sec)+'</div>')+
+      L.scheda('','Colli di bottiglia per zona','Ordine per tempo di coda, poi saturazione',
+        (attivi.length?'<p><b>'+e(bott.nome)+'</b> · '+minuti(bott.attesa)+' min di attesa complessiva · '+num(bott.saturazione)+'% di saturazione media.'+(bott.attesa?' Intervieni sulla sequenza dei rilasci o confronta una diversa disponibilità di mezzi.':' Nessuna attesa di traffico stimata; la zona indicata è quella più utilizzata.')+'</p>':'<p>Nessun transito simulato.</p>')+
+        L.tabella(['Zona','Accessi›','Capacità','Occupazione min›','Saturazione media','Picco occupazione','Accessi accodati›','Picco coda›','Attesa min›'],r.zone.map(function(z){return [e(z.nome),z.accessi,z.capacita,minuti(z.occupato),barraK(z.saturazione),z.piccoOccupazione+'/'+z.capacita,z.accodati,z.piccoCoda,minuti(z.attesa)];})))+
+      L.scheda('','Utilizzo e produttività simulata per carrello','Minuti disponibili al netto di impegni e manutenzioni; utilizzo = servizio + coda',util(r.carrelli))+
+      L.scheda('','Utilizzo e produttività simulata per operatore','Compiti per ora disponibile',util(r.operatori))+
+      L.scheda('','Cronologia del turno','Osservazioni ogni 15 minuti',L.tabella(['Ora','Completati cumulati›','In missione›','Backlog rilasciato›','Non rilasciati›','Mezzi in coda a zone›'],r.timeline.map(function(v){return [e(v.ora),v.completati,v.inCorso,v.inCoda,v.nonRilasciati,v.zona.reduce(function(s,z){return s+z.coda.length;},0)];})))+
+      L.scheda('','Registro missioni simulate','Finestre comprensive dei tempi di attesa',L.tabella(['Compito','Tipo','Operatore','Carrello','Rilascio','Avvio','Fine','Vuoto m›','Carico m›','Coda zone min›','Attesa risorse min›','Costo›'],r.righe.slice().sort(function(a,b){return a.inizio-b.inizio;}).map(function(x){return [e(x.compito),e(x.tipo),e(x.risorsa),e(x.carrello),hh(x.rilascio),hh(x.inizio),hh(x.fine),x.vuoto,x.carico,minuti(x.attesaCorsie),minuti(x.attesaRisorse),eur(x.costi.totale)];}),'Nessuna missione conclusa.')+
+        L.tabella(['Compito residuo','Motivo'],r.pendenti.map(function(x){return [e(x.compito),e(x.motivo)];}),'Nessun residuo eleggibile.')+
+        L.tabella(['Compito escluso','Motivo'],r.esclusi.map(function(x){return [e(x.compito),e(x.motivo)];}),'Nessuna esclusione.'))+
+      L.scheda('','Produttività registrata del turno','Consuntivo separato dal what-if',
+        '<p>Compiti conclusi con orario nel turno: <b>'+real.completati+'</b> · '+num(real.produttivita)+' compiti/ora di turno. Conferme senza orario nel giorno: '+real.nonDatati+' (non attribuibili al turno).</p><p class="lab-nota">Solo finestre con inizio/fine registrati, incluse interruzioni chiuse. Fine del turno esclusiva per conteggiare le conferme. Non è rilevazione di traffico.</p>')+
+      L.scheda('','Operatori · consuntivo','',actual(real.operatori))+L.scheda('','Carrelli · consuntivo','',actual(real.carrelli));
+    collegaNavMonitor();
+    var run=radice.querySelector('#fl-simula');if(run)run.onclick=function(){
+      function val(id){return radice.querySelector('#fl-'+id).value;}
+      function scelta(k){return Array.from(radice.querySelectorAll('[data-fl-check="'+k+'"]:checked')).map(function(x){return x.value;});}
+      var x={data:val('data'),inizio:val('inizio'),fine:val('fine'),capacita:val('cap'),rilascio:val('ril'),carrelli:scelta('car'),operatori:scelta('ris')};
+      try{var test=WM.simulaFlussi(x);radice.dataset.flData=x.data;radice.dataset.flInizio=x.inizio;radice.dataset.flFine=x.fine;radice.dataset.flCap=x.capacita;radice.dataset.flRil=x.rilascio;radice.dataset.flCar=x.carrelli.join(',');radice.dataset.flRis=x.operatori.join(',');radice.dataset.flSec=test.parametri.da;rendi();}catch(err){radice.querySelector('#fl-errore').textContent=err.message;}
+    };
+    var slider=radice.querySelector('#fl-time'),out=radice.querySelector('#fl-snapshot');
+    function vai(s){s=Math.max(par.da,Math.min(par.a,Number(s)));radice.dataset.flSec=s;if(slider)slider.value=s;if(out)out.innerHTML=snapshot(s);}
+    if(slider)slider.oninput=function(){vai(slider.value);};
+    [['prev',-300],['next',300],['start',null],['end',null]].forEach(function(x){var b=radice.querySelector('#fl-'+x[0]);if(b)b.onclick=function(){vai(x[0]==='start'?par.da:x[0]==='end'?par.a:Number(slider.value)+x[1]);};});
+    var eventi=Array.from(new Set([par.da,par.a].concat(r.righe.flatMap(function(x){return [x.rilascio,x.inizio,x.fine].concat(x.fasi.flatMap(function(f){return [f.attesaDa,f.inizio,f.fine];}));}),r.pendenti.map(function(x){return x.rilascio;})))).filter(function(x){return x>=par.da&&x<=par.a;}).sort(function(a,b){return a-b;});
+    var nxt=radice.querySelector('#fl-event-next'),prev=radice.querySelector('#fl-event-prev');
+    if(nxt)nxt.onclick=function(){vai(eventi.find(function(x){return x>Number(slider.value);})||par.a);};
+    if(prev)prev.onclick=function(){var xs=eventi.filter(function(x){return x<Number(slider.value);});vai(xs.length?xs[xs.length-1]:par.da);};
+    var pol=radice.querySelector('#fl-policy');if(pol)pol.onchange=function(){radice.dataset.flPolicy=pol.value;rendi();};
+  }
+  function mostraTragitti(){
+    var d=dataPiano()<W().attivo?W().attivo:dataPiano(),car=radice.dataset.carTragitto||'C02',da=radice.dataset.costiDa||W().attivo,a=radice.dataset.costiA||d,
+      p=WM.simulaTragitti({data:d,carrello:car}),c=WM.costiLogistica(da,a),t=WM.tariffeLogistica(d),tot=c.totali;
+    var n2=function(x){return x==null?'—':Number(x).toLocaleString('it-IT',{maximumFractionDigits:2});};
+    function gruppo(xs){return L.tabella(['Voce','Attività','Metri›','Minuti›','Operatore›','Mezzo›','Energia›','Totale›'],xs.map(function(x){return [e(x.voce),x.compiti,n2(x.metri),n2(x.minuti),eur(x.operatore),eur(x.carrello),eur(x.energia),eur(x.totale)];}));}
+    var indice=Math.min(Math.max(0,Number(radice.dataset.tragittoIndice)||0),Math.max(0,p.dopo.righe.length-1)),r=p.dopo.righe[indice];
+    function linea(ps,color,dash){return ps&&ps.length?'<polyline points="'+ps.map(function(x){return x.x+','+x.y;}).join(' ')+'" fill="none" stroke="'+color+'" stroke-width=".45" stroke-linecap="round" '+(dash?'stroke-dasharray=".8 .65"':'')+'/>':'';}
+    function mappa(){
+      var corsie=[0,8,16,26].map(function(x){return '<line x1="'+x+'" y1="0" x2="'+x+'" y2="18" stroke="#94a3b8" stroke-width=".26"/>'+[3,6,9,12,15].map(function(y){return '<rect x="'+(x+0.65)+'" y="'+(y-.55)+'" width="1.25" height="1.1" rx=".15" fill="#cbd5e1"/>';}).join('');}).join('');
+      var zone=[['PARCO','P'],['GI-ZONE','GI'],['GR-ZONE','GR'],['Q-ZONE','Q'],['PSA-L1','PSA'],['DIFF','999']].map(function(z){var x=WM.geometriaUbic(z[0]);return '<circle cx="'+x.x+'" cy="'+x.y+'" r=".55" fill="#475569"/><text x="'+x.x+'" y="'+(x.y===0?-1.35:20.1)+'" text-anchor="middle" font-size="1.05" fill="currentColor">'+z[1]+'</text>';}).join('');
+      return '<svg viewBox="-9 -4 39 27" role="img" aria-label="Mappa schematica delle corsie e tragitto selezionato" style="width:100%;max-height:420px;display:block"><g stroke="#94a3b8" stroke-width=".26"><line x1="-6" y1="0" x2="26" y2="0"/><line x1="-6" y1="18" x2="26" y2="18"/></g>'+corsie+zone+(r?linea(r.puntiVuoto,'#2563eb',true)+linea(r.puntiCarico,'#059669',false):'')+'</svg><p class="lab-nota"><span style="color:#2563eb">● Blu tratteggiato: a vuoto</span> · <span style="color:#059669">● Verde: a carico</span>. P = parco mezzi; GI = spedizione; GR = ricevimento. Pianta didattica, non telemetria.</p>';
+    }
+    var sel='<div class="lab-filtro"><label>Giorno <input id="tr-data" type="date" value="'+e(d)+'"></label><label>Carrello <select id="tr-car">'+Object.keys(WM.CARRELLI).map(function(k){return '<option value="'+k+'" '+(k===car?'selected':'')+'>'+k+' · '+e(WM.CARRELLI[k].nome)+'</option>';}).join('')+'</select></label><button type="button" class="lab-btn sec" id="tr-simula">Simula</button></div>';
+    var filtro='<div class="lab-filtro"><label>Dal <input id="costi-da" type="date" value="'+e(da)+'"></label><label>Al <input id="costi-a" type="date" value="'+e(a)+'"></label><button type="button" class="lab-btn sec" id="costi-aggiorna">Aggiorna consuntivo</button><span id="tr-errore" role="alert"></span></div>';
+    radice.innerHTML=navMonitor()+L.scheda('','Simulazione tragitti carrelli','W100 · una UdC per missione',sel+'<p class="lab-nota">Partenza simulata: <b>'+e(p.base)+'</b> (PARCO se posizione non registrata). La proposta ordina i compiti non assegnati compatibili; non prenota il mezzo, non garantisce disponibilità nel turno e non scavalca cross-docking o sequenze di ondata.</p><div class="kpi4"><div><b>'+p.prima.metri+' m</b><span>sequenza di partenza</span></div><div><b>'+p.dopo.metri+' m</b><span>sequenza ottimizzata</span></div><div><b>'+p.risparmioMetri+' m</b><span>metri evitati</span></div><div><b>'+eur(p.risparmioCosto)+'</b><span>costo evitato</span></div></div><p>Tempo stimato: '+n2(p.prima.minuti)+' → '+n2(p.dopo.minuti)+' min · Costo '+eur(p.prima.costo)+' → '+eur(p.dopo.costo)+'</p>')+
+      '<div class="lab-griglia">'+L.scheda('','Mappa della missione','Corridoi trasversali alle estremità',r?'<label>Compito visualizzato <select id="tr-missione">'+p.dopo.righe.map(function(x,k){return '<option value="'+k+'" '+(k===indice?'selected':'')+'>'+e(x.compito+' · '+x.da+' → '+x.a)+'</option>';}).join('')+'</select></label>'+mappa():mappa())+
+      L.scheda('','Sequenza proposta','Distanze orizzontali e sollevamento',L.tabella(['N.','Compito','Da → A','Vuoto m›','Carico m›','Sollev. m›','Minuti›','Costo›'],p.dopo.righe.map(function(x,k){return [k+1,e(x.compito),e(x.da+' → '+x.a),x.vuoto,x.carico,x.sollevamento,n2(x.minuti),eur(x.costi.totale)];}),'Nessun compito compatibile.')+
+      L.modulo('trapp',[['data','Giorno simulato','date',d],['carrello','Carrello','select',car,Object.keys(WM.CARRELLI)]],[['trapp','Salva sequenza preferenziale']])+
+      L.tabella(['Compito escluso','Motivo'],p.esclusi.map(function(x){return [e(x.compito),e(x.motivo)];}),'Nessuna esclusione.'))+'</div>'+
+      L.scheda('','Costi della logistica interna','Consuntivo gestionale · nessuna scrittura FI',filtro+'<div class="kpi4"><div><b>'+eur(tot.totale)+'</b><span>costo totale calcolato</span></div><div><b>'+tot.metri+' m</b><span>metri modellati</span></div><div><b>'+n2(tot.registrati)+' min</b><span>tempo registrato</span></div><div><b>'+n2(tot.stimati)+' min</b><span>tempo standard stimato</span></div></div><p>Vuoto '+tot.vuoto+' m · Carico '+tot.carico+' m · Attività incluse '+tot.compiti+' · Costo medio '+eur(tot.compiti?tot.totale/tot.compiti:0)+' · Ricostruzioni storiche '+tot.storici+' · Non stimabili '+c.nonStimabili+'.</p><p class="lab-nota">I metri sono sempre simulati; i tempi registrati provengono da avvio/chiusura del piano. Le attività interrotte comprendono solo il costo del tempo, non i metri o l’energia non noti. Le attività storiche senza dettaglio partono dal PARCO.</p>')+
+      L.scheda('','Ripartizione per tipo attività','',gruppo(c.perTipo))+L.scheda('','Ripartizione per carrello','',gruppo(c.perCarrello))+L.scheda('','Ripartizione per operatore','',gruppo(c.perRisorsa))+
+      L.scheda('','Registro missioni e costi','Tariffe storicizzate alla conferma',L.tabella(['Data','Compito','Tipo','Mezzo','Metri›','Min›','Fonte tempo','Costo›'],c.righe.map(function(x){return [fd(x.data),e(x.compito),e(x.tipo),e(x.carrello),n2(x.metri),n2(x.minuti),e(x.fonte+(x.storico?' / ricostruito':'')),eur(x.costi.totale)];})))+
+      L.scheda('','Tariffe e parametri di simulazione','Valori configurabili · decorrenza '+e(t.data),L.modulo('trtar',[['data','Decorrenza','date',d],['operatore','Operatore €/h','num',t.operatore],['carrello','Mezzo €/h, energia esclusa','num',t.carrello],['kwhKm','Consumo kWh/km','num',t.kwhKm],['euroKwh','Prezzo €/kWh','num',t.euroKwh],['vuoto','Velocità a vuoto m/min','num',t.vuoto],['carico','Velocità a carico m/min','num',t.carico],['verticale','Sollevamento m/min','num',t.verticale],['handling','Presa/deposito min','num',t.handling]],[['trtar','Salva nuova decorrenza']])+'<p class="lab-nota">Costi = tempo × tariffa oraria + distanza × consumo energetico × prezzo. Valori iniziali ipotetici, modificabili; non comprendono canoni di superficie o imballi.</p>');
+    collegaNavMonitor();L.collega(radice,'trapp',{trapp:WM.applicaSequenzaTragitti},rendi);L.collega(radice,'trtar',{trtar:WM.salvaTariffeLogistica},rendi);
+    var b=radice.querySelector('#tr-simula');if(b)b.onclick=function(){var d1=radice.querySelector('#tr-data').value,c1=radice.querySelector('#tr-car').value;try{WM.simulaTragitti({data:d1,carrello:c1});radice.dataset.giornoPiano=d1;radice.dataset.carTragitto=c1;radice.dataset.tragittoIndice=0;radice.dataset.costiA=a;rendi();}catch(err){radice.querySelector('#tr-errore').textContent=err.message;}};
+    var s=radice.querySelector('#tr-missione');if(s)s.onchange=function(){radice.dataset.tragittoIndice=s.value;rendi();};
+    var f=radice.querySelector('#costi-aggiorna');if(f)f.onclick=function(){var d1=radice.querySelector('#costi-da').value,a1=radice.querySelector('#costi-a').value;try{WM.costiLogistica(d1,a1);radice.dataset.costiDa=d1;radice.dataset.costiA=a1;rendi();}catch(err){radice.querySelector('#tr-errore').textContent=err.message;}};
+  }
+  function mostraRisorse(){
+    var d=dataPiano(),m=WM.monitorRisorse(d,oraPiano()),ap=WM.aperti().filter(function(t){return !WM.pianoCompito(t.numero);}),piani=WM.pianiRisorse().filter(function(p){return p.stato==='assegnato'||p.stato==='in_corso';}),car=Object.keys(WM.CARRELLI),ris=W().risorse,op=U.lista(piani,function(p){return p.compito+' · '+p.risorsa+' · '+p.carrello+' · '+p.stato;},'— nessuna —',function(p){return p.compito;});
+    function tab(xs){return L.tabella(['Risorsa','Minuti pianificati›','Saturazione pianificata','Minuti effettivi›','Utilizzo effettivo','Compito in corso'],xs.map(function(x){return [e(x.id),x.prenotati,barraK(x.saturazione),x.effettivi,barraK(x.utilizzo),e(x.inCorso.join(', ')||'—')];}));}
+    radice.innerHTML=navMonitor()+filtroPiano()+'<div class="kpi4"><div><b>'+ap.length+'</b><span>Compiti non pianificati</span></div><div><b>'+piani.filter(function(p){return p.stato==='assegnato';}).length+'</b><span>Piani da avviare</span></div><div><b>'+piani.filter(function(p){return p.stato==='in_corso';}).length+'</b><span>Compiti in corso</span></div></div>'+
+      '<div class="lab-griglia">'+L.scheda('👷','Disponibilità operatori','Turno 06:00–22:00',tab(m.operatori))+L.scheda('🚜','Disponibilità carrelli','Turno 06:00–22:00',tab(m.carrelli))+'</div>'+
+      L.scheda('📋','Agenda operativa','Dalla finestra pianificata ai tempi effettivi',L.tabella(['Compito','Operatore','Carrello','Profilo','Peso stimato kg›','Finestra','Stato','Avvio','Fine'],m.piani.map(function(p){return [e(p.compito),e(p.risorsa),e(p.carrello),e(p.profilo),n0(p.peso),fd(p.data)+' '+p.inizio+'–'+p.fine,e(p.stato),e(dataOra(p.avvio)),e(dataOra(p.chiusura))];}),'Nessun piano nel giorno.'))+
+      '<div class="lab-griglia">'+L.scheda('⚡','Assegna automaticamente','Priorità cross-dock e picking',L.modulo('rau',[['data','Giorno','date',d],['inizio','Non prima delle HH:MM','text','06:00']],[['preview','Mostra proposta'],['rau','Registra piano automatico']])+'<p class="lab-nota">Il motore cerca operatori abilitati e carrelli compatibili senza sovrapposizioni; i compiti bloccati restano da gestire. Durate didattiche 15 o 20 minuti.</p>')+
+      L.scheda('📅','Assegna singolo compito','Operatore e carrello',L.modulo('rma',[['compito','Compito aperto','select','',U.lista(ap,function(t){return t.numero+' · '+t.tipo+' · '+t.mat+' · '+t.da+' → '+t.a;},'— nessuno —')],['risorsa','Operatore','select',ris[0],ris],['carrello','Carrello','select','C01',car.map(function(c){return [c,c+' · '+WM.CARRELLI[c].nome];})],['data','Giorno','date',d],['inizio','Dalle HH:MM','text','08:00'],['fine','Alle HH:MM','text','08:20']],[['rma','Assegna compito']]))+
+      L.scheda('▶️','Avvia compito pianificato','Prima della conferma RF',L.modulo('rav',[['compito','Compito pianificato','select','',op],['risorsa','Operatore','select',ris[0],ris],['carrello','Carrello','select','C01',car],['data','Giorno','date',d],['ora','Ora di avvio HH:MM','text','08:00']],[['rav','Avvia compito']]))+
+      L.scheda('↩️','Annulla assegnazione','Il compito resta aperto',L.modulo('ran',[['compito','Compito pianificato','select','',op],['motivo','Motivo','text'],['data','Giorno','date',d],['ora','Ora HH:MM','text','08:00']],[['ran','Libera operatore e carrello']]))+'</div>'+
+      L.scheda('🛠️','Assenze e manutenzione mezzi','Finestre di indisponibilità',L.modulo('rim',[['risorsaCarrello','Risorsa o carrello','select','',ris.map(function(r){return ['R|'+r,'Operatore · '+r];}).concat(car.map(function(c){return ['C|'+c,'Carrello · '+c];}))],['motivo','Motivo (assenza/manutenzione)','text'],['data','Giorno','date',d],['inizio','Dalle HH:MM','text','08:00'],['fine','Alle HH:MM','text','09:00']],[['rim','Programma indisponibilità']])+L.tabella(['Riferimento','Risorsa','Finestra','Motivo','Stato'],WM.indisponibilitaRisorse().map(function(x){return [e(x.numero),e(x.id.slice(2)),fd(x.data)+' '+x.inizio+'–'+x.fine,e(x.motivo),x.revocata?'Revocata':'Attiva'];}),'Nessuna indisponibilità.')+L.modulo('rir',[['numero','Indisponibilità attiva','select','',WM.indisponibilitaRisorse().filter(function(x){return !x.revocata;}).map(function(x){return [x.numero,x.numero+' · '+x.id.slice(2)];})],['motivo','Motivo revoca','text']],[['rir','Revoca indisponibilità']]))+
+      L.scheda('🚜','Anagrafica carrelli e abilitazioni simulate','Non costituiscono autorizzazioni reali',L.tabella(['Carrello','Tipo','Portata simulata kg›','Profili'],car.map(function(k){var c=WM.CARRELLI[k];return [k,e(c.nome),n0(c.portata),e(c.profili.join(', '))];}))+L.tabella(['Operatore','Profili abilitati'],ris.map(function(r){return [e(r),e((WM.ABILITAZIONI[r]||[]).join(', '))];}))+'<p class="lab-nota">Il peso stimato comprende la maggiore quantità tra compito e UdC di origine più tara didattica. Nella realtà valgono le verifiche di sicurezza, la targhetta del mezzo e le abilitazioni effettive.</p>');
+    L.collega(radice,'rau',{rau:WM.pianificaAutomatico,preview:function(i){var p=WM.propostaRisorse(i);return '<!--info-->'+L.tabella(['Compito','Operatore','Carrello','Finestra'],p.piani.map(function(x){return [e(x.compito),e(x.risorsa),e(x.carrello),x.inizio+'–'+x.fine];}),'Nessuna assegnazione possibile.')+L.tabella(['Non assegnato','Motivo'],p.nonAssegnati.map(function(x){return [e(x.compito),e(x.motivo)];}),'Tutti i compiti assegnabili.');}},rendi);
+    L.collega(radice,'rma',{rma:WM.pianificaCompito},rendi);L.collega(radice,'rav',{rav:WM.avviaCompito},rendi);L.collega(radice,'ran',{ran:WM.annullaPiano},rendi);L.collega(radice,'rim',{rim:WM.programmaIndisponibilita},rendi);L.collega(radice,'rir',{rir:WM.revocaIndisponibilita},rendi);collegaNavMonitor();legaFiltro();
+  }
   var PAGINE = {
     struttura: function () {
       var w = W(), att = WM.attivo();
@@ -78,7 +338,7 @@
     compiti: function () {
       if (!WM.attivo()) { radice.innerHTML = nonAttivo(); return; }
       var ordini = S().produzione.filter(function (o) { return !o.liquidazione && !o.teco; });
-      var ap = WM.aperti();
+      var ap = WM.aperti(), pendenti = WM.recuperiPendenti();
       var spostabili = WM.quanti(function (q) { var u = W().ubicazioni[q.ubic]; return q.udc && q.qta > 0 && u && (u.tipo === '001' || u.tipo === '002') && !(WM.riservato(q.id) > 0); }).sort(function (a, b) { return a.ubic < b.ubic ? -1 : a.ubic > b.ubic ? 1 : 0; });
       radice.innerHTML = '<div class="lab-griglia">' +
         L.scheda('🏭', 'Approvvigionamento della produzione', 'staging · /SCWM/STAGE', L.modulo('sg', [['ordine', 'Ordine di produzione', 'select', '', U.lista(ordini, function (o) { var cp = window.PP4.comp(o); return o.numero + ' · ' + o.qta + ' pz ' + o.materiale + ' · dal ' + L.fd(o.data) + ' · ' + (cp.mat === 'FERRO' ? 'ferro ' + n0(cp.q * o.qta) + ' kg' : n0(cp.q * o.qta) + ' pz ' + cp.mat); }, '— nessun ordine aperto —')],
@@ -88,15 +348,16 @@
           ['risorsa', 'Risorsa', 'select', W().risorse[0], W().risorse], ['data', 'Data', 'date']], [['cf', 'Conferma']]) + '<p class="lab-nota">In magazzino si conferma con la pistola RF, che controlla ubicazioni e UdC lette: qui è la conferma del capo magazzino, senza scansioni.</p>') +
         L.scheda('🗑️', 'Annulla un compito creato per errore', 'LT15', L.modulo('an', [['compito', 'Compito aperto da annullare', 'select', '', U.lista(ap.filter(function (t) { return t.tipo === 'STAGING' || t.tipo === 'TRASF'; }), function (t) { return t.numero + ' · ' + WM.TIPI_COMPITO[t.tipo] + ' · ' + n0(t.qta) + ' ' + um(t.mat) + ' ' + t.mat + ' · ' + t.da + ' → ' + t.a + (t.ordine ? ' · ordine ' + t.ordine : ''); }, '— nessun compito annullabile —')],
           ['motivo', 'Motivo', 'text'], ['data', 'Data', 'date']], [['an', 'Annulla compito']]) + '<p class="lab-nota">Per esempio un approvvigionamento creato sull’ordine di produzione sbagliato: la merce non si è mossa, il compito sparisce dalla coda e il ferro torna disponibile. Poi ricrea il compito sull’ordine giusto.</p>') +
-        '</div>' + L.scheda('🧮', 'Fabbisogni e impegni dei componenti', 'lettura prima di creare STAGING',
+        '</div>' + pannelloRecupero(pendenti) + L.scheda('🧮', 'Fabbisogni e impegni dei componenti', 'lettura prima di creare STAGING',
           '<p class="lab-nota">Il fabbisogno è quello totale da distinta, non un suggerimento automatico di ulteriore prelievo. Confronta consumi già registrati, viaggi aperti e PSA prima di compilare la quantità. La scorta PSA è condivisa per materiale: non è una riserva esclusiva dell’ordine. Il motore non sottrae automaticamente questi valori quando lasci vuota la quantità.</p>' +
           L.tabella(['Ordine', 'Componente', 'Fabbisogno totale›', 'Consumato 261›', 'STAGING aperto ordine›', 'Scorta PSA condivisa›'], ordini.map(function (o) {
             var cp = window.PP4.comp(o), consumo = (o.eventi || []).filter(function (x) { return x.tipo === '261' && (!x.mat || x.mat === cp.mat); }).reduce(function (tot, x) { return tot + x.kg; }, 0);
             var viaggio = ap.filter(function (t) { return t.tipo === 'STAGING' && t.ordine === o.numero && t.mat === cp.mat; }).reduce(function (tot, t) { return tot + t.qta; }, 0);
             var psa = WM.inUbic('PSA-L1').filter(function (q) { return q.mat === cp.mat; }).reduce(function (tot, q) { return tot + q.qta; }, 0);
             return [o.numero, cp.mat, n0(cp.q * o.qta) + ' ' + um(cp.mat), n0(consumo), n0(viaggio), n0(psa)];
-          }), 'Nessun ordine di produzione aperto.')) + L.scheda('📋', 'Compiti aperti', '/SCWM/MON · LT22', tabCompiti(ap, 'Nessun compito aperto: magazzino in ordine.')) +
+          }), 'Nessun ordine di produzione aperto.')) + L.scheda('📋', 'Compiti aperti', '/SCWM/MON · LT22', tabCompiti(ap, pendenti.length ? 'Nessun compito aperto, ma ci sono prelievi incompleti: usa Recupero prelievi incompleti.' : 'Nessun compito aperto.')) +
         L.scheda('✅', 'Compiti confermati', 'LT22', tabCompiti(W().compiti.filter(function (t) { return t.stato !== 'aperto'; }).slice().reverse(), 'Nessuno.'));
+      if (pendenti.length) L.collega(radice, 'rcp', {rcp: WM.recuperaPrelievo}, rendi);
       L.collega(radice, 'sg', {sg: WM.approvvigiona}, rendi); L.collega(radice, 'tr', {tr: WM.trasferisci}, rendi);
       L.collega(radice, 'an', {an: function (v) { return WM.annulla({compito: v.compito, motivo: v.motivo, data: v.data}); }}, rendi);
       L.collega(radice, 'cf', {cf: function (v) { return WM.conferma({compito: v.compito, risorsa: v.risorsa, data: v.data}); }}, rendi);
@@ -106,13 +367,15 @@
       if (ls('s4-rf-pieno') === '1') document.body.classList.add('rf-pieno');
       var w = W(), ris = ls('s4-rf-risorsa') || w.risorse[0], dl = ls('s4-rf-data') || w.attivo, scheda = radice.dataset.rf || 'compiti';
       var testa = '<div class="rf-testa"><label>Risorsa<select id="rf-ris">' + w.risorse.map(function (r) { return '<option' + (r === ris ? ' selected' : '') + '>' + e(r) + '</option>'; }).join('') + '</select></label>' +
-        '<label>Data di lavoro<input type="date" id="rf-data" value="' + e(dl) + '"></label><button type="button" class="rf-pieno-btn" id="rf-pieno">' + (document.body.classList.contains('rf-pieno') ? '↩ Menu' : '⛶ Schermo pistola') + '</button></div>' +
+        '<label>Data di lavoro<input type="date" id="rf-data" value="' + e(dl) + '"></label>' + (scheda==='carico'||(scheda==='compiti'&&WM.pianiRisorse().some(function(p){return p.stato==='assegnato'||p.stato==='in_corso';}))?'<label>Ora operativa HH:MM<input type="time" id="rf-ora" value="'+e(radice.dataset.rfOra||'08:00')+'"></label>':'') + '<button type="button" class="rf-pieno-btn" id="rf-pieno">' + (document.body.classList.contains('rf-pieno') ? '↩ Menu' : '⛶ Schermo pistola') + '</button></div>' +
         '<div class="rf-schede">' + [['compiti', '📦 Compiti'], ['carico', '🚛 Carico'], ['interroga', '🔎 Interroga'], ['inventario', '📝 Inventario']].map(function (x) { return '<button type="button" data-s="' + x[0] + '" class="' + (x[0] === scheda ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
       var corpo = '';
       if (!radice.dataset.daUrl) { radice.dataset.daUrl = '1'; try { var cu = new URLSearchParams(location.search).get('compito'); if (cu) radice.dataset.compito = cu; } catch (x) { /* nessun parametro */ } }
       if (scheda === 'compiti') {
-        var ap = WM.aperti(), quarantena = ap.filter(function(t) { return t.tipo === 'BLOCCO' && t.mat === 'TR-STD' && Number(t.qta) === 50 && t.a === 'Q-ZONE' && t.creato === '2026-12-13'; }), sel = radice.dataset.compito && ap.find(function (t) { return String(t.numero) === String(radice.dataset.compito); }) || (quarantena.length === 1 ? quarantena[0] : null) || ap.find(function (t) { return t.risorsa === ris; }) || ap[0];
-        if (!sel) {
+        var ap = WM.aperti(), quarantena = ap.filter(function(t) { return t.tipo === 'BLOCCO' && t.mat === 'TR-STD' && Number(t.qta) === 50 && t.a === 'Q-ZONE' && t.creato === '2026-12-13'; }), sel = radice.dataset.compito && ap.find(function (t) { return String(t.numero) === String(radice.dataset.compito); }) || (quarantena.length === 1 ? quarantena[0] : null) || ap.find(function(t){var p=WM.pianoCompito(t.numero);return p&&p.risorsa===ris;}) || ap.find(function (t) { return t.risorsa === ris; }) || ap[0];
+        if (!sel && WM.recuperiPendenti().length) {
+          corpo = '<p class="lab-nota">Nessun compito da confermare al momento. Le differenze già registrate richiedono un recupero prima di proseguire.</p>';
+        } else if (!sel) {
           var storico = (w.compiti || []).filter(function(t){return t.tipo==='BLOCCO' && t.mat==='TR-STD' && Number(t.qta)===50 && t.a==='Q-ZONE';});
           var pallet = (w.quant || []).filter(function(q){return q.mat==='TR-STD' && Number(q.qta)>0;});
           var mov344 = (S().movimenti || []).filter(function(m){return String(m.tipo)==='344' && m.mat==='TR-STD' && m.data==='2026-12-13';});
@@ -124,13 +387,14 @@
             '<p>Stock bloccato TR-STD: '+n0(Number((S().bloccato||{})['TR-STD']||0))+' pz.</p><a class="lab-btn" style="display:block;width:100%;box-sizing:border-box;background:#ff9800!important;color:#171717!important;border:2px solid #a34a00!important;border-radius:8px;padding:12px;margin:8px 0;font-weight:800;font-size:16px;text-align:center;animation:msaRfPulse 1.4s ease-in-out 4" href="'+e(link.href)+'">Visualizza tutti i compiti di magazzino</a><p>Salva il lavoro e invia al docente una foto di questo riquadro.</p></div>';
         }
         else {
-          var parz = sel.tipo === 'PICK' || sel.tipo === 'STAGING';
-          corpo = '<div class="lab-esito" style="border:2px solid #e5a000;padding:12px"><b>🎯 Compito visualizzato: verifica che sia quello richiesto dal tutor.</b><p>Se la destinazione richiesta è Q-ZONE ma il compito visualizzato è diverso, cerca nella coda il compito verso Q-ZONE e premi Prendi sulla sua riga. Prendi non registra movimenti. Per registrare il movimento, compila le caselle qui sotto e premi Conferma il compito. Dopo la conferma passa al prossimo compito.</p><p><b>1. Origine:</b> scrivi <code>' + e(sel.da) + '</code><br><b>2. Unità di carico:</b> scrivi <code>' + e(sel.udc || sel.mat) + '</code><br><b>3. Quantità:</b> ' + n0(sel.qta) + ' ' + um(sel.mat) + (parz ? ' (modifica solo se il prelievo effettivo è diverso)' : ' (già impostata, non modificarla)') + '<br><b>4. Destinazione:</b> scrivi <code>' + e(sel.a) + '</code></p></div><div class="rf-compito"><h3>' + WM.TIPI_COMPITO[sel.tipo] + ' · compito ' + sel.numero + '</h3>' +
+          var parz = sel.tipo === 'PICK' || sel.tipo === 'STAGING', piano=WM.pianoCompito(sel.numero);
+          var pianHTML=piano?'<div class="rf-compito"><b>Piano '+e(piano.risorsa)+' · '+e(piano.carrello)+' · '+piano.inizio+'–'+piano.fine+' · '+e(piano.stato)+'</b><label>Carrello effettivo <select id="rf-carrello">'+Object.keys(WM.CARRELLI).map(function(c){return '<option value="'+c+'"'+(c===piano.carrello?' selected':'')+'>'+c+'</option>';}).join('')+'</select></label>'+(piano.stato==='assegnato'?'<button type="button" class="lab-btn" id="rf-avvia">Avvia compito pianificato</button>':'')+'<div id="rf-avvio-esito"></div></div>':'';
+          corpo = pianHTML + '<div class="lab-esito" style="border:2px solid #e5a000;padding:12px"><b>🎯 Compito visualizzato: verifica che sia quello richiesto dal tutor.</b><p>Se la destinazione richiesta è Q-ZONE ma il compito visualizzato è diverso, cerca nella coda il compito verso Q-ZONE e premi Prendi sulla sua riga. Prendi non registra movimenti. Per registrare il movimento, compila le caselle qui sotto e premi Conferma il compito. Dopo la conferma passa al prossimo compito.</p><p><b>1. Origine:</b> scrivi <code>' + e(sel.da) + '</code><br><b>2. Unità di carico:</b> scrivi <code>' + e(sel.udc || sel.mat) + '</code><br><b>3. Quantità:</b> ' + sel.qta + ' ' + um(sel.mat) + (parz ? ' (modifica solo se il prelievo effettivo è diverso)' : ' (già impostata, non modificarla)') + '<br><b>4. Destinazione:</b> scrivi <code>' + e(sel.a) + '</code></p></div><div class="rf-compito"><h3>' + WM.TIPI_COMPITO[sel.tipo] + ' · compito ' + sel.numero + '</h3>' +
             '<div class="rf-riga"><span>Da</span><b>' + sel.da + '</b></div><div class="rf-riga"><span>UdC / materiale</span><b>' + (sel.udc || '—') + ' · ' + sel.mat + '</b></div>' +
-            '<div class="rf-riga"><span>Quantità</span><b>' + n0(sel.qta) + ' ' + um(sel.mat) + '</b></div><div class="rf-riga"><span>A</span><b>' + sel.a + '</b></div></div>' +
+            '<div class="rf-riga"><span>Quantità</span><b>' + sel.qta + ' ' + um(sel.mat) + '</b></div><div class="rf-riga"><span>A</span><b>' + sel.a + '</b></div></div>' +
             '<div class="rf-campo"><label>1 · Leggi l\'ubicazione di ORIGINE<input id="rf-da" autocomplete="off" data-atteso="' + sel.da + '"></label></div>' +
             '<div class="rf-campo"><label>2 · Leggi l\'unità di carico (o il materiale)<input id="rf-udc" autocomplete="off" data-atteso="' + (sel.udc || sel.mat) + '" data-alt="' + sel.mat + '"></label></div>' +
-            '<div class="rf-campo"><label>3 · Quantità prelevata' + (parz ? ' (meno = differenza)' : '') + '<input id="rf-qta" inputmode="decimal" value="' + n0(sel.qta) + '"' + (parz ? '' : ' readonly') + '></label></div>' +
+            '<div class="rf-campo"><label>3 · Quantità prelevata' + (parz ? ' (meno = differenza)' : '') + '<input id="rf-qta" inputmode="decimal" value="' + sel.qta + '"' + (parz ? '' : ' readonly') + '></label></div>' +
             '<div class="rf-campo"><label>4 · Leggi l\'ubicazione di DESTINAZIONE<input id="rf-a" autocomplete="off" data-atteso="' + sel.a + '"></label></div>' +
             '<button type="button" class="rf-btn" id="rf-ok">✔ Conferma il compito</button><div class="lab-esito" id="rf-esito"></div>' +
             '<h4>Coda (' + ap.length + ')</h4><ul class="rf-coda">' + ap.map(function (t) { return '<li><span>' + t.numero + ' · ' + t.da + ' → ' + t.a + ' · ' + n0(t.qta) + ' ' + t.mat + (t.risorsa ? ' · ' + e(t.risorsa) : '') + '</span>' + (t === sel ? '<b>in corso</b>' : '<button type="button" class="lab-btn sec" data-prendi="' + t.numero + '">Prendi</button>') + '</li>'; }).join('') + '</ul>';
@@ -141,7 +405,7 @@
           var col = t.consegne.reduce(function (a, k) { return a.concat(window.SP4.colliDi(k)); }, []);
           return '<div class="rf-compito"><h3>Trasporto ' + t.numero + ' · ' + e(window.SP4.VETTORI[t.vettore]) + (t.targa ? ' · ' + e(t.targa) : '') + '</h3><div class="rf-riga"><span>Colli caricati</span><b>' + col.filter(function (x) { return x.caricato; }).length + ' / ' + col.length + '</b></div>' +
             col.map(function (x) { return '<div class="rf-riga"><span>' + (x.caricato ? '✅' : '⬜') + ' ' + e(x.sscc) + ' · ' + x.qta + ' ' + x.materiale + '</span><span>cons. ' + x.consegna + '</span></div>'; }).join('') + '</div>';
-        }).join('') + '<div class="rf-campo"><label>Leggi o copia l\'SSCC completo (18 cifre) del collo da caricare<input id="rf-sscc" autocomplete="off"></label></div><div class="lab-esito" id="rf-ce"></div>'
+        }).join('') + '<div class="rf-campo"><label>Camion alla baia<select id="rf-trasporto"><option value="">— seleziona il trasporto —</option>' + trs.map(function(t){return '<option value="'+t.numero+'"'+(t.numero===radice.dataset.rfTrasporto||trs.length===1?' selected':'')+'>'+t.numero+' · '+e(t.targa||window.SP4.VETTORI[t.vettore])+(t.baia?' · '+e(t.baia.codice)+(window.SP4.attualeBaia(t)?' (in baia)':' (attende arrivo)'):'')+'</option>';}).join('') + '</select></label></div><div class="rf-campo"><label>Leggi o copia l\'SSCC completo (18 cifre) del collo da caricare<input id="rf-sscc" autocomplete="off"></label></div><div class="lab-esito" id="rf-ce"></div>'
           : '<p class="lab-nota">Nessun trasporto da caricare: crealo da Spedizione → Trasporti.</p>';
       } else if (scheda === 'interroga') {
         corpo = '<div class="lab-esito" style="margin-bottom:12px"><b>🎯 PROVA RF: tre interrogazioni senza muovere la merce</b>' +
@@ -155,6 +419,10 @@
         var docs = w.inventari.filter(function (d) { return d.stato === 'attivo' || d.stato === 'riconta'; });
         corpo = docs.length ? '<p class="lab-nota">Documenti in conta: ' + docs.map(function (d) { return d.numero + ' (' + d.stato + ')'; }).join(', ') + '. Conta «cieca»: la quantità a sistema non si vede.</p>' +
           '<div class="rf-campo"><label>Leggi l\'ubicazione da contare<input id="rf-inv" autocomplete="off"></label></div><div id="rf-inv-righe"></div>' : '<p class="lab-nota">Nessun documento d\'inventario attivo.</p>';
+      }
+      if (scheda === 'compiti' && WM.recuperiPendenti().length) {
+        var linkRec = new URL(location.href); linkRec.pathname = linkRec.pathname.replace(/\/rf\/?$/, '/compiti'); linkRec.search = ''; linkRec.hash = '';
+        corpo = '<div class="lab-esito ko"><b>Prelievi con materiale mancante: '+WM.recuperiPendenti().length+'</b><p>Le quantità effettive sono già registrate. Non ripetere i compiti: dopo aver reso disponibile altra merce, crea i compiti di recupero.</p><a class="lab-btn" href="'+e(linkRec.href)+'">Recupero prelievi incompleti</a></div>'+corpo;
       }
       radice.innerHTML = '<div class="rf">' + testa + '<div class="rf-corpo">' + corpo + '</div></div>';
       radice.querySelector('#rf-ris').onchange = function () { ls('s4-rf-risorsa', this.value); };
@@ -174,22 +442,23 @@
         inp.addEventListener('keydown', function (ev) {
           if (ev.key !== 'Enter') return; ev.preventDefault();
           var v = inp.value.trim().toUpperCase();
-          if (inp.dataset.atteso) { var ok = v === inp.dataset.atteso || (inp.dataset.alt && v === inp.dataset.alt); inp.classList.toggle('ok', ok); inp.classList.toggle('ko', !ok); if (!ok) { if (navigator.vibrate) navigator.vibrate([60, 60, 60]); inp.select(); return; } }
+          if (inp.dataset.atteso) { var ok = inp.id === 'rf-udc' && sel ? WM.letturaUdcValida(sel, v) : v === inp.dataset.atteso || (inp.dataset.alt && v === inp.dataset.alt); inp.classList.toggle('ok', ok); inp.classList.toggle('ko', !ok); if (!ok) { if (navigator.vibrate) navigator.vibrate([60, 60, 60]); inp.select(); return; } }
           if (inp.id === 'rf-q') return interroga(v);
           if (inp.id === 'rf-inv') return contaUbic(v);
-          if (inp.id === 'rf-sscc') { try { var msg = window.SP4.carica({sscc: v, data: radice.querySelector('#rf-data').value}); if (navigator.vibrate) navigator.vibrate(120); rendi(); var o3 = radice.querySelector('#rf-ce'); o3.className = 'lab-esito ok'; o3.innerHTML = msg; }
+          if (inp.id === 'rf-sscc') { try { var camion=radice.querySelector('#rf-trasporto'); if(!camion||!camion.value)throw Error('Seleziona prima il trasporto alla baia.'); radice.dataset.rfTrasporto=camion.value; var or=radice.querySelector('#rf-ora');radice.dataset.rfOra=or?or.value:''; var msg = window.SP4.carica({sscc: v, trasporto:camion.value, data: radice.querySelector('#rf-data').value,ora:radice.dataset.rfOra}); if (navigator.vibrate) navigator.vibrate(120); rendi(); var o3 = radice.querySelector('#rf-ce'); o3.className = 'lab-esito ok'; o3.innerHTML = msg; }
             catch (x) { var o4 = radice.querySelector('#rf-ce'); o4.className = 'lab-esito ko'; o4.textContent = '⛔ ' + x.message; if (navigator.vibrate) navigator.vibrate([60, 60, 60]); inp.select(); } return; }
           var dopo = campi[k + 1]; if (dopo) dopo.focus(); else { var b = radice.querySelector('#rf-ok'); if (b) b.click(); }
         });
       });
       if (campi[0]) campi[0].focus();
       radice.querySelectorAll('[data-prendi]').forEach(function (b) { b.onclick = function () { radice.dataset.compito = b.dataset.prendi; rendi(); var primo = radice.querySelector('#rf-da'); if (primo) { primo.focus(); primo.scrollIntoView({block:'center'}); } }; });
+      var start=radice.querySelector('#rf-avvia');if(start)start.onclick=function(){var out=radice.querySelector('#rf-avvio-esito');try{var ora=radice.querySelector('#rf-ora').value;WM.avviaCompito({compito:sel.numero,risorsa:radice.querySelector('#rf-ris').value,carrello:radice.querySelector('#rf-carrello').value,data:radice.querySelector('#rf-data').value,ora:ora});radice.dataset.rfOra=ora;rendi();}catch(err){out.className='lab-esito ko';out.textContent=err.message;}};
       var okb = radice.querySelector('#rf-ok');
       if (okb) okb.onclick = function () {
         var out = radice.querySelector('#rf-esito'), g = function (id) { return radice.querySelector(id).value; };
         try {
           if (sel.tipo === 'BLOCCO' && sel.mat === 'TR-STD' && Number(sel.qta) === 50 && sel.a === 'Q-ZONE' && sel.creato === '2026-12-13' && g('#rf-data') !== sel.creato) throw new Error('Per questo compito imposta la data di lavoro al 13/12/2026 prima di confermare. Nessun movimento registrato.');
-           var html = WM.conferma({compito: sel.numero, da: g('#rf-da'), udc: g('#rf-udc'), qta: g('#rf-qta'), a: g('#rf-a'), risorsa: radice.querySelector('#rf-ris').value, data: radice.querySelector('#rf-data').value});
+           var html = WM.conferma({compito: sel.numero, da: g('#rf-da'), udc: g('#rf-udc'), qta: g('#rf-qta'), a: g('#rf-a'), risorsa: radice.querySelector('#rf-ris').value, data: radice.querySelector('#rf-data').value,ora:radice.querySelector('#rf-ora')?radice.querySelector('#rf-ora').value:'',carrello:radice.querySelector('#rf-carrello')?radice.querySelector('#rf-carrello').value:''});
           if (navigator.vibrate) navigator.vibrate(120);
           delete radice.dataset.compito; rendi(); var o2 = radice.querySelector('#rf-esito') || radice.querySelector('.rf-corpo'); o2.insertAdjacentHTML('afterbegin', '<div class="lab-esito ok">' + html + '</div>');
         } catch (x) { out.className = 'lab-esito ko'; out.textContent = '⛔ ' + x.message; if (navigator.vibrate) navigator.vibrate([60, 60, 60]); }
@@ -211,41 +480,61 @@
         var i = radice.querySelector('#rf-q'); i.value = ''; i.focus();
       }
       function contaUbic(v) {
-        var box = radice.querySelector('#rf-inv-righe');
-        var d = w.inventari.find(function (x) { return (x.stato === 'attivo' || x.stato === 'riconta') && x.righe.some(function (r) { return r.ubic === v; }); });
-        if (!d) { box.innerHTML = '<div class="lab-esito ko">⛔ L\'ubicazione ' + e(v) + ' non è in un documento d\'inventario attivo.</div>'; return; }
-        var sec = d.stato === 'riconta';
-        box.innerHTML = '<div class="rf-compito"><h3>Inventario ' + d.numero + ' · ' + v + (sec ? ' · RICONTA' : '') + '</h3>' + d.righe.map(function (r, k) {
-          if (r.ubic !== v || (sec && !r.riconta)) return '';
-          return '<div class="rf-campo"><label>' + (r.mat ? r.mat + (r.udc ? ' · UdC ' + r.udc : '') : 'Ubicazione vuota: se trovi merce, scrivi il materiale') + (r.mat ? '' : '<input id="rf-m' + k + '" placeholder="MATERIALE">') + '<input id="rf-c' + k + '" inputmode="decimal" placeholder="quantità contata"></label></div>';
-        }).join('') + '<button type="button" class="rf-btn" id="rf-conta">Registra la conta</button><div class="lab-esito" id="rf-ce"></div></div>';
+        var box=radice.querySelector('#rf-inv-righe');
+        var d=w.inventari.find(function(x){return (x.stato==='attivo'||x.stato==='riconta')&&x.righe.some(function(r){return r.ubic===v;});});
+        if(!d){box.innerHTML='<div class="lab-esito ko">⛔ L’ubicazione '+e(v)+' non è in un documento d’inventario attivo.</div>';return;}
+        var sec=d.stato==='riconta',righe=d.righe.map(function(r,k){return {r:r,k:k};}).filter(function(x){return x.r.ubic===v&&(!sec||x.r.riconta);});
+        if(!righe.length){box.innerHTML='<p class="lab-nota">Questa ubicazione non richiede la riconta. Scansiona quella indicata nel documento.</p>';return;}
+        var rd=radice.querySelector('#rf-data'),min=d.dataConta2||d.dataConta1||d.attivato||d.data;
+        if(!rd.value||rd.value<min){rd.value=min;ls('s4-rf-data',min);}
+        box.innerHTML='<div class="rf-compito"><h3>Inventario '+e(d.numero)+' · '+e(v)+(sec?' · RICONTA':'')+'</h3><p class="lab-nota">Data di conta '+fd(rd.value)+'. Inserisci 0 se non trovi merce; vuoto significa non contato.</p>'+
+          righe.map(function(x){
+            var r=x.r,k=x.k,salvata=sec?r.conta2:r.conta1,nuova=!r.quant&&r.libro===0;
+            return '<div class="rf-campo"><label>'+e(r.mat||'Ubicazione senza materiale a sistema')+(r.udc?' · UdC '+e(r.udc):'')+
+              (r.lotto?' · lotto '+e(r.lotto):'')+
+              (nuova?'<input id="rf-m'+k+'" placeholder="Materiale trovato (se quantità positiva)" value="'+e(r.mat||'')+'">':'')+
+              '<input id="rf-c'+k+'" inputmode="decimal" placeholder="Quantità contata" value="'+e(salvata==null?'':String(salvata).replace('.',','))+'"></label></div>';
+          }).join('')+'<button type="button" class="rf-btn" id="rf-conta">'+(sec?'Registra la riconta':'Registra la conta')+'</button><div class="lab-esito" id="rf-ce" role="status" aria-live="polite"></div></div>';
         window.WMGuida.rfCampi(radice);
-        radice.querySelector('#rf-conta').onclick = function () {
-          var val = {numero: d.numero, parziale: true, contatore: radice.querySelector('#rf-ris').value};
-          d.righe.forEach(function (r, k) { var c = radice.querySelector('#rf-c' + k); if (c && c.value !== '') { val['r' + k] = c.value; var m = radice.querySelector('#rf-m' + k); if (m) val['m' + k] = m.value; } });
-          var o = radice.querySelector('#rf-ce');
-          try { var t = IV.conta(val); o.className = 'lab-esito ok'; o.innerHTML = t; var ii = radice.querySelector('#rf-inv'); ii.value = ''; ii.focus(); }
-          catch (x) { o.className = 'lab-esito ko'; o.textContent = '⛔ ' + x.message; }
+        var btn=radice.querySelector('#rf-conta');
+        btn.onclick=function(){
+          if(btn.disabled)return;
+          var val={numero:d.numero,parziale:true,contatore:radice.querySelector('#rf-ris').value,data:radice.querySelector('#rf-data').value};
+          righe.forEach(function(x){var k=x.k,c=radice.querySelector('#rf-c'+k);if(c&&c.value.trim()!==''){val['r'+k]=c.value;var m=radice.querySelector('#rf-m'+k);if(m)val['m'+k]=m.value;}});
+          var o=radice.querySelector('#rf-ce');btn.disabled=true;
+          try{
+            var t=IV.conta(val);ls('s4-rf-risorsa',val.contatore);ls('s4-rf-data',val.data);rendi();
+            var out=radice.querySelector('.rf-corpo');out.insertAdjacentHTML('afterbegin','<div id="rf-ce" class="lab-esito ok" role="status">'+t+
+              (d.stato==='contato'?'<p>Procedi in Inventario → Documenti per LI20.</p>':'<p>Scansiona la prossima ubicazione da '+(d.stato==='riconta'?'ricontare':'contare')+'.</p>')+'</div>');
+            var ii=radice.querySelector('#rf-inv');if(ii){ii.value='';ii.focus();}
+          }catch(x){o.className='lab-esito ko';o.textContent='⛔ '+x.message;btn.disabled=false;}
         };
       }
     },
     monitor: function () {
       if (!WM.attivo()) { radice.innerHTML = nonAttivo(); return; }
-      var w = W(), u = w.ubicazioni, ap = WM.aperti(), conf = w.compiti.filter(function (t) { return t.stato !== 'aperto'; });
-      var occ = function (t) { var b = Object.keys(u).filter(function (k) { return u[k].tipo === t; }), cap = 0, o = 0;
-        b.forEach(function (k) { cap += u[k].cap; var x = {}; WM.inUbic(k).forEach(function (q) { x[q.udc || q.id] = 1; }); o += Object.keys(x).length; }); return cap ? Math.round(o / cap * 100) : 0; };
-      var diff = WM.inUbic('DIFF'), quad = WM.quadratura(), consegne = S().consegne.filter(function (c) { return c.wm; });
-      var perRis = {}; conf.forEach(function (t) { perRis[t.risorsa || '(scrivania)'] = (perRis[t.risorsa || '(scrivania)'] || 0) + 1; });
-      var ss = WM.sottoScorta(), cartella = location.pathname.replace(/\/[^/]*$/, '/');
-      radice.innerHTML = (ss.length ? '<div class="lab-esito ko">⚠ <b>Sotto la scorta minima:</b> ' + ss.map(function (x) { return x.mat + ' (riordina ' + n0(x.proposta) + ' ' + x.um + ')'; }).join(' · ') + ' — <a href="' + cartella + 'scorte">Scorta minima e riordino</a></div>' : '') +
-        '<div class="kpi4"><div><b>' + ap.length + '</b><span>compiti aperti</span></div><div><b>' + conf.length + '</b><span>compiti confermati</span></div>' +
-        '<div><b>' + occ('001') + ' %</b><span>occupazione scaffali (001)</span></div><div><b>' + occ('002') + ' %</b><span>occupazione catasta (002)</span></div>' +
-        '<div><b>' + diff.length + '</b><span>differenze nella 999</span></div><div><b>' + (quad.every(function (q) { return q.ok; }) ? '✓' : '⚠') + '</b><span>quadratura IM–WMS</span></div></div>' +
-        L.scheda('⚖️', 'Confronto giacenze contabilità di magazzino (IM) – WMS', 'LX23 · /SCWM/ERP_STOCKCHECK', L.tabella(['Materiale', 'IM (MMBE)›', 'WMS (somma quanti)›', 'di cui nella 999›', 'Esito'], quad.map(function (q) { return [q.mat, n0(q.im) + ' ' + um(q.mat), n0(q.wm), n0(q.diff999), q.ok ? '✓ quadra' : '<b>⚠ differenza ' + n0(q.im - q.wm) + '</b>']; })) +
-          '<p class="lab-nota">Le differenze d\'inventario stanno nella 999 finché non si registrano in contabilità: la quantità totale resta uguale all\'IM.</p>') +
-        '<div class="lab-griglia">' + L.scheda('👷', 'Compiti per risorsa', '', L.tabella(['Risorsa', 'Confermati›'], Object.keys(perRis).map(function (r) { return [e(r), perRis[r]]; }), 'Ancora nessuno.')) +
-        L.scheda('🚚', 'Consegne gestite a magazzino', 'VL06P', L.tabella(['Consegna', 'Cliente', 'Materiale', 'Q.tà›', 'Prelievo', 'Uscita merci'], consegne.map(function (c) { var p = WM.statoPrelievo(c); return [c.numero, e(U.nome(S(), c.cliente)), c.materiale, n0(c.qta), p.stato + ' (' + n0(p.prelevato) + ')', c.pgi ? fd(c.pgi) : '—']; }), 'Nessuna.')) + '</div>' +
-        L.scheda('📋', 'Compiti aperti', '/SCWM/MON', tabCompiti(ap, 'Nessun compito aperto.'));
+      if(radice.dataset.monitorVista==='yard'){mostraYard();return;}
+      if(radice.dataset.monitorVista==='risorse'){mostraRisorse();return;}
+      if(radice.dataset.monitorVista==='tragitti'){mostraTragitti();return;}
+      if(radice.dataset.monitorVista==='flussi'){mostraFlussi();return;}
+      if(radice.dataset.monitorVista==='tower'){mostraTower();return;}
+      var al=radice.dataset.monitorData||WM.oggi(),m=WM.monitorOperativo(al),quad=WM.quadratura(),ss=WM.sottoScorta(),cartella=location.pathname.replace(/\/[^/]*$/,'/');
+      var SP=window.SP4,agenda=SP&&S().sped?SP.agendaBaie(al,'22:00'):null;
+      function barra(p){return p==null?'—':'<div style="min-width:100px"><b>'+n0(p)+'%</b><div style="height:8px;background:#dbe2ea;border-radius:4px;overflow:hidden"><div style="height:100%;width:'+Math.max(0,Math.min(100,p))+'%;background:'+(p>=90?'#c2410c':p>=75?'#ca8a04':'#137c65')+'"></div></div></div>';}
+      radice.innerHTML=navMonitor()+'<div class="lab-filtro"><label>Giorno operativo <input id="monitor-data" type="date" value="'+e(al)+'"></label> <button class="lab-btn sec" type="button" id="monitor-refresh">Aggiorna monitor</button></div>'+
+        '<p class="lab-nota">Giacenze e compiti: stato corrente. Il giorno filtra le conferme e determina l’età degli arretrati; non ricostruisce le giacenze storiche.</p>'+
+        '<div class="kpi4"><div><b>'+m.aperti+'</b><span>compiti aperti (totale)</span></div><div><b>'+m.arretrati+'</b><span>aperti da almeno 1 giorno</span></div><div><b>'+m.confermati+'</b><span>confermati nel giorno</span></div><div><b>'+m.annullati+'</b><span>annullati nel giorno</span></div><div><b>'+m.consegne.length+'</b><span>consegne da evadere</span></div><div><b>'+m.eccezioni.length+'</b><span>eccezioni da gestire</span></div></div>'+
+        (ss.length?'<div class="lab-esito ko"><b>Sotto scorta minima:</b> '+ss.map(function(x){return e(x.mat)+' (proposta '+n0(x.proposta)+' '+e(x.um)+')';}).join(' · ')+' — <a href="'+cartella+'scorte">Scorta minima e riordino</a></div>':'')+
+        L.scheda('⚠️','Eccezioni operative','Priorità di intervento',L.tabella(['Priorità','Riferimento','Problema / intervento'],m.eccezioni.map(function(x){return [x.priorita==='critica'?'<b>🔴 Critica</b>':'🟠 Attenzione',e(x.rif),e(x.testo)];}),'Nessuna eccezione rilevata.'))+
+        L.scheda('📦','Capacità delle ubicazioni','UdC e posti a scaffale',L.tabella(['Area','Posti›','Presenti›','In arrivo›','Liberi utilizzabili›','Ubicazioni bloccate›','Saturazione impegnata'],m.zone.map(function(z){return [e(WM.TIPI[z.tipo].nome),z.cap,z.presenti,z.prenotati,z.liberi,z.bloccati,barra(z.saturazione)];}))+ '<p class="lab-nota">Saturazione = (UdC presenti + compiti di arrivo) / posti nominali. I posti bloccati non sono disponibili.</p>')+
+        L.scheda('🚪','Saturazione baie di spedizione','Turno 06:00–22:00',agenda?L.tabella(['Baia','Prenotazioni›','Minuti pianificati›','Saturazione pianificata','Minuti occupati al termine del turno›','Utilizzo effettivo'],agenda.baie.map(function(b){return [e(b.nome),b.slot.length,b.minPrenotati,barra(b.saturazione),b.minOccupati,barra(b.utilizzo)];}))+'<p class="lab-nota">Per agenda oraria, arrivo e rilascio del camion: Spedizione → Trasporti e carico.</p>':'<p class="lab-nota">Nessun trasporto pianificato. Prenota la baia in Spedizione → Trasporti e carico.</p>')+
+        L.scheda('📊','Materiale nelle zone operative','Quantità per materiale e unità',L.tabella(['Zona','Materiale','Quantità›','UM'],[['Ricevimento',m.ricevimento],['Spedizione (GI-ZONE)',m.spedizione],['Quarantena',m.quarantena],['Differenze 999',m.differenze]].flatMap(function(z){return z[1].map(function(x){return [z[0],e(x.mat),n0(x.qta),e(x.um)];});}),'Nessun materiale nelle zone operative.'))+
+        L.scheda('🚚','Consegne: prossima azione','Coda operativa',L.tabella(['Consegna','Cliente','Materiale','Richiesta','Prelevati / previsti›','Da recuperare›','Colli caricati / totali›','Trasporto','Baia','Prossima azione'],m.consegne.map(function(c){return [e(c.numero),e(U.nome(S(),c.cliente)),e(c.materiale),fd(c.scadenza),n0(c.prelevato)+' / '+n0(c.qta),n0(c.mancante),c.caricati+' / '+c.colli,e(c.trasporto),e(c.baia),'<b>'+e(c.azione)+'</b>'];}),'Nessuna consegna aperta.'))+
+        L.scheda('👷','Produttività per risorsa nel giorno','Conferme effettive, senza stime orarie',L.tabella(['Risorsa','Compiti›','PICK›','PUTAWAY›','Cross-dock›','Parziali›','Pezzi movimentati›','Kg movimentati›'],m.risorse.map(function(r){return [e(r.risorsa),r.compiti,r.pick,r.putaway,r.crossDock,r.parziali,n0(r.pz),n0(r.kg)];}),'Nessuna conferma nel giorno.')+'<p class="lab-nota">Le quantità movimentate possono comprendere più movimenti della stessa merce: non equivalgono alle quantità spedite.</p>')+
+        L.scheda('📋','Compiti aperti e anzianità','Ordina per blocco e giorni di attesa',L.tabella(['Compito','Tipo','Materiale','Quantità›','Da','A','Creato','Giorni›','Priorità'],m.lavoro.map(function(t){return [e(t.numero),e(t.tipo),e(t.mat),n0(t.qta)+' '+e(t.um),e(t.da),e(t.a),fd(t.creato),t.giorni,t.bloccato?'🔴 Bloccato':t.urgente?'🟠 Arretrato':'Da fare'];}),'Nessun compito aperto entro il giorno.'))+
+        L.scheda('⚖️','Quadratura IM – WMS','LX23',L.tabella(['Materiale','IM›','WMS›','Differenze 999›','Esito'],quad.map(function(q){return [e(q.mat),n0(q.im)+' '+e(um(q.mat)),n0(q.wm),n0(q.diff999),q.ok?'✓ Quadra':'⚠ Differenza '+n0(q.im-q.wm)];})));
+      var dataInput=radice.querySelector('#monitor-data'),refresh=radice.querySelector('#monitor-refresh');
+      if(refresh)refresh.onclick=function(){if(dataInput&&dataInput.value){radice.dataset.monitorData=dataInput.value;rendi();}};collegaNavMonitor();
     },
     etichette: function () {
       if (!WM.attivo()) { radice.innerHTML = nonAttivo(); return; }
@@ -261,13 +550,13 @@
       radice.dataset.etCodice = sel;
       var et = cosa === 'udc'
         ? carichi.filter(function(q){return q.udc === sel;}).map(function (q) {
-            return window.S4Etichette.etichetta(q.udc, 'UNITÀ DI CARICO · W100', q.mat + ' · ' + n0(q.qta) + ' ' + um(q.mat) + ' · in ' + q.ubic);
+            return window.S4Etichette.etichetta(q.udc, 'UNITÀ DI CARICO · W100', q.mat + ' · ' + q.qta + ' ' + um(q.mat) + ' · in ' + q.ubic);
           })
         : ubics.filter(function(b){return b === sel;}).map(function (b) {
             return window.S4Etichette.etichetta(b, 'UBICAZIONE · W100 · tipo ' + w.ubicazioni[b].tipo, WM.TIPI[w.ubicazioni[b].tipo].nome);
           });
       var opzioni = (cosa === 'udc' ? carichi.map(function(q) {
-        return {codice:q.udc, testo:q.udc + ' · ' + q.mat + ' · ' + n0(q.qta) + ' pz · ubicazione ' + q.ubic};
+        return {codice:q.udc, testo:q.udc + ' · ' + q.mat + ' · ' + q.qta + ' ' + um(q.mat) + ' · ubicazione ' + q.ubic};
       }) : ubics.map(function(b) {
         return {codice:b, testo:b + ' · scaffale / ubicazione'};
       })).map(function(x) {
@@ -284,6 +573,28 @@
       radice.querySelector('#cosa').onchange = function () { radice.dataset.cosa = this.value; radice.dataset.etCodice = ''; rendi(); };
       radice.querySelector('#et-codice').onchange = function () { radice.dataset.etCodice = this.value; rendi(); };
       radice.querySelector('#stampa').onclick = function () { window.print(); };
+      // I due moduli sono esclusi dalla stampa dell'etichetta.
+      var qs = WM.udcRiconfezionabili();
+      var labelUdc = function (q) { return q.udc + ' · ' + q.mat + ' · ' + q.qta + ' ' + um(q.mat) + ' · ' + q.ubic + (q.lotto ? ' · lotto ' + q.lotto : ''); };
+      var opUdc = [['','— seleziona UdC —']].concat(U.lista(qs, labelUdc, '— nessuna UdC libera —', function (q) { return q.udc; }).filter(function(o){return o[0];}));
+      var opUbic = [['','— scegli la destinazione —']].concat(ubics.filter(function (b) {
+        var u = w.ubicazioni[b];
+        return ['001','002'].indexOf(u.tipo) >= 0 && !u.blocco && WM.occupazione(b) < u.cap;
+      }).map(function (b) { return [b,b + ' · tipo ' + w.ubicazioni[b].tipo + ' · posti liberi ' + (w.ubicazioni[b].cap - WM.occupazione(b))]; }));
+      radice.insertAdjacentHTML('beforeend', '<div class="no-stampa">' +
+        L.scheda('📦','Frazionamento unità di carico','WMS · riconfezionamento', 
+          '<p class="lab-nota">Separa fisicamente una parte del carico, collocala nell’ubicazione scelta e registra l’operazione. La nuova UdC conserva lotto e data di entrata. Non cambia la giacenza contabile.</p>' +
+          L.modulo('fu',[['udc','UdC originale','select','',opUdc],['qta','Quantità nella nuova UdC','num'],['a','Ubicazione nuova UdC','select','',opUbic],['data','Data operazione','date']],[['fu','Registra frazionamento']])) +
+        L.scheda('📦','Accorpamento unità di carico','WMS · riconfezionamento',
+          '<p class="lab-nota">Svuota fisicamente la UdC di origine nella UdC di destinazione. Possono essere in ubicazioni diverse dello stesso tipo, ma devono avere materiale, lotto, documento e data di entrata uguali. Rispettare la capacità del pallet/fascio; ristampare l’etichetta finale.</p>' +
+          L.modulo('au',[['udc','UdC da svuotare','select','',opUdc],['dest','UdC che riceve','select','',opUdc],['data','Data operazione','date']],[['au','Registra accorpamento']])) +
+        '<p class="lab-nota">Sono ammesse solo UdC monomateriale a scaffale, non serializzate, senza compiti aperti e fuori da ubicazioni bloccate.</p>' +
+        L.scheda('📋','Storico riconfezionamenti','WMS · tracciabilità',
+          L.tabella(['Data','Operazione','UdC origine','UdC destinazione','Materiale','Lotto','Quantità','Da','A','Documento'],(w.riconfezionamenti||[]).map(function(x){
+            return [fd(x.data),e(x.tipo),e(x.origine),e(x.destinazione),e(x.mat),e(x.lotto),e(String(x.qta))+' '+e(um(x.mat)),e(x.da||x.ubic),e(x.a||x.ubic),e(x.docOrigine||x.rif||'')];
+          }),'Nessuna operazione di riconfezionamento.')) + '</div>');
+      L.collega(radice,'fu',{fu:WM.frazionaUdc},rendi);
+      L.collega(radice,'au',{au:WM.accorpaUdc},rendi);
     },
     bloccato: function () {
       if (!WM.attivo()) { radice.innerHTML = nonAttivo(); return; }
@@ -296,13 +607,13 @@
       });
       var avvisoBlocchi = incoerenti.length ? '<div class="lab-esito ko" role="alert">Stock bloccato non coerente con le UdC: '+incoerenti.map(e).join(', ')+'. Non ripetere il movimento 344 e non azzerare il lavoro. Chiedi al docente di verificare i movimenti e i compiti annullati.</div>' : '';
 
-      radice.innerHTML = U.avviso(S()) + avvisoBlocchi + '<div class="lab-esito"><b>Uno stato, tre passaggi — non due tipi di blocco diversi</b><ol><li><b>1 · Metti in quarantena:</b> scegli una UdC e la quantità. Nel passo 41 scegli 50 pz TR-STD, non FERRO o SL-TAGLIO. La merce passa da libera a bloccata (344); rimane nostra, ma non è disponibile.</li><li><b>2 · Conferma lo spostamento in RF:</b> porta la merce a Q-ZONE e conferma il compito. Prima della conferma è ancora all’origine, ma già bloccata. Per annullare un BLOCCO aperto usa FI → Storni e annullamenti (LT15): viene registrato il 343.</li><li><b>3 · Decidi dopo il controllo:</b> sblocca la merce buona (343) oppure rottama quella inutilizzabile (555).</li></ol><p>"Merce bloccata" descrive lo <b>stato</b>; "Metti in quarantena una UdC" è l’<b>azione</b> che lo genera. Non è il blocco di un’ubicazione per l’inventario: quello impedisce movimenti durante la conta, ma non dichiara merce difettosa.</p></div><div class="lab-griglia">' +
+      radice.innerHTML = U.avviso(S()) + avvisoBlocchi + '<div class="lab-esito"><b>Uno stato, tre passaggi — non due tipi di blocco diversi</b><ol><li><b>1 · Metti in quarantena:</b> scegli una UdC e la quantità. Nel passo 41 scegli 50 pz TR-STD, non FERRO o SL-TAGLIO. La merce passa da libera a bloccata (344); rimane nostra, ma non è disponibile.</li><li><b>2 · Conferma lo spostamento in RF:</b> porta la merce a Q-ZONE e conferma il compito. Prima della conferma è ancora all’origine, ma già bloccata. Per annullare un BLOCCO aperto usa FI → Storni e annullamenti (LT15): viene registrato il 343.</li><li><b>3 · Decidi dopo il controllo:</b> rottama la parte inutilizzabile (555), poi sblocca il residuo buono (343), oppure scegli una sola operazione per tutta la UdC.</li></ol><p>"Merce bloccata" descrive lo <b>stato</b>; "Metti in quarantena una UdC" è l’<b>azione</b> che lo genera. Non è il blocco di un’ubicazione per l’inventario: quello impedisce movimenti durante la conta, ma non dichiara merce difettosa.</p></div><div class="lab-griglia">' +
         L.scheda('🚫', '1 · Metti in quarantena una UdC', 'MIGO 344 · da libero a bloccato', L.modulo('bl', [['udc', 'Unità di carico (leggi l\'etichetta)', 'select', '', U.lista(scaffale, etQ, '— nessuna UdC bloccabile —', function (q) { return q.udc; })],
           ['qta', 'Quantità da controllare (vuoto = tutta l\'UdC)', 'num'], ['motivo', 'Motivo', 'text', 'pallet urtato dal carrello'], ['data', 'Data', 'date']], [['bl', 'Metti in quarantena e crea il compito RF', 'rosso']]) +
           '<p class="lab-nota">La giacenza contabile non cambia: cambia il <b>tipo di stock</b> (libero → bloccato). Il compito si conferma con la pistola RF quando il pallet è davvero in quarantena.</p>') +
         L.scheda('🔎', '3 · Decidi sulla merce arrivata in quarantena', 'MIGO 343 · 555', L.modulo('dq', [['udc', 'UdC in quarantena', 'select', '', U.lista(inQ, etQ, '— quarantena vuota —', function (q) { return q.udc; })],
-          ['motivo', 'Esito del controllo / motivo', 'text'], ['data', 'Data', 'date']], [['sb', 'Sblocca: è buona (343)'], ['ro', 'Rottama: da buttare (555)', 'rosso']]) +
-          '<p class="lab-nota">Sblocco: torna disponibile e nasce il compito per rimetterla a scaffale. Rottamazione: esce dal magazzino e diventa un costo — D 69 Rottamazioni / A 12-13 Magazzino, a costo standard.</p>') + '</div>' +
+          ['qta', 'Quantità da rottamare (vuoto = tutta la UdC)', 'num'], ['motivo', 'Esito del controllo / motivo', 'text'], ['data', 'Data', 'date']], [['sb', 'Sblocca: è buona (343)'], ['ro', 'Rottama: da buttare (555)', 'rosso']]) +
+          '<p class="lab-nota">Sblocco: torna disponibile e nasce il compito per rimetterla a scaffale. Rottamazione totale o parziale: solo la quantità indicata esce dal magazzino e diventa un costo; il residuo resta in quarantena. Per sbloccare il residuo lascia vuoto il campo quantità. Contabilizzazione — D 69 Rottamazioni / A 12-13 Magazzino, a costo standard.</p>') + '</div>' +
         L.scheda('📦', 'Stato attuale: merce bloccata', 'MMBE · stock bloccato', L.tabella(['UdC', 'Materiale', 'Quantità›', 'Dove', 'Lotto / rif.', 'Nota'], bl.map(function (q) {
           return [q.udc, q.mat, n0(q.qta) + ' ' + um(q.mat), q.inViaggio ? q.ubic + ' → Q-ZONE' : '<b>Q-ZONE</b>', e(q.rif || ''), q.inViaggio ? '2 · Conferma in RF il compito ' + q.inViaggio : '3 · Pronta per controllo e decisione']; }), 'Nessuna merce bloccata.') +
           L.tabella(['Materiale', 'Giacenza contabile›', 'di cui bloccata›', 'Stock non bloccato (prima di riserve/compiti)›'], Object.keys(S().materiali).map(function (m) { var b = WM.bloccato(m); return [m, n0(S().giacenze[m]) + ' ' + um(m), b ? '<b>' + n0(b) + '</b>' : '0', n0((S().giacenze[m] || 0) - b)]; }))) +
