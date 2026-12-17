@@ -195,6 +195,7 @@ window.SP4 = (function () {
   }
   function riordinaFermate(i){
     var t=tr(i.trasporto),seq=String(i.fermate||'').trim().split(/[ ,;]+/).filter(Boolean);
+    if(t.tms)throw Error('Modifica l’ordine delle fermate dal TMS prima del carico.');
     if(t.partenza||colliDelTrasporto(t).some(function(x){return x.caricato;}))throw Error('L’ordine delle fermate si modifica solo prima del carico.');
     if(seq.length!==t.consegne.length||new Set(seq).size!==seq.length||seq.some(function(k){return t.consegne.indexOf(k)<0;}))throw Error('Indica tutte le consegne del camion una sola volta, nell’ordine di consegna.');
     if(t.consolidamento){var clienti=seq.map(k=>cons(k).cliente),visti=new Set();for(var j=0;j<clienti.length;j++){if(j&&clienti[j]===clienti[j-1])continue;if(visti.has(clienti[j]))throw Error('Raggruppa consecutivamente le consegne dello stesso destinatario.');visti.add(clienti[j]);}}
@@ -293,6 +294,7 @@ window.SP4 = (function () {
     if(!t)throw Error('Collo non assegnato a nessun trasporto.');
     if(t.consegne.indexOf(x.consegna)<0)throw Error('Collo sbagliato: la consegna non viaggia sul trasporto '+t.numero+'.');
     if(t.partenza)throw Error('Il camion è già partito.');
+    tmsVerificaFirma(t);tmsVerificaTargaDisponibile(t);
     if(x.caricato)throw Error('Collo '+x.sscc+' già caricato.');
     var data=n.data(i.data||t.data);
     if(data<t.data||data<x.data||(SP().movimentiColli||[]).some(function(y){return y.sscc===x.sscc&&y.data>data;})||colliDelTrasporto(t).some(function(y){return y.caricato&&y.caricato>data;}))throw Error('Data carico precedente a trasporto, imballo o letture già registrate.');
@@ -343,13 +345,13 @@ window.SP4 = (function () {
       if(st.colli.some(function(x){return x.caricato>data||x.data>data;}))throw Error('Partenza anteriore all’imballo o al carico della consegna '+k+'.');
       if(c.wm)WM().pianoUscitaSpedizione(c,c.qta,data);
     });
-    var ts=eventoBaia(t,data,i.ora);verificaVeicolo(t);
+    var ts=eventoBaia(t,data,i.ora);verificaVeicolo(t);var tsTms=tmsVerificaPartenza(t,data,i.ora,ts);
     var prima=JSON.parse(JSON.stringify(s)),regs=[];
     try{
       t.consegne.forEach(function(k){regs.push(window.SD4.uscitaMerci({consegna:k,data:data},{trasporto:t.numero,differisciSalvataggio:true}));});
       t.consegne.forEach(function(k){var c=cons(k);c.ddt=String(n.numero('ddt'));c.trasporto=t.numero;});
       if(ts){t.baia.uscita=ts;t.baia.ultimoMovimento=ts;if(WM()&&WM().rilascioOut)WM().rilascioOut(t,ts);}
-      t.partenza=data;t.stato='partito';n.salva();
+      t.partenza=data;t.stato='partito';if(tsTms)tmsPartenza(t,tsTms);n.salva();
     }catch(err){
       Object.keys(s).forEach(function(k){delete s[k];});Object.assign(s,prima);throw err;
     }
@@ -460,6 +462,8 @@ window.SP4 = (function () {
   }
   function salvaPiano(i) {
     var t = tr(i.trasporto); if (t.partenza) throw Error('Il trasporto è già partito.');
+    if(t.tms&&i.veicolo&&i.veicolo!==t.veicolo)throw Error('Per cambiare mezzo modifica prima il piano TMS.');
+    if(t.tms&&(i.criterio||'fermate')!=='fermate')throw Error('Il piano TMS richiede il criterio per fermate.');
     if (colliDelTrasporto(t).some(function (x) { return x.caricato; })) throw Error('Il carico è già cominciato: il piano si decide prima di caricare il primo collo.');
     if(attualeBaia(t)&&i.veicolo&&i.veicolo!==t.veicolo)throw Error('Non puoi cambiare il tipo di camion già in baia.');
     if(prenAttiva(t)&&!compatibile(t.baia.codice,i.veicolo||t.veicolo))throw Error('Il mezzo non è compatibile con la baia prenotata. Riprogramma prima la baia.');
@@ -628,6 +632,194 @@ window.SP4 = (function () {
     ts.forEach(t=>{if(!valide.includes(t))avvisi.push({livello:'attenzione',rif:t.numero,testo:'Piano o merce consolidata modificati: costo del rilascio non più confrontabile.',azione:'Rivedere il piano di carico e le ipotesi economiche'});else if(!prenAttiva(t))avvisi.push({livello:'attenzione',rif:t.numero,testo:'Carico consolidato senza appuntamento baia confermato.',azione:'Prenotare la baia prima del carico'});});
     return {pronte:pronte.length,urgenti:urgenti.length,camion:ts.length,costo:r2(valide.reduce((a,t)=>a+t.consolidamento.costo,0)),risparmio:r2(valide.reduce((a,t)=>a+t.consolidamento.risparmio,0)),daRivalutare:ts.length-valide.length,avvisi:avvisi};
   }
-  return {REGIONI_IT:REGIONI_IT,monitorPrioritaSpedizione:monitorPrioritaSpedizione,impostaPrioritaSpedizione:impostaPrioritaSpedizione,pianoConsolidamento:pianoConsolidamento,rilasciaConsolidamento:rilasciaConsolidamento,quadroConsolidamento:quadroConsolidamento,BAIE:BAIE,TURNO:TURNO,suggerisciBaie:suggerisciBaie,riordinaFermate:riordinaFermate,prenotaBaia:prenotaBaia,annullaBaia:annullaBaia,arrivoBaia:arrivoBaia,liberaBaia:liberaBaia,agendaBaie:agendaBaie,attualeBaia:attualeBaia,confrontoVeicoli:confrontoVeicoli,statoPiano: statoPiano, IMBALLI: IMBALLI, VEICOLI: VEICOLI, REGOLE: REGOLE, imballi: imballi, veicoli: veicoli, regola: regola, calcolaPiano: calcolaPiano, salvaPiano: salvaPiano,
+  // TMS didattico: viaggio e POD sono un livello successivo alla 601; nessuna scrittura IM/FI.
+  // Distanze e velocità sono parametri di scenario, non dati GPS o tempi di guida legali.
+  function tmsTrasporti(){return (S().sped||{}).trasporti||[];}
+  function tmsTr(k){var t=tmsTrasporti().find(t=>String(t.numero)===String(k));if(!t)throw Error('Scegli un trasporto esistente.');return t;}
+  function tmsNum(raw,lab,min,max,intero){
+    var s=String(raw==null?'':raw).trim(),v=typeof raw==='number'?raw:/^\d+(?:[.,]\d+)?$/.test(s)?Number(s.replace(',','.')):/^\d{1,3}(?:\.\d{3})+,\d+$/.test(s)?Number(s.replace(/\./g,'').replace(',','.')):NaN;
+    if(!Number.isFinite(v)||v<min||v>max||intero&&!Number.isInteger(v))throw Error(lab+': valore '+(intero?'intero ':'')+'da '+min+' a '+max+'.');return v;
+  }
+  function tmsTesto(v,lab,obbl,max){var s=String(v||'').trim();if(obbl&&!s||s.length>(max||200))throw Error(lab+': '+(obbl?'campo obbligatorio, ':'')+'massimo '+(max||200)+' caratteri.');return s;}
+  function tmsAdd(ts,min){return new Date(Date.parse(ts+'Z')+min*60000).toISOString().slice(0,16);}
+  function tmsDelta(a,b){return Math.round((Date.parse(a+'Z')-Date.parse(b+'Z'))/60000);}
+  function tmsTarga(v){return String(v||'').trim().toUpperCase().replace(/\s+/g,'');}
+  function tmsFirma(t){return JSON.stringify([t.vettore,t.veicolo,tmsTarga(t.targa),t.autista||'',t.consegne.map(k=>{var c=cons(k),cli=S().clienti[c.cliente]||{};return [k,c.cliente,cli.regione||'',c.qta,c.materiale];})]);}
+  function tmsTariffa(v,k){
+    if(!Object.hasOwn(VETTORI,v)||!Object.hasOwn(VEICOLI,k))throw Error('Seleziona vettore e mezzo validi.');
+    var z=((S().sped||{}).tmsTariffe||{})[v+'|'+k],base=TARIFFE_CONS[k],coeff=v==='V20'?1.10:v==='V00'?0.85:1;
+    return z?Object.assign({},z):{fisso:r2(base.fisso*coeff),km:r2(base.km*coeff),fermata:r2(15*coeff),origine:'Ipotesi iniziale'};
+  }
+  function tmsTransazione(fn){var s=S(),snapshot=JSON.parse(JSON.stringify(s));try{var out=fn();N().salva();return out;}catch(err){Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,snapshot);throw err;}}
+  function tmsSalvaTariffa(i){
+    tmsTariffa(i.vettore,i.veicolo);
+    var x={fisso:tmsNum(i.fisso,'Quota fissa',0,100000,false),km:tmsNum(i.km,'Tariffa/km',0,1000,false),fermata:tmsNum(i.fermata,'Tariffa/fermata',0,10000,false),origine:'Tariffa didattica configurata'};
+    return tmsTransazione(()=>{var sp=SP();(sp.tmsTariffe=sp.tmsTariffe||{})[i.vettore+'|'+i.veicolo]=x;return '<p>Tariffa salvata. I preventivi dei viaggi già pianificati non vengono modificati.</p>';});
+  }
+  function tmsDefault(k){
+    var t=tmsTr(k),prev=t.tms&&t.tms.parametri||null;
+    if(prev)return Object.assign({},prev,{trasporto:t.numero});
+    var cl=Array.from(new Set(t.consegne.map(k=>cons(k).cliente))),n=cl.length+1,tot=t.consolidamento&&t.consolidamento.km>0?t.consolidamento.km:n*40;
+    var km=Array.from({length:n},(_,j)=>j===n-1?r2(tot-r2(tot/n)*(n-1)):r2(tot/n));
+    var base=WM()&&WM().attivo()?WM().oggi():S().avviato,data=t.data>base?t.data:base,ora='08:00';
+    if(prenAttiva(t)&&t.baia.data>=data){data=t.baia.data;ora=t.baia.fine;}
+    return {trasporto:t.numero,vettore:t.vettore||'V10',veicolo:t.veicolo||'MOTRICE',targa:t.targa||'',autista:t.autista||'',data:data,ora:ora,sequenza:cl.join(', '),kmTratte:km.map(v=>String(v).replace('.',',')).join('; '),velocita:55,sosta:20,extra:0};
+  }
+  function tmsAnteprima(i){
+    var t=tmsTr(i.trasporto),d=tmsDefault(t.numero),p=Object.assign({},d,i),v=p.vettore,k=p.veicolo,tar=tmsTariffa(v,k);
+    if(t.partenza||attualeBaia(t)||colliDelTrasporto(t).some(x=>x.caricato))throw Error('Il giro si pianifica o modifica prima dell’arrivo alla baia e del primo carico.');
+    var data=p.data,ora=p.ora,partenza=stamp(data,ora),targa=tmsTarga(p.targa),autista=tmsTesto(p.autista,'Autista',false,120);
+    if(data<t.data)throw Error('Partenza prevista precedente alla creazione del trasporto.');
+    if(targa&&!/^[A-Z0-9-]{3,15}$/.test(targa))throw Error('Targa: inserisci da 3 a 15 caratteri alfanumerici o trattini.');
+    if(prenAttiva(t)){
+      if(!compatibile(t.baia.codice,k))throw Error('Mezzo incompatibile con la baia prenotata: riprogramma prima l’appuntamento.');
+      if(tmsTarga(t.targa)!==targa)throw Error('Targa già associata a una prenotazione: annulla prima la baia per cambiarla.');
+      if(partenza<t.baia.data+'T'+t.baia.fine)throw Error('Partenza prevista anteriore alla fine della finestra di carico.');
+    }
+    var clienti=Array.from(new Set(t.consegne.map(k=>cons(k).cliente))),seq=String(p.sequenza||'').trim().split(/[ ,;]+/).filter(Boolean);
+    if(!seq.length||seq.length!==clienti.length||new Set(seq).size!==seq.length||seq.some(k=>!clienti.includes(k)))throw Error('Indica tutti i codici cliente del camion una volta, nell’ordine delle fermate.');
+    var km=String(p.kmTratte||'').split(';').map(s=>s.trim());
+    if(km.length!==seq.length+1)throw Error('Inserisci '+(seq.length+1)+' distanze separate da punto e virgola, inclusa la tratta di rientro.');
+    km=km.map((x,j)=>tmsNum(x,'Km tratta '+(j+1),0,10000,false));if(km.reduce((a,b)=>a+b,0)<=0)throw Error('La distanza totale deve essere positiva.');
+    var velocita=tmsNum(p.velocita,'Velocità media ipotizzata',5,100,false),sosta=tmsNum(p.sosta,'Minuti servizio per fermata',1,600,true),extra=tmsNum(p.extra,'Costi extra preventivati',0,100000,false);
+    var fermate=[],oraCorr=partenza,lista=[];
+    seq.forEach((cli,j)=>{
+      var an=S().clienti[cli]||{},ids=t.consegne.filter(k=>cons(k).cliente===cli),arrivo=tmsAdd(oraCorr,Math.ceil(km[j]/velocita*60)),ripartenza=tmsAdd(arrivo,sosta);
+      var righe=ids.map(k=>{var c=cons(k),o=(S().ordini||[]).find(o=>String(o.numero)===String(c.ordine));return {numero:k,materiale:c.materiale,qta:c.qta,scadenza:o&&o.consegnaRichiesta||''};});
+      fermate.push({cliente:cli,nome:an.nome||cli,regione:an.regione||'',kmTratta:km[j],arrivoPrev:arrivo,partenzaPrev:ripartenza,consegne:righe,pod:[],arrivoEff:'',partenzaEff:''});lista=lista.concat(ids);oraCorr=ripartenza;
+    });
+    var kmTot=r2(km.reduce((a,b)=>a+b,0)),rientro=tmsAdd(oraCorr,Math.ceil(km.at(-1)/velocita*60)),confronto=Object.keys(VETTORI).map(vettore=>{var x=tmsTariffa(vettore,k);return {vettore:vettore,tariffa:x,costo:r2(x.fisso+x.km*kmTot+x.fermata*fermate.length+extra)};}).sort((a,b)=>a.costo-b.costo);
+    var preventivo=confronto.find(x=>x.vettore===v).costo;
+    if(targa&&tmsTrasporti().some(x=>x!==t&&x.tms&&x.tms.stato==='pianificato'&&tmsTarga(x.targa)===targa&&partenza<x.tms.rientroPrev&&x.tms.partenzaPrev<rientro))throw Error('Targa già pianificata in un giro sovrapposto.');
+    var layout=null,ch=Object.assign({},t,{vettore:v,veicolo:k,targa:targa,autista:autista,consegne:lista});
+    if(lista.every(k=>stato(cons(k)).imballo==='C')){
+      var cs=colliDelTrasporto(t);layout=calcolaPianoColli(ch,veicoli()[k],cs,'fermate',k);
+      if(layout.scarti.length)throw Error('Merce non compatibile con il mezzo scelto: cambia veicolo o piano di carico.');
+    }
+    var parametri={trasporto:t.numero,vettore:v,veicolo:k,targa:targa,autista:autista,data:data,ora:ora,sequenza:seq.join(', '),kmTratte:km.map(x=>String(x).replace('.',',')).join('; '),velocita:velocita,sosta:sosta,extra:extra};
+    var avvisi=fermate.flatMap(f=>f.consegne.filter(c=>c.scadenza&&f.partenzaPrev.slice(0,10)>c.scadenza).map(c=>({rif:c.numero,testo:'Servizio previsto dopo la data richiesta dal cliente ('+c.scadenza+').'})));
+    return {parametri:parametri,fermate:fermate,consegne:lista,partenzaPrev:partenza,rientroPrev:rientro,kmPrev:kmTot,kmRientro:km.at(-1),preventivo:preventivo,tariffa:tar,confronto:confronto,layout:layout,avvisi:avvisi,firma:JSON.stringify([parametri,fermate,tar,tmsFirma(t),t.baia||null,layout&&layout.posti||null])};
+  }
+  function tmsSalvaPiano(i){
+    var m=tmsAnteprima(i),t=tmsTr(i.trasporto),p=m.parametri;
+    if(i.firma!==m.firma)throw Error('La proposta è cambiata: ricalcola il giro prima di salvarlo.');
+    if(!p.targa)throw Error('Indica la targa effettiva del camion prima di salvare il giro.');
+    N().data(p.data);
+    return tmsTransazione(()=>{
+      t.vettore=p.vettore;t.veicolo=p.veicolo;t.targa=prenAttiva(t)?t.targa:p.targa;t.autista=p.autista;t.consegne=m.consegne;
+      if(m.layout){var lay=m.layout;t.piano={veicolo:p.veicolo,criterio:'fermate',posti:lay.posti,scarti:lay.scarti,kpi:lay.kpi,data:t.data,firma:firmaColli(t)};}
+      else if(t.piano)delete t.piano; // colli non definitivi: il piano fisico si ricalcolerà al packing
+      t.tms={stato:'pianificato',parametri:p,fermate:m.fermate,partenzaPrev:m.partenzaPrev,rientroPrev:m.rientroPrev,kmPrev:m.kmPrev,kmRientro:m.kmRientro,preventivo:m.preventivo,tariffa:m.tariffa,firma:tmsFirma(t),eventi:[],ritardoPrev:0,ultimo:'',posizione:'Magazzino W100',kmEff:0,consuntivo:null};
+      return '<p>Giro TMS salvato sul trasporto '+L.esc(t.numero)+'. '+(m.layout?'Piano fisico di carico ricalcolato.':'Completa packing e piano fisico prima del carico.')+' Preventivo fissato; partenza e 601 restano in Spedizione → Trasporti.</p>';
+    });
+  }
+  function tmsRimuoviPiano(i){
+    var t=tmsTr(i.trasporto);if(!t.tms||t.partenza||attualeBaia(t)||colliDelTrasporto(t).some(x=>x.caricato))throw Error('Piano TMS eliminabile soltanto prima dell’arrivo e del carico.');
+    var motivo=tmsTesto(i.motivo,'Motivo',true,250);
+    return tmsTransazione(()=>{(t.tmsAnnullati=t.tmsAnnullati||[]).push({piano:t.tms,motivo:motivo});delete t.tms;return '<p>Piano TMS annullato. Trasporto e merce non modificati.</p>';});
+  }
+  function tmsVerificaFirma(t){if(t.tms&&t.tms.firma!==tmsFirma(t))throw Error('Dati del trasporto/giro TMS cambiati: aggiorna il piano TMS prima del carico o della partenza.');}
+  function tmsVerificaTargaDisponibile(t){if(t.tms&&tmsTrasporti().some(x=>x!==t&&x.tms&&x.tms.stato==='in_viaggio'&&tmsTarga(x.targa)===tmsTarga(t.targa)))throw Error('Il camion risulta ancora in viaggio su un altro trasporto TMS.');}
+  function tmsVerificaPartenza(t,data,ora,ts){
+    if(!t.tms)return null;tmsVerificaFirma(t);
+    if(t.tms.stato!=='pianificato')throw Error('Il viaggio TMS non è nello stato pianificato.');
+    tmsVerificaTargaDisponibile(t);
+    return ts||stamp(data,ora);
+  }
+  function tmsEvento(t,x){var a=t.tms;a.eventi.push(x);a.ultimo=x.ts;if(x.posizione)a.posizione=x.posizione;if(x.km!=null)a.kmEff=x.km;}
+  function tmsPartenza(t,ts){
+    if(!t.tms)return;var a=t.tms;a.stato='in_viaggio';a.partenzaEff=ts;a.ritardoPrev=Math.max(0,tmsDelta(ts,a.partenzaPrev));
+    tmsEvento(t,{tipo:'PARTENZA',ts:ts,posizione:'Magazzino W100',km:0});
+  }
+  function tmsInViaggio(i){
+    var t=tmsTr(i.trasporto);if(!t.partenza||!t.tms||t.tms.stato!=='in_viaggio')throw Error('Serve un trasporto TMS effettivamente partito e non rientrato.');
+    return t; // dopo la partenza vale la fotografia del giro, non le anagrafiche modificate successivamente
+  }
+  function tmsTimestamp(a,i){var ts=stamp(i.data,i.ora);if(a.ultimo&&ts<a.ultimo)throw Error('Evento anteriore all’ultimo evento registrato.');return ts;}
+  function tmsKm(a,i,required){
+    if(i.km==null||String(i.km).trim()===''){if(required)throw Error('Indica i km totali realmente percorsi al rientro.');return null;}
+    return tmsNum(i.km,'Km progressivi percorsi',Math.max(a.kmEff||0,required?0.01:0),100000,false);
+  }
+  function tmsProssima(a){return a.fermate.find(f=>!f.partenzaEff)||null;}
+  function tmsRegistraEvento(i){
+    var t=tmsInViaggio(i),a=t.tms,ts=tmsTimestamp(a,i),tipo=i.tipo,stop=tmsProssima(a),km=tmsKm(a,i,tipo==='RIENTRO'),evento={tipo:tipo,ts:ts};
+    if(km!=null)evento.km=km;
+    if(tipo==='POSIZIONE'){evento.posizione=tmsTesto(i.posizione,'Località o checkpoint',true,150);}
+    else if(tipo==='RITARDO'){evento.motivo=tmsTesto(i.motivo,'Motivo del ritardo',true,250);evento.minuti=tmsNum(i.minuti,'Minuti aggiuntivi stimati',1,1440,true);if(i.posizione)evento.posizione=tmsTesto(i.posizione,'Località',false,150);}
+    else if(tipo==='ARRIVO'){
+      if(!stop||stop.arrivoEff||String(i.fermata)!==String(stop.cliente))throw Error('Registra l’arrivo alla prossima fermata prevista, una sola volta.');
+      var precedenti=a.fermate.filter(f=>f.partenzaEff),da=precedenti.length?precedenti.at(-1).partenzaEff:a.partenzaEff;
+      if(stop.kmTratta>0&&ts<=da)throw Error('Arrivo non successivo alla partenza per una tratta con distanza positiva.');
+      evento.fermata=stop.cliente;evento.posizione=stop.nome;
+    }else if(tipo==='RIPARTENZA'){
+      if(!stop||!stop.arrivoEff||String(i.fermata)!==String(stop.cliente)||stop.pod.length!==stop.consegne.length)throw Error('Prima registra arrivo e POD/esito di tutte le consegne della fermata.');
+      evento.fermata=stop.cliente;evento.posizione='Ripartito da '+stop.nome;
+    }else if(tipo==='RIENTRO'){
+      if(stop)throw Error('Prima completa tutte le fermate, inclusi i POD o gli esiti di mancata consegna.');
+      if(a.kmRientro>0&&ts<=a.fermate.at(-1).partenzaEff)throw Error('Il rientro deve seguire la ripartenza dall’ultima fermata.');
+      evento.posizione='Magazzino W100';
+    }else throw Error('Seleziona un evento di viaggio valido.');
+    return tmsTransazione(()=>{
+      if(tipo==='RITARDO'){var target=stop?(stop.arrivoEff?stop.partenzaPrev:stop.arrivoPrev):a.rientroPrev;a.ritardoPrev=Math.max(a.ritardoPrev,tmsDelta(ts,target),0)+evento.minuti;}
+      if(tipo==='ARRIVO'){stop.arrivoEff=ts;a.ritardoPrev=Math.max(0,tmsDelta(ts,stop.arrivoPrev));}
+      if(tipo==='RIPARTENZA'){stop.partenzaEff=ts;a.ritardoPrev=Math.max(0,tmsDelta(ts,stop.partenzaPrev));}
+      if(tipo==='RIENTRO'){a.rientroEff=ts;a.stato='rientrato';a.ritardoPrev=Math.max(0,tmsDelta(ts,a.rientroPrev));}
+      tmsEvento(t,evento);
+      return '<p>Evento '+L.esc(tipo)+' registrato. '+(tipo==='RIENTRO'?'Viaggio rientrato: completa il consuntivo.':'Aggiornato il monitor del viaggio e l’ETA stimata.')+'</p>';
+    });
+  }
+  function tmsRegistraPOD(i){
+    var t=tmsInViaggio(i),a=t.tms,stop=tmsProssima(a),ts=tmsTimestamp(a,i);
+    if(!stop||!stop.arrivoEff)throw Error('Registra prima l’arrivo alla fermata prevista.');
+    var r=stop.consegne.find(c=>String(c.numero)===String(i.consegna));
+    if(!r||stop.pod.some(x=>x.consegna===r.numero))throw Error('Seleziona una consegna della fermata senza POD già registrato.');
+    var c=cons(r.numero);if(c.pgi===false||!c.ddt)throw Error('La consegna non ha un’uscita merci e DDT registrati.');
+    var esito=i.esito,qta=tmsNum(i.qta,'Quantità consegnata',0,r.qta,false),motivo=tmsTesto(i.motivo,'Motivo anomalia',esito!=='consegnata',250);
+    if(!['consegnata','parziale','rifiutata'].includes(esito)||esito==='consegnata'&&qta!==r.qta||esito==='parziale'&&!(qta>0&&qta<r.qta)||esito==='rifiutata'&&qta!==0)throw Error('Esito e quantità non coerenti con il DDT.');
+    var ricevente=tmsTesto(i.ricevente,'Ricevente',esito!=='rifiutata',120),rif=tmsTesto(i.riferimento,'Riferimento prova/DDT firmato',true,150);
+    return tmsTransazione(()=>{
+      var pod={consegna:r.numero,ddt:c.ddt,esito:esito,qta:qta,richiesta:r.qta,ricevente:ricevente,riferimento:rif,motivo:motivo,ts:ts,scadenza:r.scadenza,inTempo:r.scadenza?ts.slice(0,10)<=r.scadenza:null};
+      stop.pod.push(pod);tmsEvento(t,{tipo:'POD',ts:ts,fermata:stop.cliente,consegna:r.numero,esito:esito});
+      return '<p>Esito consegna '+L.esc(r.numero)+' registrato ('+L.esc(esito)+'). '+(esito==='consegnata'?'Prova didattica associata al DDT.':'Anomalia da gestire con i documenti di reso o rettifica appropriati.')+' Nessun nuovo movimento di magazzino o scrittura.</p>';
+    });
+  }
+  function tmsConsuntivo(i){
+    var t=tmsTr(i.trasporto),a=t.tms;if(!a||!['rientrato','chiuso'].includes(a.stato))throw Error('Il consuntivo si chiude solo dopo il rientro effettivo.');
+    var ts=tmsTimestamp(a,i),motivo=tmsTesto(i.motivo,'Motivo rettifica consuntivo',!!a.consuntivo,250),voci={};
+    ['vettore','carburante','pedaggi','accessori'].forEach(k=>{voci[k]=tmsNum(i[k],k,0,100000,false);});
+    var totale=r2(Object.values(voci).reduce((a,b)=>a+b,0));
+    return tmsTransazione(()=>{
+      if(a.consuntivo)(a.storicoConsuntivi=a.storicoConsuntivi||[]).push(Object.assign({motivoSostituzione:motivo},a.consuntivo));
+      a.consuntivo={ts:ts,voci:voci,totale:totale,scostamento:r2(totale-a.preventivo),motivo:motivo};a.stato='chiuso';tmsEvento(t,{tipo:'CONSUNTIVO',ts:ts,totale:totale,motivo:motivo});
+      return '<p>Consuntivo TMS registrato: '+L.eur(totale)+' · scostamento '+L.eur(a.consuntivo.scostamento)+'. Analisi gestionale, nessuna fattura o scrittura automatica.</p>';
+    });
+  }
+  function tmsOrologio(i){
+    var base=WM()&&WM().attivo()?WM().oggi():S().avviato,ultimo=(base||'1970-01-01')+'T00:00';
+    tmsTrasporti().forEach(t=>{if(t.tms&&t.tms.ultimo>ultimo)ultimo=t.tms.ultimo;});
+    var data=i&&i.data||ultimo.slice(0,10),ora=i&&i.ora||ultimo.slice(11),ts=stamp(data,ora);
+    if(ts<ultimo)throw Error('L’osservazione non può precedere gli eventi già registrati: non è una ricostruzione storica.');
+    return {data:data,ora:ora,ts:ts,ultimo:ultimo};
+  }
+  function monitorTMS(i){
+    var orologio=tmsOrologio(i),avvisi=[],righe=[],tras=tmsTrasporti();
+    function avviso(l,rif,testo,azione){avvisi.push({livello:l,rif:String(rif),testo:testo,azione:azione});}
+    tras.filter(t=>t.tms).forEach(t=>{
+      var a=t.tms,stop=tmsProssima(a),target=a.stato==='pianificato'?a.partenzaPrev:a.stato==='in_viaggio'?(stop?(stop.arrivoEff?stop.partenzaPrev:stop.arrivoPrev):a.rientroPrev):'',eta=target?tmsAdd(target,a.stato==='in_viaggio'?a.ritardoPrev:0):'',ritardo=target?Math.max(0,a.ritardoPrev,tmsDelta(orologio.ts,target)):a.ritardoPrev;
+      var pod=a.fermate.flatMap(f=>f.pod),anom=pod.filter(x=>x.esito!=='consegnata'),consegne=a.fermate.flatMap(f=>f.consegne),dovute=pod.filter(x=>x.inTempo!==null),otif=dovute.filter(x=>x.inTempo&&x.esito==='consegnata').length;
+      if(a.stato==='pianificato'&&a.firma!==tmsFirma(t))avviso('critica',t.numero,'Piano TMS non allineato al trasporto.','Ricalcolare il giro prima del carico');
+      if(eta&&orologio.ts>eta)avviso('critica',t.numero,'Evento previsto '+eta+' ancora non registrato.','Verificare il ritardo o aggiornare la posizione');
+      else if(a.stato==='in_viaggio'&&a.ritardoPrev>0)avviso('attenzione',t.numero,'Ritardo stimato di '+a.ritardoPrev+' min.','Verificare le prossime consegne');
+      if(a.stato==='in_viaggio'||a.stato==='pianificato')a.fermate.forEach(f=>f.consegne.filter(c=>!f.pod.some(x=>x.consegna===c.numero)&&c.scadenza&&tmsAdd(f.partenzaPrev,a.ritardoPrev).slice(0,10)>c.scadenza).forEach(c=>avviso('attenzione',c.numero,'ETA di consegna oltre la data richiesta del cliente.','Valutare il ritardo e informare il destinatario')));
+      anom.forEach(x=>avviso('critica',x.consegna,'POD '+x.esito+': '+x.qta+' / '+x.richiesta+'.','Verificare gestione reso/rettifica: nessun movimento automatico'));
+      if(a.stato==='rientrato')avviso('attenzione',t.numero,'Viaggio rientrato senza consuntivo costi.','Completare il consuntivo');
+      righe.push({numero:t.numero,targa:t.targa,vettore:t.vettore,veicolo:t.veicolo,stato:a.stato,posizione:a.posizione,fermate:a.fermate.length,fermateChiuse:a.fermate.filter(f=>f.partenzaEff).length,consegne:consegne.length,pod:pod.length,complete:pod.filter(x=>x.esito==='consegnata').length,anomalie:anom.length,otif:otif,otifDen:dovute.length,eta:eta,ritardo:ritardo,partenzaPrev:a.partenzaPrev,partenzaEff:a.partenzaEff||'',rientroPrev:a.rientroPrev,rientroEff:a.rientroEff||'',kmPrev:a.kmPrev,kmEff:a.kmEff,preventivo:a.preventivo,consuntivo:a.consuntivo?a.consuntivo.totale:null,scostamento:a.consuntivo?a.consuntivo.scostamento:null});
+    });
+    function sum(rs,k){return r2(rs.reduce((a,r)=>a+(Number(r[k])||0),0));}
+    var chiusi=righe.filter(r=>r.consuntivo!==null),kpi={pianificati:righe.filter(r=>r.stato==='pianificato').length,inViaggio:righe.filter(r=>r.stato==='in_viaggio').length,rientrati:righe.filter(r=>r.stato==='rientrato').length,chiusi:chiusi.length,ritardi:righe.filter(r=>['pianificato','in_viaggio'].includes(r.stato)&&r.ritardo>0).length,pod:sum(righe,'pod'),consegne:sum(righe,'consegne'),anomalie:sum(righe,'anomalie'),preventivo:sum(chiusi,'preventivo'),consuntivo:sum(chiusi,'consuntivo'),scostamento:sum(chiusi,'scostamento'),otif:sum(righe,'otif'),otifDen:sum(righe,'otifDen')};
+    var vettori=Object.keys(VETTORI).map(k=>{var rs=righe.filter(r=>r.vettore===k),cs=rs.filter(r=>r.consuntivo!==null);return {vettore:k,viaggi:rs.length,inViaggio:rs.filter(r=>r.stato==='in_viaggio').length,chiusi:cs.length,pod:sum(rs,'pod'),otif:sum(rs,'otif'),otifDen:sum(rs,'otifDen'),preventivo:sum(cs,'preventivo'),consuntivo:sum(cs,'consuntivo'),scostamento:sum(cs,'scostamento')};});
+    return {orologio:orologio,kpi:kpi,trasporti:righe,vettori:vettori,avvisi:avvisi,legacy:tras.filter(t=>!t.tms).length};
+  }
+  return {tmsDefault:tmsDefault,tmsAnteprima:tmsAnteprima,tmsSalvaPiano:tmsSalvaPiano,tmsRimuoviPiano:tmsRimuoviPiano,tmsTariffa:tmsTariffa,tmsSalvaTariffa:tmsSalvaTariffa,tmsRegistraEvento:tmsRegistraEvento,tmsRegistraPOD:tmsRegistraPOD,tmsConsuntivo:tmsConsuntivo,monitorTMS:monitorTMS,REGIONI_IT:REGIONI_IT,monitorPrioritaSpedizione:monitorPrioritaSpedizione,impostaPrioritaSpedizione:impostaPrioritaSpedizione,pianoConsolidamento:pianoConsolidamento,rilasciaConsolidamento:rilasciaConsolidamento,quadroConsolidamento:quadroConsolidamento,BAIE:BAIE,TURNO:TURNO,suggerisciBaie:suggerisciBaie,riordinaFermate:riordinaFermate,prenotaBaia:prenotaBaia,annullaBaia:annullaBaia,arrivoBaia:arrivoBaia,liberaBaia:liberaBaia,agendaBaie:agendaBaie,attualeBaia:attualeBaia,confrontoVeicoli:confrontoVeicoli,statoPiano: statoPiano, IMBALLI: IMBALLI, VEICOLI: VEICOLI, REGOLE: REGOLE, imballi: imballi, veicoli: veicoli, regola: regola, calcolaPiano: calcolaPiano, salvaPiano: salvaPiano,
     salvaImballo: salvaImballo, salvaRegola: salvaRegola, salvaVeicolo: salvaVeicolo, colliDelTrasporto: colliDelTrasporto, VETTORI: VETTORI, sscc:sscc,ssccValido:ssccValido,leggiSSCC:leggiSSCC,stato:stato,colliDi:colliDi,imballa:imballa,annullaImballo:annullaImballo,creaTrasporto:creaTrasporto,carica:carica,scaricaCollo:scaricaCollo,annullaTrasporto:annullaTrasporto,parti:parti, ddt: ddt, SP: SP};
 })();

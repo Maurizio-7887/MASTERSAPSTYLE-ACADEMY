@@ -916,7 +916,7 @@ window.WM4 = (function () {
     (s.acquisti || []).forEach(function (o) { su(o.data); });
     (s.produzione || []).forEach(function (o) { su(o.data); });
     (s.consegne || []).forEach(function (c) { su(c.data); su(c.pgi || ''); });
-    ((s.sped || {}).trasporti || []).concat((s.sped || {}).trasportiAnnullati || []).forEach(function(t){if(t.baia){su((t.baia.arrivo||'').slice(0,10));su((t.baia.uscita||'').slice(0,10));}});
+    ((s.sped || {}).trasporti || []).concat((s.sped || {}).trasportiAnnullati || []).forEach(function(t){if(t.baia){su((t.baia.arrivo||'').slice(0,10));su((t.baia.uscita||'').slice(0,10));}if(t.tms)su((t.tms.ultimo||'').slice(0,10));});
     ((s.wm || {}).compiti || []).forEach(function (t) { su(t.creato); su(t.confermato || ''); });
     ((s.wm||{}).visiteYard||[]).forEach(function(v){(v.eventi||[]).forEach(function(e){su((e.ts||'').slice(0,10));});});
     ((s.wm||{}).pianiRisorse||[]).forEach(function(p){su((p.avvio||'').slice(0,10));su((p.chiusura||'').slice(0,10));});
@@ -1763,10 +1763,12 @@ window.WM4 = (function () {
     if(stagingSped.config.attiva)stagingSped.allarmi.forEach(a=>warn(a.livello,p.data,'Staging / packing',a.rif,a.testo,a.azione,'staging'));
     var consolidamento=SP&&SP.quadroConsolidamento?SP.quadroConsolidamento(p.data):null;
     if(consolidamento)consolidamento.avvisi.forEach(a=>warn(a.livello,p.data,'Consolidamento spedizioni',a.rif,a.testo,a.azione,'consolidamento'));
+    var tms=SP&&SP.monitorTMS?SP.monitorTMS({}):null;
+    if(tms)tms.avvisi.forEach(a=>warn(a.livello,p.data,'Trasporti TMS',a.rif,a.testo,a.azione,'tms'));
     var sev={critica:0,attenzione:1};allarmi=allarmi.filter(function(a){return a.data<=p.fine;}).sort(function(a,b){return sev[a.livello]-sev[b.livello]||a.data.localeCompare(b.data)||a.area.localeCompare(b.area)||a.rif.localeCompare(b.rif);});
     var fasiAgenda=['Ricevimento','Stoccaggio','Produzione · staging','Produzione','WMS','Picking','Packing','Spedizioni','Trasporto'];
     agenda.sort(function(a,b){return a.data.localeCompare(b.data)||fasiAgenda.indexOf(a.fase)-fasiAgenda.indexOf(b.fase)||(a.ora||'99:99').localeCompare(b.ora||'99:99')||a.rif.localeCompare(b.rif);});
-    return {parametri:p,consolidamento:consolidamento,stagingSped:stagingSped.config.attiva?stagingSped:null,zoneAttuali:zoneAttuali,aperti:ap.length,visitePresenti:visite.filter(fisico).length,piazzaleAttuale:yardNow,giorni:righe,agenda:agenda,allarmi:allarmi,senzaData:senzaData,
+    return {parametri:p,tms:tms,consolidamento:consolidamento,stagingSped:stagingSped.config.attiva?stagingSped:null,zoneAttuali:zoneAttuali,aperti:ap.length,visitePresenti:visite.filter(fisico).length,piazzaleAttuale:yardNow,giorni:righe,agenda:agenda,allarmi:allarmi,senzaData:senzaData,
       produzione:prod.map(function(j){return {rif:j.id,materiale:j.mat,residuo:j.qta,componente:j.componente,fabbisogno:j.need,mancante:j.ancora,mancanteAllaScadenza:j.mancanteAllaScadenza==null?null:j.mancanteAllaScadenza,inizio:j.start,fine:j.due,finePrevista:j.finePrevista,oreResidue:ctSum(j.centri,function(c){return j.ore[c];})};}),
       spedizioni:sales.map(function(j){return {rif:j.id,mat:j.mat,qta:j.qta,scadenza:j.due,target:j.target,mancante:j.ancora,pronta:j.ready,trasporto:j.trasporto,consegna:j.consegna,bloccata:j.bloccato||j.pickBloccato,allaScadenza:j.allaScadenza||null};})};
   }
