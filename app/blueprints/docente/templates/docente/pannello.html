@@ -3,7 +3,6 @@
 {% block contenuto %}
 <h1>Pannello docente</h1>
 {% include "docente/_menu.html" %}
-<p><a href="{{ url_for('portale.lezioni_magazzino', versione='vuoto') }}" style="display:inline-block;background:#17486f;color:white;font-size:1.2rem;padding:16px 24px;border-radius:10px;font-weight:800;text-decoration:none">📚 APRI IL CORSO MAGAZZINO 5.0 →</a></p>
 {% if fico_attivo %}
 <p><a href="{{ url_for('fico_ponte.entra') }}" style="display:inline-block;background:#173d64;color:#fff;padding:10px 15px;border-radius:8px;text-decoration:none;font-weight:700">📘 FI/CO — la mia esercitazione e avanzamento della classe</a></p>
 {% endif %}
@@ -15,17 +14,6 @@
   <div class="msa-card" style="border-top-color:var(--f-arancio)"><div class="l">Costo potenziale totale (€)</div><div class="v">{{ tot_costo | euro }}</div></div>
   <div class="msa-card" style="border-top-color:var(--f-rosso)"><div class="l">Consegne da correggere</div><div class="v">{{ consegne | length }}</div></div>
 </div>
-
-<h2>Consegne da correggere</h2>
-{% if consegne %}
-<div class="msa-scroll"><table class="msa-tab">
-  <tr><th>Consegnata</th><th>Allievo</th><th>Esercizio</th><th>Versione</th><th></th></tr>
-  {% for c in consegne %}
-  <tr><td>{{ ora_italiana(c.consegnata) }}</td><td>{{ c.utente.nome }}</td><td>{{ esercizi.get(c.esercizio, esercizi['libero']).titolo }}</td><td>{{ c.versione }}</td>
-      <td><a href="{{ url_for('docente.consegna', cid=c.id) }}">Correggi</a> · <a href="{{ url_for('docente.stampa', cid=c.id) }}" target="_blank">Stampa</a></td></tr>
-  {% endfor %}
-</table></div>
-{% else %}<p>Nessuna consegna in attesa. 👍</p>{% endif %}
 
 {% if senza_account %}<div class="msa-card" style="border-top-color:#b42318;margin:10px 0"><strong>{{ senza_account | length }} iscritti a MasterExecutive senza account qui</strong> (non li vedi nel pannello): {{ senza_account | map(attribute='email') | join(', ') }}.
   <a href="{{ url_for('docente.iscritti') }}">Vai all'elenco e crea gli account →</a></div>{% endif %}
@@ -47,6 +35,17 @@
 </table></div>
 {% else %}<p>Ancora nessun allievo: <a href="{{ url_for('docente.nuovo_allievo') }}">crea il primo</a>.</p>{% endif %}
 <p style="font-size:12px;color:var(--f-attenuato)">Costo potenziale = ore di collegamento attivo × costo orario (generale {{ tariffa | euro }} €/ora, modificabile per singolo allievo). Il tempo conta solo con una pagina del portale aperta in primo piano e in uso: dopo 10 minuti di inattività si ferma.</p>
+
+<h2>Consegne da correggere</h2>
+{% if consegne %}
+<div class="msa-scroll"><table class="msa-tab">
+  <tr><th>Consegnata</th><th>Allievo</th><th>Esercizio</th><th>Versione</th><th></th></tr>
+  {% for c in consegne %}
+  <tr><td>{{ ora_italiana(c.consegnata) }}</td><td>{{ c.utente.nome }}</td><td>{{ esercizi.get(c.esercizio, esercizi['libero']).titolo }}</td><td>{{ c.versione }}</td>
+      <td><a href="{{ url_for('docente.consegna', cid=c.id) }}">Correggi</a> · <a href="{{ url_for('docente.stampa', cid=c.id) }}" target="_blank">Stampa</a></td></tr>
+  {% endfor %}
+</table></div>
+{% else %}<p>Nessuna consegna in attesa. 👍</p>{% endif %}
 
 {% if recenti %}
 <h2>Ultime correzioni inviate</h2>
