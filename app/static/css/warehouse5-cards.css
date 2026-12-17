@@ -1,0 +1,30 @@
+/* Catalogo dei laboratori Warehouse 5.0, condiviso fra corso e indice. */
+.mc-card.mc-warehouse5{grid-column:1/-1;display:block;padding:18px;background:#edf3f8;border-color:#adbfce;min-width:0}
+.mc-warehouse5 .w5-section-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px}
+.mc-warehouse5 .w5-section-head .mc-n{flex:none;min-width:36px}
+.mc-warehouse5 .w5-section-head h3{font-size:clamp(1.15rem,2vw,1.45rem);margin:0 0 6px}
+.w5-lab-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch;margin:16px 0 0}
+.w5-lab-card{display:flex;flex-direction:column;min-width:0;overflow:hidden;background:#fff;border:1px solid #c1d1df;border-radius:13px;box-shadow:0 3px 12px #16365412;color:#18354b;font-family:"72","Segoe UI",system-ui,Arial,sans-serif}
+.w5-lab-preview{position:relative;display:block;background:#e2eaf1;border-bottom:1px solid #d5e0e8;text-decoration:none}
+.w5-lab-preview img{display:block;width:100%;height:auto;aspect-ratio:8/5;object-fit:contain}
+.w5-lab-preview span{display:block;padding:7px 12px;background:#163b5b;color:#fff;font-size:.78rem;font-weight:650;text-align:center}
+.w5-lab-preview:hover span{background:#0b5380}
+.w5-lab-body{padding:16px;display:flex;flex:1;flex-direction:column;gap:9px}
+.w5-lab-card .w5-lab-body h2,.w5-lab-card .w5-lab-body h4{margin:0;color:#153654;font-size:1.13rem;line-height:1.25;font-weight:800;letter-spacing:-.01em}
+.w5-lab-card .w5-lab-body p{margin:0;font-size:.92rem;line-height:1.5;color:#324b60}
+.w5-lab-card .w5-lab-body .w5-lab-subtitle{color:#176391;font-size:.88rem;font-weight:750;line-height:1.35}
+.w5-lab-mission{background:#f1f6fa;border-left:3px solid #3184b1;border-radius:5px;padding:10px 11px;margin:2px 0}
+.w5-lab-mission strong{display:block;color:#193e60;font-size:.81rem;margin-bottom:4px}
+.w5-lab-meta{font-size:.78rem;color:#526777;margin-top:auto;padding-top:5px}
+.w5-lab-actions{display:grid;gap:7px;margin-top:3px}
+.w5-lab-card a.w5-lab-button{display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px 12px;box-sizing:border-box;border-radius:8px;font-size:.9rem;font-weight:800;text-decoration:none;text-align:center;line-height:1.25}
+.w5-lab-card a.w5-lab-theory{background:#ffcf70;border:1px solid #d6a038;color:#172e47}
+.w5-lab-card a.w5-lab-theory:hover{background:#f5bc4f}
+.w5-lab-card a.w5-lab-practice{background:#125985;border:1px solid #125985;color:#fff}
+.w5-lab-card a.w5-lab-practice:hover{background:#0e4267}
+.w5-lab-card a.w5-lab-technical{color:#17547f;font-size:.81rem;text-align:center;padding:5px 0;font-weight:600}
+.w5-lab-card a:focus-visible{outline:3px solid #bb7900;outline-offset:3px}
+.w5-lab-preview:focus-visible{outline-offset:-4px!important}
+@media(max-width:1000px){.w5-lab-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.w5-lab-grid{grid-template-columns:minmax(0,1fr);gap:14px}.mc-card.mc-warehouse5{padding:12px}.mc-grid{grid-template-columns:minmax(0,1fr)!important}.w5-lab-body{padding:14px}}
+@media print{.w5-lab-card{break-inside:avoid}.w5-lab-actions{display:none}}

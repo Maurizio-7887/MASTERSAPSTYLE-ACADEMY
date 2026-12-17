@@ -1,0 +1,38 @@
+{# Catalogo condiviso: le immagini sono schermate di collaudo dei simulatori, non fotografie di impianti. #}
+{% set laboratori = [
+ ('picking', 'Smart Picking', 'Prelievo con luci e voce', 'Un sistema che guida il magazziniere al prodotto e alla quantità corretta con segnali luminosi o istruzioni vocali.', 'Segui il Pick-to-Light, smista gli articoli di quattro clienti con il Put-to-Light, conferma a voce e gestisci mancanze o danni.', 'Scaffale con ubicazioni e indicatori luminosi del Pick-to-Light', 4),
+ ('vision', 'Vision Control', 'Controllo automatico colli e DDT', 'Una linea con lettore di codici, bilancia, misuratore dimensioni e telecamera controlla ogni collo prima del carico.', 'Verifica SSCC, peso, dimensioni e integrità; decidi se autorizzare il carico, chiedere un controllo umano o aprire una non conformità. Riconcilia i colli con il DDT.', 'Linea di controllo con pallet, esiti delle misurazioni e comandi di verifica', 4),
+ ('yard', 'Yard Management', 'Piazzale, baie e camion', 'Una centrale operativa organizza gli appuntamenti dei mezzi, i controlli al gate e l’occupazione delle rampe di carico e scarico.', 'Prenota le baie, gestisci camion in ritardo o senza documenti, assegna le rampe compatibili e analizza code, permanenza e saturazione.', 'Centrale del piazzale con rampe, mezzi e cronologia di occupazione', 4),
+ ('asrs', 'Magazzino automatico (AS/RS)', 'Stoccaggio e prelievo con trasloelevatori', 'Un impianto a due trasloelevatori deposita e recupera i pallet in celle di scaffalature automatiche.', 'Controlla peso, sagoma e SSCC; scegli celle per portata, altezza e classe ABC, preleva secondo FIFO e affronta un fermo impianto in sicurezza.', 'Mappa delle celle di stoccaggio dei due corridoi del magazzino automatico', 4),
+ ('drone', 'Inventario con droni', 'Conte automatiche delle ubicazioni', 'Un drone indoor percorre le corsie e legge le etichette delle ubicazioni senza sostituire i controlli inventariali del magazziniere.', 'Pianifica una missione, controlla il volo, gestisci gli imprevisti e confronta le letture con le giacenze del WMS prima di proporre le rettifiche.', 'Centrale di controllo missione con drone in volo, scaffalature e telemetria', 6),
+ ('robot', 'Flotta AMR e AGV', 'Trasporto autonomo dei materiali', 'Una flotta di robot mobili autonomi (AMR) e a guida vincolata (AGV) movimenta materiali tra ricevimento, scaffali, produzione e spedizioni.', 'Assegna le missioni, sorveglia tragitti e batterie, risolvi congestioni e guasti e dai priorità alle urgenze della produzione.', 'Mappa della flotta robotica con missioni, percorsi e livelli di batteria', 5)
+] %}
+<div class="w5-lab-grid">
+{% for k, titolo, sottotitolo, descrizione, attivita, alt, ore in laboratori %}
+{% set anteprima = url_for('static', filename='img/warehouse5/' ~ k ~ '.png') %}
+{% set lezione_propria = w5_in_corso and k in ('drone', 'robot') %}
+<article class="w5-lab-card" data-simulatore="{{ k }}" aria-labelledby="w5-card-title-{{ k }}">
+  <a class="w5-lab-preview" href="{{ anteprima }}" target="_blank" rel="noopener" aria-label="Ingrandisci anteprima del simulatore {{ titolo }} (nuova scheda)">
+    <img src="{{ anteprima }}" alt="{{ alt }}" width="1600" height="1000" loading="lazy" decoding="async">
+    <span>Anteprima reale · ingrandisci ↗</span>
+  </a>
+  <div class="w5-lab-body">
+    <h{{ '4' if w5_in_corso else '2' }} id="w5-card-title-{{ k }}">{{ titolo }}</h{{ '4' if w5_in_corso else '2' }}>
+    <p class="w5-lab-subtitle">{{ sottotitolo }}</p>
+    <p>{{ descrizione }}</p>
+    <div class="w5-lab-mission"><strong>Cosa farai nel simulatore</strong><p>{{ attivita }}</p></div>
+    <div class="w5-lab-meta">Durata indicativa: {{ ore }} ore · Valutazione /100</div>
+    <div class="w5-lab-actions">
+      {% if lezione_propria %}
+      <a id="teoria-{{ k }}" class="w5-lab-button w5-lab-theory" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione=k, _anchor='lezioni') }}">① Studia la lezione →</a>
+      <a id="w5-mappa-apri-{{ k }}" class="w5-lab-button w5-lab-practice" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione=k, _anchor='pratica') }}">② Vai al simulatore nella lezione →</a>
+      <a id="w5-studio-{{ k }}" class="w5-lab-technical" href="{{ url_for('warehouse5.studio', versione=versione, nome=k) }}" target="_blank" rel="noopener">Approfondimento: testo tecnico ↗</a>
+      {% else %}
+      <a id="{{ 'w5-' if w5_in_corso else '' }}studio-{{ k }}" class="w5-lab-button w5-lab-theory" href="{{ url_for('warehouse5.studio', versione=versione, nome=k) }}" target="_blank" rel="noopener">① Studia il testo ↗</a>
+      <a id="{{ 'w5-' if w5_in_corso else '' }}apri-{{ k }}" class="w5-lab-button w5-lab-practice" href="{{ url_for('warehouse5.simulatore', versione=versione, nome=k) }}" target="_blank" rel="noopener">② Apri il simulatore ↗</a>
+      {% endif %}
+    </div>
+  </div>
+</article>
+{% endfor %}
+</div>

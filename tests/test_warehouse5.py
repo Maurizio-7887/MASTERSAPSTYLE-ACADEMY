@@ -56,3 +56,45 @@ print("OK Magazzino 5.0: visibile agli allievi di magazzino, negato agli altri c
 for url in ("/vuoto/magazziniere", "/"):
     assert "Smart Picking" in c.get(url).get_data(as_text=True) and "Vision Control" in c.get(url).get_data(as_text=True) and "Yard Management" in c.get(url).get_data(as_text=True) and "AS/RS" in c.get(url).get_data(as_text=True), url
 print("OK Magazzino 5.0 citato nella pagina iniziale del corso e nelle schede")
+
+# Catalogo illustrato condiviso: anteprime reali, link e contenuti per ogni tecnologia.
+from html.parser import HTMLParser
+class Catalogo(HTMLParser):
+    def __init__(self, html):
+        super().__init__()
+        self.cards = []
+        self.ids = []
+        self.imgs = {}
+        self.links = {}
+        self.feed(html)
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if "id" in a:
+            self.ids.append(a["id"])
+        if tag == "article" and "data-simulatore" in a:
+            self.cards.append(a["data-simulatore"])
+        if tag == "img" and "/img/warehouse5/" in a.get("src", ""):
+            assert a.get("alt"), "anteprima senza descrizione accessibile"
+            self.imgs[a["src"].rsplit("/", 1)[-1]] = a["src"]
+        if tag == "a" and "id" in a:
+            self.links[a["id"]] = a.get("href")
+
+attesi = ["picking", "vision", "yard", "asrs", "drone", "robot"]
+for pagina, prefix in (("/vuoto/magazziniere", "w5-"), ("/vuoto/magazzino-5-0", "")):
+    html = c.get(pagina).get_data(as_text=True)
+    catalogo = Catalogo(html)
+    assert catalogo.cards == attesi, (pagina, catalogo.cards)
+    assert html.count("Cosa farai nel simulatore") == len(attesi)
+    assert html.count("Anteprima reale") == len(attesi)
+    for k in attesi:
+        assert catalogo.links[prefix + "studio-" + k] == f"/vuoto/magazzino-5-0/{k}/studio"
+        if prefix and k in ("drone", "robot"):
+            assert catalogo.links["teoria-" + k] == f"/vuoto/magazziniere?lezione={k}#lezioni"
+            assert catalogo.links["w5-mappa-apri-" + k] == f"/vuoto/magazziniere?lezione={k}#pratica"
+        else:
+            assert catalogo.links[prefix + "apri-" + k] == f"/vuoto/magazzino-5-0/{k}"
+        assert catalogo.ids.count("w5-card-title-" + k) == 1
+        img = c.get(catalogo.imgs[k + ".png"])
+        assert img.status_code == 200 and img.mimetype == "image/png"
+        assert img.data.startswith(b"\x89PNG\r\n\x1a\n")
+print("OK: sei schede illustrate, anteprime accessibili, teoria e pratica collegate dal corso e dall'indice")
