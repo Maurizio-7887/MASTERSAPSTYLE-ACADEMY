@@ -1,0 +1,81 @@
+{% extends "warehouse5/_studio_base.html" %}
+{% block titolo %}Smart Picking{% endblock %}
+{% block h1 %}💡 Smart Picking: pick-to-light, put-to-light e voice picking{% endblock %}
+{% block sotto %}Tempo di studio: circa 40 minuti. Ogni capitolo prepara una prova del simulatore MASTER SMART PICKING.{% endblock %}
+{% block corpo %}
+<section class="idx"><b>Indice</b><ol>
+<li><a href="#c1">Che cos'è il picking e perché conta così tanto</a></li><li><a href="#c2">La lista cartacea: come si lavorava (e si lavora ancora)</a></li>
+<li><a href="#c3">Pick-to-Light: segui la luce</a></li><li><a href="#c4">Il percorso: come non camminare per niente</a></li><li><a href="#c5">Put-to-Light: la luce dove metti</a></li>
+<li><a href="#c6">Voice Picking: la voce in cuffia e la cifra di controllo</a></li><li><a href="#c7">Le eccezioni: mancanze e merce danneggiata</a></li>
+<li><a href="#c8">Confrontare le tecnologie</a></li><li><a href="#c9">Dal testo al simulatore</a></li><li><a href="#c10">Parole da sapere</a></li></ol></section>
+
+<section id="c1"><h2>1. Che cos'è il picking e perché conta così tanto</h2>
+<p>Il <b>picking</b> è il prelievo della merce dagli scaffali per preparare un ordine. Un ordine è fatto di <b>righe</b>: ogni riga è un articolo con la sua quantità (per esempio «10 conf. bulloni M10»).</p>
+<p>Il picking è l'attività che assorbe più ore di lavoro in un magazzino, soprattutto per le <b>camminate</b> tra un'ubicazione e l'altra e per la <b>ricerca</b> della merce. Ogni secondo risparmiato su una riga si moltiplica per migliaia di righe al mese.</p>
+<div class="box ricorda"><b>Gli obiettivi del picking sono tre:</b> la merce giusta, nella quantità giusta, nel minor tempo. Il primo e il secondo vengono prima del terzo: un ordine veloce ma sbagliato costa più di un ordine lento.</div></section>
+
+<section id="c2"><h2>2. La lista cartacea</h2>
+<p>Con la lista cartacea l'operatore legge l'ubicazione, la cerca sullo scaffale, conta i pezzi, spunta la riga con la penna. È economica ma lenta, e gli errori si scoprono tardi: al controllo dell'imballo o, peggio, dal cliente.</p>
+<p>Le tecnologie «smart» servono a togliere la carta, guidare l'operatore e <b>confermare ogni riga nel momento in cui viene fatta</b>.</p>
+<div class="box esempio"><b>Nel simulatore</b> il modello calcola: lista cartacea 14 s per riga, pick-to-light 6 s, voice 9 s; put-to-light 4 s per ogni messa più 3 s per ogni scansione; camminata a 1 m/s; ogni errore costa 20 s di correzione.</div></section>
+
+<section id="c3"><h2>3. Pick-to-Light: segui la luce</h2>
+<figure><svg viewBox="0 0 560 170" xmlns="http://www.w3.org/2000/svg" font-family="Arial" font-size="12">
+{% for k in range(4) %}<rect x="{{ 20+k*130 }}" y="20" width="120" height="110" fill="{{ '#eaffef' if k in (1,3) else '#fff' }}" stroke="#e07a1f" stroke-width="2"/><text x="{{ 30+k*130 }}" y="38">P-0{{ k+1 }}-2</text>
+<circle cx="{{ 115+k*130 }}" cy="55" r="10" fill="{{ '#21c45d' if k in (1,3) else '#ccc' }}" stroke="#555"/>{% if k in (1,3) %}<rect x="{{ 95+k*130 }}" y="72" width="40" height="20" fill="#111"/><text x="{{ 115+k*130 }}" y="87" fill="#7CFC00" text-anchor="middle" font-family="monospace" font-size="14">{{ 6 if k==1 else 3 }}</text>{% endif %}{% endfor %}
+<text x="280" y="160" text-anchor="middle">Le ubicazioni dell'ordine si accendono e il display mostra quanti pezzi prendere.</text></svg></figure>
+<ol><li>Il sistema <b>accende</b> le ubicazioni dell'ordine: luce verde e display con la quantità.</li><li>Vai a una luce, prendi <b>esattamente</b> i pezzi del display.</li>
+<li>Premi il <b>pulsante della luce</b> per confermare: la luce si spegne e la riga risulta prelevata.</li><li>Quando tutte le luci sono spente, chiudi l'ordine e torni in testata.</li></ol>
+<div class="box reale"><b>Nel lavoro reale:</b> si usa nelle aree di minuteria e accessori, con molti articoli piccoli a rotazione alta e ordini brevi. Costa installare una luce su ogni ubicazione, ma rende il prelievo velocissimo e quasi senza errori di ubicazione.</div></section>
+
+<section id="c4"><h2>4. Il percorso: come non camminare per niente</h2>
+<p>Le luci ti dicono <b>dove</b> prendere, non <b>in che ordine</b>. Il percorso lo decidi tu. La regola semplice: <b>parti dalla testata e vai sempre alla luce accesa più vicina, senza tornare indietro</b>; alla fine rientri.</p>
+<div class="box esempio"><b>Esempio.</b> Lo scaffale ha campate da 3 m; la prima è a 2 m dalla testata, l'ottava a 23 m. Se l'ordine arriva fino alla campata 8, il percorso più corto è andata e ritorno: 23 + 23 = <b>46 m</b>.<br>Se invece vai prima alla campata 7, poi torni alla 1, poi vai alla 8, cammini 20 + 18 + 21 + 23 = <b>82 m</b>: quasi il doppio, per lo stesso ordine.</div>
+<p>Il livello (in alto o in basso) non cambia la distanza: conta la campata.</p></section>
+
+<section id="c5"><h2>5. Put-to-Light: la luce dove metti</h2>
+<p>Il put-to-light è il contrario del pick-to-light: la luce non è sull'ubicazione da cui prendi, ma sul <b>contenitore</b> in cui metti. Serve quando si fa una <b>presa cumulativa</b>, cioè si preleva in un'unica volta la merce di più ordini, e poi la si <b>smista</b>.</p>
+<ol><li><b>Scansiona</b> un articolo della presa: si accendono i contenitori dei clienti che lo aspettano, ognuno con la sua quantità.</li><li><b>Metti</b> i pezzi nel contenitore acceso e conferma.</li>
+<li>Quando un contenitore ha tutte le sue righe, lo <b>chiudi come completo</b> e va all'imballo.</li></ol>
+<div class="box reale"><b>Nel lavoro reale:</b> si usa per smistare molti ordini insieme, per esempio la merce per tanti cantieri o negozi. Si cammina una volta sola per prelevare, poi si distribuisce restando fermi davanti alla parete di smistamento.</div></section>
+
+<section id="c6"><h2>6. Voice Picking: la voce in cuffia e la cifra di controllo</h2>
+<p>L'operatore ha una cuffia con microfono. La voce dice <b>dove andare</b>; l'operatore conferma di essere arrivato leggendo ad alta voce la <b>cifra di controllo</b> stampata sull'etichetta dell'ubicazione; la voce dice <b>quanti pezzi prendere</b>; l'operatore conferma la quantità a voce.</p>
+<div class="box ricorda"><b>Perché la cifra di controllo?</b> Dire il nome dell'ubicazione non dimostra niente: chiunque lo ripete. La cifra di controllo si legge solo stando davanti all'etichetta giusta. Se la cifra è sbagliata, sei davanti all'ubicazione sbagliata.</div>
+<table><tr><th>Comando</th><th>Quando si usa</th></tr><tr><td><b>RIPETI</b></td><td>non hai capito l'istruzione</td></tr><tr><td><b>MANCA</b></td><td>nel vano ci sono meno pezzi del richiesto: la voce ti chiede quanti ne hai presi</td></tr><tr><td><b>SALTA</b></td><td>non puoi prelevare ora (per esempio l'ubicazione è occupata da un collega): la riga va in fondo alla lista</td></tr></table>
+<div class="box reale"><b>Nel lavoro reale:</b> mani e occhi restano liberi, niente carta né schermo. È adatto ad aree grandi, a chi guida un transpallet o lavora con i guanti. Non serve installare luci sulle ubicazioni. Nel simulatore puoi usare la sintesi vocale del browser o la <b>modalità testuale</b>, con le istruzioni scritte.</div></section>
+
+<section id="c7"><h2>7. Le eccezioni: mancanze e merce danneggiata</h2>
+<p>Un'<b>eccezione</b> è una situazione che non segue il piano: il caso più frequente è la <b>mancanza</b>, cioè nel vano ci sono meno pezzi di quelli richiesti.</p>
+<div class="box attenzione"><b>La regola:</b> si prelevano tutti i pezzi presenti e si <b>segnala la mancanza</b>. Mai confermare la quantità richiesta se non la si ha: il sistema crederebbe di aver spedito merce che non c'è, la giacenza diventerebbe sbagliata e il cliente riceverebbe meno del dovuto senza saperlo.</div>
+<div class="box esempio"><b>Esempio pick-to-light.</b> Il display chiede 6 pezzi, nel vano ce ne sono 4. Prendi i 4, scrivi 4, spunta «Segnala mancanza», conferma. Il sistema chiede il reintegro dei 2 mancanti.</div>
+<div class="box esempio"><b>Esempio put-to-light.</b> Ci sono 5 lampeggiatori da distribuire, ma uno ha il vetro rotto: i pezzi buoni sono 4. La regola dell'azienda: si completa <b>prima l'ordine urgente</b> (Comune di Pistoia). L'ordine che resta senza un pezzo si chiude come <b>incompleto — attesa reintegro</b>, non come completo.</div>
+<div class="box esempio"><b>Esempio voice.</b> La voce chiede 5 pezzi, nel vano ce ne sono 2: dici «MANCA», poi «2».</div></section>
+
+<section id="c8"><h2>8. Confrontare le tecnologie</h2>
+<table><tr><th></th><th>Lista cartacea</th><th>Pick-to-Light</th><th>Put-to-Light</th><th>Voice Picking</th></tr>
+<tr><td>Dove guarda l'operatore</td><td>il foglio</td><td>la luce sull'ubicazione</td><td>la luce sul contenitore</td><td>da nessuna parte: ascolta</td></tr>
+<tr><td>Mani libere</td><td>no</td><td>quasi</td><td>quasi</td><td>sì</td></tr><tr><td>Impianto</td><td>nessuno</td><td>una luce per ogni ubicazione</td><td>una luce per ogni contenitore</td><td>cuffie e programma</td></tr>
+<tr><td>Ideale per</td><td>volumi bassi</td><td>minuteria ad alta rotazione, ordini brevi</td><td>smistamento di molti ordini insieme</td><td>aree grandi, mezzi in movimento, guanti</td></tr></table>
+<p>Per confrontare si usano: <b>righe all'ora</b> (produttività), <b>errori</b>, <b>eccezioni gestite</b> e <b>metri percorsi</b>. Nessuna tecnologia è la migliore sempre: si sceglie in base a merce, ordini, spazi e lavoro dell'operatore.</p></section>
+
+<section id="c9"><h2>9. Dal testo al simulatore</h2>
+<table><tr><th>Capitolo</th><th>Prova</th></tr><tr><td>3–4 Pick-to-light e percorso</td><td>💡 Pick-to-Light · ordine O-101</td></tr><tr><td>5 Put-to-light</td><td>📥 Put-to-Light · 4 clienti</td></tr>
+<tr><td>6 Voice picking</td><td>🎧 Voice Picking · ordine O-201</td></tr><tr><td>7 Eccezioni</td><td>tutte e tre le prove (Esercitazione 2)</td></tr><tr><td>8 Confronto</td><td>⚖ Confronto: tre domande sulla tecnologia giusta</td></tr></table>
+<p>Il punteggio è su 100: pick-to-light 25, put-to-light 25, voice 25, confronto 15, report 5, autonomia 5 (−1 punto per suggerimento).</p></section>
+
+<section id="c10"><h2>10. Parole da sapere</h2><dl class="gl">
+<dt>Picking</dt><dd>prelievo della merce per preparare un ordine.</dd><dt>Riga d'ordine</dt><dd>un articolo con la sua quantità.</dd><dt>Testata</dt><dd>l'inizio della corsia: si parte e si torna lì.</dd>
+<dt>Pick-to-Light</dt><dd>prelievo guidato da luci e display sulle ubicazioni.</dd><dt>Put-to-Light</dt><dd>smistamento guidato da luci e display sui contenitori.</dd><dt>Presa cumulativa</dt><dd>prelievo unico della merce di più ordini.</dd>
+<dt>Voice Picking</dt><dd>prelievo guidato da istruzioni vocali in cuffia.</dd><dt>Cifra di controllo</dt><dd>numero sull'etichetta dell'ubicazione che si pronuncia per dimostrare di essere nel posto giusto.</dd>
+<dt>Mancanza</dt><dd>nel vano ci sono meno pezzi del richiesto.</dd><dt>Reintegro</dt><dd>arrivo successivo dei pezzi mancanti.</dd><dt>Righe/ora</dt><dd>produttività del picking.</dd></dl></section>
+{% endblock %}
+{% block domande %}[
+{d:"Con il pick-to-light, che cosa indica il display acceso su un'ubicazione?",r:["Il codice del cliente","La quantità da prelevare da quell'ubicazione","La giacenza totale del magazzino"],c:1,s:"La luce dice dove prendere, il display quanti pezzi."},
+{d:"L'ordine ha luci nelle campate 7, 1 e 8. Qual è il percorso più corto partendo dalla testata?",r:["7 → 1 → 8 → testata","1 → 7 → 8 → testata","8 → 1 → 7 → testata"],c:1,s:"Si va sempre alla luce più vicina senza tornare indietro: 1, 7, 8 e rientro."},
+{d:"Il display chiede 6 pezzi ma nel vano ce ne sono 4. Che cosa fai?",r:["Confermo 6: il resto arriverà","Prendo 4 e segnalo la mancanza","Non prendo niente e passo oltre"],c:1,s:"Si prende tutto quello che c'è e si segnala la mancanza: così giacenza e ordine restano veri."},
+{d:"Che cosa si accende nel put-to-light dopo la scansione di un articolo?",r:["L'ubicazione da cui prelevarlo","I contenitori dei clienti che lo aspettano, con la quantità","Una sirena"],c:1,s:"La luce è sul contenitore di destinazione: serve a smistare più ordini insieme."},
+{d:"Un lampeggiatore è rotto e non basta per tutti. Chi completi per primo?",r:["Il cliente che ha ordinato di più","L'ordine urgente (Comune di Pistoia)","Nessuno: aspetto il reintegro per tutti"],c:1,s:"La regola dell'azienda è completare prima l'urgente e chiudere l'altro come incompleto, con reintegro."},
+{d:"Perché nel voice picking si pronuncia la cifra di controllo?",r:["Per dimostrare di essere davanti all'ubicazione giusta","Per sbloccare la cuffia","Per contare i pezzi"],c:0,s:"La cifra si legge solo davanti all'etichetta giusta: è la conferma dell'ubicazione."},
+{d:"Nel voice picking la voce chiede 5 pezzi e ce ne sono 2. Che cosa dici?",r:["«Cinque»","«MANCA», poi «due»","«SALTA»"],c:1,s:"MANCA segnala la mancanza; poi dichiari i pezzi realmente presi."},
+{d:"Operatore con transpallet, area grande, guanti: quale tecnologia?",r:["Pick-to-Light","Voice Picking","Lista cartacea"],c:1,s:"La voce lascia mani e occhi liberi e non richiede luci su ogni ubicazione."}]{% endblock %}

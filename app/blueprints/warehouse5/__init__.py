@@ -21,6 +21,9 @@ SIMULATORI = {
     "robot": {"file": "master_robot_wms.html", "chiave": "MASTER_ROBOT_WMS_v1", "icona": "🤖",
               "titolo": "MASTER ROBOT WMS — Flotta AMR e AGV", "ore": 5,
               "descrizione": "Assegni le missioni di trasporto al robot giusto (peso, altezza, percorso), gestisci batterie e ricariche, persone in corsia, congestioni, ostacoli, un guasto con robot di riserva e un'urgenza di linea ferma."},
+    "picking": {"file": "master_smart_picking.html", "chiave": "MASTER_SMART_PICKING_v1", "icona": "💡",
+                "titolo": "MASTER SMART PICKING — Pick-to-Light, Put-to-Light, Voice", "ore": 4,
+                "descrizione": "Prelevi un ordine seguendo le luci, smisti la merce di 4 clienti sulla parete put-to-light, prelevi con la voce in cuffia e la cifra di controllo; gestisci mancanze e merce danneggiata e confronti le tecnologie."},
 }
 
 

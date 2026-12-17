@@ -482,6 +482,7 @@ function percorso(S){const av=S.stats.avviato;return [
 /* ---------- Virgilio: guida passo passo (comune ai simulatori Warehouse 5.0) ---------- */
 const OPS_SILENZIOSE=new Set(['Modalità tutor','Suggerimento richiesto','Controllo esercitazione','Collaudo automatico','Relazione scaricata','Risultati JSON esportati','Stampa report']);
 function comeSiFa(t){const p=[],c=esc(t.campo),v=t.val&&t.val!=='—'?esc(t.val):'';if(scr!==t.scr)p.push(`Nel menu a sinistra clicca <b>«${esc(t.sch)}»</b> (è contornato in oro).`);
+ if(/completata|concluso/i.test(t.op)){p.push(`Guarda la <b>tabella di valutazione</b>: punteggio <b>${v}</b>. Le righe con punti persi ti dicono cosa migliorare.`);p.push('Puoi stampare il report, scaricare la relazione, esportare il JSON per il docente o azzerare e rifare.');return p;}
  if(/^(Attendi|Monitora)/.test(t.op)){p.push(`Guarda <b>${c}</b> (contorno dorato).`);if(v)p.push(`Aspetta: <b>${v}</b>.`);p.push('Non serve cliccare nulla: appena la condizione è raggiunta Virgilio ti indica il passo successivo.');return p;}
  if(/Riquadro rosso/.test(t.campo)){p.push('Leggi il riquadro rosso: spiega che cosa è successo.');p.push(`Clicca la risposta sicura: <b>${v}</b>.`);}
  else if(/Pulsante/.test(t.campo)){p.push(`Clicca <b>${c}</b> (contorno dorato).`);if(v&&!t.campo.includes(t.val))p.push(`Valore da ottenere: <b>${v}</b>.`);}
