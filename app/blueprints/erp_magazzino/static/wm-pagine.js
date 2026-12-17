@@ -23,7 +23,7 @@
   }
   function navMonitor(){
     var vista=radice.dataset.monitorVista||'operativo';
-    return '<div class="lab-filtro" style="gap:8px;margin-bottom:12px">'+[['operativo','Monitor operativo'],['reintegro','Reintegro picking'],['priorita','Priorità picking'],['ondate','Wave Management'],['staging','Staging e packing'],['consolidamento','Consolidamento trasporti'],['yard','Piazzale e ricevimento'],['risorse','Operatori e carrelli'],['tragitti','Tragitti e costi'],['flussi','Flussi e congestione'],['tower','Control Tower']].map(function(x){return '<button type="button" class="lab-btn '+(x[0]===vista?'':'sec')+'" data-monitor-vista="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
+    return '<div class="lab-filtro" style="gap:8px;margin-bottom:12px">'+[['operativo','Monitor operativo'],['reintegro','Reintegro picking'],['priorita','Priorità picking'],['ondate','Wave Management'],['staging','Staging e packing'],['consolidamento','Consolidamento trasporti'],['tms','Transportation Management'],['yard','Piazzale e ricevimento'],['risorse','Operatori e carrelli'],['tragitti','Tragitti e costi'],['flussi','Flussi e congestione'],['tower','Control Tower']].map(function(x){return '<button type="button" class="lab-btn '+(x[0]===vista?'':'sec')+'" data-monitor-vista="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
   }
   function collegaNavMonitor(){radice.querySelectorAll('[data-monitor-vista]').forEach(function(b){b.onclick=function(){radice.dataset.monitorVista=b.dataset.monitorVista;rendi();};});}
   function dataPiano(){return radice.dataset.giornoPiano||WM.oggi()||W().attivo;}
@@ -33,6 +33,83 @@
   function etVis(v){return v.id+' · '+v.tipo+' · '+v.targa+' · '+v.baia+' · '+v.stato;}
   function dataOra(ts){return ts?fd(ts.slice(0,10))+' '+ts.slice(11):'—';}
   function barraK(p){return '<b>'+n0(p)+'%</b><div style="height:8px;min-width:80px;background:#dbe2ea;border-radius:4px;overflow:hidden"><div style="height:100%;width:'+Math.min(100,p)+'%;background:'+(p>=90?'#c2410c':p>=75?'#ca8a04':'#137c65')+'"></div></div>';}
+  function mostraTMS(){
+    var SP=window.SP4,ds=radice.dataset,obs={};
+    try{obs=JSON.parse(ds.tmsObs||'{}');}catch(err){obs={};}
+    var m;try{m=SP.monitorTMS(obs);}catch(err){m=SP.monitorTMS({});ds.tmsObs='';}
+    var k=m.kpi,tras=((S().sped||{}).trasporti||[]).filter(t=>t.tms||!t.partenza);
+    var t=tras.find(t=>t.numero===ds.tmsTransport)||tras.find(t=>t.tms&&t.tms.stato==='in_viaggio')||tras.find(t=>!t.partenza)||tras[0];
+    if(t)ds.tmsTransport=t.numero;
+    var a=t&&t.tms,editable=t&&!t.partenza&&!SP.attualeBaia(t)&&!SP.colliDelTrasporto(t).some(x=>x.caricato),pr=null,p=null,errore='';
+    if(editable){
+      p=SP.tmsDefault(t.numero);
+      try{var cached=JSON.parse(ds.tmsPreview||'{}');if(cached.trasporto===t.numero)p=Object.assign(p,cached);}catch(err){}
+      try{pr=SP.tmsAnteprima(p);p=pr.parametri;}catch(err){errore=err.message;}
+    }
+    function card(v,l){return '<div><b>'+v+'</b><span>'+l+'</span></div>';}
+    function dt(s){return s?fd(s.slice(0,10))+' '+e(s.slice(11)):'—';}
+    function money(n){return n==null?'—':eur(n);}
+    function percent(n,d){return d? n0(n/d*100)+'%':'—';}
+    function stato(s){return {pianificato:'Pianificato',in_viaggio:'In viaggio',rientrato:'Rientrato · costi da chiudere',chiuso:'Chiuso'}[s]||s;}
+    function optV(){return Object.keys(SP.VETTORI).map(v=>[v,SP.VETTORI[v]]);}
+    function optM(){return Object.keys(SP.VEICOLI).map(v=>[v,SP.VEICOLI[v].nome]);}
+    var tv=p&&p.vettore||t&&t.vettore||'V10',tm=p&&p.veicolo||t&&t.veicolo||'MOTRICE',tar=SP.tmsTariffa(tv,tm);
+    var select=tras.length?'<div class="lab-filtro"><label>Trasporto <select id="tms-trasporto">'+tras.map(x=>'<option value="'+e(x.numero)+'" '+(x===t?'selected':'')+'>'+e(x.numero+' · '+(x.targa||'targa da definire')+' · '+(x.tms?stato(x.tms.stato):'Da pianificare in TMS'))+'</option>').join('')+'</select></label></div>':'<p>Nessun trasporto pianificabile: crea un camion in Spedizione → Trasporti oppure rilascia un consolidamento.</p>';
+    var piano='';
+    if(editable){
+      piano=L.scheda('','Pianifica il giro di consegne','Sequenza destinatari → tratte → servizio → rientro',
+        '<p>Codici cliente da visitare: '+e(Array.from(new Set(t.consegne.map(n=>S().consegne.find(c=>c.numero===n).cliente))).join(', '))+'. Un codice per fermata; le consegne dello stesso cliente sono raggruppate. Scrivi i km separati da punto e virgola, aggiungendo l’ultima tratta per il rientro.</p>'+
+        L.modulo('tpl',[['trasporto','Trasporto','select',t.numero,[[t.numero,t.numero]]],['vettore','Vettore','select',p.vettore,optV()],['veicolo','Mezzo','select',p.veicolo,optM()],['targa','Targa','text',p.targa],['autista','Autista','text',p.autista],['data','Data partenza prevista','date',p.data],['ora','Ora partenza HH:MM','text',p.ora],['sequenza','Codici clienti in ordine','text',p.sequenza],['kmTratte','Km tratte (anche rientro; separa con ;)','text',p.kmTratte],['velocita','Velocità media di scenario (km/h)','num',p.velocita],['sosta','Minuti servizio per fermata','num',p.sosta],['extra','Extra preventivo (€)','num',p.extra]], [['sim','Calcola / aggiorna giro'],...(pr?[['save','Salva piano TMS']]:[])])+
+        (errore?'<p class="lab-esito ko">'+e(errore)+'</p>':'')+
+        (pr?'<div class="kpi4">'+card(n0(pr.kmPrev),'km totali ipotizzati')+card(eur(pr.preventivo),'preventivo vettore scelto')+card(dt(pr.rientroPrev),'rientro stimato')+card(pr.layout?'Verificato':'Da completare','piano fisico di carico')+'</div>'+
+        L.tabella(['Fermata','Cliente','Regione','Consegne','Km tratta','ETA arrivo','Fine servizio'],pr.fermate.map((f,j)=>[j+1,e(f.nome),e(f.regione||'—'),e(f.consegne.map(c=>c.numero).join(', ')),n0(f.kmTratta),dt(f.arrivoPrev),dt(f.partenzaPrev)]))+
+        L.tabella(['Vettore','Quota fissa','€/km','€/fermata','Preventivo stesso giro'],pr.confronto.map(x=>[e(SP.VETTORI[x.vettore]),eur(x.tariffa.fisso),eur(x.tariffa.km),eur(x.tariffa.fermata),eur(x.costo)]))+
+        (pr.avvisi.length?L.tabella(['Consegna','Preallarme scadenza'],pr.avvisi.map(x=>[e(x.rif),e(x.testo)])):''):'')+
+        '<p class="lab-nota">Le tratte sono distanze inserite/assunte per l’esercizio; non è navigazione GPS, non verifica normative di guida o tempi del traffico. Salvando il giro, l’ordine delle fermate è condiviso con il piano di carico. Se i colli non sono ancora definitivi, calcola il piano fisico dopo il packing. Per partire esegui il normale flusso 601 in Spedizione → Trasporti.</p>'+
+        (a?L.modulo('tann',[['trasporto','Trasporto','select',t.numero,[[t.numero,t.numero]]],['motivo','Motivo annullamento piano TMS','text']],[['del','Annulla solo piano TMS']]):''));
+    }
+    var attuale='';
+    if(a){
+      var next=a.fermate.find(f=>!f.partenzaEff),pod=a.fermate.flatMap(f=>f.pod),pend=next?next.consegne.filter(c=>!next.pod.some(x=>x.consegna===c.numero)):[],last=a.ultimo||a.partenzaPrev,dd=last.slice(0,10),hh=last.slice(11);
+      var cost=a.consuntivo&&a.consuntivo.voci||{};
+      attuale=L.scheda('','Viaggio '+e(t.numero)+' · '+e(stato(a.stato)),'Piano salvato e avanzamento effettivo','<div class="kpi4">'+card(e(a.posizione),'ultima posizione dichiarata')+card(a.fermate.filter(f=>f.partenzaEff).length+' / '+a.fermate.length,'fermate chiuse')+card(eur(a.preventivo),'preventivo fissato')+card(a.consuntivo?eur(a.consuntivo.totale):'—','consuntivo')+'</div>'+
+        '<p>Partenza prevista '+dt(a.partenzaPrev)+' · effettiva '+dt(a.partenzaEff)+' | Rientro previsto '+dt(a.rientroPrev)+' · effettivo '+dt(a.rientroEff)+'.</p>'+
+        L.tabella(['Cliente','Consegne','Km tratta','Arrivo previsto','Arrivo effettivo','Fine servizio prevista','Ripartenza effettiva','POD'],a.fermate.map(f=>[e(f.nome),e(f.consegne.map(c=>c.numero).join(', ')),n0(f.kmTratta),dt(f.arrivoPrev),dt(f.arrivoEff),dt(f.partenzaPrev),dt(f.partenzaEff),f.pod.length+' / '+f.consegne.length]))+
+        (a.stato==='pianificato'?'<p class="lab-nota">Il viaggio parte solo registrando l’uscita merci in Spedizione → Trasporti. Indica anche l’ora effettiva di partenza, obbligatoria per il TMS.</p>':'')+
+        (a.consuntivo?'<p>Scostamento economico (consuntivo − preventivo): <b>'+eur(a.consuntivo.scostamento)+'</b> · Km reali: '+n0(a.kmEff)+' contro '+n0(a.kmPrev)+' previsti.</p>':''));
+      if(a.stato==='in_viaggio'){
+        var eventi=[['POSIZIONE','Aggiorna posizione dichiarata'],['RITARDO','Comunica minuti aggiuntivi di ritardo']];
+        var def=next?next.arrivoEff?(pend.length?'POSIZIONE':'RIPARTENZA'):'ARRIVO':'RIENTRO';
+        if(next&&!next.arrivoEff)eventi.unshift(['ARRIVO','Arrivo alla prossima fermata']);
+        if(next&&next.arrivoEff&&!pend.length)eventi.unshift(['RIPARTENZA','Chiudi fermata e riparti']);
+        if(!next)eventi.unshift(['RIENTRO','Rientro al magazzino']);
+        attuale+=L.scheda('','Aggiorna il viaggio','Eventi manuali simulati, non telemetria GPS',L.modulo('tevt',[['trasporto','Trasporto','select',t.numero,[[t.numero,t.numero]]],['tipo','Evento','select',def,eventi],['fermata','Prossima fermata','select',next?next.cliente:'',[[next?next.cliente:'',next?next.nome:'Rientro W100']]],['data','Data evento','date',dd],['ora','Ora effettiva HH:MM','text',hh],['posizione','Località / checkpoint (se posizione)','text'],['minuti','Minuti extra (se ritardo)','num'],['motivo','Motivo (se ritardo)','text'],['km','Km cumulati (obbligatori al rientro)','num']],[['add','Registra evento']])+'<p class="lab-nota">Le ore effettive non possono precedere gli eventi già registrati. I km sono progressivi dall’uscita magazzino. Il ritardo aggiuntivo aggiorna le ETA; l’arrivo reale ricalibra la stima.</p>');
+        if(next&&next.arrivoEff&&pend.length)attuale+=L.scheda('','POD · prova di avvenuta consegna','Registra un esito per ogni DDT della fermata',L.modulo('tpod',[['trasporto','Trasporto','select',t.numero,[[t.numero,t.numero]]],['consegna','Consegna da attestare','select',pend[0].numero,pend.map(c=>[c.numero,c.numero+' · '+c.qta+' '+c.materiale])],['esito','Esito','select','consegnata',[['consegnata','Completa'],['parziale','Parziale'],['rifiutata','Rifiutata']]],['qta','Quantità effettiva','num',pend[0].qta],['ricevente','Nome ricevente','text'],['riferimento','Riferimento ricevuta / DDT firmato','text'],['motivo','Motivo (se parziale o rifiutata)','text'],['data','Data POD','date',dd],['ora','Ora POD HH:MM','text',hh]],[['pod','Registra prova / anomalia']])+'<p class="lab-nota">È una prova documentale didattica, non una firma digitale. Il POD non effettua una seconda uscita merci. Un esito parziale/rifiutato apre un’anomalia da gestire separatamente.</p>');
+      }
+      attuale+=L.scheda('','Registro POD e consegne','Riferimento univoco alla consegna e al DDT',L.tabella(['Consegna','DDT','Esito','Qtà effettiva / prevista','Ricevente','Rif. prova','Data/ora','Scadenza cliente','Motivo'],pod.map(x=>[e(x.consegna),e(x.ddt),e(x.esito),n0(x.qta)+' / '+n0(x.richiesta),e(x.ricevente||'—'),e(x.riferimento),dt(x.ts),x.inTempo==null?'Non nota':x.inTempo?'In tempo':'In ritardo',e(x.motivo||'—')]),'Nessun POD registrato.'));
+      if(['rientrato','chiuso'].includes(a.stato))attuale+=L.scheda('','Consuntivo di trasporto','Registrazione gestionale: confronto omogeneo preventivo / effettivo',
+        L.modulo('tcost',[['trasporto','Trasporto','select',t.numero,[[t.numero,t.numero]]],['vettore','Costo vettore / nolo (€) al netto delle voci separate','num',cost.vettore],['carburante','Carburante separato (€; 0 se assente)','num',cost.carburante],['pedaggi','Pedaggi (€; 0 se assenti)','num',cost.pedaggi],['accessori','Altri costi (€; 0 se assenti)','num',cost.accessori],['motivo','Motivo (obbligatorio per rettifica)','text'],['data','Data consuntivo','date',dd],['ora','Ora HH:MM','text',hh]],[['close',a.consuntivo?'Rettifica consuntivo':'Chiudi consuntivo']])+'<p class="lab-nota">Inserisci gli importi effettivi senza duplicare carburante o pedaggi già inclusi nella fattura del vettore. Nessuna registrazione contabile automatica.</p>');
+      attuale+=L.scheda('','Cronologia del viaggio','Eventi registrati in ordine cronologico',L.tabella(['Data / ora','Evento','Località / fermata','Dettagli','Km cumulati'],a.eventi.map(x=>[dt(x.ts),e(x.tipo),e(x.posizione||x.fermata||'—'),e([x.consegna,x.esito,x.motivo,x.minuti?'+'+x.minuti+' min':'',x.totale!=null?eur(x.totale):''].filter(Boolean).join(' · ')||'—'),x.km==null?'—':n0(x.km)]),'Nessun evento effettivo: viaggio non ancora partito.'));
+    }
+    radice.innerHTML=navMonitor()+'<h2>Transportation Management System (TMS)</h2><p class="lab-nota">Il TMS segue la merce dopo il magazzino. Pianifica le consegne, registra la posizione dichiarata dal conducente, gestisci ritardi e POD, confronta i costi del giro. I trasporti storici senza piano TMS rimangono invariati ('+m.legacy+' non gestiti nel TMS).</p>'+
+      '<div class="lab-filtro"><label>Data osservazione <input type="date" id="tms-data" value="'+e(m.orologio.data)+'"></label><label>Ora osservazione <input type="time" id="tms-ora" value="'+e(m.orologio.ora)+'"></label><button class="lab-btn sec" type="button" id="tms-refresh">Aggiorna monitor</button> <span id="tms-errore" role="alert"></span></div>'+
+      '<div class="kpi4">'+card(k.pianificati,'giri pianificati')+card(k.inViaggio,'camion in viaggio')+card(k.ritardi,'viaggi con ritardo')+card(k.pod+' / '+k.consegne,'POD / consegne')+card(k.anomalie,'POD anomali')+card(percent(k.otif,k.otifDen),'OTIF su POD con data cliente')+card(eur(k.preventivo),'preventivo dei giri chiusi')+card(eur(k.consuntivo),'consuntivo degli stessi giri')+'</div>'+
+      L.scheda('','Monitor viaggi','Ultima posizione dichiarata e prossimo evento stimato',L.tabella(['Trasporto','Targa','Vettore','Stato TMS','Posizione','Fermate chiuse','ETA prossimo evento','Ritardo min','POD','Km prev. / reali','Preventivo','Consuntivo','Scostamento'],m.trasporti.map(r=>[e(r.numero),e(r.targa),e(SP.VETTORI[r.vettore]||r.vettore),e(stato(r.stato)),e(r.posizione),r.fermateChiuse+' / '+r.fermate,dt(r.eta),n0(r.ritardo),r.pod+' / '+r.consegne,n0(r.kmPrev)+' / '+n0(r.kmEff),money(r.preventivo),money(r.consuntivo),money(r.scostamento)]),'Nessun giro TMS salvato.'))+
+      L.scheda('','Preallarmi operativi','Condivisi con la Logistics Control Tower',L.tabella(['Livello','Riferimento','Problema','Intervento'],m.avvisi.map(x=>[e(x.livello.toUpperCase()),e(x.rif),e(x.testo),e(x.azione)]),'Nessuna anomalia TMS.'))+
+      L.scheda('','Gestione vettori e tariffe','Ipotesi modificabili per vettore e mezzo',L.modulo('tquote',[['vettore','Vettore','select',tv,optV()],['veicolo','Tipo veicolo','select',tm,optM()],['fisso','Quota fissa €','num',tar.fisso],['km','€/km','num',tar.km],['fermata','€/destinatario','num',tar.fermata]],[['tar','Salva tariffa didattica']])+
+        L.tabella(['Vettore','Giri','In viaggio','Chiusi','POD','OTIF (datati)','Prev. chiusi','Cons. chiusi','Scostamento'],m.vettori.map(r=>[e(SP.VETTORI[r.vettore]),r.viaggi,r.inViaggio,r.chiusi,r.pod,percent(r.otif,r.otifDen),eur(r.preventivo),eur(r.consuntivo),eur(r.scostamento)])))+
+      select+piano+attuale+'<button class="lab-btn sec" type="button" data-monitor-vista="consolidamento">Consolidamento trasporti</button> <button class="lab-btn sec" type="button" data-monitor-vista="tower">Control Tower</button>';
+    var scelta=radice.querySelector('#tms-trasporto');if(scelta)scelta.onchange=function(){ds.tmsTransport=this.value;ds.tmsPreview='';rendi();};
+    var ref=radice.querySelector('#tms-refresh');if(ref)ref.onclick=function(){try{var q={data:radice.querySelector('#tms-data').value,ora:radice.querySelector('#tms-ora').value};SP.monitorTMS(q);ds.tmsObs=JSON.stringify(q);rendi();}catch(err){radice.querySelector('#tms-errore').textContent=err.message;}};
+    function cambiaTariffa(){var v=radice.querySelector('#tquote-vettore').value,k=radice.querySelector('#tquote-veicolo').value,q=SP.tmsTariffa(v,k);['fisso','km','fermata'].forEach(x=>{radice.querySelector('#tquote-'+x).value=String(q[x]).replace('.',',');});}
+    ['vettore','veicolo'].forEach(x=>{var el=radice.querySelector('#tquote-'+x);if(el)el.onchange=cambiaTariffa;});
+    var pd=radice.querySelector('#tpod-consegna'),es=radice.querySelector('#tpod-esito'),qty=radice.querySelector('#tpod-qta');
+    if(pd&&es&&qty){var qtaPOD=function(){qty.value=es.value==='rifiutata'?'0':es.value==='parziale'?'':S().consegne.find(c=>c.numero===pd.value).qta;};pd.onchange=qtaPOD;es.onchange=qtaPOD;}
+    L.collega(radice,'tquote',{tar:SP.tmsSalvaTariffa},rendi);
+    L.collega(radice,'tpl',{sim:function(v){var q=SP.tmsAnteprima(v);ds.tmsPreview=JSON.stringify(q.parametri);rendi();return '<!--info--><p>Giro aggiornato.</p>';},save:function(v){var out=SP.tmsSalvaPiano(Object.assign({},v,{firma:pr&&pr.firma}));ds.tmsPreview='';return out;}},rendi);
+    L.collega(radice,'tann',{del:function(v){var out=SP.tmsRimuoviPiano(v);ds.tmsPreview='';return out;}},rendi);
+    L.collega(radice,'tevt',{add:SP.tmsRegistraEvento},rendi);L.collega(radice,'tpod',{pod:SP.tmsRegistraPOD},rendi);L.collega(radice,'tcost',{close:SP.tmsConsuntivo},rendi);collegaNavMonitor();
+  }
   function mostraConsolidamento(){
     var SP=window.SP4,ds=radice.dataset,base=WM.oggi()>W().attivo?WM.oggi():W().attivo,cfg={};
     try{cfg=JSON.parse(ds.consCfg||'{}');}catch(err){cfg={};}
@@ -224,6 +301,7 @@
       '<div class="lab-filtro"><label>Inizio previsione <input type="date" id="ct-data" min="'+e(q.snapshot)+'" value="'+e(q.data)+'"></label>'+numero('giorni','Orizzonte (giorni)',q.giorni,1,30)+numero('oreWms','Ore WMS dalle 06:00',q.oreWms,1,16)+numero('oreCentro','Ore/giorno per centro PP',q.oreCentro,1,16)+numero('addettiPack','Addetti packing dedicati',q.addettiPack,1,8)+numero('minPack','Minuti per collo',q.minPack,1,60)+numero('leadPutaway','Lead messa a posto (gg)',q.leadPutaway,0,3)+numero('soglia','Preallarme (%)',q.soglia,50,100)+'</div><button class="lab-btn" type="button" id="ct-calcola">Ricalcola scenario</button> <button class="lab-btn sec" type="button" id="ct-confronta">'+(confronto?'Chiudi confronto':'Confronta scenari what-if')+'</button> <span id="ct-errore" role="alert"></span>')+
       '<div class="kpi4">'+cardKpi('<span style="color:#b91c1c">'+crit.length+'</span>','criticità nell’orizzonte')+cardKpi('<span style="color:#b45309">'+avv.length+'</span>','preallarmi')+cardKpi(somma('consegneARischio')+' / '+somma('consegneDovute'),'preparazioni a rischio / dovute')+cardKpi(p.senzaData.length,'documenti senza data')+'</div>'+
       scenari()+businessCase()+
+      (p.tms?L.scheda('','Transportation Management · viaggi e POD','Fotografia corrente degli eventi registrati; non una previsione GPS','<div class="kpi4">'+cardKpi(p.tms.kpi.inViaggio,'camion in viaggio')+cardKpi(p.tms.kpi.ritardi,'giri in ritardo')+cardKpi(p.tms.kpi.pod+' / '+p.tms.kpi.consegne,'POD / consegne')+cardKpi(eur(p.tms.kpi.scostamento),'scostamento giri chiusi')+'</div><button class="lab-btn" type="button" data-monitor-vista="tms">Apri monitor TMS</button>'):'')+
       (p.consolidamento?L.scheda('','Consolidamento e priorità spedizioni','Situazione corrente e stime dei soli trasporti consolidati rilasciati','<div class="kpi4">'+cardKpi(p.consolidamento.pronte,'consegne nazionali pronte senza camion')+cardKpi(p.consolidamento.urgenti,'prioritarie senza trasporto')+cardKpi(p.consolidamento.camion,'camion consolidati non partiti')+cardKpi(eur(p.consolidamento.risparmio),'risparmio stimato al rilascio (piani coerenti)')+'</div>'+(p.consolidamento.daRivalutare?'<p>'+p.consolidamento.daRivalutare+' stime da rivalutare dopo modifiche ai piani.</p>':'')+'<button class="lab-btn" type="button" data-monitor-vista="consolidamento">Pianifica consolidamento trasporti</button>'):'')+
       (p.stagingSped?L.scheda('','Staging e packing · situazione corrente','Zone virtuali GI-ZONE; carico del turno secondo configurazione staging',L.tabella(['Area','Capacità','Occupati','Impegnati','Pressione'],p.stagingSped.aree.map(a=>[e(a.codice),a.capacita,a.occupati,a.impegnati,press(a.perc)]))+'<p>Posizioni senza area: '+p.stagingSped.senzaArea+' · colli da preparare ora: '+p.stagingSped.packing.colliPronti+' · in arrivo: '+p.stagingSped.packing.colliPrevisti+' · pressione packing: '+nm(p.stagingSped.packing.perc)+'%. Il prospetto giornaliero sotto usa le ipotesi what-if della Tower, non modifica la configurazione reale.</p><button class="lab-btn" type="button" data-monitor-vista="staging">Apri monitor staging e packing</button>'):'')+
       '<div class="lab-griglia">'+L.scheda('','Fotografia corrente','Giacenza fisica distinta dalle riserve',L.tabella(['Tipo','Presenti›','Impegni attuali›','Capacità fisica›','Capacità utile›'],p.zoneAttuali.map(function(z){return [e(z.tipo),z.presenti,z.impegnati,z.capacita,z.capacitaEffettiva];}))+'<p>Compiti aperti '+p.aperti+' · visite fisiche '+p.visitePresenti+' · camion in attesa '+p.piazzaleAttuale+'.</p>')+
@@ -626,8 +704,9 @@
       // Il link didattico apre la vista Control Tower una sola volta; i tab restano navigabili.
       if (!radice.dataset.monitorVista) {
         radice.dataset.monitorVista='operativo';
-        try { var richiesta=new URLSearchParams(location.search).get('vista'); if(['tower','reintegro','priorita','ondate','staging','consolidamento'].includes(richiesta))radice.dataset.monitorVista=richiesta; } catch (x) { /* default operativo */ }
+        try { var richiesta=new URLSearchParams(location.search).get('vista'); if(['tower','reintegro','priorita','ondate','staging','consolidamento','tms'].includes(richiesta))radice.dataset.monitorVista=richiesta; } catch (x) { /* default operativo */ }
       }
+      if(radice.dataset.monitorVista==='tms'){mostraTMS();return;}
       if(radice.dataset.monitorVista==='consolidamento'){mostraConsolidamento();return;}
       if(radice.dataset.monitorVista==='staging'){mostraStaging();return;}
       if(radice.dataset.monitorVista==='ondate'){mostraOndate();return;}
