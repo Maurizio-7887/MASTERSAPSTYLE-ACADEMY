@@ -323,14 +323,76 @@ window.WM4 = (function () {
     }
     return {slot:out,fine:out.reduce((m,x)=>Math.max(m,x.a),da),minuti:out.reduce((m,x)=>m+x.minuti,0)};
   }
+  // Staging OUT: suddivisione gestionale della GI-ZONE, non nuove ubicazioni fisiche.
+  // Il posto equivalente è un'UdC non imballata oppure un SSCC non caricato.
+  var AREE_STAGING=['S01','S02','S03'];
+  function configStaging(){
+    var saved=W().stagingSped||{},c=saved.config||{};
+    return {attiva:c.attiva===true,S01:c.S01==null?8:c.S01,S02:c.S02==null?8:c.S02,S03:c.S03==null?8:c.S03,soglia:c.soglia||85,addettiPack:c.addettiPack||1,minPack:c.minPack||5,orePack:c.orePack||8};
+  }
+  function salvaConfigStaging(i){
+    richiesto();if(!['si','no'].includes(i.attiva))throw Error('Scegli se attivare lo staging spedizioni.');
+    function intero(k,min,max){if(!/^\d+$/.test(String(i[k]))||+i[k]<min||+i[k]>max)throw Error(k+': intero da '+min+' a '+max+'.');return +i[k];}
+    var c={attiva:i.attiva==='si',S01:intero('S01',0,999),S02:intero('S02',0,999),S03:intero('S03',0,999),soglia:intero('soglia',50,100),addettiPack:intero('addettiPack',1,8),minPack:intero('minPack',1,60),orePack:intero('orePack',1,16)};
+    if(c.attiva&&!AREE_STAGING.some(k=>c[k]>0))throw Error('Attiva almeno una zona con capacità positiva.');
+    var st=W().stagingSped||{assegnazioni:{}};st.config=c;W().stagingSped=st;N().salva();
+    return '<p>Configurazione salvata. Nessun movimento di magazzino; eventuali eccedenze sono segnalate dal monitor.</p>';
+  }
+  function monitorStaging(){
+    richiesto();var w=W(),s=S(),cfg=configStaging(),sped=s.sped||{},assegnazioni=(w.stagingSped||{}).assegnazioni||{},rows=[],allarmi=[];
+    var aree=AREE_STAGING.map(k=>({codice:k,capacita:cfg[k],occupati:0,impegnati:0,consegne:0,liberi:cfg[k]}));
+    function avviso(l,rif,testo,azione){allarmi.push({livello:l,rif:String(rif),testo:testo,azione:azione});}
+    (s.consegne||[]).filter(c=>c.wm&&c.tipo==='LF'&&c.pgi===false).forEach(c=>{
+      var a=assegnazioni[c.numero],area=a&&aree.find(x=>x.codice===a.area),pre=statoPrelievo(c),qs=inUbic('GI-ZONE').filter(q=>String(q.rif)===String(c.numero)&&q.mat===c.materiale&&q.qta>0),cs=(sped.colli||[]).filter(x=>String(x.consegna)===String(c.numero));
+      var imballato=cs.reduce((sum,x)=>sum+x.qta,0),scarichi=cs.filter(x=>!x.caricato).length,caricati=cs.length-scarichi;
+      // In caso di imballo parziale non conosciamo l'UdC sorgente dei singoli pezzi:
+      // tratteniamo prudenzialmente tutti i posti UdC finché il packing non è completo.
+      var udc=imballato>=c.qta?0:new Set(qs.map(q=>q.udc||q.id)).size,occupati=udc+scarichi,ap=pre.compiti.filter(t=>t.stato==='aperto'),incoming=ap.length;
+      var colli=null,errore='';try{colli=stimaColliOndata(c,{imballo:a&&a.imballo||'EUR'}).nuovi;}catch(err){errore=err.message;}
+      var inFlusso=!!area||occupati>0||incoming>0||pre.prelevato>0;
+      var impegnati=inFlusso?Math.max(occupati+incoming,scarichi+(colli||0)):0;
+      var ready=pre.stato==='C'&&imballato<c.qta,previsto=!ready&&inFlusso&&imballato<c.qta;
+      var t=(sped.trasporti||[]).find(t=>!t.partenza&&(t.consegne||[]).some(k=>String(k)===String(c.numero))),b=t&&t.baia&&!t.baia.annullata&&!t.baia.rinuncia&&!t.baia.uscita?t.baia:null;
+      var r={numero:c.numero,mat:c.materiale,qta:c.qta,area:area?area.codice:'',udc:udc,incoming:incoming,sscc:scarichi,caricati:caricati,occupati:occupati,impegnati:impegnati,colli:colli,ready:ready,previsto:previsto,stato:caricati&&caricati===cs.length&&imballato>=c.qta?'Caricato':scarichi&&imballato>=c.qta?'Pronto al carico':ready?'Coda packing':incoming?'Picking in corso':c.ondata==='in attesa'?'In attesa di ondata':'Da preparare',trasporto:t&&t.numero||'',baia:b&&b.codice||'',finestra:b?b.data+' '+b.inizio+'–'+b.fine:'',errore:errore};
+      rows.push(r);
+      if(area){area.occupati+=occupati;area.impegnati+=impegnati;area.consegne++;}
+      if(cfg.attiva&&!area&&impegnati>0)avviso('critica',c.numero,'Merce o missioni senza area di staging assegnata ('+impegnati+' posti stimati).','Assegnare una zona prima di rilasciare nuove ondate');
+      if(cfg.attiva&&errore&&inFlusso&&imballato<c.qta)avviso('attenzione',c.numero,'Stima packing incompleta: '+errore,'Verificare materiale e imballo');
+    });
+    aree.forEach(a=>{
+      a.liberi=Math.max(0,a.capacita-a.impegnati);a.perc=a.capacita>0?r2(100*a.impegnati/a.capacita):a.impegnati>0?null:0;
+      if(cfg.attiva&&a.impegnati>a.capacita)avviso('critica',a.codice,'Saturazione staging: '+a.impegnati+' posti impegnati su '+a.capacita+' (occupati '+a.occupati+').','Caricare i colli pronti o ridistribuire le consegne; non sovraccaricare la zona');
+      else if(cfg.attiva&&a.capacita>0&&a.perc>=cfg.soglia)avviso('attenzione',a.codice,'Staging al '+a.perc+'% della capacità impegnata.','Coordinare nuove ondate con packing e camion');
+    });
+    var pronti=rows.filter(r=>r.ready),previsti=rows.filter(r=>r.previsto),sum=(rs,k)=>rs.reduce((n,r)=>n+(r[k]||0),0),colliPronti=sum(pronti,'colli'),colliPrevisti=sum(previsti,'colli'),minuti=(colliPronti+colliPrevisti)*cfg.minPack,capacita=cfg.addettiPack*cfg.orePack*60,perc=r2(minuti/capacita*100),unknown=pronti.concat(previsti).filter(r=>r.colli==null).length;
+    if(cfg.attiva&&perc>=cfg.soglia)avviso(perc>100?'critica':'attenzione','Packing','Carico packing stimato '+perc+'% del turno ('+minuti+' min su '+capacita+').','Aumentare capacità packing o scaglionare le ondate');
+    return {config:cfg,aree:aree,consegne:rows,occupati:sum(rows,'occupati'),impegnati:sum(rows,'impegnati'),senzaArea:sum(rows.filter(r=>!r.area),'impegnati'),capacita:sum(aree,'capacita'),packing:{pronti:pronti.length,previsti:previsti.length,colliPronti:colliPronti,colliPrevisti:colliPrevisti,minuti:minuti,capacita:capacita,perc:perc,unknown:unknown},allarmi:allarmi};
+  }
+  function assegnaStaging(i){
+    richiesto();var m=monitorStaging(),r=m.consegne.find(x=>String(x.numero)===String(i.consegna)),a=m.aree.find(x=>x.codice===i.area);
+    if(!m.config.attiva||!r||!a||a.capacita<1)throw Error('Attiva lo staging e scegli una consegna aperta e una zona disponibile.');
+    if(r.caricati)throw Error('Carico già iniziato: non riassegnare la zona finché vi sono colli sul camion.');
+    var sp=W().stagingSped,old=(sp.assegnazioni||{})[r.numero],imballo=old&&old.imballo||'EUR',c=S().consegne.find(c=>String(c.numero)===String(r.numero)),richiesti=Math.max(r.impegnati,r.sscc+stimaColliOndata(c,{imballo:imballo}).nuovi);
+    if(a.impegnati-(r.area===a.codice?r.impegnati:0)+richiesti>a.capacita)throw Error('Capacità staging insufficiente in '+a.codice+'. Scegli un’altra zona o libera spazio.');
+    (sp.assegnazioni=sp.assegnazioni||{})[r.numero]={area:a.codice,imballo:imballo};N().salva();
+    return '<p>Consegna '+L.esc(r.numero)+' assegnata a '+a.codice+' (posti stimati: '+richiesti+').</p>';
+  }
+  function rimuoviStaging(i){
+    richiesto();var m=monitorStaging(),r=m.consegne.find(x=>String(x.numero)===String(i.consegna));
+    if(!r||!r.area)throw Error('Scegli una consegna aperta assegnata.');
+    if(r.occupati||r.incoming||r.caricati)throw Error('Merce presente o missioni aperte: riassegna a un’altra zona, non eliminare la destinazione.');
+    delete W().stagingSped.assegnazioni[r.numero];N().salva();return '<p>Assegnazione staging rimossa.</p>';
+  }
   function pianoOndate(i){
-    var p=paramOndate(i),w=W(),s=S(),SP=window.SP4,sped=s.sped||{},data=p.data,inizio=orarioMin(p.inizio),fine=orarioMin(p.fine);
+    var stage=monitorStaging(),cfgStage=stage.config,defaults=cfgStage.attiva?{addettiPack:cfgStage.addettiPack,minPack:cfgStage.minPack}:{},p=paramOndate(Object.assign(defaults,i||{})),w=W(),s=S(),SP=window.SP4,sped=s.sped||{},data=p.data,inizio=orarioMin(p.inizio),fine=orarioMin(p.fine);
+    var stageUse=Object.fromEntries(stage.aree.map(a=>[a.codice,a.impegnati]));
     var avvisi=[],rinvii=[],waves=[],consumi=Object.create(null),trasporti=(sped.trasporti||[]).filter(t=>!t.partenza),baie=[];
     // agendaBaie non deve inizializzare il sottosistema durante una semplice previsione.
     if(s.sped&&Array.isArray(sped.trasporti)&&Array.isArray(sped.colli)){
       baie=SP.agendaBaie(data,p.inizio).baie.map(b=>({baia:b.baia,saturazione:b.saturazione,utilizzo:b.utilizzo,minPrenotati:b.minPrenotati,inUso:b.inUso.slice()}));
     }else baie=Object.keys(SP.BAIE||{}).map(b=>({baia:b,saturazione:0,utilizzo:0,minPrenotati:0,inUso:[]}));
     baie.filter(b=>b.saturazione>=p.sogliaBaie).forEach(b=>avvisi.push({rif:b.baia,testo:'Saturazione prenotazioni '+b.saturazione+'%: monitorare ritardi e riprogrammazioni.'}));
+    if(cfgStage.attiva)stage.allarmi.forEach(a=>avvisi.push({rif:a.rif,testo:a.testo+' '+a.azione+'.'}));
     function truck(c){return trasporti.find(t=>(t.consegne||[]).some(k=>String(k)===String(c.numero)));}
     function baia(t){var b=t&&t.baia;return b&&!b.annullata&&!b.rinuncia&&!b.uscita?b:null;}
     var tutte=(s.consegne||[]).filter(c=>c.wm&&c.tipo==='LF'&&c.pgi===false&&c.data<=data),attesa=tutte.filter(c=>c.ondata==='in attesa'),attesaIds=new Set(attesa.map(c=>String(c.numero)));
@@ -347,6 +409,8 @@ window.WM4 = (function () {
       try{colliBack+=stimaColliOndata(c,p).nuovi;}catch(err){avvisi.push({rif:c.numero,testo:'Packing preesistente da verificare: '+err.message});}
     });
     var finePackBack=fineBack+Math.ceil(colliBack/p.addettiPack)*p.minPack,cursore=finePackBack,inizioPrima=cursore;
+    var packBudget=cfgStage.attiva?Math.min(fine-inizio,cfgStage.orePack*60)*p.addettiPack:null,packUsati=colliBack*p.minPack;
+    if(packBudget!==null&&packUsati>packBudget)avvisi.push({rif:'Packing',testo:'Arretrato superiore ai minuti disponibili del turno packing configurato nello staging.'});
     if(finePackBack>fine)avvisi.push({rif:'Packing',testo:'Arretrato packing oltre il termine del turno.'});
     // Termine camion = merce pronta prima dell'inizio della baia, al netto del buffer scelto.
     // Una baia già troppo corta non può essere risolta semplicemente anticipando il picking.
@@ -371,7 +435,7 @@ window.WM4 = (function () {
       if(!pk)return null;
       var colli=rows.reduce((s,r)=>s+r.colli.nuovi,0),durPack=Math.ceil(colli/p.addettiPack)*p.minPack,fp=pk.fine+durPack;
       if(fp>fine||rows.some(r=>fp>r.termine))return null;
-      return {inizio:oraMin(Math.ceil(da/5)*5),finePick:oraMin(pk.fine),finePack:oraMin(fp),fineMin:fp,minutiPick:pk.minuti,minutiPack:colli*p.minPack,colli:colli,consegne:rows.map(r=>({numero:r.c.numero,mat:r.c.materiale,qta:r.c.qta,colli:r.colli.nuovi,pezziCollo:r.colli.perCollo,trasporto:r.t,baia:r.baia,dataBaia:r.dataBaia,finestra:r.finestra,termine:r.prio.termine,urgente:r.prio.urgente,caricoMin:r.caricoMin,picks:r.picks})),slot:pk.slot};
+      return {inizio:oraMin(Math.ceil(da/5)*5),finePick:oraMin(pk.fine),finePack:oraMin(fp),fineMin:fp,minutiPick:pk.minuti,minutiPack:colli*p.minPack,colli:colli,consegne:rows.map(r=>({numero:r.c.numero,mat:r.c.materiale,qta:r.c.qta,colli:r.colli.nuovi,pezziCollo:r.colli.perCollo,trasporto:r.t,baia:r.baia,dataBaia:r.dataBaia,finestra:r.finestra,termine:r.prio.termine,urgente:r.prio.urgente,caricoMin:r.caricoMin,picks:r.picks,areaStaging:r.areaStaging||'',postiStaging:r.postiStaging||0})),slot:pk.slot};
     }
     function chiudi(){
       if(!corrente.length)return;var onda=valuta(corrente,cursore);
@@ -382,10 +446,21 @@ window.WM4 = (function () {
       var c=r.c;
       if(r.risco){rinvii.push({consegna:c.numero,mat:c.materiale,motivo:r.risco});return;}
       try{r.picks=righeOndata(c,p,consumi);r.picks.forEach(t=>{requisitoCompito(t);if(!tragitto(t.da,t.a))throw Error('Ubicazione fuori dal modello delle percorrenze.');});}catch(err){rinvii.push({consegna:c.numero,mat:c.materiale,motivo:err.message});return;}
+      if(cfgStage.attiva){
+        if(packUsati+r.colli.nuovi*p.minPack>packBudget){rinvii.push({consegna:c.numero,mat:c.materiale,motivo:'Congestione packing: superato il budget di '+packBudget+' minuti/uomo nel turno configurato. Scagliona le ondate o modifica la capacità.'});return;}
+        // Nessun rilascio presunto di spazio da camion futuri: si libera solo con carico reale.
+        if(stage.senzaArea>0){rinvii.push({consegna:c.numero,mat:c.materiale,motivo:'Prima assegna le consegne già in flusso senza area di staging.'});return;}
+        var sr=stage.consegne.find(x=>String(x.numero)===String(c.numero));
+        r.postiStaging=Math.max(r.picks.length,r.colli.nuovi+(sr?sr.sscc:0),sr?sr.occupati:0);
+        var zone=stage.aree.filter(a=>a.capacita>0&&(!sr||!sr.area||sr.area===a.codice)).map(a=>({codice:a.codice,liberi:a.capacita-stageUse[a.codice]+(sr&&sr.area===a.codice?sr.impegnati:0)})).filter(a=>a.liberi>=r.postiStaging).sort((a,b)=>a.liberi-b.liberi||a.codice.localeCompare(b.codice));
+        if(!zone.length){rinvii.push({consegna:c.numero,mat:c.materiale,motivo:'Staging insufficiente: servono '+r.postiStaging+' posti equivalenti. Assegna una zona più ampia o attendi il carico dei camion.'});return;}
+        r.areaStaging=zone[0].codice;r.deltaStaging=r.postiStaging-(sr&&sr.area===r.areaStaging?sr.impegnati:0);
+      }
       if(corrente.length>=p.maxConsegne||!valuta(corrente.concat(r),cursore))chiudi();
       if(!valuta(corrente.concat(r),cursore)){
         rinvii.push({consegna:c.numero,mat:c.materiale,motivo:r.dataBaia===data?'Capacità insufficiente prima della baia '+r.baia+' (buffer incluso): riprogramma o aumenta risorse.':'Capacità picking/packing insufficiente nella finestra o nessuna coppia compatibile.'});return;
       }
+      if(cfgStage.attiva){stageUse[r.areaStaging]+=r.deltaStaging;packUsati+=r.colli.nuovi*p.minPack;}
       corrente.push(r);r.picks.forEach(t=>{consumi[t.quant]=r2((consumi[t.quant]||0)+t.qta);});
     });chiudi();
     var incluse=new Set(waves.flatMap(o=>o.consegne.map(c=>String(c.numero))));
@@ -399,8 +474,8 @@ window.WM4 = (function () {
     }).filter(Boolean);
     function stimaColliSicura(c){try{return stimaColliOndata(c,p).nuovi;}catch(err){return -1;}}
     // La firma rende impossibile rilasciare una proposta vecchia dopo variazioni di stock, risorse o appuntamenti.
-    var prima=waves[0],firma=prima?JSON.stringify([p,prima.consegne,prima.inizio,prima.finePick,prima.finePack,prima.slot,camion]):'';
-    return {parametri:p,ondate:waves,rinvii:rinvii,avvisi:avvisi,baie:baie,camion:camion,attesa:attesa.length,backlog:{compiti:backlog.length+assegnati.length,colli:colliBack,fineStimata:oraMin(Math.min(1439,inizioPrima)),oltreTurno:inizioPrima>fine},firma:firma};
+    var prima=waves[0],firma=prima?JSON.stringify([p,prima.consegne,prima.inizio,prima.finePick,prima.finePack,prima.slot,camion,cfgStage.attiva?[cfgStage,stage.aree,stage.senzaArea]:null]):'';
+    return {parametri:p,ondate:waves,rinvii:rinvii,avvisi:avvisi,baie:baie,camion:camion,attesa:attesa.length,staging:cfgStage.attiva?stage.aree.map(a=>Object.assign({},a,{dopoPiano:stageUse[a.codice]})):null,stagingPacking:cfgStage.attiva?{minuti:packUsati,capacita:packBudget}:null,backlog:{compiti:backlog.length+assegnati.length,colli:colliBack,fineStimata:oraMin(Math.min(1439,inizioPrima)),oltreTurno:inizioPrima>fine},firma:firma};
   }
   function rilasciaOndataPianificata(i){
     richiesto();var n=N(),data=n.data(i.data),p=pianoOndate(i),onda=p.ondate[0],w=W();
@@ -413,6 +488,7 @@ window.WM4 = (function () {
         var c=S().consegne.find(c=>String(c.numero)===String(r.numero)&&c.ondata==='in attesa'&&c.pgi===false);
         if(!c)throw Error('Consegna non più in attesa: '+r.numero);
         var tasks=creaPrelievo(c,data,nome);c.ondata=nome;tutti=tutti.concat(tasks);
+        if(r.areaStaging)(w.stagingSped.assegnazioni=w.stagingSped.assegnazioni||{})[c.numero]={area:r.areaStaging,imballo:p.parametri.imballo};
       });
       // Giro a serpentina come nel rilascio classico, con cross-docking prima della messa a posto residua.
       function ord(a,b){var x=geometriaUbic(a),y=geometriaUbic(b);if(!x||!y)return a.localeCompare(b);return x.x-y.x||((Math.floor(x.x/8)%2===0?1:-1)*(x.y-y.y))||x.z-y.z;}
@@ -1683,10 +1759,12 @@ window.WM4 = (function () {
     });
     quadratura().filter(function(q){return !q.ok;}).forEach(function(q){warn('critica',p.data,'Inventario',q.mat,'Giacenza IM–WMS non quadrata.','Riconciliare giacenze','operativo');});
     inUbic('DIFF').forEach(function(q){warn('attenzione',p.data,'Inventario',q.udc||q.id,'Differenza 999 da regolare: '+q.mat+' '+q.qta+'.','Verificare inventario','operativo');});
+    var stagingSped=monitorStaging();
+    if(stagingSped.config.attiva)stagingSped.allarmi.forEach(a=>warn(a.livello,p.data,'Staging / packing',a.rif,a.testo,a.azione,'staging'));
     var sev={critica:0,attenzione:1};allarmi=allarmi.filter(function(a){return a.data<=p.fine;}).sort(function(a,b){return sev[a.livello]-sev[b.livello]||a.data.localeCompare(b.data)||a.area.localeCompare(b.area)||a.rif.localeCompare(b.rif);});
     var fasiAgenda=['Ricevimento','Stoccaggio','Produzione · staging','Produzione','WMS','Picking','Packing','Spedizioni','Trasporto'];
     agenda.sort(function(a,b){return a.data.localeCompare(b.data)||fasiAgenda.indexOf(a.fase)-fasiAgenda.indexOf(b.fase)||(a.ora||'99:99').localeCompare(b.ora||'99:99')||a.rif.localeCompare(b.rif);});
-    return {parametri:p,zoneAttuali:zoneAttuali,aperti:ap.length,visitePresenti:visite.filter(fisico).length,piazzaleAttuale:yardNow,giorni:righe,agenda:agenda,allarmi:allarmi,senzaData:senzaData,
+    return {parametri:p,stagingSped:stagingSped.config.attiva?stagingSped:null,zoneAttuali:zoneAttuali,aperti:ap.length,visitePresenti:visite.filter(fisico).length,piazzaleAttuale:yardNow,giorni:righe,agenda:agenda,allarmi:allarmi,senzaData:senzaData,
       produzione:prod.map(function(j){return {rif:j.id,materiale:j.mat,residuo:j.qta,componente:j.componente,fabbisogno:j.need,mancante:j.ancora,mancanteAllaScadenza:j.mancanteAllaScadenza==null?null:j.mancanteAllaScadenza,inizio:j.start,fine:j.due,finePrevista:j.finePrevista,oreResidue:ctSum(j.centri,function(c){return j.ore[c];})};}),
       spedizioni:sales.map(function(j){return {rif:j.id,mat:j.mat,qta:j.qta,scadenza:j.due,target:j.target,mancante:j.ancora,pronta:j.ready,trasporto:j.trasporto,consegna:j.consegna,bloccata:j.bloccato||j.pickBloccato,allaScadenza:j.allaScadenza||null};})};
   }
@@ -1913,7 +1991,7 @@ window.WM4 = (function () {
       return {mat: m, um: S().materiali[m].um, w100: r2(somma(function () { return true; }) - viaggio - dep), viaggio: viaggio, d200: dep, contabile: r2(S().giacenze[m] || 0)};
     });
   }
-  return {pianoOndate:pianoOndate,rilasciaOndataPianificata:rilasciaOndataPianificata,prioritaAttiva:prioritaAttiva,configuraPriorita:configuraPriorita,impostaUrgenzaPicking:impostaUrgenzaPicking,monitorPrioritaPicking:monitorPrioritaPicking,codaCompiti:codaCompiti,regoleReintegro:regoleReintegro,salvaRegolaReintegro:salvaRegolaReintegro,rimuoviRegolaReintegro:rimuoviRegolaReintegro,proposteReintegro:proposteReintegro,creaReintegro:creaReintegro,controlTower:controlTower,confrontaTower:confrontaTower,economiaTower:economiaTower,simulaFlussi:simulaFlussi,statoFlussi:statoFlussi,produttivitaTurno:produttivitaTurno,geometriaUbic:geometriaUbic,tragitto:tragitto,tariffeLogistica:tariffeLogistica,salvaTariffeLogistica:salvaTariffeLogistica,stimaCompito:stimaCompito,simulaTragitti:simulaTragitti,applicaSequenzaTragitti:applicaSequenzaTragitti,costiLogistica:costiLogistica,indisponibilitaRisorse:indisponibilitaRisorse,programmaIndisponibilita:programmaIndisponibilita,revocaIndisponibilita:revocaIndisponibilita,CARRELLI:CARRELLI,ABILITAZIONI:ABILITAZIONI,pianiRisorse:pianiRisorse,pianoCompito:pianoCompito,requisitoCompito:requisitoCompito,pianificaCompito:pianificaCompito,propostaRisorse:propostaRisorse,pianificaAutomatico:pianificaAutomatico,avviaCompito:avviaCompito,annullaPiano:annullaPiano,monitorRisorse:monitorRisorse,YARD_POSTI:YARD_POSTI,BAIE_GR:BAIE_GR,visiteYard:visiteYard,prenotaInbound:prenotaInbound,registraOutbound:registraOutbound,ingressoYard:ingressoYard,attraccaInbound:attraccaInbound,liberaInbound:liberaInbound,annullaVisita:annullaVisita,uscitaYard:uscitaYard,monitorYard:monitorYard,verificaMigoYard:verificaMigoYard,registraMigoYard:registraMigoYard,verificaFinestraUscita:verificaFinestraUscita,visitaTrasporto:visitaTrasporto,verificaAttraccoOut:verificaAttraccoOut,attraccoOut:attraccoOut,rilascioOut:rilascioOut,TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
+  return {configStaging:configStaging,salvaConfigStaging:salvaConfigStaging,monitorStaging:monitorStaging,assegnaStaging:assegnaStaging,rimuoviStaging:rimuoviStaging,pianoOndate:pianoOndate,rilasciaOndataPianificata:rilasciaOndataPianificata,prioritaAttiva:prioritaAttiva,configuraPriorita:configuraPriorita,impostaUrgenzaPicking:impostaUrgenzaPicking,monitorPrioritaPicking:monitorPrioritaPicking,codaCompiti:codaCompiti,regoleReintegro:regoleReintegro,salvaRegolaReintegro:salvaRegolaReintegro,rimuoviRegolaReintegro:rimuoviRegolaReintegro,proposteReintegro:proposteReintegro,creaReintegro:creaReintegro,controlTower:controlTower,confrontaTower:confrontaTower,economiaTower:economiaTower,simulaFlussi:simulaFlussi,statoFlussi:statoFlussi,produttivitaTurno:produttivitaTurno,geometriaUbic:geometriaUbic,tragitto:tragitto,tariffeLogistica:tariffeLogistica,salvaTariffeLogistica:salvaTariffeLogistica,stimaCompito:stimaCompito,simulaTragitti:simulaTragitti,applicaSequenzaTragitti:applicaSequenzaTragitti,costiLogistica:costiLogistica,indisponibilitaRisorse:indisponibilitaRisorse,programmaIndisponibilita:programmaIndisponibilita,revocaIndisponibilita:revocaIndisponibilita,CARRELLI:CARRELLI,ABILITAZIONI:ABILITAZIONI,pianiRisorse:pianiRisorse,pianoCompito:pianoCompito,requisitoCompito:requisitoCompito,pianificaCompito:pianificaCompito,propostaRisorse:propostaRisorse,pianificaAutomatico:pianificaAutomatico,avviaCompito:avviaCompito,annullaPiano:annullaPiano,monitorRisorse:monitorRisorse,YARD_POSTI:YARD_POSTI,BAIE_GR:BAIE_GR,visiteYard:visiteYard,prenotaInbound:prenotaInbound,registraOutbound:registraOutbound,ingressoYard:ingressoYard,attraccaInbound:attraccaInbound,liberaInbound:liberaInbound,annullaVisita:annullaVisita,uscitaYard:uscitaYard,monitorYard:monitorYard,verificaMigoYard:verificaMigoYard,registraMigoYard:registraMigoYard,verificaFinestraUscita:verificaFinestraUscita,visitaTrasporto:visitaTrasporto,verificaAttraccoOut:verificaAttraccoOut,attraccoOut:attraccoOut,rilascioOut:rilascioOut,TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
     inviaTerzista: inviaTerzista, consumaTerzista: consumaTerzista, spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, creaPrelievoReso: creaPrelievoReso, frazionaUdc: frazionaUdc, accorpaUdc: accorpaUdc, udcRiconfezionabili: udcRiconfezionabili, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
     pianoUscitaSpedizione: pianoUscitaSpedizione, uscitaSpedizione: uscitaSpedizione, approvvigiona: approvvigiona, consumaPSA: consumaPSA, trasferisci: trasferisci, conferma: conferma, letturaUdcValida: letturaUdcValida, residuoRecupero: residuoRecupero, recuperiPendenti: recuperiPendenti, recuperaPrelievo: recuperaPrelievo, annulla: annulla, quadratura: quadratura,
     entrataBloccata: entrataBloccata, blocca: blocca, annullaBlocco: annullaBlocco, sblocca: sblocca, rottama: rottama, bloccati: bloccati, bloccato: bloccato,
