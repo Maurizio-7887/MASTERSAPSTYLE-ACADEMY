@@ -59,6 +59,7 @@ print("OK Magazzino 5.0 citato nella pagina iniziale del corso e nelle schede")
 
 # Catalogo illustrato condiviso: anteprime reali, link e contenuti per ogni tecnologia.
 from html.parser import HTMLParser
+from urllib.parse import urlsplit
 class Catalogo(HTMLParser):
     def __init__(self, html):
         super().__init__()
@@ -75,7 +76,7 @@ class Catalogo(HTMLParser):
             self.cards.append(a["data-simulatore"])
         if tag == "img" and "/img/warehouse5/" in a.get("src", ""):
             assert a.get("alt"), "anteprima senza descrizione accessibile"
-            self.imgs[a["src"].rsplit("/", 1)[-1]] = a["src"]
+            self.imgs[urlsplit(a["src"]).path.rsplit("/", 1)[-1]] = a["src"]
         if tag == "a" and "id" in a:
             self.links[a["id"]] = a.get("href")
 

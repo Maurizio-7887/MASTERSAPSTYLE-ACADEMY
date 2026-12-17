@@ -513,6 +513,11 @@
     },
     monitor: function () {
       if (!WM.attivo()) { radice.innerHTML = nonAttivo(); return; }
+      // Il link didattico apre la vista Control Tower una sola volta; i tab restano navigabili.
+      if (!radice.dataset.monitorVista) {
+        radice.dataset.monitorVista='operativo';
+        try { if (new URLSearchParams(location.search).get('vista')==='tower') radice.dataset.monitorVista='tower'; } catch (x) { /* default operativo */ }
+      }
       if(radice.dataset.monitorVista==='yard'){mostraYard();return;}
       if(radice.dataset.monitorVista==='risorse'){mostraRisorse();return;}
       if(radice.dataset.monitorVista==='tragitti'){mostraTragitti();return;}

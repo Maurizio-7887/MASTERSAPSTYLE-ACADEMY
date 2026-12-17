@@ -109,11 +109,7 @@
 <p>Sei simulatori interattivi in cui impari a gestire le tecnologie del magazzino moderno. Virgilio ti guida passo passo: <b>prima studia la teoria, poi svolgi la pratica</b> e verifica il risultato.</p></div></div>
 {% with w5_in_corso=true %}{% include "warehouse5/_cards.html" %}{% endwith %}
 </section>
-<div class="mc-card"><div class="mc-n">⑤</div><div><h3>🧩 Laboratori integrativi: RFID e REGEX</h3><p><b>Che cos'è:</b> tag, lettori e varchi RFID (INT10); lettura automatica dei documenti con REGEX, OCR e XML (INT11). Simulatore, manuale ed esercizi corretti in automatico.</p><p><b>Quando:</b> dopo le lezioni collegate o quando il docente li assegna.</p>
-<a class="mc-b oro" id="teoria-rfid" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='rfid', _anchor='lezioni') }}">Studia RFID →</a><a class="mc-b blu" href="{{ url_for('portale.int10_rfid', versione=versione) }}">📡 RFID &amp; Smart Warehouse (INT10) →</a>
-<a class="mc-b oro" id="teoria-regex" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='regex', _anchor='lezioni') }}">Studia REGEX →</a><a class="mc-b blu" href="{{ url_for('portale.int11_regex', versione=versione) }}">🔎 Riconoscimento documenti con REGEX (INT11) →</a></div></div>
-<div class="mc-card"><div class="mc-n">⑥</div><div><h3>📊 Logistics Control Tower</h3><p><b>Che cos'è:</b> pianificazione integrata, capacità, slotting, percorrenze, costi e criticità anticipate.</p><p><b>Quando:</b> alla fine, per vedere il magazzino come un tutto.</p>
-<a class="mc-b oro" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='control-tower', _anchor='lezioni') }}">Studia la Control Tower →</a></div></div>
+{% include "portale/_laboratori_avanzati.html" %}
 </div></section>
 <div class="msa-lessoni-layout" id="lezioni">
 <nav class="msa-lessoni-nav" aria-label="Indice lezioni">
@@ -176,6 +172,10 @@
 {% elif lezione.id == 'regex' %}
 <a id="apri-regex" href="{{ url_for('portale.int11_materiale', versione=versione) }}" target="_blank" rel="noopener">▶ APRI IL SIMULATORE REGEX COMPLETO ↗</a>
 <a href="{{ url_for('portale.int11_regex', versione=versione) }}" target="_blank" rel="noopener">📖 Programma e materiali INT11 ↗</a>
+{% elif lezione.id == 'control-tower' %}
+<p>Riprendi i dati della tua esercitazione: il WMS deve essere già attivo. Il monitor calcola previsioni e scenari senza registrare movimentazioni.</p>
+<a id="apri-control-tower" href="{{ url_for('erp_magazzino.monitor', versione=versione, vista='tower', esercizio_guida=programma.esercizio) }}" target="_blank" rel="noopener">▶ APRI LOGISTICS CONTROL TOWER ↗</a>
+<a href="{{ url_for('erp_dati.avvio', versione=versione, esercizio_guida=programma.esercizio, riprendi=1) }}" target="_blank" rel="noopener">▶ Riprendi l'esercitazione ERP ↗</a>
 {% elif lezione.id in ('inventario', 'valori', 'chiusura') %}
 <a href="{{ url_for('portale.uf9_pistoia', versione=versione) }}" target="_blank" rel="noopener">📖 Preparazione, traccia e griglia UF 9 ↗</a>
 <a href="{{ url_for('portale.uf9_laboratorio', versione=versione) }}" target="_blank" rel="noopener">▶ APRI IL SIMULATORE INVENTARIALE ↗</a>
