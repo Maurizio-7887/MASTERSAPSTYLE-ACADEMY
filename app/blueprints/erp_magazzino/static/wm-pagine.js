@@ -23,7 +23,7 @@
   }
   function navMonitor(){
     var vista=radice.dataset.monitorVista||'operativo';
-    return '<div class="lab-filtro" style="gap:8px;margin-bottom:12px">'+[['operativo','Monitor operativo'],['yard','Piazzale e ricevimento'],['risorse','Operatori e carrelli'],['tragitti','Tragitti e costi'],['flussi','Flussi e congestione'],['tower','Control Tower']].map(function(x){return '<button type="button" class="lab-btn '+(x[0]===vista?'':'sec')+'" data-monitor-vista="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
+    return '<div class="lab-filtro" style="gap:8px;margin-bottom:12px">'+[['operativo','Monitor operativo'],['reintegro','Reintegro picking'],['yard','Piazzale e ricevimento'],['risorse','Operatori e carrelli'],['tragitti','Tragitti e costi'],['flussi','Flussi e congestione'],['tower','Control Tower']].map(function(x){return '<button type="button" class="lab-btn '+(x[0]===vista?'':'sec')+'" data-monitor-vista="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
   }
   function collegaNavMonitor(){radice.querySelectorAll('[data-monitor-vista]').forEach(function(b){b.onclick=function(){radice.dataset.monitorVista=b.dataset.monitorVista;rendi();};});}
   function dataPiano(){return radice.dataset.giornoPiano||WM.oggi()||W().attivo;}
@@ -33,6 +33,30 @@
   function etVis(v){return v.id+' · '+v.tipo+' · '+v.targa+' · '+v.baia+' · '+v.stato;}
   function dataOra(ts){return ts?fd(ts.slice(0,10))+' '+ts.slice(11):'—';}
   function barraK(p){return '<b>'+n0(p)+'%</b><div style="height:8px;min-width:80px;background:#dbe2ea;border-radius:4px;overflow:hidden"><div style="height:100%;width:'+Math.min(100,p)+'%;background:'+(p>=90?'#c2410c':p>=75?'#ca8a04':'#137c65')+'"></div></div>';}
+  function mostraReintegro(){
+    var ds=radice.dataset,base=WM.oggi()>W().attivo?WM.oggi():W().attivo,d=ds.reintegroData&&ds.reintegroData>=base?ds.reintegroData:base,p=WM.proposteReintegro(d),w=W();
+    var empty=[['','— seleziona —']],mats=empty.concat(Object.keys(S().materiali).sort().map(m=>[m,m+' · '+S().materiali[m].nome+' ('+um(m)+')']));
+    var bins=empty.concat(Object.keys(w.ubicazioni).filter(b=>['001','002'].includes(w.ubicazioni[b].tipo)&&!w.ubicazioni[b].blocco).sort().map(b=>[b,b+' · '+WM.TIPI[w.ubicazioni[b].tipo].nome+' · '+w.ubicazioni[b].cap+' posti']));
+    var rules=empty.concat(p.map(x=>[x.ubic,x.ubic+' · '+x.mat+' · '+x.stato]));
+    var proposals=empty.concat(p.filter(x=>x.proposta.length).map(x=>[x.ubic,x.ubic+' · '+x.mat+' · '+n0(x.quantita)+' '+x.um]));
+    var missions=w.compiti.filter(t=>t.reintegro);
+    function qty(x,v){return n0(v)+' '+e(x.um);}
+    radice.innerHTML=navMonitor()+'<div class="lab-filtro"><label>Data operativa <input type="date" id="reintegro-data" value="'+e(d)+'" min="'+e(base)+'"></label><button type="button" class="lab-btn sec" id="reintegro-aggiorna">Aggiorna proposte</button> <span id="reintegro-errore" role="alert"></span></div>'+
+      '<p class="lab-nota"><b>Dal magazzino di riserva al picking:</b> definisci minimo e massimo per un articolo in una ubicazione. Sotto o al minimo previsto, il WMS propone UdC intere libere in ordine FIFO compatibile. Le proposte non spostano merce; solo la conferma RF esegue il trasferimento. La giacenza contabile totale non cambia.</p>'+
+      '<div class="kpi4"><div><b>'+p.length+'</b><span>regole attive</span></div><div><b>'+p.filter(x=>x.proposta.length).length+'</b><span>reintegri proponibili</span></div><div><b>'+p.filter(x=>['PARZIALE','NON COPERTO','BLOCCATO','ECCEDENZA'].includes(x.stato)).length+'</b><span>criticità</span></div><div><b>'+missions.filter(t=>t.stato==='aperto').length+'</b><span>missioni aperte</span></div></div>'+
+      '<div class="lab-griglia">'+
+      L.scheda('','Configura ubicazione di picking','Riserva per un solo articolo',L.modulo('wpr',[['ubic','Ubicazione','select','',bins],['mat','Materiale riservato','select','',mats],['minimo','Minimo (unità del materiale)','num'],['massimo','Massimo (unità del materiale)','num']],[['wpr','Salva regola min/max']]))+
+      L.scheda('','Crea missioni di reintegro','Ricalcolo e prenotazione delle UdC',L.modulo('wpc',[['ubic','Ubicazione da reintegrare','select','',proposals],['data','Data operativa','date',d]],[['wpc','Crea compiti di reintegro']])+ '<p class="lab-nota">Apri Magazzino → Pistola RF / Compiti per confermare origine, UdC, destinazione e quantità.</p>')+
+      L.scheda('','Rimuovi configurazione','Non cancella giacenze o storico',L.modulo('wpe',[['ubic','Regola attiva','select','',rules]],[['wpe','Rimuovi regola']]))+'</div>'+
+      L.scheda('','Fabbisogni e disponibilità','Prevista = fisica + arrivi − uscite',L.tabella(['Ubicazione','Articolo','Minimo›','Massimo›','Fisica›','Arrivi›','Uscite›','Prevista›','Posti liberi›','Proposta›','Residuo›','Stato e motivazione'],p.map(x=>[e(x.ubic),e(x.mat),qty(x,x.minimo),qty(x,x.massimo),qty(x,x.fisica),qty(x,x.arrivi),qty(x,x.uscite),qty(x,x.prevista),x.posti,qty(x,x.quantita),qty(x,x.residuo),'<b>'+e(x.stato)+'</b> · '+e(x.motivo)]),'Nessuna regola configurata.'))+
+      L.scheda('','Dettaglio delle UdC consigliate','Dalla riserva alla posizione di picking',L.tabella(['UdC','Articolo','Da','A','Quantità›','Lotto','Data di entrata'],p.flatMap(x=>x.proposta.map(q=>[e(q.udc),e(q.mat),e(q.da),e(q.a),qty(x,q.qta),e(q.lotto||'—'),fd(q.dataEntrata)])),'Nessuna proposta disponibile.'))+
+      L.scheda('','Missioni di reintegro','Aperte, confermate, annullate',tabCompiti(missions.slice().reverse(),'Nessuna missione creata.'));
+    L.collega(radice,'wpr',{wpr:WM.salvaRegolaReintegro},rendi);
+    L.collega(radice,'wpc',{wpc:function(v){var esito=WM.creaReintegro(v);ds.reintegroData=v.data;return esito;}},rendi);
+    L.collega(radice,'wpe',{wpe:WM.rimuoviRegolaReintegro},rendi);
+    collegaNavMonitor();var button=radice.querySelector('#reintegro-aggiorna');
+    if(button)button.onclick=function(){try{var v=radice.querySelector('#reintegro-data').value;if(!v)throw Error('Indica la data operativa.');WM.proposteReintegro(v);ds.reintegroData=v;rendi();}catch(err){radice.querySelector('#reintegro-errore').textContent=err.message;}};
+  }
   function mostraYard(){
     var d=dataPiano(),m=WM.monitorYard(d,oraPiano()),v=WM.visiteYard(),att=v.filter(function(x){return ['uscito','annullato'].indexOf(x.stato)<0;}),inb=(S().acquisti||[]).filter(function(o){return o.qta>(o.entrato||0)&&o.categoria!=='L'&&o.categoria!=='R';}),out=((S().sped||{}).trasporti||[]).filter(function(t){return t.baia&&!t.partenza&&!t.baia.annullata&&!t.baia.rinuncia&&!t.baia.arrivo&&!WM.visitaTrasporto(t);});
     function op(xs){return U.lista(xs,etVis,'— seleziona visita —',function(v){return v.id;});}
@@ -516,8 +540,9 @@
       // Il link didattico apre la vista Control Tower una sola volta; i tab restano navigabili.
       if (!radice.dataset.monitorVista) {
         radice.dataset.monitorVista='operativo';
-        try { if (new URLSearchParams(location.search).get('vista')==='tower') radice.dataset.monitorVista='tower'; } catch (x) { /* default operativo */ }
+        try { var richiesta=new URLSearchParams(location.search).get('vista'); if(['tower','reintegro'].includes(richiesta))radice.dataset.monitorVista=richiesta; } catch (x) { /* default operativo */ }
       }
+      if(radice.dataset.monitorVista==='reintegro'){mostraReintegro();return;}
       if(radice.dataset.monitorVista==='yard'){mostraYard();return;}
       if(radice.dataset.monitorVista==='risorse'){mostraRisorse();return;}
       if(radice.dataset.monitorVista==='tragitti'){mostraTragitti();return;}
@@ -840,3 +865,4 @@
   }
   rendi();
 })();
+
