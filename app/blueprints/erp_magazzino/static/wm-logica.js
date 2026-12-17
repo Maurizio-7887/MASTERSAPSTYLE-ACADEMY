@@ -62,11 +62,11 @@ window.WM4 = (function () {
     W().compiti.push(t); return t;
   }
   // FIFO sulle ubicazioni del tipo indicato (quanti non bloccati e non già riservati)
-  function fifo(mat, qta, tipi, filtro) {
+  function fifo(mat, qta, tipi, filtro, consumi) {
     var u = W().ubicazioni, out = [], resto = qta;
     quanti(function (q) { return q.qta > 0 && q.mat === mat && tipi.indexOf(u[q.ubic].tipo) >= 0 && !u[q.ubic].blocco && (!filtro || filtro(q)); })
       .sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : a.ubic < b.ubic ? -1 : a.ubic > b.ubic ? 1 : (+a.id.slice(1)) - (+b.id.slice(1)); })
-      .forEach(function (q) { if (resto <= 1e-9) return; var disp = r2(q.qta - riservato(q.id)); if (disp <= 1e-9) return; var x = Math.min(disp, resto); out.push({q: q, qta: r2(x)}); resto = r2(resto - x); });
+      .forEach(function (q) { if (resto <= 1e-9) return; var disp = r2(q.qta - riservato(q.id) - (consumi&&consumi[q.id]||0)); if (disp <= 1e-9) return; var x = Math.min(disp, resto); out.push({q: q, qta: r2(x)}); resto = r2(resto - x); });
     return {righe: out, mancante: resto};
   }
 
@@ -101,11 +101,27 @@ window.WM4 = (function () {
   }
   // ── prelievo per una consegna (FIFO) verso la zona di spedizione ──
   function creaPrelievo(c, data, ondata) {
-    richiesto();var w=W(),u=w.ubicazioni,resto=c.qta,xd=[];
+    richiesto();var w=W(),resto=c.qta;
     if(!attivo(data)||data<c.data)throw Error('Data prelievo anteriore alla consegna o all’attivazione W100.');
     if(c.pgi||!Number.isFinite(resto)||resto<=0||r2(resto)!==resto)throw Error('Consegna o quantità non valida.');
     if(w.compiti.some(function(t){return t.tipo==='PICK'&&t.consegna===c.numero;}))throw Error('Prelievo già pianificato per la consegna '+c.numero+'.');
     if(w.ondate&&!ondata){c.ondata='in attesa';return [];}
+    var piano=pianoPrelievo(c,data),xd=piano.xd,f=piano.f;
+    var out=xd.map(function(x){
+      var pa=x.pa, residuo=r2(pa.qta-x.qta);if(pa.qtaOriginale==null)pa.qtaOriginale=pa.qta;
+      if(residuo<=1e-9){pa.stato='annullato';pa.confermato=data;pa.motivo='cross-docking verso consegna '+c.numero;}
+      else {pa.qta=residuo;pa.motivo='PUTAWAY residuo dopo cross-docking';}
+      return compito({tipo:'PICK',mat:c.materiale,qta:x.qta,quant:x.q.id,udc:x.q.udc,da:'GR-ZONE',a:'GI-ZONE',creato:data,rif:c.numero,consegna:c.numero,crossDock:true,putawayOrigine:pa.numero,ondata:ondata||''});
+    });
+    return out.concat(f.righe.map(function(x){return compito({tipo:'PICK',mat:c.materiale,qta:x.qta,quant:x.q.id,udc:x.q.udc,da:x.q.ubic,a:'GI-ZONE',creato:data,rif:c.numero,consegna:c.numero,ondata:ondata||''});}));
+  }
+  // Stessa allocazione fisica delle missioni reali, senza numeratori né modifiche.
+  // consumi contiene le quantità già assegnate teoricamente dalle altre consegne della simulazione.
+  function pianoPrelievo(c,data,consumi){
+    richiesto();var w=W(),u=w.ubicazioni,resto=c.qta,xd=[];consumi=consumi||Object.create(null);
+    if(!attivo(data)||data<c.data)throw Error('Data prelievo anteriore alla consegna o all’attivazione W100.');
+    if(c.pgi||!Number.isFinite(resto)||resto<=0||r2(resto)!==resto)throw Error('Consegna o quantità non valida.');
+    if(w.compiti.some(t=>t.tipo==='PICK'&&t.consegna===c.numero))throw Error('Prelievo già pianificato per la consegna '+c.numero+'.');
     if(!u['GI-ZONE']||u['GI-ZONE'].blocco)throw Error('Zona spedizione GI-ZONE bloccata.');
     // Prepara l'intero piano senza annullare o modificare compiti esistenti.
     if(w.crossDock&&u['GR-ZONE']&&!u['GR-ZONE'].blocco){
@@ -116,19 +132,13 @@ window.WM4 = (function () {
           var ap=aperti().filter(function(t){return t.quant===q.id;}),pa=ap.find(function(t){return t.tipo==='PUTAWAY';});
           if(!pa||pianoCompito(pa.numero)||pa.creato>data||pa.qta<=0||ap.some(function(t){return t!==pa&&!(t.tipo==='PICK'&&t.crossDock);})||
              Math.abs(riservato(q.id)-q.qta)>1e-9)return;
-          var x=r2(Math.min(pa.qta,resto));
+          var x=r2(Math.min(Math.max(0,pa.qta-(consumi[q.id]||0)),resto));if(x<=1e-9)return;
           xd.push({q:q,pa:pa,qta:x});resto=r2(resto-x);
         });
     }
-    var f=fifo(c.materiale,resto,['001','002'],function(q){return q.data<=data;});
+    var f=fifo(c.materiale,resto,['001','002'],function(q){return q.data<=data;},consumi);
     if(f.mancante>1e-9)throw Error('A magazzino mancano '+f.mancante+' '+c.materiale+' disponibili. Nessun compito modificato: controlla le messe a posto e le riserve.');
-    var out=xd.map(function(x){
-      var pa=x.pa, residuo=r2(pa.qta-x.qta);if(pa.qtaOriginale==null)pa.qtaOriginale=pa.qta;
-      if(residuo<=1e-9){pa.stato='annullato';pa.confermato=data;pa.motivo='cross-docking verso consegna '+c.numero;}
-      else {pa.qta=residuo;pa.motivo='PUTAWAY residuo dopo cross-docking';}
-      return compito({tipo:'PICK',mat:c.materiale,qta:x.qta,quant:x.q.id,udc:x.q.udc,da:'GR-ZONE',a:'GI-ZONE',creato:data,rif:c.numero,consegna:c.numero,crossDock:true,putawayOrigine:pa.numero,ondata:ondata||''});
-    });
-    return out.concat(f.righe.map(function(x){return compito({tipo:'PICK',mat:c.materiale,qta:x.qta,quant:x.q.id,udc:x.q.udc,da:x.q.ubic,a:'GI-ZONE',creato:data,rif:c.numero,consegna:c.numero,ondata:ondata||''});}));
+    return {xd:xd,f:f};
   }
   // Riconfezionamento: conferma fisica a scaffale, senza movimento IM né scrittura FI.
   function udcRiconfezionabile(id) {
@@ -267,6 +277,151 @@ window.WM4 = (function () {
   function consumaTerzista(mat, qta, forn) {
     var lista = inUbic('TERZI-' + forn).filter(function (q) { return q.mat === mat && q.qta > 0; }), resto = qta;
     lista.sort(function (a, b) { return a.data < b.data ? -1 : 1; }).forEach(function (q) { var d = Math.min(q.qta, resto); q.qta = r2(q.qta - d); resto = r2(resto - d); });
+  }
+  // ── Wave Management: simulazione finita, rilascio selettivo e tracciabile ──
+  function paramOndate(i){
+    richiesto();i=i||{};var base=oggi()>W().attivo?oggi():W().attivo,data=i.data||base,inizio=i.inizio||'06:00',fine=i.fine||'22:00';
+    tempo(data,inizio);tempo(data,fine);
+    if(data<base||inizio<'06:00'||fine>'22:00'||fine<=inizio)throw Error('Data/finestra non valida: stato corrente, turno 06:00–22:00.');
+    function intero(k,def,min,max){var v=i[k]==null?def:i[k];if(!/^\d+$/.test(String(v))||!Number.isInteger(+v)||+v<min||+v>max)throw Error(k+': indica un intero da '+min+' a '+max+'.');return +v;}
+    var SP=window.SP4,imballo=i.imballo||'EUR';
+    if(!SP||!SP.IMBALLI||!SP.IMBALLI[imballo])throw Error('Modulo spedizione o imballo non disponibile.');
+    return {data:data,inizio:inizio,fine:fine,addettiPick:intero('addettiPick',2,1,3),addettiPack:intero('addettiPack',1,1,8),minPack:intero('minPack',5,1,60),maxConsegne:intero('maxConsegne',4,1,20),buffer:intero('buffer',15,0,120),sogliaBaie:intero('sogliaBaie',85,1,100),imballo:imballo};
+  }
+  function stimaColliOndata(c,p){
+    var SP=window.SP4,m=N().materiale(c.materiale),sped=S().sped||{},im=Object.assign({},SP.IMBALLI[p.imballo],(sped.imballi||{})[p.imballo]||{}),key=c.materiale+'|'+p.imballo,reg=(sped.regole||{})[key]||SP.REGOLE[key],peso=Number(m.peso||1);
+    var max=Math.min(reg?reg.pezzi:im.max,Math.floor((im.portata-im.tara)/peso+1e-9));
+    if(String(m.um).toLowerCase()!=='pz'||!Number.isInteger(c.qta)||c.qta<=0||!Number.isInteger(max)||max<1||!(peso>0))throw Error('Packing non compatibile con materiale/unità di misura/portata dell’imballo.');
+    var cs=(sped.colli||[]).filter(x=>String(x.consegna)===String(c.numero)),imb=r2(cs.reduce((s,x)=>s+x.qta,0)),resto=r2(c.qta-imb);
+    if(resto<0||!Number.isInteger(resto)||cs.some(x=>x.materiale!==c.materiale||!Number.isInteger(x.qta)||x.qta<=0))throw Error('Colli esistenti non coerenti con la consegna.');
+    var nuovi=Math.ceil(resto/max);return {nuovi:nuovi,totali:cs.length+nuovi,perCollo:max};
+  }
+  function righeOndata(c,p,consumi){
+    var x=pianoPrelievo(c,p.data,consumi);
+    return x.xd.map(r=>({quant:r.q.id,udc:r.q.udc,da:r.q.ubic,a:'GI-ZONE',mat:r.q.mat,qta:r.qta,crossDock:true,consegna:c.numero})).concat(x.f.righe.map(r=>({quant:r.q.id,udc:r.q.udc,da:r.q.ubic,a:'GI-ZONE',mat:r.q.mat,qta:r.qta,crossDock:false,consegna:c.numero})));
+  }
+  // Schedulazione virtuale a passi di 5 minuti, con coppie compatibili, finestre e UdC non simultanee.
+  // I piani risultanti non sono assegnazioni registrate; i tempi del packing sono ipotesi dichiarate.
+  function slotOndate(tasks,da,p,busy){
+    var out=[],end=orarioMin(p.fine),data=p.data,w=W(),occupati=[];busy=busy||[];
+    var vivi=pianiRisorse().filter(x=>x.stato==='in_corso');
+    var tuttiPiani=pianiRisorse().filter(x=>x.stato!=='annullato'&&x.data===data);
+    tuttiPiani.forEach(x=>{var t=w.compiti.find(t=>String(t.numero)===String(x.compito));occupati.push({risorsa:x.risorsa,carrello:x.carrello,quant:t&&t.quant,da:orarioMin(x.inizio),a:orarioMin(x.fine)});});
+    occupati=occupati.concat(busy);
+    for(var t of tasks){
+      var req=requisitoCompito(t),slot=null;
+      for(var j=Math.ceil(da/5)*5;j+req.durata<=end&&!slot;j+=5){
+        var a=j+req.durata,over=occupati.concat(out).filter(x=>j<x.a&&x.da<a);
+        if(over.some(x=>t.quant&&x.quant===t.quant))continue;
+        if(Array.from({length:Math.ceil(req.durata/5)},(_,k)=>j+5*k).some(k=>over.filter(x=>x.da<k+5&&k<x.a).length>=p.addettiPick))continue;
+        for(var ris of w.risorse){for(var car of Object.keys(CARRELLI)){
+          if(!abilita(req,ris,car)||bloccoRisorsa(ris,car,data,oraMin(j),oraMin(a))||over.some(x=>x.risorsa===ris||x.carrello===car)||vivi.some(x=>x.risorsa===ris||x.carrello===car))continue;
+          slot={risorsa:ris,carrello:car,quant:t.quant,da:j,a:a,consegna:t.consegna||'',minuti:req.durata};break;
+        }if(slot)break;}
+      }
+      if(!slot)return null;out.push(slot);
+    }
+    return {slot:out,fine:out.reduce((m,x)=>Math.max(m,x.a),da),minuti:out.reduce((m,x)=>m+x.minuti,0)};
+  }
+  function pianoOndate(i){
+    var p=paramOndate(i),w=W(),s=S(),SP=window.SP4,sped=s.sped||{},data=p.data,inizio=orarioMin(p.inizio),fine=orarioMin(p.fine);
+    var avvisi=[],rinvii=[],waves=[],consumi=Object.create(null),trasporti=(sped.trasporti||[]).filter(t=>!t.partenza),baie=[];
+    // agendaBaie non deve inizializzare il sottosistema durante una semplice previsione.
+    if(s.sped&&Array.isArray(sped.trasporti)&&Array.isArray(sped.colli)){
+      baie=SP.agendaBaie(data,p.inizio).baie.map(b=>({baia:b.baia,saturazione:b.saturazione,utilizzo:b.utilizzo,minPrenotati:b.minPrenotati,inUso:b.inUso.slice()}));
+    }else baie=Object.keys(SP.BAIE||{}).map(b=>({baia:b,saturazione:0,utilizzo:0,minPrenotati:0,inUso:[]}));
+    baie.filter(b=>b.saturazione>=p.sogliaBaie).forEach(b=>avvisi.push({rif:b.baia,testo:'Saturazione prenotazioni '+b.saturazione+'%: monitorare ritardi e riprogrammazioni.'}));
+    function truck(c){return trasporti.find(t=>(t.consegne||[]).some(k=>String(k)===String(c.numero)));}
+    function baia(t){var b=t&&t.baia;return b&&!b.annullata&&!b.rinuncia&&!b.uscita?b:null;}
+    var tutte=(s.consegne||[]).filter(c=>c.wm&&c.tipo==='LF'&&c.pgi===false&&c.data<=data),attesa=tutte.filter(c=>c.ondata==='in attesa'),attesaIds=new Set(attesa.map(c=>String(c.numero)));
+    // Lavoro preesistente: le nuove ondate non utilizzano le stesse finestre o gli stessi colli.
+    var assegnati=pianiRisorse().filter(x=>pianoVivo(x)&&x.data===data),fineBack=assegnati.reduce((m,x)=>Math.max(m,orarioMin(x.fine)),inizio),backlog=[];
+    aperti().filter(t=>t.creato<=data&&!pianoCompito(t.numero)).forEach(t=>{
+      try{compitoPraticabile(t,data);backlog.push(t);}catch(err){avvisi.push({rif:t.numero,testo:'Compito preesistente non praticabile: '+err.message});}
+    });
+    var back=slotOndate(backlog,inizio,p,[]);
+    if(!back&&backlog.length){fineBack=fine;avvisi.push({rif:'Picking',testo:'La capacità del turno non copre il lavoro preesistente; rinvia le nuove ondate o modifica risorse/finestra.'});}
+    else if(back)fineBack=Math.max(fineBack,back.fine);
+    var colliBack=0;
+    tutte.filter(c=>!attesaIds.has(String(c.numero))).forEach(c=>{
+      try{colliBack+=stimaColliOndata(c,p).nuovi;}catch(err){avvisi.push({rif:c.numero,testo:'Packing preesistente da verificare: '+err.message});}
+    });
+    var finePackBack=fineBack+Math.ceil(colliBack/p.addettiPack)*p.minPack,cursore=finePackBack,inizioPrima=cursore;
+    if(finePackBack>fine)avvisi.push({rif:'Packing',testo:'Arretrato packing oltre il termine del turno.'});
+    // Termine camion = merce pronta prima dell'inizio della baia, al netto del buffer scelto.
+    // Una baia già troppo corta non può essere risolta semplicemente anticipando il picking.
+    function info(c){
+      var t=truck(c),b=baia(t),prio=prioritaConsegna(c,data),colli=stimaColliOndata(c,p),risco='',termine=fine,load=null;
+      if(b){
+        if(b.data<data)risco='Appuntamento baia scaduto: riprogramma il camion.';
+        else if(b.data===data)termine=Math.min(fine,orarioMin(b.inizio)-p.buffer);
+        var all=(t.consegne||[]).map(k=>(s.consegne||[]).find(c=>String(c.numero)===String(k))).filter(Boolean);
+        try{load=10+3*all.reduce((a,x)=>a+stimaColliOndata(x,p).totali,0);}catch(err){avvisi.push({rif:t.numero,testo:'Stima carico camion incompleta: '+err.message});}
+        if(load!=null&&load>orarioMin(b.fine)-orarioMin(b.inizio))risco='Finestra baia insufficiente: '+load+' min stimati per il camion; riprogramma.';
+      }
+      return {c:c,prio:prio,colli:colli,t:t&&t.numero||'',baia:b&&b.codice||'',dataBaia:b&&b.data||'',finestra:b?b.inizio+'–'+b.fine:'',termine:termine,caricoMin:load,risco:risco};
+    }
+    var candidati=[];
+    attesa.forEach(c=>{try{candidati.push(info(c));}catch(err){rinvii.push({consegna:c.numero,mat:c.materiale,motivo:err.message});}});
+    candidati.sort((a,b)=>a.termine-b.termine||confrontoPriorita(a.prio,b.prio)||String(a.c.numero).localeCompare(String(b.c.numero)));
+    var corrente=[];
+    function valuta(rows,da){
+      if(!rows.length)return null;
+      var tasks=rows.flatMap(r=>r.picks),pk=slotOndate(tasks,da,p,[]);
+      if(!pk)return null;
+      var colli=rows.reduce((s,r)=>s+r.colli.nuovi,0),durPack=Math.ceil(colli/p.addettiPack)*p.minPack,fp=pk.fine+durPack;
+      if(fp>fine||rows.some(r=>fp>r.termine))return null;
+      return {inizio:oraMin(Math.ceil(da/5)*5),finePick:oraMin(pk.fine),finePack:oraMin(fp),fineMin:fp,minutiPick:pk.minuti,minutiPack:colli*p.minPack,colli:colli,consegne:rows.map(r=>({numero:r.c.numero,mat:r.c.materiale,qta:r.c.qta,colli:r.colli.nuovi,pezziCollo:r.colli.perCollo,trasporto:r.t,baia:r.baia,dataBaia:r.dataBaia,finestra:r.finestra,termine:r.prio.termine,urgente:r.prio.urgente,caricoMin:r.caricoMin,picks:r.picks})),slot:pk.slot};
+    }
+    function chiudi(){
+      if(!corrente.length)return;var onda=valuta(corrente,cursore);
+      if(!onda)throw Error('Piano ondata diventato incoerente: aggiorna la simulazione.');
+      onda.proposta=waves.length+1;waves.push(onda);cursore=onda.fineMin;corrente=[];
+    }
+    candidati.forEach(r=>{
+      var c=r.c;
+      if(r.risco){rinvii.push({consegna:c.numero,mat:c.materiale,motivo:r.risco});return;}
+      try{r.picks=righeOndata(c,p,consumi);r.picks.forEach(t=>{requisitoCompito(t);if(!tragitto(t.da,t.a))throw Error('Ubicazione fuori dal modello delle percorrenze.');});}catch(err){rinvii.push({consegna:c.numero,mat:c.materiale,motivo:err.message});return;}
+      if(corrente.length>=p.maxConsegne||!valuta(corrente.concat(r),cursore))chiudi();
+      if(!valuta(corrente.concat(r),cursore)){
+        rinvii.push({consegna:c.numero,mat:c.materiale,motivo:r.dataBaia===data?'Capacità insufficiente prima della baia '+r.baia+' (buffer incluso): riprogramma o aumenta risorse.':'Capacità picking/packing insufficiente nella finestra o nessuna coppia compatibile.'});return;
+      }
+      corrente.push(r);r.picks.forEach(t=>{consumi[t.quant]=r2((consumi[t.quant]||0)+t.qta);});
+    });chiudi();
+    var incluse=new Set(waves.flatMap(o=>o.consegne.map(c=>String(c.numero))));
+    var camion=trasporti.map(t=>{
+      var b=baia(t);if(!b||b.data!==data)return null;
+      var cs=(t.consegne||[]).map(k=>(s.consegne||[]).find(c=>String(c.numero)===String(k))).filter(Boolean),mancanti=cs.filter(c=>!incluse.has(String(c.numero))&&!(statoPrelievo(c).stato==='C'&&stimaColliSicura(c)===0)).map(c=>c.numero);
+      var completate=waves.filter(o=>o.consegne.some(c=>c.trasporto===t.numero)).map(o=>o.finePack).sort(),ag=baie.find(a=>a.baia===b.codice),altri=ag&&ag.inUso.filter(id=>String(id)!==String(t.numero))||[];
+      if(mancanti.length)avvisi.push({rif:t.numero,testo:'Camion non completamente coperto dal piano: '+mancanti.join(', ')+'. Verifica le consegne già in lavoro.'});
+      if(altri.length)avvisi.push({rif:t.numero,testo:'Baia attualmente occupata da '+altri.join(', ')+': verificare rilascio effettivo.'});
+      return {numero:t.numero,baia:b.codice,finestra:b.inizio+'–'+b.fine,saturazione:ag?ag.saturazione:null,prontoPrevisto:completate.at(-1)||'',mancanti:mancanti,stato:mancanti.length?'DA VERIFICARE':altri.length?'RISCHIO OCCUPAZIONE':'COPERTO DAL PIANO'};
+    }).filter(Boolean);
+    function stimaColliSicura(c){try{return stimaColliOndata(c,p).nuovi;}catch(err){return -1;}}
+    // La firma rende impossibile rilasciare una proposta vecchia dopo variazioni di stock, risorse o appuntamenti.
+    var prima=waves[0],firma=prima?JSON.stringify([p,prima.consegne,prima.inizio,prima.finePick,prima.finePack,prima.slot,camion]):'';
+    return {parametri:p,ondate:waves,rinvii:rinvii,avvisi:avvisi,baie:baie,camion:camion,attesa:attesa.length,backlog:{compiti:backlog.length+assegnati.length,colli:colliBack,fineStimata:oraMin(Math.min(1439,inizioPrima)),oltreTurno:inizioPrima>fine},firma:firma};
+  }
+  function rilasciaOndataPianificata(i){
+    richiesto();var n=N(),data=n.data(i.data),p=pianoOndate(i),onda=p.ondate[0],w=W();
+    if(!onda)throw Error('Nessuna ondata fattibile da rilasciare.');
+    if(!i.firma||i.firma!==p.firma)throw Error('Proposta cambiata: ricalcola e verifica la prima ondata prima di rilasciare.');
+    var snapshot=JSON.parse(JSON.stringify(S()));
+    try{
+      var nome='ONDA-'+((w.ondateRilasciate||[]).length+1),tutti=[];
+      onda.consegne.forEach(r=>{
+        var c=S().consegne.find(c=>String(c.numero)===String(r.numero)&&c.ondata==='in attesa'&&c.pgi===false);
+        if(!c)throw Error('Consegna non più in attesa: '+r.numero);
+        var tasks=creaPrelievo(c,data,nome);c.ondata=nome;tutti=tutti.concat(tasks);
+      });
+      // Giro a serpentina come nel rilascio classico, con cross-docking prima della messa a posto residua.
+      function ord(a,b){var x=geometriaUbic(a),y=geometriaUbic(b);if(!x||!y)return a.localeCompare(b);return x.x-y.x||((Math.floor(x.x/8)%2===0?1:-1)*(x.y-y.y))||x.z-y.z;}
+      tutti.sort((a,b)=>Number(!!b.crossDock)-Number(!!a.crossDock)||ord(a.da,b.da)||(+a.numero)-(+b.numero)).forEach((t,k)=>{t.seq=k+1;});
+      function percorso(ts){var da='GI-ZONE',sum=0;for(var t of ts){var x=tragitto(da,t.da);if(!x)return null;sum+=x.metri;da=t.da;}var r=tragitto(da,'GI-ZONE');return r?r2(sum+r.metri):null;}
+      var perOrdine=r2(onda.consegne.reduce((sum,c)=>sum+(percorso(tutti.filter(t=>String(t.consegna)===String(c.numero)))||0),0)),metri=percorso(tutti);
+      (w.ondateRilasciate=w.ondateRilasciate||[]).push({nome:nome,data:data,consegne:onda.consegne.map(c=>c.numero),compiti:tutti.map(t=>t.numero),metriOrdine:perOrdine,metriOnda:metri,pianificata:true,inizioPrevisto:onda.inizio,finePickingPrevista:onda.finePick,finePackingPrevista:onda.finePack,colliPrevisti:onda.colli,parametri:p.parametri});
+      n.salva();return '<p>Ondata <b>'+L.esc(nome)+'</b> rilasciata: '+onda.consegne.length+' consegne, '+tutti.length+' compiti PICK. Prenotazioni di stock registrate; orari solo stimati. Pianifica le risorse e conferma in RF.</p>';
+    }catch(err){var s=S();Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,snapshot);throw err;}
   }
   // ── Priorità di picking e prevenzione dei fermi (modalità facoltativa) ──
   function prioritaAttiva(){return !!(W()&&W().prioritaPicking&&W().prioritaPicking.attiva);}
@@ -1758,7 +1913,7 @@ window.WM4 = (function () {
       return {mat: m, um: S().materiali[m].um, w100: r2(somma(function () { return true; }) - viaggio - dep), viaggio: viaggio, d200: dep, contabile: r2(S().giacenze[m] || 0)};
     });
   }
-  return {prioritaAttiva:prioritaAttiva,configuraPriorita:configuraPriorita,impostaUrgenzaPicking:impostaUrgenzaPicking,monitorPrioritaPicking:monitorPrioritaPicking,codaCompiti:codaCompiti,regoleReintegro:regoleReintegro,salvaRegolaReintegro:salvaRegolaReintegro,rimuoviRegolaReintegro:rimuoviRegolaReintegro,proposteReintegro:proposteReintegro,creaReintegro:creaReintegro,controlTower:controlTower,confrontaTower:confrontaTower,economiaTower:economiaTower,simulaFlussi:simulaFlussi,statoFlussi:statoFlussi,produttivitaTurno:produttivitaTurno,geometriaUbic:geometriaUbic,tragitto:tragitto,tariffeLogistica:tariffeLogistica,salvaTariffeLogistica:salvaTariffeLogistica,stimaCompito:stimaCompito,simulaTragitti:simulaTragitti,applicaSequenzaTragitti:applicaSequenzaTragitti,costiLogistica:costiLogistica,indisponibilitaRisorse:indisponibilitaRisorse,programmaIndisponibilita:programmaIndisponibilita,revocaIndisponibilita:revocaIndisponibilita,CARRELLI:CARRELLI,ABILITAZIONI:ABILITAZIONI,pianiRisorse:pianiRisorse,pianoCompito:pianoCompito,requisitoCompito:requisitoCompito,pianificaCompito:pianificaCompito,propostaRisorse:propostaRisorse,pianificaAutomatico:pianificaAutomatico,avviaCompito:avviaCompito,annullaPiano:annullaPiano,monitorRisorse:monitorRisorse,YARD_POSTI:YARD_POSTI,BAIE_GR:BAIE_GR,visiteYard:visiteYard,prenotaInbound:prenotaInbound,registraOutbound:registraOutbound,ingressoYard:ingressoYard,attraccaInbound:attraccaInbound,liberaInbound:liberaInbound,annullaVisita:annullaVisita,uscitaYard:uscitaYard,monitorYard:monitorYard,verificaMigoYard:verificaMigoYard,registraMigoYard:registraMigoYard,verificaFinestraUscita:verificaFinestraUscita,visitaTrasporto:visitaTrasporto,verificaAttraccoOut:verificaAttraccoOut,attraccoOut:attraccoOut,rilascioOut:rilascioOut,TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
+  return {pianoOndate:pianoOndate,rilasciaOndataPianificata:rilasciaOndataPianificata,prioritaAttiva:prioritaAttiva,configuraPriorita:configuraPriorita,impostaUrgenzaPicking:impostaUrgenzaPicking,monitorPrioritaPicking:monitorPrioritaPicking,codaCompiti:codaCompiti,regoleReintegro:regoleReintegro,salvaRegolaReintegro:salvaRegolaReintegro,rimuoviRegolaReintegro:rimuoviRegolaReintegro,proposteReintegro:proposteReintegro,creaReintegro:creaReintegro,controlTower:controlTower,confrontaTower:confrontaTower,economiaTower:economiaTower,simulaFlussi:simulaFlussi,statoFlussi:statoFlussi,produttivitaTurno:produttivitaTurno,geometriaUbic:geometriaUbic,tragitto:tragitto,tariffeLogistica:tariffeLogistica,salvaTariffeLogistica:salvaTariffeLogistica,stimaCompito:stimaCompito,simulaTragitti:simulaTragitti,applicaSequenzaTragitti:applicaSequenzaTragitti,costiLogistica:costiLogistica,indisponibilitaRisorse:indisponibilitaRisorse,programmaIndisponibilita:programmaIndisponibilita,revocaIndisponibilita:revocaIndisponibilita,CARRELLI:CARRELLI,ABILITAZIONI:ABILITAZIONI,pianiRisorse:pianiRisorse,pianoCompito:pianoCompito,requisitoCompito:requisitoCompito,pianificaCompito:pianificaCompito,propostaRisorse:propostaRisorse,pianificaAutomatico:pianificaAutomatico,avviaCompito:avviaCompito,annullaPiano:annullaPiano,monitorRisorse:monitorRisorse,YARD_POSTI:YARD_POSTI,BAIE_GR:BAIE_GR,visiteYard:visiteYard,prenotaInbound:prenotaInbound,registraOutbound:registraOutbound,ingressoYard:ingressoYard,attraccaInbound:attraccaInbound,liberaInbound:liberaInbound,annullaVisita:annullaVisita,uscitaYard:uscitaYard,monitorYard:monitorYard,verificaMigoYard:verificaMigoYard,registraMigoYard:registraMigoYard,verificaFinestraUscita:verificaFinestraUscita,visitaTrasporto:visitaTrasporto,verificaAttraccoOut:verificaAttraccoOut,attraccoOut:attraccoOut,rilascioOut:rilascioOut,TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
     inviaTerzista: inviaTerzista, consumaTerzista: consumaTerzista, spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, creaPrelievoReso: creaPrelievoReso, frazionaUdc: frazionaUdc, accorpaUdc: accorpaUdc, udcRiconfezionabili: udcRiconfezionabili, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
     pianoUscitaSpedizione: pianoUscitaSpedizione, uscitaSpedizione: uscitaSpedizione, approvvigiona: approvvigiona, consumaPSA: consumaPSA, trasferisci: trasferisci, conferma: conferma, letturaUdcValida: letturaUdcValida, residuoRecupero: residuoRecupero, recuperiPendenti: recuperiPendenti, recuperaPrelievo: recuperaPrelievo, annulla: annulla, quadratura: quadratura,
     entrataBloccata: entrataBloccata, blocca: blocca, annullaBlocco: annullaBlocco, sblocca: sblocca, rottama: rottama, bloccati: bloccati, bloccato: bloccato,

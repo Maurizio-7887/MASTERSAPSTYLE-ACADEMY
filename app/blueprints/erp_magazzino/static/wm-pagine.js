@@ -23,7 +23,7 @@
   }
   function navMonitor(){
     var vista=radice.dataset.monitorVista||'operativo';
-    return '<div class="lab-filtro" style="gap:8px;margin-bottom:12px">'+[['operativo','Monitor operativo'],['reintegro','Reintegro picking'],['priorita','Priorità picking'],['yard','Piazzale e ricevimento'],['risorse','Operatori e carrelli'],['tragitti','Tragitti e costi'],['flussi','Flussi e congestione'],['tower','Control Tower']].map(function(x){return '<button type="button" class="lab-btn '+(x[0]===vista?'':'sec')+'" data-monitor-vista="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
+    return '<div class="lab-filtro" style="gap:8px;margin-bottom:12px">'+[['operativo','Monitor operativo'],['reintegro','Reintegro picking'],['priorita','Priorità picking'],['ondate','Wave Management'],['yard','Piazzale e ricevimento'],['risorse','Operatori e carrelli'],['tragitti','Tragitti e costi'],['flussi','Flussi e congestione'],['tower','Control Tower']].map(function(x){return '<button type="button" class="lab-btn '+(x[0]===vista?'':'sec')+'" data-monitor-vista="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
   }
   function collegaNavMonitor(){radice.querySelectorAll('[data-monitor-vista]').forEach(function(b){b.onclick=function(){radice.dataset.monitorVista=b.dataset.monitorVista;rendi();};});}
   function dataPiano(){return radice.dataset.giornoPiano||WM.oggi()||W().attivo;}
@@ -33,6 +33,29 @@
   function etVis(v){return v.id+' · '+v.tipo+' · '+v.targa+' · '+v.baia+' · '+v.stato;}
   function dataOra(ts){return ts?fd(ts.slice(0,10))+' '+ts.slice(11):'—';}
   function barraK(p){return '<b>'+n0(p)+'%</b><div style="height:8px;min-width:80px;background:#dbe2ea;border-radius:4px;overflow:hidden"><div style="height:100%;width:'+Math.min(100,p)+'%;background:'+(p>=90?'#c2410c':p>=75?'#ca8a04':'#137c65')+'"></div></div>';}
+  function mostraOndate(){
+    var ds=radice.dataset,base=WM.oggi()>W().attivo?WM.oggi():W().attivo,cfg={};
+    try{cfg=JSON.parse(ds.waveConfig||'{}');}catch(err){cfg={};}
+    if(!cfg.data||cfg.data<base)cfg.data=base;
+    var m=WM.pianoOndate(cfg),p=m.parametri,prima=m.ondate[0],proposte=m.ondate.flatMap(o=>o.consegne.map(c=>Object.assign({proposta:o.proposta},c))),history=(W().ondateRilasciate||[]).filter(o=>o.pianificata);
+    function pct(v){return v==null?'—':n0(v)+'%';}
+    function barra(v){return '<b>'+pct(v)+'</b><div style="background:#dbe2ea;border-radius:4px;height:7px;min-width:70px"><div style="background:'+(v>=p.sogliaBaie?'#b45309':'#0f766e')+';height:7px;width:'+Math.min(100,v||0)+'%"></div></div>';}
+    radice.innerHTML=navMonitor()+'<p class="lab-nota"><b>Wave Management:</b> simula il turno prima di rilasciare le missioni. Sono ammesse solo consegne già in attesa di ondata, con scorta fisica disponibile o cross-docking idoneo. Il picking usa coppie operatore/carrello compatibili; il packing viene stimato in base alla portata dell’imballo, ai colli e agli addetti. Gli orari sono stime, non assegnazioni o prenotazioni.</p>'+
+      '<div class="kpi4"><div><b>'+m.attesa+'</b><span>consegne in attesa</span></div><div><b>'+m.ondate.length+'</b><span>ondate fattibili</span></div><div><b>'+m.rinvii.length+'</b><span>consegne rinviate</span></div><div><b>'+proposte.length+'</b><span>consegne nel piano</span></div></div>'+
+      L.scheda('','Pianifica il turno','Simulazione e rilascio selettivo',L.modulo('wav',[['data','Data operativa','date',p.data],['inizio','Dalle HH:MM','text',p.inizio],['fine','Alle HH:MM','text',p.fine],['addettiPick','Coppie picking contemporanee (max 3)','num',p.addettiPick],['addettiPack','Addetti al packing','num',p.addettiPack],['minPack','Minuti stimati per collo','num',p.minPack],['maxConsegne','Massimo consegne per ondata','num',p.maxConsegne],['buffer','Anticipo merce pronta prima baia (min)','num',p.buffer],['sogliaBaie','Soglia di allerta baie (%)','num',p.sogliaBaie],['imballo','Imballo previsto','select',p.imballo,Object.keys(window.SP4.IMBALLI).map(k=>[k,k+' · '+window.SP4.IMBALLI[k].nome])]], [['sim','Simula / aggiorna piano'],...(prima?[['rel','Rilascia SOLO la prima ondata']]:[])])+
+      '<p class="lab-nota">Per mettere le nuove consegne in attesa: Innovazione → Ondate → abilita il prelievo a ondate. Il rilascio ricalcola e riserva le UdC della prima proposta; non crea colli, non sposta merci, non assegna mezzi e non registra il 601. Dopo ogni rilascio ricalcola il piano.</p>'+
+      '<p class="lab-nota"><b>Arretrato considerato:</b> '+m.backlog.compiti+' compiti aperti e '+m.backlog.colli+' colli da preparare; nuovo lavoro dopo '+e(m.backlog.fineStimata)+(m.backlog.oltreTurno?' (oltre turno)':'')+'. Stima conservativa: il packing di ciascuna ondata parte dopo la fine del relativo picking.</p>')+
+      L.scheda('','Agenda picking e packing','Sequenza proposta delle ondate',L.tabella(['Ondata','Consegne','Compiti PICK›','Colli›','Inizio','Fine picking','Fine packing','Minuti lavoro pick›','Minuti lavoro pack›'],m.ondate.map(o=>[o.proposta,e(o.consegne.map(c=>c.numero).join(', ')),o.consegne.reduce((s,c)=>s+c.picks.length,0),o.colli,o.inizio,o.finePick,o.finePack,o.minutiPick,o.minutiPack]),'Nessuna ondata fattibile nella finestra.'))+
+      L.scheda('','Consegne incluse','Allocazioni e finestre di spedizione',L.tabella(['Ondata','Consegna','Articolo','Quantità›','Colli stimati›','Trasporto','Baia / finestra','Termine cliente o baia','Priorità'],proposte.map(c=>[c.proposta,e(c.numero),e(c.mat),n0(c.qta)+' '+e(um(c.mat)),c.colli,e(c.trasporto||'Da creare'),c.baia?e(c.baia)+' · '+fd(c.dataBaia)+' '+e(c.finestra):'Da prenotare',c.termine?fd(c.termine.slice(0,10))+' '+e(c.termine.slice(11)):'—',c.urgente?'Urgente':'Ordinaria']),'Nessuna consegna inclusa.')+
+        L.tabella(['Ondata','Consegna','UdC','Origine','Destinazione','Quantità›','Flusso'],proposte.flatMap(c=>c.picks.map(t=>[c.proposta,e(c.numero),e(t.udc||t.quant),e(t.da),e(t.a),n0(t.qta)+' '+e(um(t.mat)),t.crossDock?'Cross-docking':'Scaffale FIFO'])),'Nessuna UdC proposta.'))+
+      L.scheda('','Finestre simulate di picking','Coppie compatibili, non assegnazioni registrate',L.tabella(['Ondata','Consegna','Quanto','Operatore','Carrello','Dalle','Alle'],m.ondate.flatMap(o=>o.slot.map(x=>[o.proposta,e(x.consegna),e(x.quant),e(x.risorsa),e(x.carrello),String(Math.floor(x.da/60)).padStart(2,'0')+':'+String(x.da%60).padStart(2,'0'),String(Math.floor(x.a/60)).padStart(2,'0')+':'+String(x.a%60).padStart(2,'0')])),'Nessuna finestra simulata.'))+
+      L.scheda('','Camion e saturazione delle baie','Appuntamenti esistenti: nessuna nuova prenotazione',L.tabella(['Baia','Minuti prenotati›','Saturazione pianificata','Utilizzo al momento osservato','Trasporti presenti'],m.baie.map(b=>[e(b.baia),b.minPrenotati,barra(b.saturazione),pct(b.utilizzo),e(b.inUso.join(', ')||'—')]))+
+        L.tabella(['Camion','Baia','Finestra','Fine packing proposta','Consegne da verificare','Esito stimato'],m.camion.map(t=>[e(t.numero),e(t.baia),e(t.finestra),e(t.prontoPrevisto||'—'),e(t.mancanti.join(', ')||'—'),e(t.stato)]),'Nessun camion prenotato nella data.'))+
+      L.scheda('','Rinvii e criticità','Azioni prima del rilascio',L.tabella(['Consegna','Materiale','Motivo / azione'],m.rinvii.map(r=>[e(r.consegna),e(r.mat),e(r.motivo)]),'Nessuna consegna rinviata.')+
+        L.tabella(['Riferimento','Avviso'],m.avvisi.map(a=>[e(a.rif),e(a.testo)]),'Nessun preallarme.'))+
+      L.scheda('','Ondate rilasciate dal pianificatore','Avanzamento reale dei compiti RF',L.tabella(['Ondata','Data','Consegne','Finestra stimata','Colli previsti›','PICK confermati / tot.'],history.slice().reverse().map(o=>[e(o.nome),fd(o.data),e(o.consegne.join(', ')),e(o.inizioPrevisto+'–'+o.finePackingPrevista),o.colliPrevisti,W().compiti.filter(t=>o.compiti.includes(t.numero)&&t.stato==='confermato').length+' / '+o.compiti.length]),'Ancora nessuna ondata rilasciata dal pianificatore.')+'<button type="button" class="lab-btn" data-monitor-vista="risorse">Pianifica operatori e carrelli</button>');
+    L.collega(radice,'wav',{sim:function(v){var q=WM.pianoOndate(v);ds.waveConfig=JSON.stringify(q.parametri);rendi();return '<!--info--><p>Simulazione aggiornata.</p>';},rel:function(v){var out=WM.rilasciaOndataPianificata(Object.assign({},v,{firma:m.firma}));ds.waveConfig=JSON.stringify(m.parametri);return out;}},rendi);collegaNavMonitor();
+  }
   function mostraPrioritaPicking(){
     var ds=radice.dataset,base=WM.oggi()>W().attivo?WM.oggi():W().attivo,d=ds.prioritaData&&ds.prioritaData>=base?ds.prioritaData:base,m=WM.monitorPrioritaPicking(d),empty=[['','— seleziona —']];
     var opt=empty.concat(m.consegne.map(c=>[c.numero,c.numero+' · '+c.mat+' · '+(c.urgente?'URGENTE':'Automatica')]));
@@ -558,8 +581,9 @@
       // Il link didattico apre la vista Control Tower una sola volta; i tab restano navigabili.
       if (!radice.dataset.monitorVista) {
         radice.dataset.monitorVista='operativo';
-        try { var richiesta=new URLSearchParams(location.search).get('vista'); if(['tower','reintegro','priorita'].includes(richiesta))radice.dataset.monitorVista=richiesta; } catch (x) { /* default operativo */ }
+        try { var richiesta=new URLSearchParams(location.search).get('vista'); if(['tower','reintegro','priorita','ondate'].includes(richiesta))radice.dataset.monitorVista=richiesta; } catch (x) { /* default operativo */ }
       }
+      if(radice.dataset.monitorVista==='ondate'){mostraOndate();return;}
       if(radice.dataset.monitorVista==='priorita'){mostraPrioritaPicking();return;}
       if(radice.dataset.monitorVista==='reintegro'){mostraReintegro();return;}
       if(radice.dataset.monitorVista==='yard'){mostraYard();return;}
