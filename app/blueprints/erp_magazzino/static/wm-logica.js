@@ -48,7 +48,7 @@ window.WM4 = (function () {
   var numUdc = function () { return String(N().numero('udc')); };
   function libera(mat, escludi) {
     var u = W().ubicazioni, t = tipoMat(mat) === 'ROH' ? '002' : '001';
-    var cand = Object.keys(u).filter(function (b) { return u[b].tipo === t && !u[b].blocco && b !== escludi; }).sort();
+    var cand = Object.keys(u).filter(function (b) { return u[b].tipo === t && !u[b].blocco && b !== escludi && !riservataPicking(b,mat); }).sort();
     if (t === '002') {   // aggiunta a scorta esistente
       var stesso = cand.filter(function (b) { return (inUbic(b).some(function (q) { return q.mat === mat; }) || aperti().some(function (t) { return t.a === b && t.mat === mat; })) && occupazione(b) < u[b].cap; })[0];
       if (stesso) return stesso;
@@ -168,6 +168,7 @@ window.WM4 = (function () {
     var a = String(i.a || '').trim().toUpperCase(), u = w.ubicazioni[a];
     if (!u || u.blocco || u.tipo !== w.ubicazioni[q.ubic].tipo)
       throw Error('Scegli una ubicazione libera dello stesso tipo magazzino.');
+    if (riservataPicking(a,q.mat)) throw Error('Ubicazione riservata al picking di un altro articolo.');
     if (occupazione(a) >= u.cap) throw Error('Ubicazione di destinazione piena, anche considerando i compiti in arrivo.');
     if (u.tipo === '002' && (inUbic(a).some(function (x) { return x.mat !== q.mat; }) ||
         aperti().some(function (t) { return t.a === a && t.mat !== q.mat; })))
@@ -267,6 +268,84 @@ window.WM4 = (function () {
     var lista = inUbic('TERZI-' + forn).filter(function (q) { return q.mat === mat && q.qta > 0; }), resto = qta;
     lista.sort(function (a, b) { return a.data < b.data ? -1 : 1; }).forEach(function (q) { var d = Math.min(q.qta, resto); q.qta = r2(q.qta - d); resto = r2(resto - d); });
   }
+  // ── Reintegro picking min/max (facoltativo, separato dalle scorte IM) ──
+  function regoleReintegro(){return Object.values((W()&&W().regoleReintegro)||{}).sort((a,b)=>a.ubic.localeCompare(b.ubic));}
+  function regolaPerUbic(b){var r=W()&&W().regoleReintegro;return r&&Object.prototype.hasOwnProperty.call(r,b)?r[b]:null;}
+  function riservataPicking(b,mat){var r=regolaPerUbic(b);return !!(r&&r.mat!==mat);}
+  function tipoReintegro(mat){return tipoMat(mat)==='ROH'?'002':'001';}
+  function qtaReintegro(v,nome,mat){
+    if(typeof v!=='number'&&!/^\d+(?:[.,]\d{1,2})?$/.test(String(v||'').trim()))throw Error(nome+': indica un numero senza separatore delle migliaia.');
+    var x=L.num(v,nome,0);
+    if(!Number.isFinite(x)||x<0||r2(x)!==x||(String(N().materiale(mat).um).toLowerCase()==='pz'&&!Number.isInteger(x)))throw Error(nome+': quantità incoerente con l’unità di misura.');
+    return x;
+  }
+  function validaUbicReintegro(b,mat){
+    var u=W().ubicazioni[b];
+    if(!u||u.tipo!==tipoReintegro(mat)||!(u.cap>0)||u.blocco)throw Error('Scegli una ubicazione fisica non bloccata del tipo corretto.');
+    if(inUbic(b).some(q=>q.mat!==mat)||aperti().some(t=>t.a===b&&t.mat!==mat))throw Error('Ubicazione con materiale diverso presente o in arrivo: libera la destinazione prima.');
+    return u;
+  }
+  function salvaRegolaReintegro(i){
+    richiesto();var n=N(),w=W(),b=String(i.ubic||'').trim().toUpperCase(),mat=String(i.mat||'').trim();
+    n.materiale(mat);var u=validaUbicReintegro(b,mat);
+    if(aperti().some(t=>t.a===b&&t.reintegro))throw Error('Prima conferma o annulla i compiti di reintegro aperti per questa ubicazione.');
+    var min=qtaReintegro(i.minimo,'Minimo',mat),max=qtaReintegro(i.massimo,'Massimo',mat);
+    if(max<=min||max>u.cap*(UDC[tipoMat(mat)]||50))throw Error('Massimo superiore al minimo e non oltre la capacità nominale delle UdC.');
+    (w.regoleReintegro=w.regoleReintegro||{})[b]={ubic:b,mat:mat,minimo:min,massimo:max};
+    n.salva();return '<p class="lab-nota">Regola min/max salvata per '+L.esc(b)+' · '+L.esc(mat)+'. Nessun movimento di merce.</p>';
+  }
+  function rimuoviRegolaReintegro(i){
+    richiesto();var b=String(i.ubic||'').trim().toUpperCase();
+    if(!regolaPerUbic(b))throw Error('Scegli una regola attiva.');
+    if(aperti().some(t=>t.a===b&&t.reintegro))throw Error('Prima conferma o annulla i compiti di reintegro aperti per questa ubicazione.');
+    delete W().regoleReintegro[b];N().salva();return '<p class="lab-nota">Regola rimossa. Nessun movimento di merce.</p>';
+  }
+  function analizzaReintegro(r,data,assegnati){
+    var w=W(),b=r.ubic,u=w.ubicazioni[b],ap=aperti();
+    var sum=(xs,f)=>r2(xs.reduce((s,x)=>s+f(x),0));
+    var fisica=sum(inUbic(b).filter(q=>q.mat===r.mat&&q.qta>0),q=>q.qta),
+        arrivi=sum(ap.filter(t=>t.a===b&&t.mat===r.mat&&t.da!==b),t=>t.qta),
+        uscite=sum(ap.filter(t=>t.da===b&&t.mat===r.mat&&t.a!==b),t=>t.qta);
+    var prevista=Math.max(0,r2(fisica+arrivi-uscite)),posti=u?Math.max(0,u.cap-occupazione(b)):0;
+    var x={ubic:b,mat:r.mat,um:N().materiale(r.mat).um,minimo:r.minimo,massimo:r.massimo,fisica,arrivi,uscite,prevista,posti,proposta:[],quantita:0,residuo:0,stato:'OK',motivo:'Sopra il minimo.'};
+    if(!u||u.blocco||u.tipo!==tipoReintegro(r.mat)||inUbic(b).some(q=>q.mat!==r.mat)||ap.some(t=>t.a===b&&t.mat!==r.mat)){
+      x.stato='BLOCCATO';x.motivo='Ubicazione bloccata o non compatibile: verificare struttura e merce.';return x;
+    }
+    if(prevista>r.massimo){x.stato='ECCEDENZA';x.motivo='Scorta prevista sopra il massimo: valutare trasferimento.';return x;}
+    if(prevista>r.minimo){if(fisica<=r.minimo&&arrivi>0){x.stato='IN ARRIVO';x.motivo='Compiti già aperti coprono la soglia: confermarli in RF.';}return x;}
+    var fabbisogno=Math.max(0,r2(r.massimo-prevista)),spazioQ=Math.max(0,r2(r.massimo-fisica-arrivi)),capQ=Math.min(fabbisogno,spazioQ);
+    // Solo UdC intere, libere, della riserva fisica; non si sottrae merce da altre ubicazioni di picking.
+    var fonti=quanti(q=>{
+      if(assegnati.has(q.id)||!q.udc||q.qta<=0||q.mat!==r.mat||q.ubic===b||regolaPerUbic(q.ubic)||q.data>data||riservato(q.id)>0||!w.ubicazioni[q.ubic]||w.ubicazioni[q.ubic].blocco||w.ubicazioni[q.ubic].tipo!==u.tipo||quanti(y=>y.udc===q.udc&&y.qta>0).length!==1)return false;
+      try{dataRiconfezionamento(data,q);}catch(e){return false;}return true;
+    }).sort((a,b)=>a.data.localeCompare(b.data)||a.ubic.localeCompare(b.ubic)||a.id.localeCompare(b.id));
+    fonti.forEach(q=>{
+      if(posti<=x.proposta.length||q.qta>capQ+1e-9)return;
+      assegnati.add(q.id);x.proposta.push({quant:q.id,udc:q.udc,da:q.ubic,a:b,mat:q.mat,qta:q.qta,lotto:q.lotto||'',dataEntrata:q.data});
+      x.quantita=r2(x.quantita+q.qta);capQ=r2(capQ-q.qta);
+    });
+    x.residuo=Math.max(0,r2(fabbisogno-x.quantita));
+    if(x.quantita>0){
+      x.stato=x.residuo>0?'PARZIALE':'DA REINTEGRARE';x.motivo=x.residuo>0?'Copertura parziale: restano '+x.residuo+' '+x.um+'.':'Proposta compatibile con capacità e massimo.';
+    }else{
+      x.stato='NON COPERTO';x.motivo=!posti?'Nessun posto fisico libero; completa prima prelievi/trasferimenti aperti.':spazioQ<=0?'Massimo impegnato da scorta e arrivi: completare prima i movimenti aperti.':'Nessuna UdC intera libera e compatibile con il massimo: verificare riserva o riconfezionamento.';
+    }
+    return x;
+  }
+  function proposteReintegro(data){
+    richiesto();var base=oggi()>W().attivo?oggi():W().attivo;data=data||base;L.dataOk(data);
+    if(!Number.isFinite(Date.parse(data+'T00:00:00Z'))||new Date(data+'T00:00:00Z').toISOString().slice(0,10)!==data)throw Error('Data operativa non valida.');
+    if(data<base)throw Error('Data anteriore all’ultima operazione: le proposte usano lo stato corrente, non storico.');
+    var assegnati=new Set();return regoleReintegro().map(r=>analizzaReintegro(r,data,assegnati));
+  }
+  function creaReintegro(i){
+    richiesto();var n=N(),data=n.data(i.data),b=String(i.ubic||'').trim().toUpperCase();
+    if(!regolaPerUbic(b))throw Error('Scegli una regola attiva.');
+    var p=proposteReintegro(data).find(x=>x.ubic===b);
+    if(!p||!p.proposta.length)throw Error(p?p.motivo:'Nessuna proposta valida.');
+    var ts=p.proposta.map(q=>compito({tipo:'TRASF',mat:q.mat,qta:q.qta,quant:q.quant,udc:q.udc,da:q.da,a:q.a,creato:data,rif:'REINTEGRO '+b,motivo:'Min/max picking',reintegro:true}));
+    n.salva();return '<p class="lab-nota">Compiti '+ts.map(t=>t.numero).join(', ')+' creati. Merce ancora in riserva: conferma dalla pistola RF per trasferire le UdC.</p>';
+  }
   // ── trasferimento tra ubicazioni (LT10 / /SCWM/ADHU) ──
   function trasferisci(i, opzioni) {
     richiesto(); var n = N(), data = n.data(i.data), u = W().ubicazioni;
@@ -278,6 +357,7 @@ window.WM4 = (function () {
     if (u[a].blocco || u[q.ubic].blocco) throw Error('Ubicazione bloccata.');
     if (a===q.ubic) throw Error('Destinazione uguale all’origine.');
     if (u[a].tipo !== u[q.ubic].tipo && !TIPI[u[a].tipo].interim) throw Error('Il trasferimento manuale resta nello stesso tipo magazzino (' + u[q.ubic].tipo + ').');
+    if (riservataPicking(a,q.mat)) throw Error('Ubicazione riservata al picking di un altro articolo.');
     if (u[a].cap && occupazione(a) >= u[a].cap) throw Error('Ubicazione ' + a + ' piena.');
     var t = compito({tipo: 'TRASF', mat: q.mat, qta: q.qta, quant: q.id, udc: q.udc, da: q.ubic, a: a, creato: data, rif: 'LT10', motivo: String(i.motivo || '')});
     if (!opzioni || !opzioni.differisciSalvataggio) n.salva(); return '<p class="lab-nota">Compito ' + t.numero + ': UdC ' + q.udc + ' da ' + t.da + ' a ' + t.a + '. Confermalo con la pistola RF.</p>';
@@ -375,6 +455,7 @@ window.WM4 = (function () {
     if(t.tipo==='PUTAWAY'&&aperti().some(function(x){return x.quant===q.id&&x.tipo==='PICK'&&x.crossDock;})) throw Error('Prima conferma tutti i PICK cross-docking della UdC in ricevimento, poi il PUTAWAY residuo. Nessun movimento.');
     if(intera&&Math.abs(q.qta-t.qta)>1e-9) throw Error('La UdC non corrisponde più alla quantità del compito. Nessun movimento.');
     if(diff>0&&(!u.DIFF||u.DIFF.blocco)) throw Error('Zona differenze 999 non disponibile: nessun movimento registrato.');
+    if(intera && riservataPicking(t.a,t.mat)) throw Error('Ubicazione riservata al picking di un altro articolo.');
     if(intera && u[t.a].cap && t.da!==t.a && occupazione(t.a)-1>=u[t.a].cap)
       throw Error('Ubicazione di destinazione piena. Nessun movimento registrato.');
     var finePiano=verificaFineRisorsa(t,i,data);
@@ -1601,7 +1682,7 @@ window.WM4 = (function () {
       return {mat: m, um: S().materiali[m].um, w100: r2(somma(function () { return true; }) - viaggio - dep), viaggio: viaggio, d200: dep, contabile: r2(S().giacenze[m] || 0)};
     });
   }
-  return {controlTower:controlTower,confrontaTower:confrontaTower,economiaTower:economiaTower,simulaFlussi:simulaFlussi,statoFlussi:statoFlussi,produttivitaTurno:produttivitaTurno,geometriaUbic:geometriaUbic,tragitto:tragitto,tariffeLogistica:tariffeLogistica,salvaTariffeLogistica:salvaTariffeLogistica,stimaCompito:stimaCompito,simulaTragitti:simulaTragitti,applicaSequenzaTragitti:applicaSequenzaTragitti,costiLogistica:costiLogistica,indisponibilitaRisorse:indisponibilitaRisorse,programmaIndisponibilita:programmaIndisponibilita,revocaIndisponibilita:revocaIndisponibilita,CARRELLI:CARRELLI,ABILITAZIONI:ABILITAZIONI,pianiRisorse:pianiRisorse,pianoCompito:pianoCompito,requisitoCompito:requisitoCompito,pianificaCompito:pianificaCompito,propostaRisorse:propostaRisorse,pianificaAutomatico:pianificaAutomatico,avviaCompito:avviaCompito,annullaPiano:annullaPiano,monitorRisorse:monitorRisorse,YARD_POSTI:YARD_POSTI,BAIE_GR:BAIE_GR,visiteYard:visiteYard,prenotaInbound:prenotaInbound,registraOutbound:registraOutbound,ingressoYard:ingressoYard,attraccaInbound:attraccaInbound,liberaInbound:liberaInbound,annullaVisita:annullaVisita,uscitaYard:uscitaYard,monitorYard:monitorYard,verificaMigoYard:verificaMigoYard,registraMigoYard:registraMigoYard,verificaFinestraUscita:verificaFinestraUscita,visitaTrasporto:visitaTrasporto,verificaAttraccoOut:verificaAttraccoOut,attraccoOut:attraccoOut,rilascioOut:rilascioOut,TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
+  return {regoleReintegro:regoleReintegro,salvaRegolaReintegro:salvaRegolaReintegro,rimuoviRegolaReintegro:rimuoviRegolaReintegro,proposteReintegro:proposteReintegro,creaReintegro:creaReintegro,controlTower:controlTower,confrontaTower:confrontaTower,economiaTower:economiaTower,simulaFlussi:simulaFlussi,statoFlussi:statoFlussi,produttivitaTurno:produttivitaTurno,geometriaUbic:geometriaUbic,tragitto:tragitto,tariffeLogistica:tariffeLogistica,salvaTariffeLogistica:salvaTariffeLogistica,stimaCompito:stimaCompito,simulaTragitti:simulaTragitti,applicaSequenzaTragitti:applicaSequenzaTragitti,costiLogistica:costiLogistica,indisponibilitaRisorse:indisponibilitaRisorse,programmaIndisponibilita:programmaIndisponibilita,revocaIndisponibilita:revocaIndisponibilita,CARRELLI:CARRELLI,ABILITAZIONI:ABILITAZIONI,pianiRisorse:pianiRisorse,pianoCompito:pianoCompito,requisitoCompito:requisitoCompito,pianificaCompito:pianificaCompito,propostaRisorse:propostaRisorse,pianificaAutomatico:pianificaAutomatico,avviaCompito:avviaCompito,annullaPiano:annullaPiano,monitorRisorse:monitorRisorse,YARD_POSTI:YARD_POSTI,BAIE_GR:BAIE_GR,visiteYard:visiteYard,prenotaInbound:prenotaInbound,registraOutbound:registraOutbound,ingressoYard:ingressoYard,attraccaInbound:attraccaInbound,liberaInbound:liberaInbound,annullaVisita:annullaVisita,uscitaYard:uscitaYard,monitorYard:monitorYard,verificaMigoYard:verificaMigoYard,registraMigoYard:registraMigoYard,verificaFinestraUscita:verificaFinestraUscita,visitaTrasporto:visitaTrasporto,verificaAttraccoOut:verificaAttraccoOut,attraccoOut:attraccoOut,rilascioOut:rilascioOut,TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
     inviaTerzista: inviaTerzista, consumaTerzista: consumaTerzista, spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, creaPrelievoReso: creaPrelievoReso, frazionaUdc: frazionaUdc, accorpaUdc: accorpaUdc, udcRiconfezionabili: udcRiconfezionabili, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
     pianoUscitaSpedizione: pianoUscitaSpedizione, uscitaSpedizione: uscitaSpedizione, approvvigiona: approvvigiona, consumaPSA: consumaPSA, trasferisci: trasferisci, conferma: conferma, letturaUdcValida: letturaUdcValida, residuoRecupero: residuoRecupero, recuperiPendenti: recuperiPendenti, recuperaPrelievo: recuperaPrelievo, annulla: annulla, quadratura: quadratura,
     entrataBloccata: entrataBloccata, blocca: blocca, annullaBlocco: annullaBlocco, sblocca: sblocca, rottama: rottama, bloccati: bloccati, bloccato: bloccato,
@@ -1780,3 +1861,4 @@ window.WMGuida = (function () {
   }
   return {pagina: pagina, rfCampi: rfCampi};
 })();
+
