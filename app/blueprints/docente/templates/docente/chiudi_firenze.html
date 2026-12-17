@@ -1,5 +1,13 @@
 {% extends "academy/base.html" %}
-{% block titolo %}Chiudi il corso di Firenze<h2>Allievi già spostati da Firenze ({{ spostati|length }})</h2>
+{% block titolo %}Chiudi il corso di Firenze<div style="margin:16px 0;padding:14px 16px;border:2px solid #bb0000;border-radius:10px;background:#fff6f6">
+<h2 style="margin-top:0">🔁 Fai ripartire da zero</h2>
+<p>Prima fai <b>chiudere tutte le schede del simulatore</b> agli allievi. Il lavoro attuale va in archivio (ripristinabile da «Passa il lavoro»): non si cancella niente.</p>
+<form method="post" action="{{ url_for('docente.ricomincia_tutti') }}" style="margin:8px 0"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="gruppo" value="ex-firenze">
+<input name="conferma" size="3" placeholder="SI" autocomplete="off"> <button type="submit" style="background:#bb0000;color:#fff;border:0;border-radius:8px;padding:10px 14px;font-weight:800">Ricomincia da zero TUTTI gli ex Firenze ({{ spostati|length }})</button></form>
+<form method="post" action="{{ url_for('docente.ricomincia_tutti') }}" style="margin:8px 0"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="gruppo" value="magazzino">
+<input name="conferma" size="3" placeholder="SI" autocomplete="off"> <button type="submit" style="background:#7a0000;color:#fff;border:0;border-radius:8px;padding:10px 14px;font-weight:800">Ricomincia da zero TUTTI gli allievi di Magazzino 5.0, anche Pistoia ({{ n_magazzino }})</button></form>
+</div>
+<h2>Allievi già spostati da Firenze ({{ spostati|length }})</h2>
 <p>Qui vedi se ognuno è davvero ripartito da zero. Se una scheda del simulatore era rimasta aperta durante lo spostamento, può aver rimesso l'azienda di Firenze (riga in rosso): falla <b>chiudere</b> all'allievo e premi «Ricomincia da zero».</p>
 {% if spostati %}<table style="border-collapse:collapse;width:100%">
 <tr><th style="text-align:left;padding:6px;border-bottom:1px solid #ccd">Allievo</th><th style="text-align:left;padding:6px;border-bottom:1px solid #ccd">Lavoro ERP adesso</th><th style="padding:6px;border-bottom:1px solid #ccd"></th></tr>

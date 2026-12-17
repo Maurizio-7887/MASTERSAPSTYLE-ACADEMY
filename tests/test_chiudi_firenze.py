@@ -70,4 +70,17 @@ with app.app_context():
     ultimo = ArchivioLavoro.query.filter_by(utente_id=ids["cf.firenze"]).order_by(ArchivioLavoro.id.desc()).first()
     assert "ripartenza da zero" in ultimo.motivo and ultimo.dati == VECCHIO
 assert "riparte da zero" in d.get("/docente/chiudi-firenze").get_data(as_text=True)
+# ripartenza di gruppo: ex Firenze e tutti gli allievi di Magazzino 5.0
+p3 = d.get("/docente/chiudi-firenze").get_data(as_text=True)
+assert "TUTTI gli ex Firenze" in p3 and "TUTTI gli allievi di Magazzino 5.0" in p3
+with app.app_context():
+    s = StatoLavoro.query.filter_by(utente_id=ids["cf.firenze"], versione="erp-ft").first(); s.dati = VECCHIO; db.session.commit()
+d.post("/docente/ricomincia-tutti", data={"csrf": csrf(p3), "conferma": "SI", "gruppo": "ex-firenze"})
+with app.app_context():
+    assert json.loads(StatoLavoro.query.filter_by(utente_id=ids["cf.firenze"], versione="erp-ft").first().dati)["lab"] == "nuovo-inizio-magazzino-5"
+    assert StatoLavoro.query.filter_by(utente_id=ids["cf.pistoia"], versione="erp-ft").first().dati == ALTRO, "il gruppo ex Firenze non tocca Pistoia"
+d.post("/docente/ricomincia-tutti", data={"csrf": csrf(p3), "conferma": "SI", "gruppo": "magazzino"})
+with app.app_context():
+    assert json.loads(StatoLavoro.query.filter_by(utente_id=ids["cf.pistoia"], versione="erp-ft").first().dati)["lab"] == "nuovo-inizio-magazzino-5"
+    assert ArchivioLavoro.query.filter_by(utente_id=ids["cf.pistoia"]).order_by(ArchivioLavoro.id.desc()).first().dati == ALTRO
 print("OK chiusura Firenze: allievi in Magazzino 5.0 con guida completa, ripartenza da zero, lavoro precedente in archivio")

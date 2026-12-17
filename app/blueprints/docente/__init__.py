@@ -480,6 +480,37 @@ def ex_firenze():
     return righe
 
 
+def allievi_magazzino():
+    from ...accesso import CORSI_MAGAZZINO
+    out = []
+    for r in Impostazione.query.filter(Impostazione.chiave.like("corsi-aula-%")).all():
+        if set((r.valore or "").split(",")) & CORSI_MAGAZZINO:
+            u = db.session.get(Utente, int(r.chiave.rsplit("-", 1)[1]))
+            if u is not None and not u.docente:
+                out.append(u)
+    return out
+
+
+@bp.route("/ricomincia-tutti", methods=["POST"])
+def ricomincia_tutti():
+    """Fa ripartire da zero un gruppo: «ex-firenze» (gli allievi spostati da Firenze) oppure «magazzino» (tutti gli allievi di Magazzino 5.0)."""
+    gruppo = request.form.get("gruppo")
+    if request.form.get("conferma") != "SI":
+        flash("Scrivi SI per confermare.", "errore")
+        return redirect(url_for("docente.chiudi_firenze"))
+    if gruppo == "ex-firenze":
+        allievi = [r["u"] for r in ex_firenze()]
+    elif gruppo == "magazzino":
+        allievi = allievi_magazzino()
+    else:
+        abort(400)
+    etichetta = ora_italiana(adesso())
+    n = sum(1 for u in allievi if _riparti(u, f"ripartenza da zero in Magazzino 5.0 decisa dal docente · {etichetta}"))
+    db.session.commit()
+    flash(f"Ripartono da zero {n} allievi su {len(allievi)}: alla prossima pagina trovano «Crea l'azienda». Il lavoro di prima è in archivio.", "ok")
+    return redirect(url_for("docente.chiudi_firenze"))
+
+
 @bp.route("/allievo/<int:uid>/ricomincia-magazzino", methods=["POST"])
 def ricomincia_magazzino(uid):
     u = _allievo(uid)
@@ -512,7 +543,7 @@ def chiudi_firenze():
         flash(f"Corso di Firenze chiuso: {len(elenco)} allievi spostati in Magazzino 5.0 (guida completa). "
               "Alla prossima pagina ripartono da un'azienda nuova; il lavoro precedente è in archivio.", "ok")
         return redirect(url_for("docente.chiudi_firenze"))
-    return render_template("docente/chiudi_firenze.html", elenco=elenco, spostati=ex_firenze())
+    return render_template("docente/chiudi_firenze.html", elenco=elenco, spostati=ex_firenze(), n_magazzino=len(allievi_magazzino()))
 
 
 def abilitazioni_aula(uid):
