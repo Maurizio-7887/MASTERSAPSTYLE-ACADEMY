@@ -1,0 +1,2081 @@
+{
+  "simulatore": "MASTER YARD MANAGEMENT",
+  "versione": "1.0.0",
+  "azienda": "Ferro & Transenne Srl",
+  "esercitazione": "Esercitazione 2 — Otto camion con ritardo, documenti mancanti e corriere non prenotato",
+  "esportato": "2026-12-17T09:40:29.145Z",
+  "tempi": {
+    "trascorso_s": 4,
+    "attivita_s": 4,
+    "orologio_piazzale": "10:17"
+  },
+  "valutazione": {
+    "tot": 77,
+    "voci": [
+      {
+        "area": "Agenda",
+        "nome": "Baie prenotate giuste al primo tentativo",
+        "punti": 12.9,
+        "max": 15,
+        "det": "6/7"
+      },
+      {
+        "area": "Agenda",
+        "nome": "Nessun conflitto di prenotazione",
+        "punti": 3,
+        "max": 5,
+        "det": "1 tentativi errati (−2)"
+      },
+      {
+        "area": "Gate",
+        "nome": "Controllo documentale giusto",
+        "punti": 17.8,
+        "max": 20,
+        "det": "8/9 decisioni al gate"
+      },
+      {
+        "area": "Baie e code",
+        "nome": "Chiamate in baia giuste",
+        "punti": 10,
+        "max": 10,
+        "det": "8/8"
+      },
+      {
+        "area": "Baie e code",
+        "nome": "Attesa media in piazzale",
+        "punti": 5,
+        "max": 5,
+        "det": "3 min (riferimento 3 min)"
+      },
+      {
+        "area": "Ritardi",
+        "nome": "Appuntamenti in ritardo riprogrammati",
+        "punti": 0,
+        "max": 10,
+        "det": "0/1"
+      },
+      {
+        "area": "Carico e scarico",
+        "nome": "Controlli giusti (accetta, riserva, chiudi)",
+        "punti": 13.1,
+        "max": 15,
+        "det": "7/8"
+      },
+      {
+        "area": "Chiusura",
+        "nome": "Tutti i camion usciti",
+        "punti": 5,
+        "max": 5,
+        "det": "8/8"
+      },
+      {
+        "area": "Chiusura",
+        "nome": "Report del piazzale",
+        "punti": 5,
+        "max": 5,
+        "det": "prodotto"
+      },
+      {
+        "area": "Chiusura",
+        "nome": "Nessun errore",
+        "punti": 1,
+        "max": 5,
+        "det": "4 errori (−1)"
+      },
+      {
+        "area": "Autonomia",
+        "nome": "Suggerimenti richiesti",
+        "punti": 4,
+        "max": 5,
+        "det": "1 suggerimenti (−1)"
+      }
+    ]
+  },
+  "kpi": {
+    "camion": 8,
+    "usciti": 8,
+    "attesa_media_min": 3,
+    "permanenza_media_min": 53,
+    "permanenza_max_min": 75,
+    "puntuali_pct": 86,
+    "saturazione_baie_pct": {
+      "R1": 42,
+      "R2": 33,
+      "R3": 32,
+      "R4": 20,
+      "R5": 8
+    },
+    "riserve": 1,
+    "ora_chiusura": "10:17"
+  },
+  "errori": [
+    {
+      "codice": "BAIA_INCOMPATIBILE",
+      "msg": "T1: Baia furgoni non accoglie un bilico.",
+      "clock": "07:00",
+      "ora": "10:40:25"
+    },
+    {
+      "codice": "CONTROLLO_ERRATO",
+      "msg": "T3: contati 33 colli contro 34 del DDT: la merce si accetta CON RISERVA, scritta sul documento e firmata dall'autista.",
+      "clock": "08:05",
+      "ora": "10:40:26"
+    },
+    {
+      "codice": "GATE_ERRATO",
+      "msg": "T5: manca il riferimento dell'ordine d'acquisto: senza, la merce non si può ricevere né registrare.",
+      "clock": "08:28",
+      "ora": "10:40:26"
+    },
+    {
+      "codice": "RITARDO_ERRATO",
+      "msg": "T4: tenere Rampa 4 ferma in attesa fa perdere la baia a chi è già in piazzale. Si riprogramma l'appuntamento e la baia si libera.",
+      "clock": "08:30",
+      "ora": "10:40:26"
+    }
+  ],
+  "suggerimenti": 1,
+  "modalita_tutor": "guidata",
+  "sequenza_operazioni": [
+    {
+      "n": 1,
+      "ora": "10:40:25",
+      "clock": "07:00",
+      "op": "Incarico letto e confermato",
+      "det": "",
+      "esito": "ok"
+    },
+    {
+      "n": 2,
+      "ora": "10:40:25",
+      "clock": "07:00",
+      "op": "Errore",
+      "det": "T1: Baia furgoni non accoglie un bilico.",
+      "esito": "errore"
+    },
+    {
+      "n": 3,
+      "ora": "10:40:25",
+      "clock": "07:00",
+      "op": "Baia prenotata",
+      "det": "T1 07:00 → Rampa 1",
+      "esito": "ok"
+    },
+    {
+      "n": 4,
+      "ora": "10:40:25",
+      "clock": "07:00",
+      "op": "Baia prenotata",
+      "det": "T2 07:30 → Rampa 3",
+      "esito": "ok"
+    },
+    {
+      "n": 5,
+      "ora": "10:40:25",
+      "clock": "07:00",
+      "op": "Baia prenotata",
+      "det": "T3 07:30 → Rampa 2",
+      "esito": "ok"
+    },
+    {
+      "n": 6,
+      "ora": "10:40:25",
+      "clock": "07:00",
+      "op": "Baia prenotata",
+      "det": "T4 08:00 → Rampa 4",
+      "esito": "ok"
+    },
+    {
+      "n": 7,
+      "ora": "10:40:25",
+      "clock": "07:00",
+      "op": "Baia prenotata",
+      "det": "T5 08:30 → Rampa 1",
+      "esito": "ok"
+    },
+    {
+      "n": 8,
+      "ora": "10:40:25",
+      "clock": "07:00",
+      "op": "Baia prenotata",
+      "det": "T6 09:00 → Rampa 3",
+      "esito": "ok"
+    },
+    {
+      "n": 9,
+      "ora": "10:40:25",
+      "clock": "07:00",
+      "op": "Baia prenotata",
+      "det": "T8 09:30 → Rampa 1",
+      "esito": "ok"
+    },
+    {
+      "n": 10,
+      "ora": "10:40:25",
+      "clock": "07:00",
+      "op": "Piazzale aperto",
+      "det": "ore 07:00",
+      "esito": "ok"
+    },
+    {
+      "n": 11,
+      "ora": "10:40:25",
+      "clock": "07:00",
+      "op": "Arrivo al gate",
+      "det": "T1 FG 512 KL Trasporti Adriatici",
+      "esito": "ok"
+    },
+    {
+      "n": 12,
+      "ora": "10:40:25",
+      "clock": "07:00",
+      "op": "Ingresso registrato",
+      "det": "T1 FG 512 KL in piazzale",
+      "esito": "ok"
+    },
+    {
+      "n": 13,
+      "ora": "10:40:25",
+      "clock": "07:00",
+      "op": "Chiamato in baia",
+      "det": "T1 → Rampa 1, fine prevista 08:05",
+      "esito": "ok"
+    },
+    {
+      "n": 14,
+      "ora": "10:40:25",
+      "clock": "07:20",
+      "op": "Avanza",
+      "det": "ore 07:20",
+      "esito": "ok"
+    },
+    {
+      "n": 15,
+      "ora": "10:40:25",
+      "clock": "07:20",
+      "op": "Arrivo al gate",
+      "det": "T3 RM 77 FD Tubi Italia (in anticipo di 10 min)",
+      "esito": "ok"
+    },
+    {
+      "n": 16,
+      "ora": "10:40:25",
+      "clock": "07:20",
+      "op": "Ingresso registrato",
+      "det": "T3 RM 77 FD in piazzale",
+      "esito": "ok"
+    },
+    {
+      "n": 17,
+      "ora": "10:40:25",
+      "clock": "07:20",
+      "op": "Chiamato in baia",
+      "det": "T3 → Rampa 2, fine prevista 08:05",
+      "esito": "ok"
+    },
+    {
+      "n": 18,
+      "ora": "10:40:25",
+      "clock": "07:28",
+      "op": "Avanza",
+      "det": "ore 07:28",
+      "esito": "ok"
+    },
+    {
+      "n": 19,
+      "ora": "10:40:25",
+      "clock": "07:28",
+      "op": "Arrivo al gate",
+      "det": "T2 PT 118 ZA Trasporti Toscani (in anticipo di 2 min)",
+      "esito": "ok"
+    },
+    {
+      "n": 20,
+      "ora": "10:40:25",
+      "clock": "07:28",
+      "op": "Ingresso registrato",
+      "det": "T2 PT 118 ZA in piazzale",
+      "esito": "ok"
+    },
+    {
+      "n": 21,
+      "ora": "10:40:25",
+      "clock": "07:28",
+      "op": "Chiamato in baia",
+      "det": "T2 → Rampa 3, fine prevista 08:18",
+      "esito": "ok"
+    },
+    {
+      "n": 22,
+      "ora": "10:40:25",
+      "clock": "08:05",
+      "op": "Avanza",
+      "det": "ore 08:05",
+      "esito": "ok"
+    },
+    {
+      "n": 23,
+      "ora": "10:40:25",
+      "clock": "08:05",
+      "op": "Operazione terminata",
+      "det": "T1 su Rampa 1: da controllare",
+      "esito": "ok"
+    },
+    {
+      "n": 24,
+      "ora": "10:40:25",
+      "clock": "08:05",
+      "op": "Operazione terminata",
+      "det": "T3 su Rampa 2: da controllare",
+      "esito": "ok"
+    },
+    {
+      "n": 25,
+      "ora": "10:40:26",
+      "clock": "08:05",
+      "op": "Scarico accettato",
+      "det": "T1: 22 colli conformi",
+      "esito": "ok"
+    },
+    {
+      "n": 26,
+      "ora": "10:40:26",
+      "clock": "08:05",
+      "op": "Errore",
+      "det": "T3: contati 33 colli contro 34 del DDT: la merce si accetta CON RISERVA, scritta sul documento e firmata dall'autista.",
+      "esito": "errore"
+    },
+    {
+      "n": 27,
+      "ora": "10:40:26",
+      "clock": "08:05",
+      "op": "Scarico accettato con riserva",
+      "det": "T3: mancano 1 colli: riserva annotata sul DDT",
+      "esito": "attenzione"
+    },
+    {
+      "n": 28,
+      "ora": "10:40:26",
+      "clock": "08:05",
+      "op": "Uscita registrata",
+      "det": "T1: permanenza 70 min",
+      "esito": "ok"
+    },
+    {
+      "n": 29,
+      "ora": "10:40:26",
+      "clock": "08:05",
+      "op": "Uscita registrata",
+      "det": "T3: permanenza 50 min",
+      "esito": "ok"
+    },
+    {
+      "n": 30,
+      "ora": "10:40:26",
+      "clock": "08:18",
+      "op": "Avanza",
+      "det": "ore 08:18",
+      "esito": "ok"
+    },
+    {
+      "n": 31,
+      "ora": "10:40:26",
+      "clock": "08:18",
+      "op": "Operazione terminata",
+      "det": "T2 su Rampa 3: da controllare",
+      "esito": "ok"
+    },
+    {
+      "n": 32,
+      "ora": "10:40:26",
+      "clock": "08:18",
+      "op": "Carico chiuso",
+      "det": "T2: 3 colli caricati, DDT consegnato all'autista",
+      "esito": "ok"
+    },
+    {
+      "n": 33,
+      "ora": "10:40:26",
+      "clock": "08:18",
+      "op": "Uscita registrata",
+      "det": "T2: permanenza 55 min",
+      "esito": "ok"
+    },
+    {
+      "n": 34,
+      "ora": "10:40:26",
+      "clock": "08:28",
+      "op": "Avanza",
+      "det": "ore 08:28",
+      "esito": "ok"
+    },
+    {
+      "n": 35,
+      "ora": "10:40:26",
+      "clock": "08:28",
+      "op": "Arrivo al gate",
+      "det": "T5 BO 245 TT Autotrasporti Emilia (in anticipo di 2 min)",
+      "esito": "ok"
+    },
+    {
+      "n": 36,
+      "ora": "10:40:26",
+      "clock": "08:28",
+      "op": "Errore",
+      "det": "T5: manca il riferimento dell'ordine d'acquisto: senza, la merce non si può ricevere né registrare.",
+      "esito": "errore"
+    },
+    {
+      "n": 37,
+      "ora": "10:40:26",
+      "clock": "08:28",
+      "op": "Trattenuto al gate",
+      "det": "T5: richiesto il riferimento all'ufficio acquisti (circa 20 min)",
+      "esito": "attenzione"
+    },
+    {
+      "n": 38,
+      "ora": "10:40:26",
+      "clock": "08:30",
+      "op": "Avanza",
+      "det": "ore 08:30",
+      "esito": "ok"
+    },
+    {
+      "n": 39,
+      "ora": "10:40:26",
+      "clock": "08:30",
+      "op": "Ritardo",
+      "det": "T4 non è arrivato: 30 min di ritardo, baia Rampa 4 ferma",
+      "esito": "attenzione"
+    },
+    {
+      "n": 40,
+      "ora": "10:40:26",
+      "clock": "08:30",
+      "op": "Errore",
+      "det": "T4: tenere Rampa 4 ferma in attesa fa perdere la baia a chi è già in piazzale. Si riprogramma l'appuntamento e la baia si libera.",
+      "esito": "errore"
+    },
+    {
+      "n": 41,
+      "ora": "10:40:26",
+      "clock": "08:30",
+      "op": "Appuntamento riprogrammato",
+      "det": "T4: baia Rampa 4 liberata; all'arrivo entrerà nella prima baia compatibile libera",
+      "esito": "attenzione"
+    },
+    {
+      "n": 42,
+      "ora": "10:40:26",
+      "clock": "08:45",
+      "op": "Avanza",
+      "det": "ore 08:45",
+      "esito": "ok"
+    },
+    {
+      "n": 43,
+      "ora": "10:40:26",
+      "clock": "08:45",
+      "op": "Arrivo al gate",
+      "det": "T7 LU 3 CC Corriere Espresso (NON prenotato)",
+      "esito": "ok"
+    },
+    {
+      "n": 44,
+      "ora": "10:40:26",
+      "clock": "08:45",
+      "op": "Ingresso registrato",
+      "det": "T7 LU 3 CC in piazzale",
+      "esito": "ok"
+    },
+    {
+      "n": 45,
+      "ora": "10:40:26",
+      "clock": "08:45",
+      "op": "Chiamato in baia",
+      "det": "T7 → Baia furgoni, fine prevista 09:05",
+      "esito": "ok"
+    },
+    {
+      "n": 46,
+      "ora": "10:40:27",
+      "clock": "08:48",
+      "op": "Avanza",
+      "det": "ore 08:48",
+      "esito": "ok"
+    },
+    {
+      "n": 47,
+      "ora": "10:40:27",
+      "clock": "08:48",
+      "op": "Documenti arrivati",
+      "det": "T5: riferimento ordine d'acquisto ricevuto",
+      "esito": "ok"
+    },
+    {
+      "n": 48,
+      "ora": "10:40:27",
+      "clock": "08:48",
+      "op": "Ingresso registrato",
+      "det": "T5 BO 245 TT in piazzale",
+      "esito": "ok"
+    },
+    {
+      "n": 49,
+      "ora": "10:40:27",
+      "clock": "08:48",
+      "op": "Chiamato in baia",
+      "det": "T5 → Rampa 1, fine prevista 09:38",
+      "esito": "ok"
+    },
+    {
+      "n": 50,
+      "ora": "10:40:27",
+      "clock": "08:50",
+      "op": "Avanza",
+      "det": "ore 08:50",
+      "esito": "ok"
+    },
+    {
+      "n": 51,
+      "ora": "10:40:27",
+      "clock": "08:50",
+      "op": "Arrivo al gate",
+      "det": "T4 FI 903 BB Logistica Valdarno (in ritardo di 50 min)",
+      "esito": "ok"
+    },
+    {
+      "n": 52,
+      "ora": "10:40:27",
+      "clock": "08:50",
+      "op": "Ingresso registrato",
+      "det": "T4 FI 903 BB in piazzale",
+      "esito": "ok"
+    },
+    {
+      "n": 53,
+      "ora": "10:40:27",
+      "clock": "08:50",
+      "op": "Chiamato in baia",
+      "det": "T4 → Rampa 4, fine prevista 09:45",
+      "esito": "ok"
+    },
+    {
+      "n": 54,
+      "ora": "10:40:27",
+      "clock": "08:58",
+      "op": "Avanza",
+      "det": "ore 08:58",
+      "esito": "ok"
+    },
+    {
+      "n": 55,
+      "ora": "10:40:27",
+      "clock": "08:58",
+      "op": "Arrivo al gate",
+      "det": "T6 PO 61 GH Noleggi Arno (in anticipo di 2 min)",
+      "esito": "ok"
+    },
+    {
+      "n": 56,
+      "ora": "10:40:27",
+      "clock": "08:58",
+      "op": "Ingresso registrato",
+      "det": "T6 PO 61 GH in piazzale",
+      "esito": "ok"
+    },
+    {
+      "n": 57,
+      "ora": "10:40:27",
+      "clock": "08:58",
+      "op": "Chiamato in baia",
+      "det": "T6 → Rampa 3, fine prevista 09:33",
+      "esito": "ok"
+    },
+    {
+      "n": 58,
+      "ora": "10:40:27",
+      "clock": "09:05",
+      "op": "Avanza",
+      "det": "ore 09:05",
+      "esito": "ok"
+    },
+    {
+      "n": 59,
+      "ora": "10:40:27",
+      "clock": "09:05",
+      "op": "Operazione terminata",
+      "det": "T7 su Baia furgoni: da controllare",
+      "esito": "ok"
+    },
+    {
+      "n": 60,
+      "ora": "10:40:27",
+      "clock": "09:05",
+      "op": "Scarico accettato",
+      "det": "T7: 2 colli conformi",
+      "esito": "ok"
+    },
+    {
+      "n": 61,
+      "ora": "10:40:27",
+      "clock": "09:05",
+      "op": "Uscita registrata",
+      "det": "T7: permanenza 25 min",
+      "esito": "ok"
+    },
+    {
+      "n": 62,
+      "ora": "10:40:27",
+      "clock": "09:32",
+      "op": "Avanza",
+      "det": "ore 09:32",
+      "esito": "ok"
+    },
+    {
+      "n": 63,
+      "ora": "10:40:27",
+      "clock": "09:32",
+      "op": "Arrivo al gate",
+      "det": "T8 AR 40 VR Trasporti Aretini",
+      "esito": "ok"
+    },
+    {
+      "n": 64,
+      "ora": "10:40:27",
+      "clock": "09:32",
+      "op": "Ingresso registrato",
+      "det": "T8 AR 40 VR in piazzale",
+      "esito": "ok"
+    },
+    {
+      "n": 65,
+      "ora": "10:40:27",
+      "clock": "09:32",
+      "op": "Chiamato in baia",
+      "det": "T8 → Rampa 2, fine prevista 10:17",
+      "esito": "ok"
+    },
+    {
+      "n": 66,
+      "ora": "10:40:27",
+      "clock": "09:33",
+      "op": "Avanza",
+      "det": "ore 09:33",
+      "esito": "ok"
+    },
+    {
+      "n": 67,
+      "ora": "10:40:27",
+      "clock": "09:33",
+      "op": "Operazione terminata",
+      "det": "T6 su Rampa 3: da controllare",
+      "esito": "ok"
+    },
+    {
+      "n": 68,
+      "ora": "10:40:27",
+      "clock": "09:33",
+      "op": "Carico chiuso",
+      "det": "T6: 6 colli caricati, DDT consegnato all'autista",
+      "esito": "ok"
+    },
+    {
+      "n": 69,
+      "ora": "10:40:27",
+      "clock": "09:33",
+      "op": "Uscita registrata",
+      "det": "T6: permanenza 40 min",
+      "esito": "ok"
+    },
+    {
+      "n": 70,
+      "ora": "10:40:27",
+      "clock": "09:38",
+      "op": "Avanza",
+      "det": "ore 09:38",
+      "esito": "ok"
+    },
+    {
+      "n": 71,
+      "ora": "10:40:27",
+      "clock": "09:38",
+      "op": "Operazione terminata",
+      "det": "T5 su Rampa 1: da controllare",
+      "esito": "ok"
+    },
+    {
+      "n": 72,
+      "ora": "10:40:27",
+      "clock": "09:38",
+      "op": "Scarico accettato",
+      "det": "T5: 18 colli conformi",
+      "esito": "ok"
+    },
+    {
+      "n": 73,
+      "ora": "10:40:27",
+      "clock": "09:38",
+      "op": "Uscita registrata",
+      "det": "T5: permanenza 75 min",
+      "esito": "ok"
+    },
+    {
+      "n": 74,
+      "ora": "10:40:28",
+      "clock": "09:45",
+      "op": "Avanza",
+      "det": "ore 09:45",
+      "esito": "ok"
+    },
+    {
+      "n": 75,
+      "ora": "10:40:28",
+      "clock": "09:45",
+      "op": "Operazione terminata",
+      "det": "T4 su Rampa 4: da controllare",
+      "esito": "ok"
+    },
+    {
+      "n": 76,
+      "ora": "10:40:28",
+      "clock": "09:45",
+      "op": "Carico chiuso",
+      "det": "T4: 4 colli caricati, DDT consegnato all'autista",
+      "esito": "ok"
+    },
+    {
+      "n": 77,
+      "ora": "10:40:28",
+      "clock": "09:45",
+      "op": "Uscita registrata",
+      "det": "T4: permanenza 60 min",
+      "esito": "ok"
+    },
+    {
+      "n": 78,
+      "ora": "10:40:28",
+      "clock": "10:17",
+      "op": "Avanza",
+      "det": "ore 10:17",
+      "esito": "ok"
+    },
+    {
+      "n": 79,
+      "ora": "10:40:28",
+      "clock": "10:17",
+      "op": "Operazione terminata",
+      "det": "T8 su Rampa 2: da controllare",
+      "esito": "ok"
+    },
+    {
+      "n": 80,
+      "ora": "10:40:28",
+      "clock": "10:17",
+      "op": "Scarico accettato",
+      "det": "T8: 12 colli conformi",
+      "esito": "ok"
+    },
+    {
+      "n": 81,
+      "ora": "10:40:28",
+      "clock": "10:17",
+      "op": "Uscita registrata",
+      "det": "T8: permanenza 50 min",
+      "esito": "ok"
+    },
+    {
+      "n": 82,
+      "ora": "10:40:28",
+      "clock": "10:17",
+      "op": "Piazzale chiuso",
+      "det": "ore 10:17",
+      "esito": "ok"
+    },
+    {
+      "n": 83,
+      "ora": "10:40:28",
+      "clock": "10:17",
+      "op": "Report del piazzale prodotto",
+      "det": "",
+      "esito": "ok"
+    },
+    {
+      "n": 84,
+      "ora": "10:40:28",
+      "clock": "10:17",
+      "op": "Controllo esercitazione",
+      "det": "78/100",
+      "esito": "ok"
+    },
+    {
+      "n": 85,
+      "ora": "10:40:28",
+      "clock": "10:17",
+      "op": "Collaudo automatico",
+      "det": "15/15",
+      "esito": "ok"
+    },
+    {
+      "n": 86,
+      "ora": "10:40:29",
+      "clock": "10:17",
+      "op": "Suggerimento richiesto",
+      "det": "Esercitazione completata",
+      "esito": "ok"
+    },
+    {
+      "n": 87,
+      "ora": "10:40:29",
+      "clock": "10:17",
+      "op": "Relazione scaricata",
+      "det": "",
+      "esito": "ok"
+    }
+  ],
+  "camion": [
+    {
+      "id": "T1",
+      "targa": "FG 512 KL",
+      "vettore": "Trasporti Adriatici",
+      "controparte": "Acciaierie Venete (fornitore lamiere)",
+      "operazione": "scarico",
+      "mezzo": "bilico",
+      "appuntamento": "07:00",
+      "baia_prenotata": "R1",
+      "arrivo": "07:00",
+      "ingresso": "07:00",
+      "in_baia": "07:00",
+      "uscita": "08:10",
+      "permanenza_min": 70,
+      "controllo": "accetta",
+      "riprogrammato": false
+    },
+    {
+      "id": "T2",
+      "targa": "PT 118 ZA",
+      "vettore": "Trasporti Toscani",
+      "controparte": "Comune di Prato (cliente)",
+      "operazione": "carico",
+      "mezzo": "bilico",
+      "appuntamento": "07:30",
+      "baia_prenotata": "R3",
+      "arrivo": "07:28",
+      "ingresso": "07:28",
+      "in_baia": "07:28",
+      "uscita": "08:23",
+      "permanenza_min": 55,
+      "controllo": "chiudi",
+      "riprogrammato": false
+    },
+    {
+      "id": "T3",
+      "targa": "RM 77 FD",
+      "vettore": "Tubi Italia",
+      "controparte": "Tubi Italia (fornitore tubolari)",
+      "operazione": "scarico",
+      "mezzo": "motrice",
+      "appuntamento": "07:30",
+      "baia_prenotata": "R2",
+      "arrivo": "07:20",
+      "ingresso": "07:20",
+      "in_baia": "07:20",
+      "uscita": "08:10",
+      "permanenza_min": 50,
+      "controllo": "riserva",
+      "riprogrammato": false
+    },
+    {
+      "id": "T4",
+      "targa": "FI 903 BB",
+      "vettore": "Logistica Valdarno",
+      "controparte": "Edil Toscana (cliente)",
+      "operazione": "carico",
+      "mezzo": "bilico",
+      "appuntamento": "08:00",
+      "baia_prenotata": "R4",
+      "arrivo": "08:50",
+      "ingresso": "08:50",
+      "in_baia": "08:50",
+      "uscita": "09:50",
+      "permanenza_min": 60,
+      "controllo": "chiudi",
+      "riprogrammato": true
+    },
+    {
+      "id": "T5",
+      "targa": "BO 245 TT",
+      "vettore": "Autotrasporti Emilia",
+      "controparte": "Ferramenta Nord (fornitore bulloneria)",
+      "operazione": "scarico",
+      "mezzo": "bilico",
+      "appuntamento": "08:30",
+      "baia_prenotata": "R1",
+      "arrivo": "08:28",
+      "ingresso": "08:48",
+      "in_baia": "08:48",
+      "uscita": "09:43",
+      "permanenza_min": 75,
+      "controllo": "accetta",
+      "riprogrammato": false
+    },
+    {
+      "id": "T6",
+      "targa": "PO 61 GH",
+      "vettore": "Noleggi Arno",
+      "controparte": "Noleggi Arno (cliente)",
+      "operazione": "carico",
+      "mezzo": "motrice",
+      "appuntamento": "09:00",
+      "baia_prenotata": "R3",
+      "arrivo": "08:58",
+      "ingresso": "08:58",
+      "in_baia": "08:58",
+      "uscita": "09:38",
+      "permanenza_min": 40,
+      "controllo": "chiudi",
+      "riprogrammato": false
+    },
+    {
+      "id": "T7",
+      "targa": "LU 3 CC",
+      "vettore": "Corriere Espresso",
+      "controparte": "Pacchi per l'ufficio tecnico",
+      "operazione": "scarico",
+      "mezzo": "furgone",
+      "appuntamento": "non prenotato",
+      "baia_prenotata": null,
+      "arrivo": "08:45",
+      "ingresso": "08:45",
+      "in_baia": "08:45",
+      "uscita": "09:10",
+      "permanenza_min": 25,
+      "controllo": "accetta",
+      "riprogrammato": false
+    },
+    {
+      "id": "T8",
+      "targa": "AR 40 VR",
+      "vettore": "Trasporti Aretini",
+      "controparte": "Vernici Toscane (fornitore)",
+      "operazione": "scarico",
+      "mezzo": "bilico",
+      "appuntamento": "09:30",
+      "baia_prenotata": "R1",
+      "arrivo": "09:32",
+      "ingresso": "09:32",
+      "in_baia": "09:32",
+      "uscita": "10:22",
+      "permanenza_min": 50,
+      "controllo": "accetta",
+      "riprogrammato": false
+    }
+  ],
+  "interfaccia_wms": {
+    "tipo": "REGISTRO_PIAZZALE",
+    "versione": "1.0",
+    "origine": "MASTER YARD MANAGEMENT",
+    "movimenti_automatici": false,
+    "righe": [
+      {
+        "targa": "FG 512 KL",
+        "operazione": "scarico",
+        "colli_ddt": 22,
+        "colli_ricevuti_o_caricati": 22,
+        "riserva": false,
+        "stato": "Da confermare nel gestionale"
+      },
+      {
+        "targa": "PT 118 ZA",
+        "operazione": "carico",
+        "colli_ddt": 3,
+        "colli_ricevuti_o_caricati": 3,
+        "riserva": false,
+        "stato": "Da confermare nel gestionale"
+      },
+      {
+        "targa": "RM 77 FD",
+        "operazione": "scarico",
+        "colli_ddt": 34,
+        "colli_ricevuti_o_caricati": 33,
+        "riserva": true,
+        "stato": "Da confermare nel gestionale"
+      },
+      {
+        "targa": "FI 903 BB",
+        "operazione": "carico",
+        "colli_ddt": 4,
+        "colli_ricevuti_o_caricati": 4,
+        "riserva": false,
+        "stato": "Da confermare nel gestionale"
+      },
+      {
+        "targa": "BO 245 TT",
+        "operazione": "scarico",
+        "colli_ddt": 18,
+        "colli_ricevuti_o_caricati": 18,
+        "riserva": false,
+        "stato": "Da confermare nel gestionale"
+      },
+      {
+        "targa": "PO 61 GH",
+        "operazione": "carico",
+        "colli_ddt": 6,
+        "colli_ricevuti_o_caricati": 6,
+        "riserva": false,
+        "stato": "Da confermare nel gestionale"
+      },
+      {
+        "targa": "LU 3 CC",
+        "operazione": "scarico",
+        "colli_ddt": 2,
+        "colli_ricevuti_o_caricati": 2,
+        "riserva": false,
+        "stato": "Da confermare nel gestionale"
+      },
+      {
+        "targa": "AR 40 VR",
+        "operazione": "scarico",
+        "colli_ddt": 12,
+        "colli_ricevuti_o_caricati": 12,
+        "riserva": false,
+        "stato": "Da confermare nel gestionale"
+      }
+    ]
+  },
+  "stato": {
+    "v": "1.0.0",
+    "scen": 2,
+    "t0": 1797500425121,
+    "lastAct": 1797500429145,
+    "activeMs": 4024,
+    "seq": 87,
+    "rev": 83,
+    "letto": true,
+    "modo": "guidata",
+    "hint": 1,
+    "log": [
+      {
+        "n": 1,
+        "ora": "10:40:25",
+        "clock": "07:00",
+        "op": "Incarico letto e confermato",
+        "det": "",
+        "esito": "ok"
+      },
+      {
+        "n": 2,
+        "ora": "10:40:25",
+        "clock": "07:00",
+        "op": "Errore",
+        "det": "T1: Baia furgoni non accoglie un bilico.",
+        "esito": "errore"
+      },
+      {
+        "n": 3,
+        "ora": "10:40:25",
+        "clock": "07:00",
+        "op": "Baia prenotata",
+        "det": "T1 07:00 → Rampa 1",
+        "esito": "ok"
+      },
+      {
+        "n": 4,
+        "ora": "10:40:25",
+        "clock": "07:00",
+        "op": "Baia prenotata",
+        "det": "T2 07:30 → Rampa 3",
+        "esito": "ok"
+      },
+      {
+        "n": 5,
+        "ora": "10:40:25",
+        "clock": "07:00",
+        "op": "Baia prenotata",
+        "det": "T3 07:30 → Rampa 2",
+        "esito": "ok"
+      },
+      {
+        "n": 6,
+        "ora": "10:40:25",
+        "clock": "07:00",
+        "op": "Baia prenotata",
+        "det": "T4 08:00 → Rampa 4",
+        "esito": "ok"
+      },
+      {
+        "n": 7,
+        "ora": "10:40:25",
+        "clock": "07:00",
+        "op": "Baia prenotata",
+        "det": "T5 08:30 → Rampa 1",
+        "esito": "ok"
+      },
+      {
+        "n": 8,
+        "ora": "10:40:25",
+        "clock": "07:00",
+        "op": "Baia prenotata",
+        "det": "T6 09:00 → Rampa 3",
+        "esito": "ok"
+      },
+      {
+        "n": 9,
+        "ora": "10:40:25",
+        "clock": "07:00",
+        "op": "Baia prenotata",
+        "det": "T8 09:30 → Rampa 1",
+        "esito": "ok"
+      },
+      {
+        "n": 10,
+        "ora": "10:40:25",
+        "clock": "07:00",
+        "op": "Piazzale aperto",
+        "det": "ore 07:00",
+        "esito": "ok"
+      },
+      {
+        "n": 11,
+        "ora": "10:40:25",
+        "clock": "07:00",
+        "op": "Arrivo al gate",
+        "det": "T1 FG 512 KL Trasporti Adriatici",
+        "esito": "ok"
+      },
+      {
+        "n": 12,
+        "ora": "10:40:25",
+        "clock": "07:00",
+        "op": "Ingresso registrato",
+        "det": "T1 FG 512 KL in piazzale",
+        "esito": "ok"
+      },
+      {
+        "n": 13,
+        "ora": "10:40:25",
+        "clock": "07:00",
+        "op": "Chiamato in baia",
+        "det": "T1 → Rampa 1, fine prevista 08:05",
+        "esito": "ok"
+      },
+      {
+        "n": 14,
+        "ora": "10:40:25",
+        "clock": "07:20",
+        "op": "Avanza",
+        "det": "ore 07:20",
+        "esito": "ok"
+      },
+      {
+        "n": 15,
+        "ora": "10:40:25",
+        "clock": "07:20",
+        "op": "Arrivo al gate",
+        "det": "T3 RM 77 FD Tubi Italia (in anticipo di 10 min)",
+        "esito": "ok"
+      },
+      {
+        "n": 16,
+        "ora": "10:40:25",
+        "clock": "07:20",
+        "op": "Ingresso registrato",
+        "det": "T3 RM 77 FD in piazzale",
+        "esito": "ok"
+      },
+      {
+        "n": 17,
+        "ora": "10:40:25",
+        "clock": "07:20",
+        "op": "Chiamato in baia",
+        "det": "T3 → Rampa 2, fine prevista 08:05",
+        "esito": "ok"
+      },
+      {
+        "n": 18,
+        "ora": "10:40:25",
+        "clock": "07:28",
+        "op": "Avanza",
+        "det": "ore 07:28",
+        "esito": "ok"
+      },
+      {
+        "n": 19,
+        "ora": "10:40:25",
+        "clock": "07:28",
+        "op": "Arrivo al gate",
+        "det": "T2 PT 118 ZA Trasporti Toscani (in anticipo di 2 min)",
+        "esito": "ok"
+      },
+      {
+        "n": 20,
+        "ora": "10:40:25",
+        "clock": "07:28",
+        "op": "Ingresso registrato",
+        "det": "T2 PT 118 ZA in piazzale",
+        "esito": "ok"
+      },
+      {
+        "n": 21,
+        "ora": "10:40:25",
+        "clock": "07:28",
+        "op": "Chiamato in baia",
+        "det": "T2 → Rampa 3, fine prevista 08:18",
+        "esito": "ok"
+      },
+      {
+        "n": 22,
+        "ora": "10:40:25",
+        "clock": "08:05",
+        "op": "Avanza",
+        "det": "ore 08:05",
+        "esito": "ok"
+      },
+      {
+        "n": 23,
+        "ora": "10:40:25",
+        "clock": "08:05",
+        "op": "Operazione terminata",
+        "det": "T1 su Rampa 1: da controllare",
+        "esito": "ok"
+      },
+      {
+        "n": 24,
+        "ora": "10:40:25",
+        "clock": "08:05",
+        "op": "Operazione terminata",
+        "det": "T3 su Rampa 2: da controllare",
+        "esito": "ok"
+      },
+      {
+        "n": 25,
+        "ora": "10:40:26",
+        "clock": "08:05",
+        "op": "Scarico accettato",
+        "det": "T1: 22 colli conformi",
+        "esito": "ok"
+      },
+      {
+        "n": 26,
+        "ora": "10:40:26",
+        "clock": "08:05",
+        "op": "Errore",
+        "det": "T3: contati 33 colli contro 34 del DDT: la merce si accetta CON RISERVA, scritta sul documento e firmata dall'autista.",
+        "esito": "errore"
+      },
+      {
+        "n": 27,
+        "ora": "10:40:26",
+        "clock": "08:05",
+        "op": "Scarico accettato con riserva",
+        "det": "T3: mancano 1 colli: riserva annotata sul DDT",
+        "esito": "attenzione"
+      },
+      {
+        "n": 28,
+        "ora": "10:40:26",
+        "clock": "08:05",
+        "op": "Uscita registrata",
+        "det": "T1: permanenza 70 min",
+        "esito": "ok"
+      },
+      {
+        "n": 29,
+        "ora": "10:40:26",
+        "clock": "08:05",
+        "op": "Uscita registrata",
+        "det": "T3: permanenza 50 min",
+        "esito": "ok"
+      },
+      {
+        "n": 30,
+        "ora": "10:40:26",
+        "clock": "08:18",
+        "op": "Avanza",
+        "det": "ore 08:18",
+        "esito": "ok"
+      },
+      {
+        "n": 31,
+        "ora": "10:40:26",
+        "clock": "08:18",
+        "op": "Operazione terminata",
+        "det": "T2 su Rampa 3: da controllare",
+        "esito": "ok"
+      },
+      {
+        "n": 32,
+        "ora": "10:40:26",
+        "clock": "08:18",
+        "op": "Carico chiuso",
+        "det": "T2: 3 colli caricati, DDT consegnato all'autista",
+        "esito": "ok"
+      },
+      {
+        "n": 33,
+        "ora": "10:40:26",
+        "clock": "08:18",
+        "op": "Uscita registrata",
+        "det": "T2: permanenza 55 min",
+        "esito": "ok"
+      },
+      {
+        "n": 34,
+        "ora": "10:40:26",
+        "clock": "08:28",
+        "op": "Avanza",
+        "det": "ore 08:28",
+        "esito": "ok"
+      },
+      {
+        "n": 35,
+        "ora": "10:40:26",
+        "clock": "08:28",
+        "op": "Arrivo al gate",
+        "det": "T5 BO 245 TT Autotrasporti Emilia (in anticipo di 2 min)",
+        "esito": "ok"
+      },
+      {
+        "n": 36,
+        "ora": "10:40:26",
+        "clock": "08:28",
+        "op": "Errore",
+        "det": "T5: manca il riferimento dell'ordine d'acquisto: senza, la merce non si può ricevere né registrare.",
+        "esito": "errore"
+      },
+      {
+        "n": 37,
+        "ora": "10:40:26",
+        "clock": "08:28",
+        "op": "Trattenuto al gate",
+        "det": "T5: richiesto il riferimento all'ufficio acquisti (circa 20 min)",
+        "esito": "attenzione"
+      },
+      {
+        "n": 38,
+        "ora": "10:40:26",
+        "clock": "08:30",
+        "op": "Avanza",
+        "det": "ore 08:30",
+        "esito": "ok"
+      },
+      {
+        "n": 39,
+        "ora": "10:40:26",
+        "clock": "08:30",
+        "op": "Ritardo",
+        "det": "T4 non è arrivato: 30 min di ritardo, baia Rampa 4 ferma",
+        "esito": "attenzione"
+      },
+      {
+        "n": 40,
+        "ora": "10:40:26",
+        "clock": "08:30",
+        "op": "Errore",
+        "det": "T4: tenere Rampa 4 ferma in attesa fa perdere la baia a chi è già in piazzale. Si riprogramma l'appuntamento e la baia si libera.",
+        "esito": "errore"
+      },
+      {
+        "n": 41,
+        "ora": "10:40:26",
+        "clock": "08:30",
+        "op": "Appuntamento riprogrammato",
+        "det": "T4: baia Rampa 4 liberata; all'arrivo entrerà nella prima baia compatibile libera",
+        "esito": "attenzione"
+      },
+      {
+        "n": 42,
+        "ora": "10:40:26",
+        "clock": "08:45",
+        "op": "Avanza",
+        "det": "ore 08:45",
+        "esito": "ok"
+      },
+      {
+        "n": 43,
+        "ora": "10:40:26",
+        "clock": "08:45",
+        "op": "Arrivo al gate",
+        "det": "T7 LU 3 CC Corriere Espresso (NON prenotato)",
+        "esito": "ok"
+      },
+      {
+        "n": 44,
+        "ora": "10:40:26",
+        "clock": "08:45",
+        "op": "Ingresso registrato",
+        "det": "T7 LU 3 CC in piazzale",
+        "esito": "ok"
+      },
+      {
+        "n": 45,
+        "ora": "10:40:26",
+        "clock": "08:45",
+        "op": "Chiamato in baia",
+        "det": "T7 → Baia furgoni, fine prevista 09:05",
+        "esito": "ok"
+      },
+      {
+        "n": 46,
+        "ora": "10:40:27",
+        "clock": "08:48",
+        "op": "Avanza",
+        "det": "ore 08:48",
+        "esito": "ok"
+      },
+      {
+        "n": 47,
+        "ora": "10:40:27",
+        "clock": "08:48",
+        "op": "Documenti arrivati",
+        "det": "T5: riferimento ordine d'acquisto ricevuto",
+        "esito": "ok"
+      },
+      {
+        "n": 48,
+        "ora": "10:40:27",
+        "clock": "08:48",
+        "op": "Ingresso registrato",
+        "det": "T5 BO 245 TT in piazzale",
+        "esito": "ok"
+      },
+      {
+        "n": 49,
+        "ora": "10:40:27",
+        "clock": "08:48",
+        "op": "Chiamato in baia",
+        "det": "T5 → Rampa 1, fine prevista 09:38",
+        "esito": "ok"
+      },
+      {
+        "n": 50,
+        "ora": "10:40:27",
+        "clock": "08:50",
+        "op": "Avanza",
+        "det": "ore 08:50",
+        "esito": "ok"
+      },
+      {
+        "n": 51,
+        "ora": "10:40:27",
+        "clock": "08:50",
+        "op": "Arrivo al gate",
+        "det": "T4 FI 903 BB Logistica Valdarno (in ritardo di 50 min)",
+        "esito": "ok"
+      },
+      {
+        "n": 52,
+        "ora": "10:40:27",
+        "clock": "08:50",
+        "op": "Ingresso registrato",
+        "det": "T4 FI 903 BB in piazzale",
+        "esito": "ok"
+      },
+      {
+        "n": 53,
+        "ora": "10:40:27",
+        "clock": "08:50",
+        "op": "Chiamato in baia",
+        "det": "T4 → Rampa 4, fine prevista 09:45",
+        "esito": "ok"
+      },
+      {
+        "n": 54,
+        "ora": "10:40:27",
+        "clock": "08:58",
+        "op": "Avanza",
+        "det": "ore 08:58",
+        "esito": "ok"
+      },
+      {
+        "n": 55,
+        "ora": "10:40:27",
+        "clock": "08:58",
+        "op": "Arrivo al gate",
+        "det": "T6 PO 61 GH Noleggi Arno (in anticipo di 2 min)",
+        "esito": "ok"
+      },
+      {
+        "n": 56,
+        "ora": "10:40:27",
+        "clock": "08:58",
+        "op": "Ingresso registrato",
+        "det": "T6 PO 61 GH in piazzale",
+        "esito": "ok"
+      },
+      {
+        "n": 57,
+        "ora": "10:40:27",
+        "clock": "08:58",
+        "op": "Chiamato in baia",
+        "det": "T6 → Rampa 3, fine prevista 09:33",
+        "esito": "ok"
+      },
+      {
+        "n": 58,
+        "ora": "10:40:27",
+        "clock": "09:05",
+        "op": "Avanza",
+        "det": "ore 09:05",
+        "esito": "ok"
+      },
+      {
+        "n": 59,
+        "ora": "10:40:27",
+        "clock": "09:05",
+        "op": "Operazione terminata",
+        "det": "T7 su Baia furgoni: da controllare",
+        "esito": "ok"
+      },
+      {
+        "n": 60,
+        "ora": "10:40:27",
+        "clock": "09:05",
+        "op": "Scarico accettato",
+        "det": "T7: 2 colli conformi",
+        "esito": "ok"
+      },
+      {
+        "n": 61,
+        "ora": "10:40:27",
+        "clock": "09:05",
+        "op": "Uscita registrata",
+        "det": "T7: permanenza 25 min",
+        "esito": "ok"
+      },
+      {
+        "n": 62,
+        "ora": "10:40:27",
+        "clock": "09:32",
+        "op": "Avanza",
+        "det": "ore 09:32",
+        "esito": "ok"
+      },
+      {
+        "n": 63,
+        "ora": "10:40:27",
+        "clock": "09:32",
+        "op": "Arrivo al gate",
+        "det": "T8 AR 40 VR Trasporti Aretini",
+        "esito": "ok"
+      },
+      {
+        "n": 64,
+        "ora": "10:40:27",
+        "clock": "09:32",
+        "op": "Ingresso registrato",
+        "det": "T8 AR 40 VR in piazzale",
+        "esito": "ok"
+      },
+      {
+        "n": 65,
+        "ora": "10:40:27",
+        "clock": "09:32",
+        "op": "Chiamato in baia",
+        "det": "T8 → Rampa 2, fine prevista 10:17",
+        "esito": "ok"
+      },
+      {
+        "n": 66,
+        "ora": "10:40:27",
+        "clock": "09:33",
+        "op": "Avanza",
+        "det": "ore 09:33",
+        "esito": "ok"
+      },
+      {
+        "n": 67,
+        "ora": "10:40:27",
+        "clock": "09:33",
+        "op": "Operazione terminata",
+        "det": "T6 su Rampa 3: da controllare",
+        "esito": "ok"
+      },
+      {
+        "n": 68,
+        "ora": "10:40:27",
+        "clock": "09:33",
+        "op": "Carico chiuso",
+        "det": "T6: 6 colli caricati, DDT consegnato all'autista",
+        "esito": "ok"
+      },
+      {
+        "n": 69,
+        "ora": "10:40:27",
+        "clock": "09:33",
+        "op": "Uscita registrata",
+        "det": "T6: permanenza 40 min",
+        "esito": "ok"
+      },
+      {
+        "n": 70,
+        "ora": "10:40:27",
+        "clock": "09:38",
+        "op": "Avanza",
+        "det": "ore 09:38",
+        "esito": "ok"
+      },
+      {
+        "n": 71,
+        "ora": "10:40:27",
+        "clock": "09:38",
+        "op": "Operazione terminata",
+        "det": "T5 su Rampa 1: da controllare",
+        "esito": "ok"
+      },
+      {
+        "n": 72,
+        "ora": "10:40:27",
+        "clock": "09:38",
+        "op": "Scarico accettato",
+        "det": "T5: 18 colli conformi",
+        "esito": "ok"
+      },
+      {
+        "n": 73,
+        "ora": "10:40:27",
+        "clock": "09:38",
+        "op": "Uscita registrata",
+        "det": "T5: permanenza 75 min",
+        "esito": "ok"
+      },
+      {
+        "n": 74,
+        "ora": "10:40:28",
+        "clock": "09:45",
+        "op": "Avanza",
+        "det": "ore 09:45",
+        "esito": "ok"
+      },
+      {
+        "n": 75,
+        "ora": "10:40:28",
+        "clock": "09:45",
+        "op": "Operazione terminata",
+        "det": "T4 su Rampa 4: da controllare",
+        "esito": "ok"
+      },
+      {
+        "n": 76,
+        "ora": "10:40:28",
+        "clock": "09:45",
+        "op": "Carico chiuso",
+        "det": "T4: 4 colli caricati, DDT consegnato all'autista",
+        "esito": "ok"
+      },
+      {
+        "n": 77,
+        "ora": "10:40:28",
+        "clock": "09:45",
+        "op": "Uscita registrata",
+        "det": "T4: permanenza 60 min",
+        "esito": "ok"
+      },
+      {
+        "n": 78,
+        "ora": "10:40:28",
+        "clock": "10:17",
+        "op": "Avanza",
+        "det": "ore 10:17",
+        "esito": "ok"
+      },
+      {
+        "n": 79,
+        "ora": "10:40:28",
+        "clock": "10:17",
+        "op": "Operazione terminata",
+        "det": "T8 su Rampa 2: da controllare",
+        "esito": "ok"
+      },
+      {
+        "n": 80,
+        "ora": "10:40:28",
+        "clock": "10:17",
+        "op": "Scarico accettato",
+        "det": "T8: 12 colli conformi",
+        "esito": "ok"
+      },
+      {
+        "n": 81,
+        "ora": "10:40:28",
+        "clock": "10:17",
+        "op": "Uscita registrata",
+        "det": "T8: permanenza 50 min",
+        "esito": "ok"
+      },
+      {
+        "n": 82,
+        "ora": "10:40:28",
+        "clock": "10:17",
+        "op": "Piazzale chiuso",
+        "det": "ore 10:17",
+        "esito": "ok"
+      },
+      {
+        "n": 83,
+        "ora": "10:40:28",
+        "clock": "10:17",
+        "op": "Report del piazzale prodotto",
+        "det": "",
+        "esito": "ok"
+      },
+      {
+        "n": 84,
+        "ora": "10:40:28",
+        "clock": "10:17",
+        "op": "Controllo esercitazione",
+        "det": "78/100",
+        "esito": "ok"
+      },
+      {
+        "n": 85,
+        "ora": "10:40:28",
+        "clock": "10:17",
+        "op": "Collaudo automatico",
+        "det": "15/15",
+        "esito": "ok"
+      },
+      {
+        "n": 86,
+        "ora": "10:40:29",
+        "clock": "10:17",
+        "op": "Suggerimento richiesto",
+        "det": "Esercitazione completata",
+        "esito": "ok"
+      },
+      {
+        "n": 87,
+        "ora": "10:40:29",
+        "clock": "10:17",
+        "op": "Relazione scaricata",
+        "det": "",
+        "esito": "ok"
+      }
+    ],
+    "errori": [
+      {
+        "codice": "BAIA_INCOMPATIBILE",
+        "msg": "T1: Baia furgoni non accoglie un bilico.",
+        "clock": "07:00",
+        "ora": "10:40:25"
+      },
+      {
+        "codice": "CONTROLLO_ERRATO",
+        "msg": "T3: contati 33 colli contro 34 del DDT: la merce si accetta CON RISERVA, scritta sul documento e firmata dall'autista.",
+        "clock": "08:05",
+        "ora": "10:40:26"
+      },
+      {
+        "codice": "GATE_ERRATO",
+        "msg": "T5: manca il riferimento dell'ordine d'acquisto: senza, la merce non si può ricevere né registrare.",
+        "clock": "08:28",
+        "ora": "10:40:26"
+      },
+      {
+        "codice": "RITARDO_ERRATO",
+        "msg": "T4: tenere Rampa 4 ferma in attesa fa perdere la baia a chi è già in piazzale. Si riprogramma l'appuntamento e la baia si libera.",
+        "clock": "08:30",
+        "ora": "10:40:26"
+      }
+    ],
+    "report": {
+      "data": "17/12/2026, 10:40:28"
+    },
+    "fase": "fine",
+    "t": 197,
+    "camion": [
+      {
+        "id": "T1",
+        "targa": "FG 512 KL",
+        "vettore": "Trasporti Adriatici",
+        "controparte": "Acciaierie Venete (fornitore lamiere)",
+        "op": "scarico",
+        "mezzo": "bilico",
+        "slot": 0,
+        "arrivo": 0,
+        "dur": 60,
+        "docOk": true,
+        "colliDDT": 22,
+        "colliReali": 22,
+        "nota": "DDT 4471 · ordine d'acquisto PO-2291",
+        "piano": "R1",
+        "origDocKo": false,
+        "stato": "uscito",
+        "tGate": 0,
+        "tIngresso": 0,
+        "tBaia": 0,
+        "tFine": 65,
+        "tUscita": 70,
+        "baia": null,
+        "docArrivo": null,
+        "riprog": null,
+        "allarme": false,
+        "esiti": {
+          "piano": false,
+          "gate": true,
+          "rampa": true,
+          "controllo": true
+        },
+        "baiaUsata": "R1",
+        "controllo": "accetta"
+      },
+      {
+        "id": "T2",
+        "targa": "PT 118 ZA",
+        "vettore": "Trasporti Toscani",
+        "controparte": "Comune di Prato (cliente)",
+        "op": "carico",
+        "mezzo": "bilico",
+        "slot": 30,
+        "arrivo": 28,
+        "dur": 45,
+        "docOk": true,
+        "colliDDT": 3,
+        "colliReali": 3,
+        "nota": "Ordine OV-4512 pronto · DDT 812/2026 da consegnare",
+        "piano": "R3",
+        "origDocKo": false,
+        "stato": "uscito",
+        "tGate": 28,
+        "tIngresso": 28,
+        "tBaia": 28,
+        "tFine": 78,
+        "tUscita": 83,
+        "baia": null,
+        "docArrivo": null,
+        "riprog": null,
+        "allarme": false,
+        "esiti": {
+          "piano": true,
+          "gate": true,
+          "rampa": true,
+          "controllo": true
+        },
+        "baiaUsata": "R3",
+        "controllo": "chiudi"
+      },
+      {
+        "id": "T3",
+        "targa": "RM 77 FD",
+        "vettore": "Tubi Italia",
+        "controparte": "Tubi Italia (fornitore tubolari)",
+        "op": "scarico",
+        "mezzo": "motrice",
+        "slot": 30,
+        "arrivo": 20,
+        "dur": 40,
+        "docOk": true,
+        "colliDDT": 34,
+        "colliReali": 33,
+        "nota": "DDT 1180 · ordine d'acquisto PO-2296",
+        "piano": "R2",
+        "origDocKo": false,
+        "stato": "uscito",
+        "tGate": 20,
+        "tIngresso": 20,
+        "tBaia": 20,
+        "tFine": 65,
+        "tUscita": 70,
+        "baia": null,
+        "docArrivo": null,
+        "riprog": null,
+        "allarme": false,
+        "esiti": {
+          "piano": true,
+          "gate": true,
+          "rampa": true,
+          "controllo": false
+        },
+        "baiaUsata": "R2",
+        "controllo": "riserva"
+      },
+      {
+        "id": "T4",
+        "targa": "FI 903 BB",
+        "vettore": "Logistica Valdarno",
+        "controparte": "Edil Toscana (cliente)",
+        "op": "carico",
+        "mezzo": "bilico",
+        "slot": 60,
+        "arrivo": 110,
+        "dur": 50,
+        "docOk": true,
+        "colliDDT": 4,
+        "colliReali": 4,
+        "nota": "Ordine OV-4519 pronto · DDT 813/2026 da consegnare",
+        "piano": "R4",
+        "origDocKo": false,
+        "stato": "uscito",
+        "tGate": 110,
+        "tIngresso": 110,
+        "tBaia": 110,
+        "tFine": 165,
+        "tUscita": 170,
+        "baia": null,
+        "docArrivo": null,
+        "riprog": true,
+        "allarme": true,
+        "esiti": {
+          "piano": true,
+          "ritardo": false,
+          "gate": true,
+          "rampa": true,
+          "controllo": true
+        },
+        "baiaUsata": "R4",
+        "controllo": "chiudi"
+      },
+      {
+        "id": "T5",
+        "targa": "BO 245 TT",
+        "vettore": "Autotrasporti Emilia",
+        "controparte": "Ferramenta Nord (fornitore bulloneria)",
+        "op": "scarico",
+        "mezzo": "bilico",
+        "slot": 90,
+        "arrivo": 88,
+        "dur": 45,
+        "docOk": true,
+        "colliDDT": 18,
+        "colliReali": 18,
+        "nota": "DDT 772 · riferimento ordine d'acquisto PO-2302 (inviato ora dall'ufficio acquisti)",
+        "piano": "R1",
+        "origDocKo": true,
+        "stato": "uscito",
+        "tGate": 88,
+        "tIngresso": 108,
+        "tBaia": 108,
+        "tFine": 158,
+        "tUscita": 163,
+        "baia": null,
+        "docArrivo": 108,
+        "riprog": null,
+        "allarme": false,
+        "esiti": {
+          "piano": true,
+          "gate": false,
+          "gate2": true,
+          "rampa": true,
+          "controllo": true
+        },
+        "baiaUsata": "R1",
+        "controllo": "accetta"
+      },
+      {
+        "id": "T6",
+        "targa": "PO 61 GH",
+        "vettore": "Noleggi Arno",
+        "controparte": "Noleggi Arno (cliente)",
+        "op": "carico",
+        "mezzo": "motrice",
+        "slot": 120,
+        "arrivo": 118,
+        "dur": 30,
+        "docOk": true,
+        "colliDDT": 6,
+        "colliReali": 6,
+        "nota": "Ordine OV-4527 pronto · DDT 815/2026 da consegnare",
+        "piano": "R3",
+        "origDocKo": false,
+        "stato": "uscito",
+        "tGate": 118,
+        "tIngresso": 118,
+        "tBaia": 118,
+        "tFine": 153,
+        "tUscita": 158,
+        "baia": null,
+        "docArrivo": null,
+        "riprog": null,
+        "allarme": false,
+        "esiti": {
+          "piano": true,
+          "gate": true,
+          "rampa": true,
+          "controllo": true
+        },
+        "baiaUsata": "R3",
+        "controllo": "chiudi"
+      },
+      {
+        "id": "T7",
+        "targa": "LU 3 CC",
+        "vettore": "Corriere Espresso",
+        "controparte": "Pacchi per l'ufficio tecnico",
+        "op": "scarico",
+        "mezzo": "furgone",
+        "slot": null,
+        "arrivo": 105,
+        "dur": 15,
+        "docOk": true,
+        "colliDDT": 2,
+        "colliReali": 2,
+        "nota": "Lettera di vettura del corriere · non prenotato",
+        "piano": null,
+        "origDocKo": false,
+        "stato": "uscito",
+        "tGate": 105,
+        "tIngresso": 105,
+        "tBaia": 105,
+        "tFine": 125,
+        "tUscita": 130,
+        "baia": null,
+        "docArrivo": null,
+        "riprog": null,
+        "allarme": false,
+        "esiti": {
+          "gate": true,
+          "rampa": true,
+          "controllo": true
+        },
+        "baiaUsata": "R5",
+        "controllo": "accetta"
+      },
+      {
+        "id": "T8",
+        "targa": "AR 40 VR",
+        "vettore": "Trasporti Aretini",
+        "controparte": "Vernici Toscane (fornitore)",
+        "op": "scarico",
+        "mezzo": "bilico",
+        "slot": 150,
+        "arrivo": 152,
+        "dur": 40,
+        "docOk": true,
+        "colliDDT": 12,
+        "colliReali": 12,
+        "nota": "DDT 309 · ordine d'acquisto PO-2310",
+        "piano": "R1",
+        "origDocKo": false,
+        "stato": "uscito",
+        "tGate": 152,
+        "tIngresso": 152,
+        "tBaia": 152,
+        "tFine": 197,
+        "tUscita": 202,
+        "baia": null,
+        "docArrivo": null,
+        "riprog": null,
+        "allarme": false,
+        "esiti": {
+          "piano": true,
+          "gate": true,
+          "rampa": true,
+          "controllo": true
+        },
+        "baiaUsata": "R2",
+        "controllo": "accetta"
+      }
+    ],
+    "alert": [
+      {
+        "id": "T4",
+        "t": 90,
+        "fatto": true
+      }
+    ],
+    "stats": {
+      "errPiano": 1
+    }
+  }
+}
