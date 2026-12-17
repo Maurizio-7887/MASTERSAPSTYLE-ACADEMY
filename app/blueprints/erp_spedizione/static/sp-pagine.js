@@ -98,7 +98,17 @@
           ['porto', 'Porto', 'select', 'franco', [['franco', 'franco (trasporto pagato dal mittente)'], ['assegnato', 'assegnato (pagato dal destinatario)']]], ['data', 'Data di carico', 'date'],
           ['veicolo', 'Veicolo (facoltativo, serve al piano di carico)', 'select', '', [['', '— da decidere —']].concat(Object.keys(SP.VEICOLI).map(function (k) { var v = SP.veicoli()[k]; return [k, v.nome + ' · ' + v.lung + '×' + v.larg + ' cm · ' + n0(v.portata) + ' kg']; }))]], [['vt', 'Crea trasporto']]) +
           '<p class="lab-nota">Consegne libere: ' + (libere.map(function (c) { return c.numero + ' (' + e(U.nome(S(), c.cliente)) + ')'; }).join(', ') || 'nessuna') + '. Più consegne sullo stesso camion = un giro di consegna; ogni destinatario avrà il suo DDT.</p>') +
-        L.scheda('📥', 'Carico (da scrivania)', 'VT02N · alla porta di spedizione', L.modulo('ca', [['sscc', 'SSCC letto sul collo', 'text'], ['data', 'Data', 'date']], [['ca', 'Carica il collo']]) + '<p class="lab-nota">In magazzino si carica con la pistola: Magazzino → Pistola RF → Carico. Un collo di un\'altra consegna viene rifiutato.</p>') +
+        L.scheda('📥', 'Carico (da scrivania)', 'VT02N · alla porta di spedizione',
+          '<details open class="lab-nota"><summary style="cursor:pointer;font-weight:800">🏷️ Mostra i codici SSCC dei colli del trasporto</summary>' +
+          '<p>Gli SSCC arrivano da <b>Imballo e etichette SSCC → Colli della consegna</b>: sono gli identificativi di 18 cifre generati quando hai creato i colli. Il numero di consegna è un documento, NON è il codice del pallet. Copia o digita qui sotto un codice alla volta, poi imposta la data e premi Carica il collo. Salta i colli già caricati.</p>' +
+          (daPartire.length ? daPartire.map(function(t) {
+            var col = t.consegne.reduce(function(a, k) { return a.concat(SP.colliDi(k)); }, []);
+            return '<p><b>Trasporto ' + e(t.numero) + ' · ' + col.filter(function(x){return x.caricato;}).length + ' / ' + col.length + ' caricati</b></p>' +
+              L.tabella(['Consegna', 'Cliente', 'SSCC del collo (18 cifre)', 'Pezzi', 'Stato'], col.map(function(x) {
+                var c = S().consegne.find(function(y){return String(y.numero) === String(x.consegna);});
+                return [e(x.consegna),c ? e(U.nome(S(),c.cliente)) : '—','<code style="font-size:1.04em;font-weight:700;user-select:all;overflow-wrap:anywhere">' + e(x.sscc) + '</code>',n0(x.qta),x.caricato ? '✓ GIÀ CARICATO' : 'DA CARICARE'];
+              }), 'Nessun collo: controlla l’imballaggio già registrato prima di ripetere operazioni.');
+          }).join('') : '<p>Nessun trasporto aperto. Crea il trasporto solo se non esiste già.</p>') + '</details>' + L.modulo('ca', [['sscc', 'SSCC letto sul collo', 'text'], ['data', 'Data', 'date']], [['ca', 'Carica il collo']]) + '<p class="lab-nota">In magazzino si carica con la pistola: Magazzino → Pistola RF → Carico. Un collo di un\'altra consegna viene rifiutato.</p>') +
         L.scheda('🏁', 'Fine carico e uscita merci', 'VT02N · 601', L.modulo('pt', [['trasporto', 'Trasporto', 'select', '', U.lista(daPartire, function (t) { return t.numero + ' · ' + SP.VETTORI[t.vettore] + ' · ' + t.consegne.join(', ') + ' · ' + t.stato; }, '— nessun trasporto da far partire —')], ['data', 'Data di partenza', 'date']], [['pt', 'Registra la partenza e l\'uscita merci']]) +
           '<p class="lab-nota">Per ogni consegna: uscita merci 601 dalla zona di spedizione (D 41 / A 13) e numero di DDT.</p>') + '</div>' +
         L.scheda('📋', 'Trasporti', 'VT11 · /SCWM/TU', L.tabella(['Trasporto', 'Data', 'Vettore', 'Targa', 'Autista', 'Porto', 'Consegne', 'Colli caricati', 'Stato'], tr.map(function (t) {

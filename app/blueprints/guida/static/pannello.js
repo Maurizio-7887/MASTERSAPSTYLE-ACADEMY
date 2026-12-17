@@ -1240,6 +1240,12 @@
   }
   function fattoP(p, d, k, el, h) {
     var key = chiaveP(p, k);
+    // Punti che dipendono dal documento salvato o da un identificativo esatto.
+    // I vecchi clic/spunte di una precedente guida non possono completarli.
+    if (d.statoObbligatorio) {
+      try { return typeof d.fatto === 'function' && !!d.fatto(h, el); }
+      catch (e) { return false; }
+    }
     // Una conferma CO11N stornata non può conservare i vecchi clic del tutor.
     if (E.codice === 'dicembre-magazzino' && /^CO11N: dichiara .* (Taglio|Piegatura|Saldatura)$/.test(p.titolo) && !stati[pos]) {
       if (d.t === 'pulsante') return false;
@@ -1374,6 +1380,12 @@
     var h = aiutanti(stato()), elenco = p.punti.map(function (d, k) {
       // valore che cambia con la pagina (es. pistola RF: origine, UdC e destinazione del compito mostrato)
       if (d.valoreDa) { var src = document.querySelector(d.valoreDa[0]), vv = src && src.getAttribute(d.valoreDa[1]); if (vv) d.valore = vv; else delete d.valore; }
+      if (typeof d.valoreDaStato === 'function') {
+        var valoreStato;
+        try { valoreStato = d.valoreDaStato(h); } catch (e) { valoreStato = undefined; }
+        if (valoreStato === undefined || valoreStato === null || valoreStato === '') delete d.valore;
+        else d.valore = String(valoreStato);
+      }
       var el = elementoP(d, k), ok = fattoP(p, d, k, el, h), key = chiaveP(p, k);
       if (el && d.auto) d.tipoEl = el.tagName;
       if (ok && !memP('ok')[key] && !p.cpmVerificato) segnaP('ok', key);
@@ -1393,7 +1405,7 @@
       var esito=mod && document.getElementById(mod.getAttribute('data-prefisso')+'-esito');
       if(esito && /\\bko\\b/.test(esito.className)) esitoErrore=(esito.textContent||'').trim();
     }
-    var firma = pos + '|' + (ora ? ora.k + (ora.el ? 'e' : 'x') : 'fine') + '|' + elenco.map(function (x) { return x.fatto ? 1 : 0; }).join('') + '|' + esitoErrore;
+    var firma = pos + '|' + (ora ? ora.k + (ora.el ? 'e' : 'x') : 'fine') + '|' + elenco.map(function (x) { return x.fatto ? 1 : 0; }).join('') + '|' + esitoErrore + '|' + elenco.filter(function(x){return typeof x.d.valoreDaStato === 'function';}).map(function(x){return String(x.d.valore || '');}).join('|');
     if (firma !== firmaPunti || forza) {
       firmaPunti = firma;
       var fatti = elenco.filter(function (x) { return x.fatto; }).length;

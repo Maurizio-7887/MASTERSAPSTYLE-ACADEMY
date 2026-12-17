@@ -89,7 +89,9 @@ window.SP4 = (function () {
       if (candidati.length > 1) throw Error('Suffisso SSCC ambiguo: usa il codice completo di 18 cifre.');
       if (candidati.length === 1) x = candidati[0];
     }
-    if (!x) throw Error('SSCC ' + (i.sscc || '(vuoto)') + ' sconosciuto: leggi l\'etichetta del collo.');
+    if (!x && S().consegne.some(function(c){return String(c.numero) === cod;}))
+      throw Error('Hai scritto il numero della consegna ' + cod + ', non un SSCC. Il singolo pallet ha un codice di 18 cifre generato durante l’imballaggio. In Carico (da scrivania) apri «Mostra i codici SSCC dei colli del trasporto» e usa il codice del collo non ancora caricato.');
+    if (!x) throw Error('SSCC ' + (i.sscc || '(vuoto)') + ' sconosciuto: leggi l’etichetta del collo oppure la tabella degli SSCC in Imballo e etichette SSCC. Usa tutte le 18 cifre, non il numero di consegna.');
     var t = i.trasporto ? tr(i.trasporto) : SP().trasporti.find(function (k) { return k.consegne.indexOf(x.consegna) >= 0; });
     if (!t) throw Error('Il collo ' + x.sscc + ' (consegna ' + x.consegna + ') non è assegnato a nessun trasporto.');
     if (t.consegne.indexOf(x.consegna) < 0) throw Error('Collo sbagliato: la consegna ' + x.consegna + ' non viaggia sul trasporto ' + t.numero + '. Non caricarlo!');
