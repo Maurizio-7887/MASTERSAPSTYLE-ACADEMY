@@ -1,0 +1,92 @@
+{
+  "es1_pulito": {
+    "punteggio": 100,
+    "passi": 51,
+    "contorno_dorato_mancante": [],
+    "voci_perse": [],
+    "errori": []
+  },
+  "es2_pulito": {
+    "punteggio": 100,
+    "passi": 59,
+    "contorno_dorato_mancante": [],
+    "voci_perse": [],
+    "errori": []
+  },
+  "es2_errori": {
+    "punteggio": 87,
+    "passi": 63,
+    "contorno_dorato_mancante": [],
+    "voci_perse": [
+      {
+        "area": "Pick-to-Light",
+        "nome": "Righe prelevate senza errori",
+        "punti": 10.5,
+        "max": 12,
+        "det": "7/8"
+      },
+      {
+        "area": "Pick-to-Light",
+        "nome": "Nessun errore",
+        "punti": 1,
+        "max": 3,
+        "det": "2 errori (−1 ciascuno)"
+      },
+      {
+        "area": "Put-to-Light",
+        "nome": "Contenitori chiusi correttamente",
+        "punti": 3.8,
+        "max": 5,
+        "det": "3/4"
+      },
+      {
+        "area": "Put-to-Light",
+        "nome": "Nessun errore",
+        "punti": 2,
+        "max": 3,
+        "det": "1 errori"
+      },
+      {
+        "area": "Voice Picking",
+        "nome": "Cifre di controllo giuste al primo tentativo",
+        "punti": 8.3,
+        "max": 10,
+        "det": "5/6"
+      },
+      {
+        "area": "Voice Picking",
+        "nome": "Nessun errore",
+        "punti": 2,
+        "max": 3,
+        "det": "1 errori"
+      },
+      {
+        "area": "Confronto",
+        "nome": "Tecnologia giusta per ogni situazione",
+        "punti": 10,
+        "max": 15,
+        "det": "2/3"
+      }
+    ],
+    "errori": [
+      "P-03-1 non è accesa: prelievo dall'ubicazione sbagliata.",
+      "P-01-2: confermi 99 pezzi ma nel vano ce ne sono solo 27.",
+      "Cantiere Prato: mancano pezzi. Chiuderlo come completo manderebbe al cliente un ordine incompleto senza avviso.",
+      "Cifra di controllo 00 errata per P-03-2: sei davanti all'ubicazione sbagliata.",
+      "Hai prelevato in un'unica presa la merce di 4 cantieri e devi dividerla tra i loro contenitori. Quale tecnologia? → Voice Picking"
+    ]
+  },
+  "pulsanti": {
+    "Salva": true,
+    "Controlla": true,
+    "Test": true,
+    "Suggerimento": true,
+    "Scarica relazione": true,
+    "Esporta JSON": true,
+    "Stampa report": true,
+    "Ripresa dopo ricarica pagina": true,
+    "Azzera e rifai": true,
+    "Modalità vocale/testuale": true
+  },
+  "errori_javascript": []
+}

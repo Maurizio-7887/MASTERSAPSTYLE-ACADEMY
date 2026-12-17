@@ -35,7 +35,7 @@ A destra, in entrambi i simulatori: **percorso** delle fasi (fatte ✓, attuale 
 | 1 | **MASTER DRONE WMS** — inventario con droni indoor | **Consegnato, collaudato, da approvare** |
 | 2 | **MASTER ROBOT WMS** — flotta AMR e AGV | **Consegnato, collaudato, da approvare** |
 | 3 | MASTER AUTOMATED STORAGE — AS/RS | Da sviluppare |
-| 4 | MASTER SMART PICKING — pick/put-to-light, voice | Da sviluppare |
+| 4 | **MASTER SMART PICKING** — pick-to-light, put-to-light, voice | **Consegnato e collaudato** (priorità 1 dei restanti) |
 | 5 | MASTER VISION CONTROL | Da sviluppare |
 | 6 | MASTER YARD MANAGEMENT | Da sviluppare |
 | 7 | MASTER DIGITAL TWIN WAREHOUSE | Da sviluppare |
@@ -161,6 +161,17 @@ File: `master_robot_wms.html` (autonomo, nessuna installazione). Archivio separa
 
 Pulsanti: Salva, Controlla, Test, Suggerimento, Scarica relazione, Esporta JSON, Stampa report, Ripresa dopo ricarica pagina, Azzera e rifai, Assegnazione incompatibile bloccata — tutti superati. Test interno: 16/16. Nessun errore JavaScript.
 Comando: `python3 tests/collaudo_robot.py` (risultati e schermate in `collaudo/robot/`).
+
+## 10. MASTER SMART PICKING — sintesi
+
+File `master_smart_picking.html` (autonomo; archivio `MASTER_SMART_PICKING_v1`). Testo da studiare: `app/blueprints/warehouse5/templates/warehouse5/studio_picking.html`.
+
+- **Pick-to-Light** (ordine O-101): luci e display sulle 24 ubicazioni, conferma con il pulsante della luce, percorso misurato dalla testata e confrontato con il più corto, rilevazione di ubicazioni sbagliate e quantità errate, mancanza da segnalare.
+- **Put-to-Light** (4 clienti): scansione dell'articolo, contenitori accesi con la quantità, chiusura completo/incompleto, merce danneggiata con priorità all'ordine urgente.
+- **Voice Picking** (ordine O-201): sintesi vocale del browser oppure modalità testuale, cifra di controllo sull'etichetta, comandi RIPETI / MANCA / SALTA.
+- **Confronto**: righe, tempo, righe/ora, errori, eccezioni e metri per le tre tecnologie e per la lista cartacea (modello), più 3 domande sulla tecnologia giusta.
+- **Valutazione 100**: pick-to-light 25, put-to-light 25, voice 25, confronto 15, report 5, autonomia 5.
+- **Collaudo** (Chromium, clic reali seguendo solo Virgilio): Es. 1 = 100/100, Es. 2 = 100/100, Es. 2 con errori voluti = 87/100 (5 errori registrati); pulsanti 10/10; test interno 18/18; contorno dorato presente a ogni passo; nessun errore JavaScript. Comando: `python3 tests/collaudo_picking.py`.
 
 ## 9. Funzionalità completate e mancanti
 

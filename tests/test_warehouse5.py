@@ -7,14 +7,14 @@ assert idx.status_code == 200, idx.status_code
 h = idx.get_data(as_text=True)
 assert "/vuoto/magazzino-5-0/drone" in h and "/vuoto/magazzino-5-0/robot" in h
 assert "Virgilio" in h
-for nome, titolo, chiave in [("drone", "MASTER DRONE WMS", "MASTER_DRONE_WMS_v1_docente"), ("robot", "MASTER ROBOT WMS", "MASTER_ROBOT_WMS_v1_docente")]:
+for nome, titolo, chiave in [("drone", "MASTER DRONE WMS", "MASTER_DRONE_WMS_v1_docente"), ("robot", "MASTER ROBOT WMS", "MASTER_ROBOT_WMS_v1_docente"), ("picking", "MASTER SMART PICKING", "MASTER_SMART_PICKING_v1_docente")]:
     r = c.get(f"/vuoto/magazzino-5-0/{nome}")
     assert r.status_code == 200, (nome, r.status_code)
     t = r.get_data(as_text=True)
     assert titolo in t and "Virgilio" in t and "Cosa stiamo facendo" in t
     assert f"KEY='{chiave}'" in t, "salvataggio separato per utente"
     assert "← Magazzino 5.0" in t
-for nome, frase in [("drone", "non può sapere"), ("robot", "AGV e AMR a confronto")]:
+for nome, frase in [("drone", "non può sapere"), ("robot", "AGV e AMR a confronto"), ("picking", "cifra di controllo")]:
     st = c.get(f"/vuoto/magazzino-5-0/{nome}/studio")
     assert st.status_code == 200, (nome, st.status_code)
     tx = st.get_data(as_text=True)
@@ -25,7 +25,7 @@ assert c.get("/vuoto/magazzino-5-0/inesistente").status_code == 404
 assert c.get("/non-esiste/magazzino-5-0").status_code == 404
 for p in ("pistoia", "firenze"):
     lz = c.get(f"/vuoto/lezioni-magazzino/{p}").get_data(as_text=True)
-    for k in ("drone", "robot"):
+    for k in ("drone", "robot", "picking"):
         assert f'href="/vuoto/magazzino-5-0/{k}"' in lz and f'href="/vuoto/magazzino-5-0/{k}/studio"' in lz
 anonimo = app.test_client()
 assert anonimo.get("/vuoto/magazzino-5-0/drone").status_code in (302, 401)
