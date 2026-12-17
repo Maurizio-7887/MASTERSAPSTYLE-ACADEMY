@@ -268,6 +268,78 @@ window.WM4 = (function () {
     var lista = inUbic('TERZI-' + forn).filter(function (q) { return q.mat === mat && q.qta > 0; }), resto = qta;
     lista.sort(function (a, b) { return a.data < b.data ? -1 : 1; }).forEach(function (q) { var d = Math.min(q.qta, resto); q.qta = r2(q.qta - d); resto = r2(resto - d); });
   }
+  // ── Priorità di picking e prevenzione dei fermi (modalità facoltativa) ──
+  function prioritaAttiva(){return !!(W()&&W().prioritaPicking&&W().prioritaPicking.attiva);}
+  function configuraPriorita(i){
+    richiesto();if(!['si','no'].includes(i.attiva))throw Error('Scegli se attivare la priorità dinamica.');
+    var w=W(),cfg=w.prioritaPicking||{};cfg.attiva=i.attiva==='si';w.prioritaPicking=cfg;N().salva();
+    return '<p>Priorità dinamica '+(cfg.attiva?'attiva':'disattivata')+'. Le assegnazioni già registrate non cambiano.</p>';
+  }
+  function consegneDaPrelevare(data){
+    return (S().consegne||[]).filter(c=>c.wm&&c.tipo==='LF'&&c.pgi===false&&c.data<=data&&statoPrelievo(c).stato!=='C');
+  }
+  function terminePicking(c){
+    var s=S(),o=(s.ordini||[]).find(o=>String(o.numero)===String(c.ordine)),due=o&&o.consegnaRichiesta||'',termine=due?due+'T23:59':'',fonte=due?'Data richiesta cliente':'Nessuna data richiesta';
+    ((s.sped||{}).trasporti||[]).filter(t=>Array.isArray(t.consegne)&&t.consegne.includes(String(c.numero))&&!t.partenza&&t.baia&&!t.baia.annullata&&!t.baia.rinuncia&&!t.baia.uscita).forEach(t=>{
+      var b=t.baia,k=b.data+'T'+b.inizio;if(!termine||k<termine){termine=k;fonte='Appuntamento baia '+b.codice;}
+    });return {termine:termine,fonte:fonte};
+  }
+  function prioritaConsegna(c,data){
+    var t=terminePicking(c),manuale=c.prioritaPicking||null,giorno=t.termine.slice(0,10),urgente=!!(manuale&&manuale.urgente)||!!(giorno&&giorno<=data);
+    return {numero:String(c.numero),termine:t.termine,fonte:t.fonte,urgente:urgente,manuale:!!(manuale&&manuale.urgente),motivo:manuale&&manuale.motivo||'',classe:urgente?1:3};
+  }
+  function impostaUrgenzaPicking(i){
+    richiesto();var c=(S().consegne||[]).find(c=>String(c.numero)===String(i.consegna)&&c.wm&&c.tipo==='LF'&&c.pgi===false);
+    if(!c||statoPrelievo(c).stato==='C')throw Error('Scegli una consegna WMS ancora da prelevare.');
+    if(!['urgente','automatica'].includes(i.priorita))throw Error('Scegli priorità urgente o automatica.');
+    var motivo=String(i.motivo||'').trim();
+    if(i.priorita==='urgente'&&!motivo)throw Error('Indica il motivo dell’urgenza.');
+    if(motivo.length>250)throw Error('Motivo troppo lungo (massimo 250 caratteri).');
+    if(i.priorita==='urgente')c.prioritaPicking={urgente:true,motivo:motivo};else delete c.prioritaPicking;
+    N().salva();return '<p>Priorità della consegna '+L.esc(c.numero)+' aggiornata. Merce e assegnazioni esistenti invariate.</p>';
+  }
+  function confrontoPriorita(a,b){return a.classe-b.classe||(a.termine||'9999').localeCompare(b.termine||'9999');}
+  function criticitaPicking(r){
+    var ap=aperti(),fisica=r2(inUbic(r.ubic).filter(q=>q.mat===r.mat&&q.qta>0).reduce((s,q)=>s+q.qta,0)),uscite=r2(ap.filter(t=>t.da===r.ubic&&t.a!==r.ubic&&t.mat===r.mat).reduce((s,t)=>s+t.qta,0));
+    // Gli arrivi non sono ancora fisicamente utilizzabili; zero netto indica rischio di esaurimento locale.
+    return fisica-uscite<=1e-9?{urgente:true,motivoUrgenza:'Picking esaurito o impegnato fino a zero'}:{urgente:false,motivoUrgenza:'Reintegro ordinario'};
+  }
+  function rankingPicking(data,lista){
+    var byCon=new Map(consegneDaPrelevare(data).map(c=>[String(c.numero),prioritaConsegna(c,data)])),keys=new Map(),wave=new Map();
+    lista.forEach(t=>{
+      var c=byCon.get(String(t.consegna)),r=t.reintegro&&regolaPerUbic(t.a),k=t.crossDock?{classe:0,termine:''}:
+        t.tipo==='PICK'?(c||{classe:3,termine:''}):
+        r&&criticitaPicking(r).urgente?{classe:2,termine:''}:
+        {classe:t.tipo==='PUTAWAY'?4:5,termine:''};
+      keys.set(t.numero,k);
+      // Conserva l'ordine interno delle ondate: i PICK della stessa ondata ereditano il livello più urgente.
+      if(t.ondata&&t.tipo==='PICK'&&!t.crossDock){var precedente=wave.get(t.ondata);if(!precedente||confrontoPriorita(k,precedente)<0)wave.set(t.ondata,k);}
+    });
+    return function(t){return t.ondata&&t.tipo==='PICK'&&!t.crossDock&&wave.has(t.ondata)?wave.get(t.ondata):keys.get(t.numero)||{classe:5,termine:''};};
+  }
+  function codaCompiti(data){
+    richiesto();var lista=aperti();if(!prioritaAttiva())return lista;
+    var k=rankingPicking(data||oggi(),lista);
+    return lista.sort((a,b)=>confrontoPriorita(k(a),k(b))||(a.seq||1e9)-(b.seq||1e9)||(a.seqLogistica||1e9)-(b.seqLogistica||1e9)||a.creato.localeCompare(b.creato)||(+a.numero)-(+b.numero));
+  }
+  function monitorPrioritaPicking(data){
+    richiesto();var base=oggi()>W().attivo?oggi():W().attivo;data=data||base;L.dataOk(data);
+    if(data<base||!Number.isFinite(Date.parse(data+'T00:00:00Z'))||new Date(data+'T00:00:00Z').toISOString().slice(0,10)!==data)throw Error('Indica una data operativa valida non antecedente allo stato corrente.');
+    var w=W(),stock=Object.create(null),lista=consegneDaPrelevare(data).map(c=>({c:c,priorita:prioritaConsegna(c,data)})).sort((a,b)=>confrontoPriorita(a.priorita,b.priorita)||String(a.c.numero).localeCompare(String(b.c.numero)));
+    // Disponibilità fisica non riservata: allocazione teorica una sola volta tra consegne mancanti.
+    quanti(q=>q.qta>0&&q.data<=data&&w.ubicazioni[q.ubic]&&!w.ubicazioni[q.ubic].blocco&&['001','002'].includes(w.ubicazioni[q.ubic].tipo)).forEach(q=>{stock[q.mat]=r2((stock[q.mat]||0)+Math.max(0,q.qta-riservato(q.id)));});
+    var righe=lista.map(x=>{
+      var c=x.c,p=x.priorita,st=statoPrelievo(c),ap=st.compiti.filter(t=>t.stato==='aperto'),bloccati=ap.filter(t=>t.creato>data||[t.da,t.a].some(b=>!w.ubicazioni[b]||w.ubicazioni[b].blocco)),coperta=Math.min(st.mancante,stock[c.materiale]||0),scoperta=r2(st.mancante-coperta);
+      stock[c.materiale]=r2((stock[c.materiale]||0)-coperta);
+      var azione=bloccati.length?'Sblocca ubicazione o verifica data del compito':scoperta>0?'Verifica approvvigionamento / ricevimento / riserva':st.mancante>0?(c.ondata==='in attesa'?'Rilascia ondata':'Crea compiti di recupero o verifica consegna'):'Conferma i PICK in RF';
+      return Object.assign({},p,{mat:c.materiale,um:N().materiale(c.materiale).um,qta:c.qta,prelevato:st.prelevato,aperti:ap.length,bloccati:bloccati.map(t=>t.numero),mancante:st.mancante,coperta:coperta,scoperta:scoperta,azione:azione});
+    });
+    var reintegri=proposteReintegro(data).map(r=>Object.assign({},r,criticitaPicking(r))).filter(r=>r.prevista<=r.minimo||r.urgente||r.stato==='BLOCCATO');
+    var listaCompiti=codaCompiti(data),tasks=listaCompiti.filter(t=>t.creato<=data),rk=rankingPicking(data,listaCompiti);
+    return {data:data,attiva:prioritaAttiva(),consegne:righe,reintegri:reintegri,compiti:tasks.map(t=>{
+      var k=rk(t);return {numero:t.numero,tipo:t.tipo,mat:t.mat,da:t.da,a:t.a,qta:t.qta,classe:k.classe,termine:k.termine,stato:pianoCompito(t.numero)?'Assegnato':([t.da,t.a].some(b=>!w.ubicazioni[b]||w.ubicazioni[b].blocco)?'Bloccato':'Da assegnare')};
+    })};
+  }
   // ── Reintegro picking min/max (facoltativo, separato dalle scorte IM) ──
   function regoleReintegro(){return Object.values((W()&&W().regoleReintegro)||{}).sort((a,b)=>a.ubic.localeCompare(b.ubic));}
   function regolaPerUbic(b){var r=W()&&W().regoleReintegro;return r&&Object.prototype.hasOwnProperty.call(r,b)?r[b]:null;}
@@ -336,7 +408,9 @@ window.WM4 = (function () {
     richiesto();var base=oggi()>W().attivo?oggi():W().attivo;data=data||base;L.dataOk(data);
     if(!Number.isFinite(Date.parse(data+'T00:00:00Z'))||new Date(data+'T00:00:00Z').toISOString().slice(0,10)!==data)throw Error('Data operativa non valida.');
     if(data<base)throw Error('Data anteriore all’ultima operazione: le proposte usano lo stato corrente, non storico.');
-    var assegnati=new Set();return regoleReintegro().map(r=>analizzaReintegro(r,data,assegnati));
+    var assegnati=new Set(),regole=regoleReintegro();
+    if(prioritaAttiva())regole.sort((a,b)=>Number(criticitaPicking(b).urgente)-Number(criticitaPicking(a).urgente)||a.ubic.localeCompare(b.ubic));
+    return regole.map(r=>Object.assign(analizzaReintegro(r,data,assegnati),criticitaPicking(r)));
   }
   function creaReintegro(i){
     richiesto();var n=N(),data=n.data(i.data),b=String(i.ubic||'').trim().toUpperCase();
@@ -848,7 +922,8 @@ window.WM4 = (function () {
   function simulaTragitti(i){
     richiesto();var data=i.data,car=String(i.carrello||'C02'),base=baseCarrello(car),esclusi=[];
     L.dataOk(data);if(!CARRELLI[car]||!attivo(data))throw Error('Carrello o data non validi.');
-    var cand=aperti().filter(function(t){
+    var lista=aperti(),attivaPriorita=prioritaAttiva(),rk=attivaPriorita?rankingPicking(data,lista):null,rank=t=>rk?rk(t):{classe:prioritaTragitto(t),termine:''};
+    var cand=lista.filter(function(t){
       try{
         if(pianoCompito(t.numero))throw Error('Già assegnato');
         var req=compitoPraticabile(t,data);
@@ -856,7 +931,7 @@ window.WM4 = (function () {
         if(!tragitto(t.da,t.a))throw Error('Ubicazione fuori dal modello');
         return true;
       }catch(err){esclusi.push({compito:t.numero,motivo:err.message});return false;}
-    }).sort(function(a,b){return prioritaTragitto(a)-prioritaTragitto(b)||(a.seq||1e9)-(b.seq||1e9)||a.creato.localeCompare(b.creato)||(+a.numero)-(+b.numero);});
+    }).sort(function(a,b){return confrontoPriorita(rank(a),rank(b))||(a.seq||1e9)-(b.seq||1e9)||a.creato.localeCompare(b.creato)||(+a.numero)-(+b.numero);});
     function valuta(ts){
       var pos=base,m=0,c=0,min=0,righe=ts.map(function(t){var x=stimaCompito(t,pos,data,t.qta);pos=x.fine;m+=x.metri;c+=x.costi.totale;min+=x.minuti;return Object.assign({compito:t.numero,tipo:t.tipo,da:t.da,a:t.a},x);});
       return {metri:m,costo:r2(c),minuti:r2(min),righe:righe};
@@ -864,7 +939,7 @@ window.WM4 = (function () {
     var rest=cand.slice(),opt=[],pos=base;
     while(rest.length){
       var primo=rest[0],k=0,d=tragitto(pos,primo.da).metri;
-      rest.forEach(function(t,j){if(prioritaTragitto(t)!==prioritaTragitto(primo)||(t.seq||1e9)!==(primo.seq||1e9))return;var m=tragitto(pos,t.da).metri;if(m<d){d=m;k=j;}});
+      rest.forEach(function(t,j){if(confrontoPriorita(rank(t),rank(primo))!==0||(t.seq||1e9)!==(primo.seq||1e9))return;var m=tragitto(pos,t.da).metri;if(m<d){d=m;k=j;}});
       var t=rest.splice(k,1)[0];opt.push(t);pos=t.a;
     }
     var prima=valuta(cand),dopo=valuta(opt);if(dopo.metri>prima.metri||dopo.costo>prima.costo)dopo=prima;
@@ -954,7 +1029,8 @@ window.WM4 = (function () {
   // Ordina per cross-dock e prelievi urgenti, poi per anzianità; stima finestre da 5 min.
   function propostaRisorse(i){
     richiesto();var data=i.data,inizio=String(i.inizio||'06:00');tempo(data,inizio);var lista=pianiRisorse().slice(),nuovi=[],nonAssegnati=[];
-    var cand=aperti().filter(function(t){return t.creato<=data&&!pianoCompito(t.numero);}).sort(function(a,b){
+    var cand=codaCompiti(data).filter(function(t){return t.creato<=data&&!pianoCompito(t.numero);});
+    if(!prioritaAttiva())cand.sort(function(a,b){
       function pr(t){return t.crossDock?0:t.tipo==='PICK'?1:t.tipo==='PUTAWAY'?2:3;}
       return pr(a)-pr(b)||(a.seq||1e9)-(b.seq||1e9)||(a.seqLogistica||1e9)-(b.seqLogistica||1e9)||a.creato.localeCompare(b.creato)||(+a.numero)-(+b.numero);
     });
@@ -1682,7 +1758,7 @@ window.WM4 = (function () {
       return {mat: m, um: S().materiali[m].um, w100: r2(somma(function () { return true; }) - viaggio - dep), viaggio: viaggio, d200: dep, contabile: r2(S().giacenze[m] || 0)};
     });
   }
-  return {regoleReintegro:regoleReintegro,salvaRegolaReintegro:salvaRegolaReintegro,rimuoviRegolaReintegro:rimuoviRegolaReintegro,proposteReintegro:proposteReintegro,creaReintegro:creaReintegro,controlTower:controlTower,confrontaTower:confrontaTower,economiaTower:economiaTower,simulaFlussi:simulaFlussi,statoFlussi:statoFlussi,produttivitaTurno:produttivitaTurno,geometriaUbic:geometriaUbic,tragitto:tragitto,tariffeLogistica:tariffeLogistica,salvaTariffeLogistica:salvaTariffeLogistica,stimaCompito:stimaCompito,simulaTragitti:simulaTragitti,applicaSequenzaTragitti:applicaSequenzaTragitti,costiLogistica:costiLogistica,indisponibilitaRisorse:indisponibilitaRisorse,programmaIndisponibilita:programmaIndisponibilita,revocaIndisponibilita:revocaIndisponibilita,CARRELLI:CARRELLI,ABILITAZIONI:ABILITAZIONI,pianiRisorse:pianiRisorse,pianoCompito:pianoCompito,requisitoCompito:requisitoCompito,pianificaCompito:pianificaCompito,propostaRisorse:propostaRisorse,pianificaAutomatico:pianificaAutomatico,avviaCompito:avviaCompito,annullaPiano:annullaPiano,monitorRisorse:monitorRisorse,YARD_POSTI:YARD_POSTI,BAIE_GR:BAIE_GR,visiteYard:visiteYard,prenotaInbound:prenotaInbound,registraOutbound:registraOutbound,ingressoYard:ingressoYard,attraccaInbound:attraccaInbound,liberaInbound:liberaInbound,annullaVisita:annullaVisita,uscitaYard:uscitaYard,monitorYard:monitorYard,verificaMigoYard:verificaMigoYard,registraMigoYard:registraMigoYard,verificaFinestraUscita:verificaFinestraUscita,visitaTrasporto:visitaTrasporto,verificaAttraccoOut:verificaAttraccoOut,attraccoOut:attraccoOut,rilascioOut:rilascioOut,TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
+  return {prioritaAttiva:prioritaAttiva,configuraPriorita:configuraPriorita,impostaUrgenzaPicking:impostaUrgenzaPicking,monitorPrioritaPicking:monitorPrioritaPicking,codaCompiti:codaCompiti,regoleReintegro:regoleReintegro,salvaRegolaReintegro:salvaRegolaReintegro,rimuoviRegolaReintegro:rimuoviRegolaReintegro,proposteReintegro:proposteReintegro,creaReintegro:creaReintegro,controlTower:controlTower,confrontaTower:confrontaTower,economiaTower:economiaTower,simulaFlussi:simulaFlussi,statoFlussi:statoFlussi,produttivitaTurno:produttivitaTurno,geometriaUbic:geometriaUbic,tragitto:tragitto,tariffeLogistica:tariffeLogistica,salvaTariffeLogistica:salvaTariffeLogistica,stimaCompito:stimaCompito,simulaTragitti:simulaTragitti,applicaSequenzaTragitti:applicaSequenzaTragitti,costiLogistica:costiLogistica,indisponibilitaRisorse:indisponibilitaRisorse,programmaIndisponibilita:programmaIndisponibilita,revocaIndisponibilita:revocaIndisponibilita,CARRELLI:CARRELLI,ABILITAZIONI:ABILITAZIONI,pianiRisorse:pianiRisorse,pianoCompito:pianoCompito,requisitoCompito:requisitoCompito,pianificaCompito:pianificaCompito,propostaRisorse:propostaRisorse,pianificaAutomatico:pianificaAutomatico,avviaCompito:avviaCompito,annullaPiano:annullaPiano,monitorRisorse:monitorRisorse,YARD_POSTI:YARD_POSTI,BAIE_GR:BAIE_GR,visiteYard:visiteYard,prenotaInbound:prenotaInbound,registraOutbound:registraOutbound,ingressoYard:ingressoYard,attraccaInbound:attraccaInbound,liberaInbound:liberaInbound,annullaVisita:annullaVisita,uscitaYard:uscitaYard,monitorYard:monitorYard,verificaMigoYard:verificaMigoYard,registraMigoYard:registraMigoYard,verificaFinestraUscita:verificaFinestraUscita,visitaTrasporto:visitaTrasporto,verificaAttraccoOut:verificaAttraccoOut,attraccoOut:attraccoOut,rilascioOut:rilascioOut,TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
     inviaTerzista: inviaTerzista, consumaTerzista: consumaTerzista, spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, creaPrelievoReso: creaPrelievoReso, frazionaUdc: frazionaUdc, accorpaUdc: accorpaUdc, udcRiconfezionabili: udcRiconfezionabili, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
     pianoUscitaSpedizione: pianoUscitaSpedizione, uscitaSpedizione: uscitaSpedizione, approvvigiona: approvvigiona, consumaPSA: consumaPSA, trasferisci: trasferisci, conferma: conferma, letturaUdcValida: letturaUdcValida, residuoRecupero: residuoRecupero, recuperiPendenti: recuperiPendenti, recuperaPrelievo: recuperaPrelievo, annulla: annulla, quadratura: quadratura,
     entrataBloccata: entrataBloccata, blocca: blocca, annullaBlocco: annullaBlocco, sblocca: sblocca, rottama: rottama, bloccati: bloccati, bloccato: bloccato,

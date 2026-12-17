@@ -23,7 +23,7 @@
   }
   function navMonitor(){
     var vista=radice.dataset.monitorVista||'operativo';
-    return '<div class="lab-filtro" style="gap:8px;margin-bottom:12px">'+[['operativo','Monitor operativo'],['reintegro','Reintegro picking'],['yard','Piazzale e ricevimento'],['risorse','Operatori e carrelli'],['tragitti','Tragitti e costi'],['flussi','Flussi e congestione'],['tower','Control Tower']].map(function(x){return '<button type="button" class="lab-btn '+(x[0]===vista?'':'sec')+'" data-monitor-vista="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
+    return '<div class="lab-filtro" style="gap:8px;margin-bottom:12px">'+[['operativo','Monitor operativo'],['reintegro','Reintegro picking'],['priorita','Priorità picking'],['yard','Piazzale e ricevimento'],['risorse','Operatori e carrelli'],['tragitti','Tragitti e costi'],['flussi','Flussi e congestione'],['tower','Control Tower']].map(function(x){return '<button type="button" class="lab-btn '+(x[0]===vista?'':'sec')+'" data-monitor-vista="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
   }
   function collegaNavMonitor(){radice.querySelectorAll('[data-monitor-vista]').forEach(function(b){b.onclick=function(){radice.dataset.monitorVista=b.dataset.monitorVista;rendi();};});}
   function dataPiano(){return radice.dataset.giornoPiano||WM.oggi()||W().attivo;}
@@ -33,12 +33,30 @@
   function etVis(v){return v.id+' · '+v.tipo+' · '+v.targa+' · '+v.baia+' · '+v.stato;}
   function dataOra(ts){return ts?fd(ts.slice(0,10))+' '+ts.slice(11):'—';}
   function barraK(p){return '<b>'+n0(p)+'%</b><div style="height:8px;min-width:80px;background:#dbe2ea;border-radius:4px;overflow:hidden"><div style="height:100%;width:'+Math.min(100,p)+'%;background:'+(p>=90?'#c2410c':p>=75?'#ca8a04':'#137c65')+'"></div></div>';}
+  function mostraPrioritaPicking(){
+    var ds=radice.dataset,base=WM.oggi()>W().attivo?WM.oggi():W().attivo,d=ds.prioritaData&&ds.prioritaData>=base?ds.prioritaData:base,m=WM.monitorPrioritaPicking(d),empty=[['','— seleziona —']];
+    var opt=empty.concat(m.consegne.map(c=>[c.numero,c.numero+' · '+c.mat+' · '+(c.urgente?'URGENTE':'Automatica')]));
+    function qty(c,v){return n0(v)+' '+e(c.um);}
+    function termine(v){return v?fd(v.slice(0,10))+' '+v.slice(11):'—';}
+    function classe(c){return ['Cross-docking','Picking urgente','Reintegro urgente','Picking ordinario','Messa a posto','Altri'][c]||'—';}
+    radice.innerHTML=navMonitor()+'<div class="lab-filtro"><label>Data operativa <input type="date" id="priorita-data" value="'+e(d)+'" min="'+e(base)+'"></label><button type="button" class="lab-btn sec" id="priorita-aggiorna">Aggiorna analisi</button> <span id="priorita-errore" role="alert"></span></div>'+
+      '<p class="lab-nota">Le scadenze derivano dalla data richiesta dal cliente o dalla prima prenotazione baia. La scorta libera è quella fisica non riservata: la copertura teorica è attribuita una sola volta, in ordine di priorità. Non è un’assegnazione né una promessa di spedizione.</p>'+
+      '<div class="kpi4"><div><b>'+m.consegne.filter(c=>c.urgente).length+'</b><span>consegne urgenti</span></div><div><b>'+m.consegne.filter(c=>c.scoperta>0||c.bloccati.length).length+'</b><span>consegne a rischio</span></div><div><b>'+m.reintegri.filter(r=>r.urgente).length+'</b><span>ubicazioni a rischio esaurimento</span></div><div><b>'+(m.attiva?'ON':'OFF')+'</b><span>priorità dinamica</span></div></div>'+
+      '<div class="lab-griglia">'+
+      L.scheda('','Priorità dinamica','Facoltativa',L.modulo('pka',[['attiva','Modalità','select',m.attiva?'si':'no',[['no','Disattivata — sequenza standard'],['si','Attiva — scadenze e reintegri urgenti']]]],[['pka','Salva modalità']])+'<p class="lab-nota">Attivandola, le nuove proposte operatore/carrello, la coda RF e la simulazione tragitti considerano queste priorità. Non riassegna compiti già assegnati.</p>')+
+      L.scheda('','Urgenza di una consegna','Priorità manuale motivata',L.modulo('pku',[['consegna','Consegna da prelevare','select','',opt],['priorita','Priorità','select','urgente',[['urgente','Urgente'],['automatica','Ripristina automatica']]],['motivo','Motivo urgenza','text']],[['pku','Aggiorna priorità della consegna']]))+'</div>'+
+      L.scheda('','Consegne da prelevare','Scadenze, scorta e azioni operative',L.tabella(['Consegna','Materiale','Termine / fonte','Priorità','Da prelevare›','Compiti aperti','Compiti bloccati','Non assegnato›','Copertura teorica›','Scoperto›','Azione'],m.consegne.map(c=>[e(c.numero),e(c.mat),e(termine(c.termine))+' · '+e(c.fonte),'<b style="color:'+(c.urgente?'#b91c1c':'inherit')+'">'+(c.urgente?'URGENTE':'Automatica')+'</b>'+(c.manuale?' · '+e(c.motivo):''),qty(c,Math.max(0,c.qta-c.prelevato)),c.aperti,e(c.bloccati.join(', ')||'—'),qty(c,c.mancante),qty(c,c.coperta),qty(c,c.scoperta),e(c.azione)]),'Nessuna consegna da prelevare.'))+
+      L.scheda('','Reintegri critici','Ubicazioni con esaurimento o soglia minima',L.tabella(['Ubicazione','Articolo','Fisica›','Arrivi›','Uscite›','Prevista›','Proposta›','Priorità','Stato'],m.reintegri.map(r=>[e(r.ubic),e(r.mat),qty(r,r.fisica),qty(r,r.arrivi),qty(r,r.uscite),qty(r,r.prevista),qty(r,r.quantita),r.urgente?'<b style="color:#b91c1c">URGENTE</b>':'Ordinaria',e(r.stato)+' · '+e(r.motivo)]),'Nessun reintegro critico.')+'<button type="button" class="lab-btn" data-monitor-vista="reintegro">Apri reintegro picking</button>')+
+      L.scheda('','Coda operativa dei compiti',m.attiva?'Ordine dinamico preferenziale (cross-docking preservato)':'Sequenza corrente; attiva la modalità per applicare le priorità',L.tabella(['Compito','Tipo','Articolo','Da','A','Quantità›','Priorità proposta','Termine','Stato'],m.compiti.map(t=>[e(t.numero),e(t.tipo),e(t.mat),e(t.da),e(t.a),n0(t.qta)+' '+e(um(t.mat)),e(classe(t.classe)),e(termine(t.termine)),e(t.stato)]),'Nessun compito aperto.')+'<button type="button" class="lab-btn" data-monitor-vista="risorse">Pianifica operatori e carrelli</button>');
+    L.collega(radice,'pka',{pka:WM.configuraPriorita},rendi);L.collega(radice,'pku',{pku:WM.impostaUrgenzaPicking},rendi);collegaNavMonitor();
+    var b=radice.querySelector('#priorita-aggiorna');if(b)b.onclick=function(){try{var v=radice.querySelector('#priorita-data').value;if(!v)throw Error('Indica la data operativa.');WM.monitorPrioritaPicking(v);ds.prioritaData=v;rendi();}catch(err){radice.querySelector('#priorita-errore').textContent=err.message;}};
+  }
   function mostraReintegro(){
     var ds=radice.dataset,base=WM.oggi()>W().attivo?WM.oggi():W().attivo,d=ds.reintegroData&&ds.reintegroData>=base?ds.reintegroData:base,p=WM.proposteReintegro(d),w=W();
     var empty=[['','— seleziona —']],mats=empty.concat(Object.keys(S().materiali).sort().map(m=>[m,m+' · '+S().materiali[m].nome+' ('+um(m)+')']));
     var bins=empty.concat(Object.keys(w.ubicazioni).filter(b=>['001','002'].includes(w.ubicazioni[b].tipo)&&!w.ubicazioni[b].blocco).sort().map(b=>[b,b+' · '+WM.TIPI[w.ubicazioni[b].tipo].nome+' · '+w.ubicazioni[b].cap+' posti']));
     var rules=empty.concat(p.map(x=>[x.ubic,x.ubic+' · '+x.mat+' · '+x.stato]));
-    var proposals=empty.concat(p.filter(x=>x.proposta.length).map(x=>[x.ubic,x.ubic+' · '+x.mat+' · '+n0(x.quantita)+' '+x.um]));
+    var proposals=empty.concat(p.filter(x=>x.proposta.length).map(x=>[x.ubic,x.ubic+' · '+x.mat+' · '+n0(x.quantita)+' '+x.um+(x.urgente?' · URGENTE':'')]));
     var missions=w.compiti.filter(t=>t.reintegro);
     function qty(x,v){return n0(v)+' '+e(x.um);}
     radice.innerHTML=navMonitor()+'<div class="lab-filtro"><label>Data operativa <input type="date" id="reintegro-data" value="'+e(d)+'" min="'+e(base)+'"></label><button type="button" class="lab-btn sec" id="reintegro-aggiorna">Aggiorna proposte</button> <span id="reintegro-errore" role="alert"></span></div>'+
@@ -48,7 +66,7 @@
       L.scheda('','Configura ubicazione di picking','Riserva per un solo articolo',L.modulo('wpr',[['ubic','Ubicazione','select','',bins],['mat','Materiale riservato','select','',mats],['minimo','Minimo (unità del materiale)','num'],['massimo','Massimo (unità del materiale)','num']],[['wpr','Salva regola min/max']]))+
       L.scheda('','Crea missioni di reintegro','Ricalcolo e prenotazione delle UdC',L.modulo('wpc',[['ubic','Ubicazione da reintegrare','select','',proposals],['data','Data operativa','date',d]],[['wpc','Crea compiti di reintegro']])+ '<p class="lab-nota">Apri Magazzino → Pistola RF / Compiti per confermare origine, UdC, destinazione e quantità.</p>')+
       L.scheda('','Rimuovi configurazione','Non cancella giacenze o storico',L.modulo('wpe',[['ubic','Regola attiva','select','',rules]],[['wpe','Rimuovi regola']]))+'</div>'+
-      L.scheda('','Fabbisogni e disponibilità','Prevista = fisica + arrivi − uscite',L.tabella(['Ubicazione','Articolo','Minimo›','Massimo›','Fisica›','Arrivi›','Uscite›','Prevista›','Posti liberi›','Proposta›','Residuo›','Stato e motivazione'],p.map(x=>[e(x.ubic),e(x.mat),qty(x,x.minimo),qty(x,x.massimo),qty(x,x.fisica),qty(x,x.arrivi),qty(x,x.uscite),qty(x,x.prevista),x.posti,qty(x,x.quantita),qty(x,x.residuo),'<b>'+e(x.stato)+'</b> · '+e(x.motivo)]),'Nessuna regola configurata.'))+
+      L.scheda('','Fabbisogni e disponibilità','Prevista = fisica + arrivi − uscite',L.tabella(['Ubicazione','Articolo','Minimo›','Massimo›','Fisica›','Arrivi›','Uscite›','Prevista›','Posti liberi›','Proposta›','Residuo›','Stato e motivazione'],p.map(x=>[e(x.ubic),e(x.mat),qty(x,x.minimo),qty(x,x.massimo),qty(x,x.fisica),qty(x,x.arrivi),qty(x,x.uscite),qty(x,x.prevista),x.posti,qty(x,x.quantita),qty(x,x.residuo),'<b>'+e(x.stato)+'</b>'+(x.urgente?' · <b style="color:#b91c1c">URGENTE</b>':'')+' · '+e(x.motivo)]),'Nessuna regola configurata.'))+
       L.scheda('','Dettaglio delle UdC consigliate','Dalla riserva alla posizione di picking',L.tabella(['UdC','Articolo','Da','A','Quantità›','Lotto','Data di entrata'],p.flatMap(x=>x.proposta.map(q=>[e(q.udc),e(q.mat),e(q.da),e(q.a),qty(x,q.qta),e(q.lotto||'—'),fd(q.dataEntrata)])),'Nessuna proposta disponibile.'))+
       L.scheda('','Missioni di reintegro','Aperte, confermate, annullate',tabCompiti(missions.slice().reverse(),'Nessuna missione creata.'));
     L.collega(radice,'wpr',{wpr:WM.salvaRegolaReintegro},rendi);
@@ -396,7 +414,7 @@
       var corpo = '';
       if (!radice.dataset.daUrl) { radice.dataset.daUrl = '1'; try { var cu = new URLSearchParams(location.search).get('compito'); if (cu) radice.dataset.compito = cu; } catch (x) { /* nessun parametro */ } }
       if (scheda === 'compiti') {
-        var ap = WM.aperti(), quarantena = ap.filter(function(t) { return t.tipo === 'BLOCCO' && t.mat === 'TR-STD' && Number(t.qta) === 50 && t.a === 'Q-ZONE' && t.creato === '2026-12-13'; }), sel = radice.dataset.compito && ap.find(function (t) { return String(t.numero) === String(radice.dataset.compito); }) || (quarantena.length === 1 ? quarantena[0] : null) || ap.find(function(t){var p=WM.pianoCompito(t.numero);return p&&p.risorsa===ris;}) || ap.find(function (t) { return t.risorsa === ris; }) || ap[0];
+        var ap = WM.codaCompiti(WM.oggi()), quarantena = ap.filter(function(t) { return t.tipo === 'BLOCCO' && t.mat === 'TR-STD' && Number(t.qta) === 50 && t.a === 'Q-ZONE' && t.creato === '2026-12-13'; }), sel = radice.dataset.compito && ap.find(function (t) { return String(t.numero) === String(radice.dataset.compito); }) || (quarantena.length === 1 ? quarantena[0] : null) || ap.find(function(t){var p=WM.pianoCompito(t.numero);return p&&p.risorsa===ris;}) || ap.find(function (t) { return t.risorsa === ris; }) || ap[0];
         if (!sel && WM.recuperiPendenti().length) {
           corpo = '<p class="lab-nota">Nessun compito da confermare al momento. Le differenze già registrate richiedono un recupero prima di proseguire.</p>';
         } else if (!sel) {
@@ -540,8 +558,9 @@
       // Il link didattico apre la vista Control Tower una sola volta; i tab restano navigabili.
       if (!radice.dataset.monitorVista) {
         radice.dataset.monitorVista='operativo';
-        try { var richiesta=new URLSearchParams(location.search).get('vista'); if(['tower','reintegro'].includes(richiesta))radice.dataset.monitorVista=richiesta; } catch (x) { /* default operativo */ }
+        try { var richiesta=new URLSearchParams(location.search).get('vista'); if(['tower','reintegro','priorita'].includes(richiesta))radice.dataset.monitorVista=richiesta; } catch (x) { /* default operativo */ }
       }
+      if(radice.dataset.monitorVista==='priorita'){mostraPrioritaPicking();return;}
       if(radice.dataset.monitorVista==='reintegro'){mostraReintegro();return;}
       if(radice.dataset.monitorVista==='yard'){mostraYard();return;}
       if(radice.dataset.monitorVista==='risorse'){mostraRisorse();return;}
