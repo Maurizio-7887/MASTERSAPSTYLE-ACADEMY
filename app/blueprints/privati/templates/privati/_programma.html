@@ -21,6 +21,14 @@
     {% endif %}
   </div>
 {% endfor %}
+{% if slug == 'magazzino' %}
+  <div class="msa-card" style="text-align:left">
+    <div class="l">Magazzino 5.0 · simulatori</div>
+    <h3 style="margin:6px 0">Piazzale, picking, visione, droni e robot</h3>
+    <p style="font-size:13px;margin:0 0 8px">Yard Management, Smart Picking, Vision Control, inventario con droni e robot AMR/AGV: per ognuno prima il testo da studiare, poi il simulatore con il tutor Virgilio e la valutazione su 100.</p>
+    {% if links %}<div style="font-size:13px">🚀 {% if not prova %}<a id="privati-magazzino-5-0" href="{{ url_for('warehouse5.indice', versione='vuoto') }}" target="_blank" rel="noopener">Apri i simulatori Magazzino 5.0</a>{% else %}🔒 Simulatori riservati agli iscritti{% endif %}</div>{% endif %}
+  </div>
+{% endif %}
   <div class="msa-card" style="text-align:left;border-top-color:var(--f-arancio)">
     <div class="l">Esame finale</div>
     <h3 style="margin:6px 0">Teoria + i numeri dell'esercizio</h3>
