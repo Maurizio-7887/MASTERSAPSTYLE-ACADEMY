@@ -28,13 +28,13 @@ def pagina(esercizio):
 
 p, ph = pagina("magazziniere-5")
 assert p["slot"] == "erp-ft-doc-pistoia", p
-assert "PISTOIA · 80 ORE" in ph
-assert "FIRENZE · 30 ORE" not in ph
+assert "GUIDA COMPLETA" in ph
+assert "GUIDA ESSENZIALE" not in ph
 
 f, fh = pagina("firenze-30")
 assert f["slot"] == "erp-ft-doc-firenze", f
-assert "FIRENZE · 30 ORE" in fh
-assert "PISTOIA · 80 ORE" not in fh
+assert "GUIDA ESSENZIALE" in fh
+assert "GUIDA COMPLETA" not in fh
 
 p2, ph2 = pagina("magazziniere-5")
 assert p2["slot"] == p["slot"]

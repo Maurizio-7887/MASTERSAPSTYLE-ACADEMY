@@ -48,7 +48,10 @@ def csrf_valido(token):
     return bool(atteso) and bool(token) and secrets.compare_digest(str(atteso), str(token))
 
 
+CORSI_MAGAZZINO = {"magazzino-firenze", "magazzino-pistoia", "magazzino-unico"}
+
 CORSI_GUIDE = {
+    "magazzino-unico": {"dicembre-magazzino", "magazziniere-5"},
     "magazzino-firenze": {"dicembre-magazzino-30", "firenze-30"},
     "magazzino-pistoia": {"dicembre-magazzino", "magazziniere-5"},
     "executive": {"executive-assistant"},
@@ -93,9 +96,10 @@ def controlla_accesso():
             abort(403, "Corso non autorizzato dal docente.")
         if ep == "guida.registra_progresso" and not guida_autorizzata(u, (request.view_args or {}).get("esercizio")):
             return jsonify(errore="Corso non autorizzato"), 403
-        if ep == "portale.lezioni_magazzino" and "magazzino-" + (request.view_args or {}).get("percorso", "") not in corsi:
-            abort(403)
-        if ep.startswith("portale.uf9_") and "magazzino-pistoia" not in corsi:
+        # La teoria, le tecnologie e gli inventari sono comuni alle tre
+        # abilitazioni; le guide ERP mantengono le autorizzazioni storiche.
+        if (ep == "portale.lezioni_magazzino" or
+                ep.startswith(("portale.uf9_", "portale.int10", "portale.int11"))) and not corsi & CORSI_MAGAZZINO:
             abort(403)
     from .blueprints.privati import controlla_prova     # corsi per privati: in prova solo programma e prime lezioni
     return controlla_prova(u)

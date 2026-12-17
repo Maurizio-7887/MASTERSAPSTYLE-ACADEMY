@@ -50,6 +50,6 @@ pan = d.get("/docente/regex")
 ok(pan.status_code == 200 and "Prova Regex" in pan.get_data(as_text=True) and "3/7" in pan.get_data(as_text=True), "pannello docente REGEX elenca l'allievo con 3/7")
 ok("DDT (\\d+)" in pan.get_data(as_text=True).replace("&#34;", '"').replace("\\\\", "\\") or "DDT (" in pan.get_data(as_text=True), "il pannello mostra la regola scritta")
 ok(a.get("/docente/regex").status_code == 403, "pannello REGEX vietato all'allievo")
-ok("INT11" in d.get("/vuoto/lezioni-magazzino/firenze").get_data(as_text=True) or "int11-regex" in d.get("/vuoto/lezioni-magazzino/firenze").get_data(as_text=True), "link REGEX nelle lezioni di Firenze") if d.get("/vuoto/lezioni-magazzino/firenze").status_code == 200 else None
+ok("/vuoto/int11-regex/materiali/simulatore" in d.get("/vuoto/magazziniere?lezione=regex").get_data(as_text=True), "link REGEX dopo teoria comune")
 print("OK INT11" if not errori else f"{len(errori)} errori")
 sys.exit(1 if errori else 0)

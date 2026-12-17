@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Laboratorio UF 9 · Prova inventariale multiarticolo · Pistoia</title>
+<title>Laboratorio UF 9 · Prova inventariale multiarticolo · Magazziniere 5.0</title>
 <link rel="stylesheet" href="{{ url_for('static',filename='css/fiori.css') }}">
 <style>
 .u9{max-width:1200px;margin:0 auto;padding:20px 16px 80px;font-family:system-ui,sans-serif;color:#1b3045;line-height:1.55}
@@ -35,7 +35,7 @@
 <p><strong>Non modifica mai le giacenze, i documenti o il progresso dell'esercizio ERP STYLE.</strong> Si svolge in questa scheda e si stampa come evidenza della prova.</p>
 </header>
 <div class="u9-toolbar">
-<a href="{{ url_for('erp_dati.avvio',versione=versione,esercizio_guida='dicembre-magazzino') }}" target="_blank" rel="noopener">Apri il gestionale principale ↗</a>
+<a href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='inventario', _anchor='pratica') }}" target="_blank" rel="noopener">Corso e accesso alla tua guida ERP ↗</a>
 <a href="{{ url_for('portale.uf9_pistoia',versione=versione) }}" target="_blank" rel="noopener">Lezioni / Griglia UF 9 ↗</a>
 <button class="u9-btn primary" type="button" onclick="window.print()">Stampa la prova</button>
 <button class="u9-btn" type="button" id="u9-export">Esporta verbale CSV</button>

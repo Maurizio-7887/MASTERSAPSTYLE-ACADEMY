@@ -23,10 +23,17 @@ for nome, frase in [("drone", "non può sapere"), ("robot", "AGV e AMR a confron
 assert c.get("/vuoto/magazzino-5-0/inesistente/studio").status_code == 404
 assert c.get("/vuoto/magazzino-5-0/inesistente").status_code == 404
 assert c.get("/non-esiste/magazzino-5-0").status_code == 404
+lz = c.get("/vuoto/magazziniere").get_data(as_text=True)
+for k in ("picking", "vision", "yard", "asrs"):   # simulatori senza lezione propria: dalla mappa testo e simulatore
+    assert f'href="/vuoto/magazzino-5-0/{k}"' in lz and f'href="/vuoto/magazzino-5-0/{k}/studio"' in lz
+for k in ("drone", "robot"):   # con lezione propria: dalla mappa prima la lezione, il simulatore è in fondo alla lezione
+    assert f'href="/vuoto/magazziniere?lezione={k}#lezioni"' in lz and f'href="/vuoto/magazzino-5-0/{k}/studio"' in lz
 for p in ("pistoia", "firenze"):
-    lz = c.get(f"/vuoto/lezioni-magazzino/{p}").get_data(as_text=True)
-    for k in ("drone", "robot", "picking", "vision", "yard", "asrs"):
-        assert f'href="/vuoto/magazzino-5-0/{k}"' in lz and f'href="/vuoto/magazzino-5-0/{k}/studio"' in lz
+    assert c.get(f"/vuoto/lezioni-magazzino/{p}").status_code == 302, "i vecchi indirizzi portano al corso unico"
+for k in ("drone", "robot"):
+    lz = c.get(f"/vuoto/magazziniere?lezione={k}").get_data(as_text=True)
+    assert f'href="/vuoto/magazzino-5-0/{k}"' in lz and f'href="/vuoto/magazzino-5-0/{k}/studio"' in lz
+    assert lz.index('Domande per controllare') < lz.index(f'href="/vuoto/magazzino-5-0/{k}"')
 anonimo = app.test_client()
 assert anonimo.get("/vuoto/magazzino-5-0/drone").status_code in (302, 401)
 print("OK Magazzino 5.0: indice, 2 testi da studiare con verifica, 2 simulatori, salvataggio per utente, link nelle lezioni, accesso protetto")
@@ -46,6 +53,6 @@ assert entra("w5.ragioneria", "password-test-locale").get("/vuoto/magazzino-5-0"
 print("OK Magazzino 5.0: visibile agli allievi di magazzino, negato agli altri corsi")
 
 # la pagina iniziale e le schede dei corsi citano i simulatori
-for url in ("/vuoto/lezioni-magazzino/pistoia", "/vuoto/lezioni-magazzino/firenze", "/"):
+for url in ("/vuoto/magazziniere", "/"):
     assert "Smart Picking" in c.get(url).get_data(as_text=True) and "Vision Control" in c.get(url).get_data(as_text=True) and "Yard Management" in c.get(url).get_data(as_text=True) and "AS/RS" in c.get(url).get_data(as_text=True), url
 print("OK Magazzino 5.0 citato nella pagina iniziale del corso e nelle schede")

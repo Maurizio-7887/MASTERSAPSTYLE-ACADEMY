@@ -6,7 +6,7 @@ LEZIONI = {
     "titolo": "Che cosa sono ERP, WMS e Magazzino 5.0",
     "teoria": "Un magazzino non è un insieme di scaffali indipendenti: collega fornitori, clienti e produzione. Nell'ERP si registrano le richieste e i documenti, nel WMS si gestiscono ubicazioni, pallet e attività fisiche. SD significa vendite, MM acquisti e movimentazioni, PP produzione. L'ordine cliente non scarica la merce. L'ordine fornitore non la carica. MIGO registra l'entrata; il putaway RF sposta fisicamente il pallet dal ricevimento allo scaffale senza creare altra giacenza.",
     "esempio": "Ferro & Transenne inizia con 200 TR-STD, 200 TR-ALTA e 300 TR-PED, mentre il ferro è a zero. La quantità fisica deve coincidere con la quantità del gestionale.",
-    "operativo": "Apri il Launchpad e scegli il corso giusto; avvia il percorso logistico una sola volta; verifica i saldi iniziali e il messaggio di conferma.",
+    "operativo": "Dal corso Magazziniere 5.0 apri il simulatore ERP; riprendi il percorso logistico già assegnato (avvialo solo se è nuovo); verifica i saldi iniziali e il messaggio di conferma.",
     "quiz": "Perché un ordine cliente non riduce automaticamente la giacenza?|Perché è una richiesta commerciale: l'uscita della merce è un movimento successivo."
   },
   "mappa": {
@@ -175,7 +175,7 @@ PERCORSI = {
   }
 }
 
-# Approfondimenti riservati a Pistoia: non compaiono nel corso breve Firenze.
+# Approfondimenti storicamente di Pistoia, ora inclusi nella teoria comune.
 PISTOIA_APPROFONDIMENTI = {
  "fondamenti": [
   "Il docente disegni sulla lavagna tre colonne: SD, MM e PP; sotto, una quarta colonna WMS. Ogni volta che un ufficio genera un documento, chieda chi vedrà l'informazione dopo. La corrispondenza fra documenti non è un accessorio: evita che il commerciale prometta più merce di quella disponibile e permette alla produzione di ordinare i componenti in tempo.",

@@ -13,7 +13,7 @@ from ...pagine import VERSIONI
 
 bp = Blueprint("warehouse5", __name__, template_folder="templates")
 CARTELLA = Path(__file__).resolve().parent / "simulatori"
-CORSI_MAGAZZINO = {"magazzino-pistoia", "magazzino-firenze"}
+CORSI_MAGAZZINO = accesso.CORSI_MAGAZZINO
 SIMULATORI = {
     "drone": {"file": "master_drone_wms.html", "chiave": "MASTER_DRONE_WMS_v1", "icona": "🛸",
               "titolo": "MASTER DRONE WMS — Inventario con droni indoor", "ore": 6,

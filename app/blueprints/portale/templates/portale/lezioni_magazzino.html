@@ -55,6 +55,19 @@
 .mc details{margin-top:8px;font-size:13px}.mc summary{cursor:pointer;color:#17486f;font-weight:700}
 #lezioni{scroll-margin-top:90px}
 @media print{.mc{display:none}}
+/* Dal corso alla pratica: pulsanti riconoscibili, sempre con etichette descrittive. */
+.msa-pratica-fissa .msa-pratica-btn{font-size:1.04rem;min-height:44px;box-sizing:border-box}
+.msa-pratica-fissa .msa-erp-principale{background:#ffcf70;color:#172e47;font-size:1.25rem;padding:17px 22px;box-shadow:0 2px 6px #0003}
+.msa-sessione{margin:0 0 16px;padding:12px 16px;background:#e9f2fb;border-radius:10px;font-size:.95rem}
+.msa-sessione a{display:inline-block;margin:4px;padding:8px 12px;border:1px solid #17486f;border-radius:7px;text-decoration:none}
+.msa-sessione a[aria-current="true"]{background:#17486f;color:white;font-weight:700}
+.msa-lab{margin:22px 0;padding:20px;border:2px solid #17486f;background:#edf5fc;border-radius:12px}
+.msa-lab h3{margin:0 0 12px}.msa-lab a{display:block;margin:10px 0;padding:16px 18px;font-size:1.17rem;font-weight:800;text-align:center;background:#17486f;color:#fff;text-decoration:none;border:2px solid #17486f;border-radius:9px}
+.msa-lab a:first-of-type{background:#ffcf70;color:#172e47}
+.msa-lab a:focus-visible{outline:3px solid #ba7906;outline-offset:3px}
+#lezioni,#mappa{scroll-margin-top:155px}
+@media(max-width:760px){.msa-pratica-fissa{position:static}#lezioni,#mappa{scroll-margin-top:20px}.msa-pratica-fissa .msa-erp-principale{font-size:1.1rem}}
+@media print{.msa-lab,.msa-sessione{display:none!important}}
 </style></head><body>
 {% include "simulatore/_shell.html" %}
 <main class="msa-lessoni">
@@ -65,50 +78,56 @@
 <p>Prima leggi la spiegazione, poi svolgi l'operazione guidata. <b>È un simulatore didattico: non è un gestionale commerciale originale.</b></p>
 </div>
 <div class="msa-pratica-fissa" role="navigation" aria-label="Navigazione del corso">
-<div><strong>🎯 ESERCITAZIONE — SEMPRE DISPONIBILE · 🧭 segui la MAPPA DEL CORSO</strong>
-<small>Ogni pulsante apre una nuova scheda: questa pagina resta aperta.</small></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="msa-pratica-btn" style="background:#ffd277" href="#mappa">🧭 Mappa del corso</a><a class="msa-pratica-btn" href="{{ url_for('erp_dati.avvio', versione=versione, esercizio_guida=programma.esercizio, riprendi=1) }}" target="_blank" rel="noopener">② Apri / riprendi esercizio {{ 'Firenze' if percorso == 'firenze' else 'Pistoia' }} ↗</a></div>
+<div><strong>ESERCITAZIONE — SEMPRE DISPONIBILE</strong>
+<small>Prima studia la lezione; il simulatore si apre in un'altra scheda.</small></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<a class="msa-pratica-btn" href="#lezioni">📚 Vai alle lezioni</a>
+<a class="msa-pratica-btn" href="#mappa">🧭 Mappa del corso</a>
+<a class="msa-pratica-btn msa-erp-principale" id="apri-simulatore-erp" href="{{ url_for('erp_dati.avvio', versione=versione, esercizio_guida=programma.esercizio, riprendi=1) }}" target="_blank" rel="noopener">▶ APRI / RIPRENDI SIMULATORE ERP ↗</a></div>
 </div>
-{% set n5 = '④' if percorso == 'pistoia' else '③' %}{% set nlab = '⑤' if percorso == 'pistoia' else '④' %}
+{% if pratiche|length > 1 %}
+<div class="msa-sessione"><strong>Guida operativa:</strong> scegli quale esercitazione consultare; teoria e laboratori restano identici.
+{% for key in pratiche %}
+<a href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione=lezione.id, pratica=key) }}" {% if profilo == key %}aria-current="true"{% endif %}>{{ 'Guida essenziale (storica)' if key == 'essenziale' else 'Guida completa' }}</a>
+{% endfor %}</div>
+{% endif %}
 <section id="mappa" class="mc">
 <h2>🧭 MAPPA DEL CORSO — dove andare e in che ordine</h2>
 <p class="mc-intro">Segui i numeri. <b>Prima studi, poi fai pratica.</b> Ogni scheda ti dice <b>che cos'è</b> e <b>quando</b> usarla.</p>
 <div class="mc-grid">
-<div class="mc-card"><div class="mc-n">①</div><div><h3>📚 Lezioni</h3><p><b>Che cos'è:</b> {{ totale }} lezioni con spiegazione, esempi e domande.</p><p><b>Quando:</b> sempre <b>prima</b> della pratica: leggi la lezione del giorno.</p>
+<div class="mc-card"><div class="mc-n">①</div><div><h3>📚 Lezioni</h3><p><b>Che cos'è:</b> {{ totale }} lezioni comuni con spiegazione, esempi e domande: dal ricevimento alla produzione, dallo stoccaggio alla spedizione, fino alle tecnologie 5.0.</p><p><b>Quando:</b> sempre <b>prima</b> della pratica: leggi la lezione del giorno.</p>
 <a class="mc-b" href="#lezioni">Vai alle lezioni ↓</a></div></div>
-<div class="mc-card"><div class="mc-n">②</div><div><h3>🎯 Esercizio ERP guidato</h3><p><b>Che cos'è:</b> lavori nel gestionale della Ferro &amp; Transenne, con il tutor che ti indica campo e pulsante.</p><p><b>Quando:</b> dopo ogni lezione, per fare le operazioni vere (ordini, ricevimento, ubicazioni, produzione, picking, DDT).</p>
+<div class="mc-card"><div class="mc-n">②</div><div><h3>🎯 Esercizio ERP guidato</h3><p><b>Che cos'è:</b> lavori nel gestionale della Ferro &amp; Transenne, con il tutor che ti indica campo e pulsante. Riprendi la tua esercitazione da dove l'hai lasciata.</p><p><b>Quando:</b> dopo ogni lezione, per fare le operazioni vere (ordini, ricevimento, ubicazioni, produzione, picking, DDT).</p>
 <a class="mc-b blu" href="{{ url_for('erp_dati.avvio', versione=versione, esercizio_guida=programma.esercizio, riprendi=1) }}" target="_blank" rel="noopener">Apri / riprendi esercizio ↗</a>
-<details><summary>Il percorso pratico della nostra azienda</summary><p>Ordini clienti (SD) → fabbisogno → ordine fornitori (MM) → ricevimento materie prime (MIGO) → ubicazioni e RF (WMS) → ordine produzione (PP) → staging e consumo ferro → lavorazioni e semilavorati in corso (WIP) → versamento prodotti finiti → picking → imballo SSCC → carico, DDT e consegna.</p><p><small>Le fasi Taglio, Piegatura e Saldatura rappresentano il lavoro in corso. Non è prevista qui una distinta produzione di semilavorati HALB a scorta.</small></p></details></div></div>
-{% if percorso == 'pistoia' %}
-<div class="mc-card"><div class="mc-n">③</div><div><h3>🎓 UF 9 — Processo inventariale (prova intermedia, 40 ore)</h3><p><b>Che cos'è:</b> la prova richiesta dall'ente: conte fisiche e contabili, rettifiche, FIFO/LIFO/costo medio, merce in viaggio, distinta di carico e colli/DDT. Valutazione in centesimi, 4 indicatori da 25 punti.</p><p><b>Quando:</b> prima leggi la preparazione, poi ti alleni nel laboratorio.</p>
-<a class="mc-b oro" href="{{ url_for('portale.uf9_pistoia', versione=versione) }}" target="_blank" rel="noopener">a) Preparazione, traccia e griglia ↗</a><a class="mc-b blu" href="{{ url_for('portale.uf9_laboratorio', versione=versione) }}" target="_blank" rel="noopener">b) Laboratorio prova inventariale ↗</a><a class="mc-b" href="{{ url_for('warehouse5.simulatore', versione=versione, nome='vision') }}" target="_blank" rel="noopener">c) Allenamento colli–DDT: Vision Control ↗</a></div></div>
-{% endif %}
-<div class="mc-card"><div class="mc-n">{{ n5 }}</div><div><h3>🚀 Magazzino 5.0 — Picking, controllo colli, piazzale, magazzino automatico, droni e robot</h3><p><b>Che cos'è:</b> simulatori delle tecnologie del magazzino del futuro, con Virgilio che spiega passo passo. Voto su 100.</p><p><b>Quando:</b> per ognuno, prima <b>a) studia il testo</b>, poi <b>b) apri il simulatore</b>.</p>
+<details><summary>Il percorso pratico della nostra azienda</summary><p>Ordini clienti (SD) → fabbisogno → ordine fornitori (MM) → ricevimento materie prime (MIGO) → ubicazioni e RF (WMS) → ordine produzione (PP) → staging e consumo ferro → lavorazioni e semilavorati in corso (WIP) → versamento prodotti finiti → picking → imballo SSCC → carico, DDT e consegna.</p><p><small>Taglio, Piegatura e Saldatura rappresentano il lavoro in corso: non una distinta produzione HALB a scorta.</small></p></details></div></div>
+<div class="mc-card"><div class="mc-n">③</div><div><h3>🎓 Inventari, valorizzazione e UF 9</h3><p><b>Che cos'è:</b> conte fisiche e contabili, rettifiche, FIFO/LIFO/costo medio, merce in viaggio, distinta di carico e colli/DDT; la prova inventariale UF 9 è valutata in centesimi (4 indicatori da 25 punti).</p><p><b>Quando:</b> prima studi le lezioni, poi la preparazione e il laboratorio.</p>
+<a class="mc-b oro" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='inventario', _anchor='lezioni') }}">Studia inventari →</a><a class="mc-b oro" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='valori', _anchor='lezioni') }}">Studia valorizzazione →</a><a class="mc-b oro" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='chiusura', _anchor='lezioni') }}">Studia merci in viaggio →</a>
+<a class="mc-b" href="{{ url_for('portale.uf9_pistoia', versione=versione) }}" target="_blank" rel="noopener">a) Preparazione, traccia e griglia UF 9 ↗</a><a class="mc-b blu" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='inventario', _anchor='pratica') }}">b) Laboratorio prova inventariale: in fondo alla lezione Inventari →</a><a class="mc-b" href="{{ url_for('warehouse5.simulatore', versione=versione, nome='vision') }}" target="_blank" rel="noopener">c) Allenamento colli–DDT: Vision Control ↗</a></div></div>
+<div class="mc-card"><div class="mc-n">④</div><div><h3>🚀 Magazzino 5.0 — Picking, controllo colli, piazzale, magazzino automatico, droni e robot</h3><p><b>Che cos'è:</b> simulatori delle tecnologie del magazzino del futuro, con Virgilio che spiega passo passo. Voto su 100.</p><p><b>Quando:</b> per ognuno, prima <b>a) studia il testo</b>, poi <b>b) apri il simulatore</b>.</p>
 <div class="mc-sim"><b>💡 Smart Picking (luci e voce)</b><a id="w5-studio-picking" class="mc-b oro" href="{{ url_for('warehouse5.studio', versione=versione, nome='picking') }}" target="_blank" rel="noopener">a) Studia il testo ↗</a><a id="w5-apri-picking" class="mc-b blu" href="{{ url_for('warehouse5.simulatore', versione=versione, nome='picking') }}" target="_blank" rel="noopener">b) Apri il simulatore ↗</a></div>
 <div class="mc-sim"><b>📷 Controllo colli e DDT (Vision Control)</b><a id="w5-studio-vision" class="mc-b oro" href="{{ url_for('warehouse5.studio', versione=versione, nome='vision') }}" target="_blank" rel="noopener">a) Studia il testo ↗</a><a id="w5-apri-vision" class="mc-b blu" href="{{ url_for('warehouse5.simulatore', versione=versione, nome='vision') }}" target="_blank" rel="noopener">b) Apri il simulatore ↗</a></div>
 <div class="mc-sim"><b>🚛 Piazzale, baie e camion (Yard Management)</b><a id="w5-studio-yard" class="mc-b oro" href="{{ url_for('warehouse5.studio', versione=versione, nome='yard') }}" target="_blank" rel="noopener">a) Studia il testo ↗</a><a id="w5-apri-yard" class="mc-b blu" href="{{ url_for('warehouse5.simulatore', versione=versione, nome='yard') }}" target="_blank" rel="noopener">b) Apri il simulatore ↗</a></div>
 <div class="mc-sim"><b>🏗 Magazzino automatico (AS/RS)</b><a id="w5-studio-asrs" class="mc-b oro" href="{{ url_for('warehouse5.studio', versione=versione, nome='asrs') }}" target="_blank" rel="noopener">a) Studia il testo ↗</a><a id="w5-apri-asrs" class="mc-b blu" href="{{ url_for('warehouse5.simulatore', versione=versione, nome='asrs') }}" target="_blank" rel="noopener">b) Apri il simulatore ↗</a></div>
-<div class="mc-sim"><b>🛸 Inventario con droni</b><a id="w5-studio-drone" class="mc-b oro" href="{{ url_for('warehouse5.studio', versione=versione, nome='drone') }}" target="_blank" rel="noopener">a) Studia il testo ↗</a><a id="w5-apri-drone" class="mc-b blu" href="{{ url_for('warehouse5.simulatore', versione=versione, nome='drone') }}" target="_blank" rel="noopener">b) Apri il simulatore ↗</a></div>
-<div class="mc-sim"><b>🤖 Flotta AMR e AGV</b><a id="w5-studio-robot" class="mc-b oro" href="{{ url_for('warehouse5.studio', versione=versione, nome='robot') }}" target="_blank" rel="noopener">a) Studia il testo ↗</a><a id="w5-apri-robot" class="mc-b blu" href="{{ url_for('warehouse5.simulatore', versione=versione, nome='robot') }}" target="_blank" rel="noopener">b) Apri il simulatore ↗</a></div></div></div>
-<div class="mc-card"><div class="mc-n">{{ nlab }}</div><div><h3>🧩 Laboratori integrativi</h3><p><b>Che cos'è:</b> approfondimenti con simulatore, manuale ed esercizi corretti in automatico.</p><p><b>Quando:</b> quando il docente li assegna, dopo le lezioni collegate.</p>
-<a class="mc-b blu" href="{{ url_for('portale.int10_rfid', versione=versione, percorso=percorso) }}">📡 RFID &amp; Smart Warehouse (INT10) →</a><a class="mc-b blu" href="{{ url_for('portale.int11_regex', versione=versione, percorso=percorso) }}">🔎 Riconoscimento documenti con REGEX (INT11) →</a></div></div>
+<div class="mc-sim"><b>🛸 Inventario con droni</b><a id="teoria-drone" class="mc-b oro" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='drone', _anchor='lezioni') }}">a) Studia la lezione: il simulatore è in fondo →</a><a id="w5-studio-drone" class="mc-b" href="{{ url_for('warehouse5.studio', versione=versione, nome='drone') }}" target="_blank" rel="noopener">📖 Testo tecnico ↗</a></div>
+<div class="mc-sim"><b>🤖 Flotta AMR e AGV</b><a id="teoria-robot" class="mc-b oro" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='robot', _anchor='lezioni') }}">a) Studia la lezione: il simulatore è in fondo →</a><a id="w5-studio-robot" class="mc-b" href="{{ url_for('warehouse5.studio', versione=versione, nome='robot') }}" target="_blank" rel="noopener">📖 Testo tecnico ↗</a></div></div>
+<div class="mc-card"><div class="mc-n">⑤</div><div><h3>🧩 Laboratori integrativi: RFID e REGEX</h3><p><b>Che cos'è:</b> tag, lettori e varchi RFID (INT10); lettura automatica dei documenti con REGEX, OCR e XML (INT11). Simulatore, manuale ed esercizi corretti in automatico.</p><p><b>Quando:</b> dopo le lezioni collegate o quando il docente li assegna.</p>
+<a class="mc-b oro" id="teoria-rfid" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='rfid', _anchor='lezioni') }}">Studia RFID →</a><a class="mc-b blu" href="{{ url_for('portale.int10_rfid', versione=versione) }}">📡 RFID &amp; Smart Warehouse (INT10) →</a>
+<a class="mc-b oro" id="teoria-regex" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='regex', _anchor='lezioni') }}">Studia REGEX →</a><a class="mc-b blu" href="{{ url_for('portale.int11_regex', versione=versione) }}">🔎 Riconoscimento documenti con REGEX (INT11) →</a></div></div>
+<div class="mc-card"><div class="mc-n">⑥</div><div><h3>📊 Logistics Control Tower</h3><p><b>Che cos'è:</b> pianificazione integrata, capacità, slotting, percorrenze, costi e criticità anticipate.</p><p><b>Quando:</b> alla fine, per vedere il magazzino come un tutto.</p>
+<a class="mc-b oro" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='control-tower', _anchor='lezioni') }}">Studia la Control Tower →</a></div></div>
 </div></section>
 <div class="msa-lessoni-layout" id="lezioni">
 <nav class="msa-lessoni-nav" aria-label="Indice lezioni">
 <b>Indice delle lezioni</b>
 {% for key in ordine %}
-<a href="{{ url_for('portale.lezioni_magazzino', versione=versione, percorso=percorso, lezione=key) }}" {% if key == lezione.id %}aria-current="page"{% endif %}>{{ loop.index }}. {{ lezioni[key].titolo }} <small>({{ lezioni[key].uf }})</small></a>
+<a href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione=key, _anchor='lezioni') }}" {% if key == lezione.id %}aria-current="page"{% endif %}>{{ loop.index }}. {{ lezioni[key].titolo }} <small>({{ lezioni[key].uf }})</small></a>
 {% endfor %}
 </nav>
 <article class="msa-lezione">
 <span class="tag">{{ lezione.uf }}</span> <small>Lezione {{ indice+1 }} di {{ totale }}</small>
 <h2>{{ lezione.titolo }}</h2>
 <h3>1. Che cosa impareremo</h3>
-<ul>{% for goal in [
-    'Comprendere la funzione e il suo collegamento con il lavoro di magazzino',
-    'Conoscere i documenti e il risultato che ci si aspetta',
-    'Eseguire l’attività senza duplicare registrazioni'
-] %}<li>{{ goal }}</li>{% endfor %}</ul>
+<p>{{ professionale.ob }}</p>
 <h3>2. Spiegazione per chi parte da zero</h3>
 {% for paragraph in lezione.teoria.split('\n\n') %}
 <p>{{ paragraph }}</p>
@@ -129,8 +148,8 @@
 </section>
 {% if approfondimenti %}
 <section style="padding:14px;border-left:4px solid #1b5c93;background:#f1f6fc;border-radius:8px;margin:20px 0">
-<h3>Approfondimento Pistoia · UF 8–11</h3>
-<p>Questa parte è riservata al percorso lungo: il docente la può leggere con calma, sviluppando i calcoli, i documenti e i casi alla lavagna.</p>
+<h3>Approfondimento comune · UF 8–11</h3>
+<p>Sviluppa i calcoli, i documenti e i casi con il docente, prima della pratica.</p>
 {% for testo in approfondimenti %}<p>{{ testo }}</p>{% endfor %}
 </section>
 {% endif %}
@@ -138,15 +157,36 @@
 <div class="operazioni">
 <h3>4. Alterniamo spiegazione e pratica</h3>
 <ol>{% for step in lezione.operativo.split('; ') %}<li>{{ step }}</li>{% endfor %}</ol>
-<p><b>Regola:</b> il testo ti insegna che cosa fare; il tutor nell'esercizio, aperto con il pulsante separato in alto, ti indica il campo e il pulsante precisi. Non registrare due volte un movimento già salvato.</p>
+<p><b>Regola:</b> il testo ti insegna che cosa fare; il laboratorio collegato serve a verificare ciò che hai compreso. Segui le istruzioni della guida e non registrare due volte un movimento già salvato.</p>
 </div>
 <div class="verifica"><h3>5. Domande per controllare se hai capito</h3>
 {% for qa in lezione.quiz.split('\n') %}{% set parts=qa.split('|') %}
 {% if parts|length == 2 %}<details><summary>{{ loop.index }}. {{ parts[0] }}</summary><p><b>Risposta:</b> {{ parts[1] }}</p></details>{% endif %}
 {% endfor %}
 </div>
+<section class="msa-lab" id="pratica" aria-label="Simulatore della lezione">
+<h3>6. Ora mettiti alla prova</h3>
+<p>Hai letto la spiegazione, ragionato sull'esempio e risposto alle domande? Apri il laboratorio. La lezione resta aperta.</p>
+{% if lezione.id in ('drone', 'robot') %}
+<a id="w5-apri-{{ lezione.id }}" href="{{ url_for('warehouse5.simulatore', versione=versione, nome=lezione.id) }}" target="_blank" rel="noopener">▶ APRI IL SIMULATORE {{ 'DRONI' if lezione.id == 'drone' else 'ROBOT AMR / AGV' }} ↗</a>
+<a id="w5-studio-{{ lezione.id }}" href="{{ url_for('warehouse5.studio', versione=versione, nome=lezione.id) }}" target="_blank" rel="noopener">📖 Testo tecnico e ulteriore verifica ↗</a>
+{% elif lezione.id == 'rfid' %}
+<a id="apri-rfid" href="{{ url_for('portale.int10_varco', versione=versione) }}" target="_blank" rel="noopener">▶ APRI IL SIMULATORE VARCO RFID ↗</a>
+<a href="{{ url_for('portale.int10_materiale', versione=versione, nome='simulatore') }}" target="_blank" rel="noopener">▶ Laboratorio RFID completo ↗</a>
+<a href="{{ url_for('portale.int10_rfid', versione=versione) }}" target="_blank" rel="noopener">📖 Materiali e manuali INT10 ↗</a>
+{% elif lezione.id == 'regex' %}
+<a id="apri-regex" href="{{ url_for('portale.int11_materiale', versione=versione) }}" target="_blank" rel="noopener">▶ APRI IL SIMULATORE REGEX COMPLETO ↗</a>
+<a href="{{ url_for('portale.int11_regex', versione=versione) }}" target="_blank" rel="noopener">📖 Programma e materiali INT11 ↗</a>
+{% elif lezione.id in ('inventario', 'valori', 'chiusura') %}
+<a href="{{ url_for('portale.uf9_pistoia', versione=versione) }}" target="_blank" rel="noopener">📖 Preparazione, traccia e griglia UF 9 ↗</a>
+<a href="{{ url_for('portale.uf9_laboratorio', versione=versione) }}" target="_blank" rel="noopener">▶ APRI IL SIMULATORE INVENTARIALE ↗</a>
+<a href="{{ url_for('erp_dati.avvio', versione=versione, esercizio_guida=programma.esercizio, riprendi=1) }}" target="_blank" rel="noopener">▶ Riprendi l'esercitazione ERP ↗</a>
+{% else %}
+<a href="{{ url_for('erp_dati.avvio', versione=versione, esercizio_guida=programma.esercizio, riprendi=1) }}" target="_blank" rel="noopener">▶ APRI / RIPRENDI IL SIMULATORE ERP ↗</a>
+{% endif %}
+</section>
 <div class="msa-naviga">
-{% if indice > 0 %}<a href="{{ url_for('portale.lezioni_magazzino', versione=versione, percorso=percorso, lezione=ordine[indice-1]) }}">← Lezione precedente</a>{% endif %}
-{% if indice+1 < totale %}<a href="{{ url_for('portale.lezioni_magazzino', versione=versione, percorso=percorso, lezione=ordine[indice+1]) }}">Prossima lezione →</a>{% endif %}
+{% if indice > 0 %}<a href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione=ordine[indice-1], _anchor='lezioni') }}">← Lezione precedente</a>{% endif %}
+{% if indice+1 < totale %}<a href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione=ordine[indice+1], _anchor='lezioni') }}">Prossima lezione →</a>{% endif %}
 </div>
 </article></div></main></body></html>

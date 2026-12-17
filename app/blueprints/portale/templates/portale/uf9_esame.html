@@ -39,17 +39,17 @@
 <body>{% include "simulatore/_shell.html" %}
 <main class="uf9-main">
 <header class="uf9-top">
-<a href="{{ url_for('portale.lezioni_magazzino', versione=versione,percorso='pistoia',lezione='inventario') }}">← Lezioni Pistoia</a>
+<a href="{{ url_for('portale.lezioni_magazzino', versione=versione,lezione='inventario') }}">← Corso Magazziniere 5.0</a>
 <h1>{{ titolo }}</h1>
 <p><strong>Prova intermedia:</strong> {{ prova.titolo }} · <b>valutazione /100</b></p>
 <p>Fonte: progetto didattico dell'ente. La suddivisione delle 40 ore e i nomi dei quattro indicatori sono proposte operative per applicare le specifiche ricevute.</p>
 </header>
 <div class="uf9-tools" aria-label="Comandi disponibili durante tutta la lezione">
 <a href="{{ url_for('portale.uf9_laboratorio',versione=versione) }}" target="_blank" rel="noopener" style="background:#174b72;color:white">🧪 AVVIA PROVA PRATICA MULTIARTICOLO ↗</a>
-<a class="uf9-primary" href="{{ url_for('erp_dati.avvio', versione=versione, esercizio_guida='dicembre-magazzino') }}" target="_blank" rel="noopener">🎯 Apri / riprendi il gestionale Pistoia ↗</a>
-<a href="{{ url_for('portale.lezioni_magazzino', versione=versione, percorso='pistoia', lezione='inventario') }}" target="_blank" rel="noopener">📖 Teoria inventari ↗</a>
-<a href="{{ url_for('portale.lezioni_magazzino', versione=versione, percorso='pistoia', lezione='valori') }}" target="_blank" rel="noopener">📖 FIFO, LIFO, valore ↗</a>
-<a href="{{ url_for('portale.lezioni_magazzino', versione=versione, percorso='pistoia', lezione='chiusura') }}" target="_blank" rel="noopener">📖 Merci in viaggio e fine anno ↗</a>
+<a class="uf9-primary" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='inventario', _anchor='pratica') }}" target="_blank" rel="noopener">🎯 Corso e accesso alla tua guida ERP ↗</a>
+<a href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='inventario') }}" target="_blank" rel="noopener">📖 Teoria inventari ↗</a>
+<a href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='valori') }}" target="_blank" rel="noopener">📖 FIFO, LIFO, valore ↗</a>
+<a href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='chiusura') }}" target="_blank" rel="noopener">📖 Merci in viaggio e fine anno ↗</a>
 <a href="{{ url_for('portale.uf9_materiale', versione=versione, nome='laboratorio-2') }}" target="_blank" rel="noopener">🧭 Laboratorio 2 · allenamento guidato ↗</a>
 <button type="button" onclick="window.print()">🖨️ Stampa scheda esame</button>
 </div>
@@ -62,9 +62,9 @@
 </section>
 <section class="uf9-box">
 <h2>2 · Programma didattico di 40 ore e collegamento alle schermate</h2>
-<p>Distribuzione delle ore <strong>proposta</strong> per preparare la prova. Le operazioni vengono insegnate lungo il flusso commerciale → acquisti → produzione → spedizioni → inventario; non occorre aprire più aziende o rifare da zero i movimenti.</p>
-<div style="overflow-x:auto"><table class="uf9-table"><thead><tr><th>Ore</th><th>Argomento</th><th>Passi della guida Pistoia</th><th>Attività</th></tr></thead>
-<tbody>{% for modulo in programma %}<tr><td><strong>{{ modulo.ore }}</strong></td><td>{{ modulo.titolo }}<div><a href="{{ url_for('portale.lezioni_magazzino',versione=versione,percorso='pistoia',lezione=modulo.lezione) }}">Apri teoria</a></div></td><td>{{ modulo.passi }}</td><td>{{ modulo.attivita }}</td></tr>{% endfor %}</tbody>
+<p>Distribuzione delle ore <strong>proposta</strong> per preparare la prova. Le operazioni vengono insegnate lungo il flusso commerciale → acquisti → produzione → spedizioni → inventario; non occorre aprire più aziende o rifare da zero i movimenti. I numeri dei passi sono riferimenti della guida completa; nella guida essenziale usa l'attività equivalente e chiedi al docente se manca un passaggio. Per allenarti su tutta la prova usa il laboratorio multiarticolo comune.</p>
+<div style="overflow-x:auto"><table class="uf9-table"><thead><tr><th>Ore</th><th>Argomento</th><th>Passi di riferimento della guida completa</th><th>Attività</th></tr></thead>
+<tbody>{% for modulo in programma %}<tr><td><strong>{{ modulo.ore }}</strong></td><td>{{ modulo.titolo }}<div><a href="{{ url_for('portale.lezioni_magazzino',versione=versione,lezione=modulo.lezione) }}">Apri teoria</a></div></td><td>{{ modulo.passi }}</td><td>{{ modulo.attivita }}</td></tr>{% endfor %}</tbody>
 <tfoot><tr><th>{{ totale_ore }}</th><th colspan="3">Totale ore UF 9</th></tr></tfoot></table></div>
 </section>
 <section class="uf9-box">
