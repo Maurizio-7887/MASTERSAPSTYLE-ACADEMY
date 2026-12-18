@@ -281,6 +281,17 @@
         // secondo stabilimento: la merce a Firenze (1100) o in transito non si preleva dallo stabilimento 1000 (con il W100 attivo lo garantiscono le ubicazioni)
         var altrove = window.STB4 && !(window.WM4 && window.WM4.attivo(data)) ? window.STB4.altrove(mat) : 0;
         if (qta < 0 && !opz.stabilimento && altrove > 1e-9 && (S.giacenze[mat] || 0) - terzi - altrove + qta < -1e-9) throw Error('Giacenza insufficiente di ' + mat + ' nello stabilimento 1000: ' + L.n0(r2((S.giacenze[mat] || 0) - terzi - altrove)) + ' disponibili, ' + L.n0(altrove) + ' sono nello stabilimento 1100 di Firenze o in transito.');
+        // I lotti di controllo operativi sono patrimonio IM, non scorta liberamente consumabile.
+        // Il vincolo segue la quantità bloccata per lotto, anche nei consumi che non passano dal picking SD.
+        var riservaQM={},totQM=0;
+        if(qta<0){
+          ((S.wm||{}).quant||[]).filter(q=>q.mat===mat&&q.qmInEsame&&q.qta>0).forEach(q=>{
+            var n=q.qta;if(tipo==='555'&&opz.qm&&opz.qm.id===q.qm&&opz.qm.udc===q.udc&&opz.qm.lotto===q.lotto)n=r2(Math.max(0,n+qta));
+            riservaQM[q.lotto]=r2((riservaQM[q.lotto]||0)+n);totQM=r2(totQM+n);
+          });
+          if((S.giacenze[mat]||0)+qta+1e-9<totQM)throw Error('Quantità riservata al controllo qualità QM: non consumabile.');
+          if(opz.qm&&tipo==='555'&&(!((S.lotti||{})[mat]||{})[opz.qm.lotto]||((S.lotti||{})[mat]||{})[opz.qm.lotto].qta+qta+1e-9<(riservaQM[opz.qm.lotto]||0)))throw Error('Lotto IM della rottamazione QM non disponibile.');
+        }
         S.giacenze[mat] = r2((S.giacenze[mat] || 0) + qta);
         var lm = (S.lotti = S.lotti || {})[mat] = S.lotti[mat] || {}, tocc = [];
         var carica = function (l, q) { if (!lm[l]) lm[l] = {qta: 0, data: data, tipo: tipo, rif: rif || '', fornitore: opz.fornitore || '', colata: opz.colata || ''}; lm[l].qta = r2(lm[l].qta + q); tocc.push({lotto: l, qta: r2(q)}); };
@@ -292,7 +303,7 @@
             carica(String(l).trim().toUpperCase(), qta);
           }
         } else if (qta < 0) {
-          var serve = -qta, prendi = function (l, q) { var d = Math.min(q, lm[l] ? lm[l].qta : 0); if (d > 1e-9) { lm[l].qta = r2(lm[l].qta - d); tocc.push({lotto: l, qta: r2(d)}); serve = r2(serve - d); } };
+          var serve = -qta, prendi = function (l, q) { var d = Math.min(q, lm[l] ? Math.max(0,r2(lm[l].qta-(riservaQM[l]||0))) : 0); if (d > 1e-9) { lm[l].qta = r2(lm[l].qta - d); tocc.push({lotto: l, qta: r2(d)}); serve = r2(serve - d); } };
           (opz.lotti || []).forEach(function (x) { prendi(x.lotto, Math.min(x.qta, serve)); });
           Object.keys(lm).filter(function (l) { return lm[l].qta > 1e-9; }).sort(function (a, b) { return lm[a].data < lm[b].data ? -1 : lm[a].data > lm[b].data ? 1 : a < b ? -1 : 1; }).forEach(function (l) { if (serve > 1e-9) prendi(l, serve); });
           if (serve > 1e-9) tocc.push({lotto: 'SENZA LOTTO', qta: r2(serve)});
