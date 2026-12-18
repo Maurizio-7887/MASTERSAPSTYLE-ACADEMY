@@ -141,6 +141,7 @@ window.ST4 = (function () {
   function mr8m(i) {
     var n = N(), s = S(), f = s.fattureFornitore.find(function (x) { return x.numero === String(i.fattura); }); if (!f) throw Error('Fattura fornitore inesistente.');
     if (f.stornata) throw Error('Fattura già stornata.');
+    if((s.resiFornitore||[]).some(a=>a.sq&&a.fatturaReso===f.numero))throw Error('Fattura collegata a un reso Supplier Quality: storno isolato non disponibile.');
     if (pagata('fornitore', f.fornitore, f.numero, f.totale)) throw Error('La fattura è già pagata: prima annulla il pagamento.');
     var r = inverti(reg(f.contabile), i.data, 'MR8M storno della fattura fornitore ' + f.numero + ' (' + (f.rif || 's.n.') + ')');
     var o = s.acquisti.find(function (x) { return x.numero === f.ordine; }); o.fatturato = r2(o.fatturato - f.qta);

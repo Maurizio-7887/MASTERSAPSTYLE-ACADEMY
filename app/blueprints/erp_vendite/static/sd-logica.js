@@ -178,7 +178,7 @@ window.SD4 = (function () {
     (S().acquisti || []).forEach(function (a) {
       if(qm&&qm.origine==='01')return;
       if (a.materiale !== mat || (a.rilascio && a.rilascio.stato !== 'rilasciato')) return;
-      var resta = r2((a.qta || 0) - (a.entrato || 0));
+      var resta = r2((a.qta || 0) - (a.entrato || 0) - (window.QM4?.sqRiservato?window.QM4.sqRiservato(String(a.numero)):0));
       if (resta > 1e-9) out.push({data: a.consegna || a.data, qta: resta, fonte: 'ordine d\'acquisto ' + a.numero});
     });
     if (window.WM4 && window.WM4.inArrivoW100) window.WM4.inArrivoW100(mat).forEach(function (x) { out.push(x); });   // rientri dal deposito esterno ancora in viaggio

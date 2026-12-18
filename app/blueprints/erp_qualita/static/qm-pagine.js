@@ -31,17 +31,54 @@
   function disposizioni(q){
     var ls=q.lotti.filter(l=>l.operativo&&l.decisione),l=ls.find(x=>x.numero===radice.dataset.qmDispo)||ls.at(-1);
     if(!l)return '';
-    var wm=window.WM4,held=wm.quanti(x=>x.qm===l.numero&&x.qmInEsame&&x.ubic==='Q-ZONE'),liberi=held.filter(x=>!l.rilavorazioni.some(r=>r.udc===x.udc&&r.stato==='in corso')),rw=l.rilavorazioni.filter(r=>r.stato==='in corso'),st=QM.statoOperativo(l);
+    var wm=window.WM4,held=wm.quanti(x=>x.qm===l.numero&&x.qmInEsame&&x.ubic==='Q-ZONE'),liberi=held.filter(x=>!x.sq&&!l.rilavorazioni.some(r=>r.udc===x.udc&&r.stato==='in corso')),rw=l.rilavorazioni.filter(r=>r.stato==='in corso'),st=QM.statoOperativo(l);
     var sel=L.modulo('qmsel',[['lotto','Lotto operativo','select',l.numero,U.lista(ls,mostra)]],[]);
     var campi=[['lotto','Lotto','select',l.numero,[[l.numero,l.numero]]],['udc','UdC isolata','select',liberi[0]?.udc,liberi.map(x=>[x.udc,x.udc+' · '+x.qta+' '+S().materiali[l.mat].um])],['data','Data','date',l.ultimo]];
     return L.scheda('🛠️','Disposizione della merce non conforme','QM · rilavorazione, riesame, rottamazione',sel+
-      '<p class="lab-nota">Residuo isolato: '+n0(st.residuo)+' · recuperato/rilasciato: '+n0(st.rilasciati)+' · messo a posto: '+n0(st.confermati)+' · scartato: '+n0(st.scarti)+'. Le UdC rimangono bloccate fino alla disposizione. Conferma le missioni in WMS → Pistola RF.</p>'+
-      L.tabella(['UdC in quarantena','Quantità','Stato'],held.map(x=>[e(x.udc),n0(x.qta),liberi.includes(x)?'Da disporre':'In rilavorazione']),'Nessuna UdC isolata.')+
+      '<p class="lab-nota">Residuo isolato: '+n0(st.residuo)+' · recuperato/rilasciato: '+n0(st.rilasciati)+' · messo a posto: '+n0(st.confermati)+' · scartato: '+n0(st.scarti)+' · resi fornitore: '+n0(st.resi||0)+'. Le UdC rimangono bloccate fino alla disposizione. Conferma le missioni in WMS → Pistola RF.</p>'+
+      L.tabella(['UdC in quarantena','Quantità','Stato'],held.map(x=>[e(x.udc),n0(x.qta),x.sq?'Riservata al reso '+e(x.sq):liberi.includes(x)?'Da disporre':'In rilavorazione']),'Nessuna UdC isolata.')+
       (liberi.length?'<div class="lab-griglia">'+L.scheda('🔧','Registra rilavorazione','Costo gestionale, nessuna uscita stock',L.modulo('qmr',campi.concat([['operatore','Addetto','text',''],['motivo','Intervento eseguito','text',''],['ore','Ore impiegate','num',1],['tariffa','Costo orario €','num',25],['materiali','Ricambi e consumabili €','num',0]]),[['rw','Registra rilavorazione']]))+
       L.scheda('🗑️','Rottamazione','555 · perdita reale registrata in FI',L.modulo('qms',campi.concat([['motivo','Motivo della rottamazione integrale UdC','text','']]),[['sc','Rottama UdC']]))+'</div>':'')+
       (rw.length?L.scheda('🧪','Riesamina la merce rilavorata','Registra esito dopo verifica fisica integrale',L.modulo('qmt',[['lotto','Lotto','select',l.numero,[[l.numero,l.numero]]],['rw','Rilavorazione','select',rw[0].id,rw.map(r=>[r.id,r.id+' · '+r.qta])],['data','Data','date',l.ultimo],['operatore','Addetto','text',''],['prova','Verbale del controllo finale','text',''],['conformi','Quantità conforme verificata','num',0],['costo','Costo riesame €','num',0]],[['rs','Registra riesame']])):'')+
       L.tabella(['Intervento','UdC','Costo €','Stato','Conformi al riesame'],l.rilavorazioni.map(r=>[e(r.id),e(r.udc),L.eur(r.costo),e(r.stato),r.esito?n0(r.esito.conformi):'—']),'Nessuna rilavorazione.'));
   }
+  function sqOperativo(){
+    var m=QM.sqMonitor(),ls=QM.Q().lotti.filter(l=>l.operativo&&l.origine==='01'&&l.decisione&&l.decisione.rifiutata),qta=l=>window.WM4.quanti(q=>q.qm===l.numero&&q.qmInEsame&&q.ubic==='Q-ZONE'&&!q.sq&&!l.rilavorazioni.some(r=>r.udc===q.udc&&r.stato==='in corso')).reduce((s,q)=>s+q.qta,0),possibili=ls.filter(l=>qta(l)>0),l=possibili.find(l=>l.numero===radice.dataset.sqLotto)||possibili[0],aperte=m.casi.filter(c=>!c.chiuso&&!c.annullato),c=aperte.find(c=>c.id===radice.dataset.sqPratica)||aperte.at(-1),d=oggi();
+    var form=l?L.modulo('sqap',[['lotto','Lotto QM rifiutato','select',l.numero,possibili.map(x=>[x.numero,x.numero+' · '+x.mat+' · disponibile al reso '+n0(qta(x))])],['qta','Quantità da rendere','num',qta(l)],['movimento','Movimento di uscita','select','122',[['122','122 · reso sul ricevimento originario'],['161','161 · ordine di reso dedicato']]],['esito','Accordo di risoluzione','select','sostituzione',[['sostituzione','Sostituzione con nuovo ricevimento 101'],['rimborso','Credito/annullamento quantità ordinata']]],['motivo','Difetto contestato','text',''],['autorizzazione','Riferimento accordo del fornitore','text',''],['data','Data apertura','date',d],['scadenza','Termine concordato','date',d]],[['ap','Apri pratica e prepara RF']]):'<p class="lab-nota">Nessun residuo di acquisto rifiutato disponibile: esegui prima il controllo e la decisione QA11.</p>';
+    var lavoro='';
+    if(c){
+      var a=c.resoDoc||{},fase=c.fase,base=[['pratica','Pratica','select',c.id,[[c.id,c.id]]],['data','Data operativa','date',d]],rf=(S().wm?.compiti||[]).filter(t=>t.sq===c.id);
+      lavoro=L.modulo('sqsel',[['pratica','Pratica da lavorare','select',c.id,aperte.map(x=>[x.id,x.id+' · '+x.mat+' · '+x.fase])]],[])+
+        '<p><b>'+e(c.id)+'</b> · '+e(c.fase)+' · '+n0(c.qta)+' '+e(S().materiali[c.mat].um)+' · ordine '+e(c.ordine)+' · documento 101 '+e(c.documento)+' · reso '+e(c.reso)+(a.ordineReso?' · ordine 161 '+e(a.ordineReso):'')+' · termine '+fd(c.scadenza)+'</p>'+
+        L.tabella(['Compito RF','UdC','Origine','Destinazione','Quantità','Stato'],rf.map(t=>[e(t.numero),e(t.udc),e(t.da),e(t.a),n0(t.qta),e(t.stato)]),'Nessuna missione.')+
+        (a.ddt?'<p>DDT '+e(a.ddt)+(a.docUscita?' · MIGO '+e(a.movimento)+' n. '+e(a.docUscita):'')+(a.notaCredito?' · NC '+e(a.notaCredito.rif)+' · imponibile € '+L.eur(a.notaCredito.imponibile):'')+'</p>':'');
+      if(fase==='prelievo RF')lavoro+='<p class="lab-nota">Conferma integralmente ogni missione in Magazzino → Pistola RF. Il DDT non scarica le scorte.</p>'+L.modulo('sqdd',base.concat([['ddt','Numero DDT di reso','text','']]),[['dd','Registra DDT']])+(rf.every(t=>t.stato==='aperto')?L.modulo('sqan',base.concat([['motivo','Motivo annullamento prima del prelievo','text','']]),[['an','Annulla pratica','sec']]):'');
+      if(fase==='spedizione')lavoro+='<p class="lab-nota">L’uscita '+e(c.movimento)+' scarica il lotto dalla giacenza e dal bloccato, e registra la contropartita contabile.</p>'+L.modulo('sqsp',base,[['sp','Registra uscita effettiva']]);
+      if(fase==='nota di credito')lavoro+=L.modulo('sqnc',base.concat([['rif','Numero nota di credito ricevuta dal fornitore','text','']]),[['nc','Registra MIRO nota di credito']]);
+      if(fase==='attesa sostituzione')lavoro+='<p class="lab-nota">Una nuova entrata 101 deve avere il proprio DDT e lotto di controllo. La merce viene nuovamente isolata, anche se il piano automatico è stato disattivato nel frattempo.</p>'+L.modulo('sqri',base.concat([['ddt','DDT di sostituzione','text',''],['colata','Nuovo lotto o colata','text',''],['danneggiati','Quantità visibilmente danneggiata','num',0]]),[['ri','Ricevi e crea nuovo lotto QM']]);
+      if(fase==='controllo sostituzione')lavoro+='<p>Nuovo lotto <b>'+e(c.sostituzione.lotto)+'</b> · <a href="lotti">Registra misure</a> · <a href="decisione">Decisione QA11</a>. Completa la disposizione e le missioni RF prima di chiudere.</p>';
+      if(fase==='consuntivo costi')lavoro+='<p class="lab-nota">Quota di rilavorazione/riesame già attribuita: € '+L.eur(c.costiBase)+'. Inserisci gli ulteriori costi e l’indennizzo documentato, senza duplicare il credito della merce. La regolazione è gestionale: non genera automaticamente una scrittura FI.</p>'+L.modulo('sqco',base.concat([['trasporto','Trasporto reso €','num',0],['movimentazione','Movimentazione €','num',0],['amministrazione','Gestione reclamo €','num',0],['richiesto','Indennizzo richiesto €','num',0],['recuperato','Indennizzo documentato €','num',0],['evidenza','Riferimento distinto dalla NC merce','text',''],['motivazione','Accordo finale / mancato recupero','text','']]),[['co','Registra consuntivo']]);
+      if(fase==='da chiudere')lavoro+='<p>Costi € '+L.eur(c.consuntivo.totale)+' · recuperati € '+L.eur(c.consuntivo.recuperato)+' · residuo € '+L.eur(c.consuntivo.netto)+'</p>'+L.modulo('sqch',base,[['ch','Chiudi pratica']]);
+    }
+    return L.scheda('','Supplier Quality Management · resi al fornitore','Lotto rifiutato → accordo → RF → DDT → 122/161 → eventuale NC → sostituzione/QM → consuntivo',
+      '<p class="lab-nota">122: reso riferito direttamente al ricevimento. 161: reso tramite ordine dedicato. Per la sostituzione sullo stesso ordine, il reso riapre il residuo; con accordo di credito, si riduce la quantità ordinata. La merce riservata al reso rimane bloccata fino all’uscita effettiva.</p>'+form+
+      L.scheda('','Lavora la pratica','Passaggio corrente',lavoro||'<p class="lab-nota">Nessuna pratica aperta.</p>')+
+      L.tabella(['Pratica','Fornitore','Lotto','Movimento','Quantità','Accordo','Scadenza','Stato','Recupero €'],m.casi.map(x=>[e(x.id),e(nome(x.fornitore)),e(x.lotto),x.movimento,n0(x.qta)+' '+e(S().materiali[x.mat].um),e(x.esito),fd(x.scadenza),e(x.fase)+(x.ritardo?' · in ritardo':''),x.consuntivo?L.eur(x.consuntivo.recuperato):'—']),'Nessun reso Supplier Quality.'));
+  }
+  function collegaSQ(){
+    var sl=radice.querySelector('#sqap-lotto');if(sl)sl.onchange=function(){radice.dataset.sqLotto=this.value;rendi();};
+    var sp=radice.querySelector('#sqsel-pratica');if(sp)sp.onchange=function(){radice.dataset.sqPratica=this.value;rendi();};
+    [['sqap','ap',QM.sqApri],['sqan','an',QM.sqAnnulla],['sqdd','dd',QM.sqDDT],['sqsp','sp',QM.sqSpedisci],['sqnc','nc',QM.sqCredito],['sqri','ri',QM.sqRicevi],['sqco','co',QM.sqCosti],['sqch','ch',QM.sqChiudi]].forEach(x=>{var a={};a[x[1]]=x[2];L.collega(radice,x[0],conEsito(x[0],a),rendi);});
+  }
+  function sqReport(q){
+    var s=q.supplier,k=q.kpi,c=s.costi,fmt=v=>v==null?'—':v+'%';
+    return L.scheda('','Supplier Quality · affidabilità dinamica','Valutazione per fornitore e numero di evidenze',
+      L.tabella(['Fornitore','Qualità (60%)','Ricevimenti puntuali (25%)','Risoluzione in tempo (15%)','Pratiche aperte','Indice','Classe'],s.fornitori.map(f=>[e(nome(f.fornitore)),fmt(f.qualita)+' · '+f.decisi+' lotti',fmt(f.puntualita)+' · '+f.consegne+' ricevimenti',fmt(f.risposta)+' · '+f.pratiche+' pratiche',f.aperte,f.indice??'—',e(f.classe)]),'Dati insufficienti.')+
+      '<p class="lab-nota">Indice ponderato sulle metriche disponibili, con classi A ≥95, B ≥80, C &lt;80. Nessun punteggio fittizio per dati mancanti. Una pratica scaduta o una sostituzione non conforme peggiorano l’indice.</p>'+
+      L.tabella(['Voce','Euro'],[['Costi non qualità QM già registrati',L.eur(k.nonQualita)],['Costi aggiuntivi resi (logistica e reclamo)',L.eur(c.aggiuntivi)],['Totale non qualità lordo',L.eur(k.nonQualitaLordo)],['Indennizzi documentati',L.eur(c.recuperato)],['Non qualità netta',L.eur(k.nonQualitaNetto)],['Note di credito merce · imponibile (separato)',L.eur(c.creditiMerce)]])+
+      '<p class="lab-nota">La quota QM già inclusa nel costo del lotto non viene sommata una seconda volta; il recupero dei costi è un consuntivo gestionale distinto dalle registrazioni FI per reso/nota di credito.</p>');
+  }
+
   function storico(){
     var g={};
     QM.Q().lotti.filter(l=>!l.operativo&&l.origine==='01').forEach(l=>{var k=l.fornitore+'|'+l.mat,f=g[k]||(g[k]={fornitore:l.fornitore,mat:l.mat,ricevuto:0,rifiutato:0});f.ricevuto+=l.qta;f.rifiutato+=l.decisione?l.decisione.rifiutata:0;});
@@ -63,7 +100,7 @@
   var PAGINE = {
     piani: function () {
       var q = QM.Q();
-      radice.innerHTML = U.avviso(S()) + configurazioni() + Object.keys(q.piani).map(function (m) {
+      radice.innerHTML = U.avviso(S()) + '<p><a class="lab-btn" href="decisione">Supplier Quality · resi e sostituzioni</a> <a class="lab-btn sec" href="report">Affidabilità fornitori e costi</a></p>' + configurazioni() + Object.keys(q.piani).map(function (m) {
         var p = q.piani[m];
         return L.scheda('📐', 'Piano di controllo · ' + e(m) + ' — ' + e(p.descrizione), 'QP01 · origine ' + p.origine + (p.origine === '01' ? ' entrata merci' : ' produzione'),
           L.tabella(['Codice', 'Caratteristica', 'Tipo', 'Nominale›', 'Limiti'], p.caratteristiche.map(function (c) {
@@ -115,7 +152,8 @@
           : '<p class="lab-vuoto">Nessun lotto con i risultati da decidere.</p>') +
         L.scheda('📖', 'Come si decide', 'regole', '<ul class="lab-nota"><li><b>A</b>: nel QM operativo, difetti entro Ac e nessun danno accertato; nei lotti documentali, tutto conforme.</li><li><b>AD</b> (deroga): si usa la merce anche se fuori, con motivo e firma del responsabile qualità. Abbassa l’indice del fornitore.</li><li><b>RP / R</b>: nei lotti documentali la parte rifiutata va <b>bloccata nel WMS</b> (344 verso Q-ZONE); poi 343 se si recupera, 555 se si rottama (costo sul 69), oppure reso al fornitore. Si apre da solo un avviso qualità.</li><li>Nel QM operativo il 101 isola già la merce; QA11 rilascia solo la parte approvata con 343 e missioni RF, il residuo va disposto qui. Solo la rottamazione 555 genera una perdita FI.</li></ul>') + '</div>' +
         L.scheda('📋', 'Decisioni prese', 'QA32 · stato', L.tabella(['Lotto', 'Materiale', 'Decisione', 'Accettati›', 'Rifiutati›', 'Indice›', 'Avviso', 'Blocco nel WMS'], q.lotti.filter(function (x) { return x.decisione; }).reverse().map(function (x) {
-          return [x.numero, x.mat, QM.DECISIONI[x.decisione.codice], n0(x.decisione.accettata), n0(x.decisione.rifiutata), x.decisione.punti, x.decisione.avviso || '', x.operativo ? e(STATO[stato(x)] || stato(x)) : x.decisione.rifiutata ? (x.stato === 'chiuso' ? '✅ trovato (' + fd(x.chiusoIl) + ')' : '🔴 da fare: WMS → Stock bloccato') : '—']; }), 'Nessuna decisione.')) + disposizioni(q);
+          return [x.numero, x.mat, QM.DECISIONI[x.decisione.codice], n0(x.decisione.accettata), n0(x.decisione.rifiutata), x.decisione.punti, x.decisione.avviso || '', x.operativo ? e(STATO[stato(x)] || stato(x)) : x.decisione.rifiutata ? (x.stato === 'chiuso' ? '✅ trovato (' + fd(x.chiusoIl) + ')' : '🔴 da fare: WMS → Stock bloccato') : '—']; }), 'Nessuna decisione.')) + disposizioni(q) + sqOperativo();
+      collegaSQ();
       var scelta=radice.querySelector('#qmsel-lotto');if(scelta)scelta.onchange=function(){radice.dataset.qmDispo=this.value;rendi();};
       L.collega(radice,'qms',conEsito('qms',{sc:QM.scarto}),rendi);L.collega(radice,'qmr',conEsito('qmr',{rw:QM.rilavora}),rendi);L.collega(radice,'qmt',conEsito('qmt',{rs:QM.riesame}),rendi);
       var s = radice.querySelector('#ud-lotto'); if (s) s.onchange = function () { radice.dataset.lotto = this.value; rendi(); };
@@ -145,7 +183,7 @@
       radice.innerHTML = U.avviso(S()) +
         L.scheda('📊', 'Cruscotto qualità', 'QM · KPI', L.tabella(['Indicatore', 'Valore›'], [['Lotti di controllo', r.lotti], ['Lotti ancora aperti', r.aperti], ['Avvisi qualità aperti / totali', r.avvisiAperti + ' / ' + r.avvisi],
           ['Resa al primo passaggio della produzione (lotti 04 decisi)', r.primaPassata == null ? '—' : String(r.primaPassata).replace('.', ',') + ' %']])) +
-        dashboard(r);
+        dashboard(r)+sqReport(r.quadro);
     }
   };
   function rendi() { (PAGINE[C.pagina] || PAGINE.lotti)(); mostraUltimo(); }
