@@ -101,12 +101,12 @@ window.MM4 = (function () {
     var qm=window.QM4&&window.QM4.pianoEntrata?window.QM4.pianoEntrata(o.materiale,'01',data,q):null,prima=JSON.parse(JSON.stringify(S()));
     try{
     var doc = n.numero('materiale');
-    var mc = n.movimento(c.mat, -kg, data, '543', o.numero);
+    var lotti=window.WM4&&window.WM4.attivo(data)?window.WM4.consumaTerzista(c.mat,kg,o.fornitore,data):[];
+    var mc = n.movimento(c.mat, -kg, data, '543', o.numero,{lotti});
     var cl = CL(); cl.stock[o.fornitore][c.mat] = r2(cl.stock[o.fornitore][c.mat] - kg); o.consumato = r2(o.consumato + kg);
-    if (window.WM4 && window.WM4.attivo(data)) window.WM4.consumaTerzista(c.mat, kg, o.fornitore);
     var mv = n.movimento(o.materiale, q, data, '101', o.numero, {fornitore: o.fornitore});
     var qmId=qm?window.QM4.riceviOperativo(qm,mv,doc,o.fornitore,0):null;
-    if (!qm&&window.WM4 && window.WM4.attivo(data)) window.WM4.entrata(o.materiale, q, data, doc, '101 conto lavoro');
+    if (!qm&&window.WM4 && window.WM4.attivo(data)) window.WM4.entrata(o.materiale, q, data, doc, '101 conto lavoro',mv.lotti[0].lotto);
     o.entrato = r2(o.entrato + q); o.valoreEntrato = r2(o.valoreEntrato + fee);
     (o.entrate = o.entrate || []).push({doc: doc, qta: q, data: data, valoreStd: std, valoreOrdine: fee, pd: pd, lotto: mv.lotti[0].lotto, componenti: kg, valoreComponenti: vComp,...(qmId?{qm:qmId}:{})});
     var r = n.post({data: data, tipo: 'ENTRATA_ACQUISTO', rif: doc, descrizione: 'MIGO 101 doc. ' + doc + ' — conto lavoro: ' + L.n0(q) + ' pz ' + o.materiale + ' da ' + n.fornitore(o.fornitore).nome + ' (ordine ' + o.numero + '), consumo 543 di ' + L.n0(kg) + ' ' + um + ' ' + c.mat, righe: righe});

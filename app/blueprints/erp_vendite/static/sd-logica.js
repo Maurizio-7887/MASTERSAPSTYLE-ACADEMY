@@ -155,7 +155,7 @@ window.SD4 = (function () {
     return wm + (window.STB4 && !(window.WM4 && window.WM4.attivo()) ? window.STB4.altrove(mat) : 0); };
   // ATP = giacenza − merce già in consegna (non ancora uscita) − quantità confermate agli altri ordini aperti (precedenti)
   function atp(mat, escludi) {
-    var g = (S().giacenze[mat] || 0) - ((S().bloccato || {})[mat] || 0) - fuoriSede(mat), ris = 0, cons = 0;   // la merce bloccata, sul camion o nel deposito esterno non è disponibile
+    var g = (S().giacenze[mat] || 0) - ((S().bloccato || {})[mat] || 0) - fuoriSede(mat) - (window.QM4?.trExtra?.(mat)||0), ris = 0, cons = 0;   // la merce bloccata, sul camion o nel deposito esterno non è disponibile
     S().ordini.forEach(function (o) { if (!vivo(o) || o.materiale !== mat) return; cons += inPrelievo(o);
       if (o === escludi) return; if (escludi && (o.data > escludi.data || (o.data === escludi.data && +o.numero > +escludi.numero))) return;
       ris += Math.min(apertoOrd(o), Math.max(0, (o.confermata == null ? o.qta : o.confermata) - o.consegnato - inPrelievo(o))); });
@@ -185,7 +185,7 @@ window.SD4 = (function () {
     return out.sort(function (x, y) { return x.data < y.data ? -1 : x.data > y.data ? 1 : 0; });
   }
   function pianoATP(mat) {
-    var g = (S().giacenze[mat] || 0) - ((S().bloccato || {})[mat] || 0) - fuoriSede(mat), cons = 0, res = {};
+    var g = (S().giacenze[mat] || 0) - ((S().bloccato || {})[mat] || 0) - fuoriSede(mat) - (window.QM4?.trExtra?.(mat)||0), cons = 0, res = {};
     S().ordini.forEach(function (o) { if (vivo(o) && o.materiale === mat) cons += inPrelievo(o); });
     var libero = r2(Math.max(0, g - cons)), coda = entrate(mat).map(function (x) { return Object.assign({}, x); });
     S().ordini.filter(function (o) { return vivo(o) && o.materiale === mat && apertoOrd(o) > 1e-9; })
@@ -527,7 +527,7 @@ window.SD4 = (function () {
     if (data < o.data) throw Error('Il rientro merce non può precedere il reso.');
     N.validaPost({data: data, tipo: 'ENTRATA_RESO', righe: [{conto: '13', dareAvere: 'DARE', importo: val}, {conto: '41', dareAvere: 'AVERE', importo: val}]});
     if(o.reverse){if(!window.WM4||!window.WM4.attivo(data))throw Error('Attiva W100 prima del reso RMA.');window.WM4.reverseEntrata(o,data,opzioni.seriali||[]);}
-    else {N.movimento(o.materiale, o.qta, data, '651', o.numero);if (window.WM4 && window.WM4.attivo(data)) window.WM4.entrata(o.materiale, o.qta, data, o.numero, '651');}
+    else {var mv=N.movimento(o.materiale, o.qta, data, '651', o.numero);if (window.WM4 && window.WM4.attivo(data)) window.WM4.entrata(o.materiale, o.qta, data, o.numero, '651',mv.lotti[0].lotto);}
     o.rientrato = data;
     var c = {numero: N.numero('consegna'), tipo: 'LR', ordine: o.numero, cliente: o.cliente, materiale: o.materiale, qta: o.qta, data: data};
     S().consegne.push(c);

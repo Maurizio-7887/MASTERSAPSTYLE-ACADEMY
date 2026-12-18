@@ -299,6 +299,27 @@
           if(resoSQ&&((((S.lotti||{})[mat]||{})[resoSQ.lotto]?.qta||0)+qta+1e-9<(riservaQM[resoSQ.lotto]||0)))throw Error('Lotto IM del reso Supplier Quality non disponibile.');
           if(opz.qm&&tipo==='555'&&(!((S.lotti||{})[mat]||{})[opz.qm.lotto]||((S.lotti||{})[mat]||{})[opz.qm.lotto].qta+qta+1e-9<(riservaQM[opz.qm.lotto]||0)))throw Error('Lotto IM della rottamazione QM non disponibile.');
         }
+        // FEFO and recall apply to productive/distribution issues, not documented
+        // scrap, supplier returns or reversals. Validate a complete lot plan before IM changes.
+        var tr=window.QM4, trStrict=false, trLotti=null;
+        if(qta<0&&tr?.trBlocked&&['601','261','543','641','351','541'].includes(tipo)){
+          var h=tr.trHoldSet(),ls=((S.lotti||{})[mat]||{});
+          trStrict=tr.trFefo(mat)||[...h.values()].some(x=>x.mat===mat);
+          if(trStrict){
+            var richiesto=-qta,plan=[],used={};
+            var add=(l,q)=>{var d=Math.min(q,richiesto,Math.max(0,(ls[l]?.qta||0)-(riservaQM[l]||0)-(used[l]||0)));
+              if(d>1e-9){plan.push({lotto:l,qta:r2(d)});used[l]=r2((used[l]||0)+d);richiesto=r2(richiesto-d);}
+              return d;};
+            var exp=opz.lotti||[];
+            if(exp.length){exp.forEach(x=>{
+              if(ls[x.lotto]?.data>data||tr.trBlocked(mat,x.lotto,data,h)||!Number.isFinite(x.qta)||x.qta<=0||Math.abs(add(x.lotto,x.qta)-x.qta)>1e-9)
+                throw Error('Tracciabilità: lotto '+x.lotto+' non utilizzabile o quantità non disponibile.');
+            });}
+            else Object.keys(ls).filter(l=>ls[l].data<=data&&!tr.trBlocked(mat,l,data,h)).sort((a,b)=>tr.trCompare(mat,a,b)||ls[a].data.localeCompare(ls[b].data)||a.localeCompare(b)).forEach(l=>add(l,richiesto));
+            if(richiesto>1e-9)throw Error('Tracciabilità: quantità insufficiente in lotti utilizzabili (FEFO / richiamo).');
+            trLotti=plan;
+          }
+        }
         S.giacenze[mat] = r2((S.giacenze[mat] || 0) + qta);
         var lm = (S.lotti = S.lotti || {})[mat] = S.lotti[mat] || {}, tocc = [];
         var carica = function (l, q) { if (!lm[l]) lm[l] = {qta: 0, data: data, tipo: tipo, rif: rif || '', fornitore: opz.fornitore || '', colata: opz.colata || ''}; lm[l].qta = r2(lm[l].qta + q); tocc.push({lotto: l, qta: r2(q)}); };
@@ -311,12 +332,12 @@
           }
         } else if (qta < 0) {
           var serve = -qta, prendi = function (l, q) { var d = Math.min(q, lm[l] ? Math.max(0,r2(lm[l].qta-(riservaQM[l]||0))) : 0); if (d > 1e-9) { lm[l].qta = r2(lm[l].qta - d); tocc.push({lotto: l, qta: r2(d)}); serve = r2(serve - d); } };
-          (opz.lotti || []).forEach(function (x) { prendi(x.lotto, Math.min(x.qta, serve)); });
+          (trLotti || opz.lotti || []).forEach(function (x) { prendi(x.lotto, Math.min(x.qta, serve)); });
           Object.keys(lm).filter(function (l) { return lm[l].qta > 1e-9; }).sort(function (a, b) { return lm[a].data < lm[b].data ? -1 : lm[a].data > lm[b].data ? 1 : a < b ? -1 : 1; }).forEach(function (l) { if (serve > 1e-9) prendi(l, serve); });
           if (serve > 1e-9) tocc.push({lotto: 'SENZA LOTTO', qta: r2(serve)});
         }
         var mv = {data: data, mat: mat, qta: qta, tipo: tipo, rif: rif, lotti: tocc};
-        if ((S.materiali[mat] || {}).seriale) mv.seriali = N.seriali(mat, qta, data, tipo, rif, tocc, opz);
+        if ((S.materiali[mat] || {}).seriale) { mv.seriali = N.seriali(mat, qta, data, tipo, rif, tocc, opz); mv.serialiLotto = Object.fromEntries(mv.seriali.map(sn=>[sn,S.seriali[mat][sn].lotto])); }
         S.movimenti.push(mv); return mv;
       },
       // numeri di serie (profilo Z001, IQ03): un numero per pezzo, nasce all'entrata e segue il pezzo fino al cliente.

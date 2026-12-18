@@ -55,13 +55,16 @@ window.PP4 = (function () {
     var val = r2(kg * mm.std);
     var righe = [{conto: ferro ? '70' : '71', dareAvere: 'DARE', importo: val, partner: o.numero}, {conto: n.contoMag(cm), dareAvere: 'AVERE', importo: val}];
     n.validaPost({data: data, tipo: 'PRELIEVO_261', righe: righe});
-    var doc = n.numero('materiale');
-    if (window.WM4 && window.WM4.attivo(data)) window.WM4.consumaPSA(cm, kg, o.numero);
-    var mv = n.movimento(cm, -kg, data, '261', o.numero);
+    var prima=JSON.parse(JSON.stringify(S()));
+    try {
+    var doc = n.numero('materiale'),lotti=[];
+    if (window.WM4 && window.WM4.attivo(data)) lotti=window.WM4.consumaPSA(cm, kg, o.numero,data)||[];
+    var mv = n.movimento(cm, -kg, data, '261', o.numero,{lotti});
     o.eventi.push({tipo: '261', data: data, kg: kg, mat: cm, valore: val, doc: doc, lotti: mv.lotti});
     var r = n.post({data: data, tipo: 'PRELIEVO_261', rif: o.numero, descrizione: 'MIGO 261 doc. ' + doc + ' — ' + (ferro ? L.n0(kg) + ' kg di ferro' : L.n0(kg) + ' pz di ' + cm + ' (semilavorato)') + ' all\'ordine ' + o.numero + ' (' + o.materiale + ')',
       righe: righe});
     n.salva(); return r;
+    }catch(err){var s=S();Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,prima);throw err;}
   }
   function conferma(i) {
     var n = N(), o = ord(i.ordine); aperto(o);
@@ -110,7 +113,7 @@ window.PP4 = (function () {
     var doc = n.numero('materiale');
     var mv = n.movimento(o.materiale, q, data, '101', o.numero);
     var qmId=qm?window.QM4.riceviOperativo(qm,mv,doc,'',0):null;
-    if (!qm&&window.WM4 && window.WM4.attivo(data)) window.WM4.entrata(o.materiale, q, data, doc, '101 produzione');
+    if (!qm&&window.WM4 && window.WM4.attivo(data)) window.WM4.entrata(o.materiale, q, data, doc, '101 produzione',mv.lotti[0].lotto);
     o.eventi.push({tipo: '101', data: data, qta: q, valore: val, doc: doc, std: m.std, lotto: mv.lotti[0].lotto,...(qmId?{qm:qmId}:{})});
     if (window.SD4 && window.SD4.riconferma) window.SD4.riconferma(o.materiale,{differisciSalvataggio:true});   // i pezzi nuovi confermano gli ordini cliente in attesa
     var r = n.post({data: data, tipo: 'ENTRATA_PRODUZIONE', rif: o.numero, descrizione: 'MIGO 101 doc. ' + doc + ' — entrata ' + q + ' pz ' + o.materiale + (m.tipo === 'HALB' ? ' (semilavorato)' : '') + ' dall\'ordine ' + o.numero + ' a standard ' + L.eur(m.std),

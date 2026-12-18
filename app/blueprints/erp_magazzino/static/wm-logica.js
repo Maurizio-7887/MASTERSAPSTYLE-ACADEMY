@@ -62,10 +62,13 @@ window.WM4 = (function () {
     W().compiti.push(t); return t;
   }
   // FIFO sulle ubicazioni del tipo indicato (quanti non bloccati e non già riservati)
-  function fifo(mat, qta, tipi, filtro, consumi) {
-    var u = W().ubicazioni, out = [], resto = qta;
-    quanti(function (q) { return q.qta > 0 && q.mat === mat && tipi.indexOf(u[q.ubic].tipo) >= 0 && !u[q.ubic].blocco && (!filtro || filtro(q)); })
-      .sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : a.ubic < b.ubic ? -1 : a.ubic > b.ubic ? 1 : (+a.id.slice(1)) - (+b.id.slice(1)); })
+  function traceOK(q,data,holds){return !window.QM4?.trBlocked?.(q.mat,q.lotto,data,holds);}
+  function traceSort(a,b){return window.QM4?.trCompare?.(a.mat,a.lotto,b.lotto)||0;}
+  function traceCheck(q,data){if(!traceOK(q,data))throw Error('Tracciabilità: '+(q.lotto||'lotto non identificato')+' · '+window.QM4.trBlocked(q.mat,q.lotto,data)+'.');}
+  function fifo(mat, qta, tipi, filtro, consumi, data) {
+    var u = W().ubicazioni, out = [], resto = qta,holds=window.QM4?.trHoldSet?.();
+    quanti(function (q) { return q.qta > 0 && q.mat === mat && tipi.indexOf(u[q.ubic].tipo) >= 0 && !u[q.ubic].blocco && traceOK(q,data||oggi(),holds) && (!filtro || filtro(q)); })
+      .sort(function (a, b) { return traceSort(a,b)|| (a.data < b.data ? -1 : a.data > b.data ? 1 : a.ubic < b.ubic ? -1 : a.ubic > b.ubic ? 1 : (+a.id.slice(1)) - (+b.id.slice(1))); })
       .forEach(function (q) { if (resto <= 1e-9) return; var disp = r2(q.qta - riservato(q.id) - (consumi&&consumi[q.id]||0)); if (disp <= 1e-9) return; var x = Math.min(disp, resto); out.push({q: q, qta: r2(x)}); resto = r2(resto - x); });
     return {righe: out, mancante: resto};
   }
@@ -80,7 +83,7 @@ window.WM4 = (function () {
       // la merce dello stabilimento 1100 e quella in transito non entra negli scaffali del W100: va nelle sue ubicazioni
       var ST = window.STB4, p1100 = ST ? ST.stock1100(m) : 0, viaggio = ST ? ST.transito(m) : 0;
       var g = r2((s.giacenze[m] || 0) - p1100 - viaggio), size = UDC[tipoMat(m)] || 50;
-      while (g > 1e-9) { var q = Math.min(size, g), b = libera(m); var x = nuovoQuant(b, m, q, numUdc(), data, 'carico iniziale'); W().carico.push({ubic: b, mat: m, qta: x.qta, udc: x.udc}); g = r2(g - q); }
+      while (g > 1e-9) { var q = Math.min(size, g), b = libera(m); var x = nuovoQuant(b, m, q, numUdc(), data, 'carico iniziale'); var initial=Object.entries((s.lotti||{})[m]||{}).filter(([l,v])=>v.qta>0);if(initial.length===1&&Math.abs(initial[0][1].qta-(s.giacenze[m]||0))<1e-9)x.lotto=initial[0][0]; W().carico.push({ubic: b, mat: m, qta: x.qta, udc: x.udc}); g = r2(g - q); }
       if (p1100 > 1e-9) { W().ubicazioni.P1100 = W().ubicazioni.P1100 || {tipo: '960', cap: 0, blocco: ''}; nuovoQuant('P1100', m, p1100, '', data, 'carico iniziale 1100'); }
       if (viaggio > 1e-9) { W().ubicazioni['IN-VIAGGIO'] = W().ubicazioni['IN-VIAGGIO'] || {tipo: '930', cap: 0, blocco: ''};
         ST.T().ordini.filter(function (o) { return o.materiale === m && o.spedito && !o.arrivato; }).forEach(function (o) { nuovoQuant('IN-VIAGGIO', m, o.spedito, '', data, o.numero); }); }
@@ -124,8 +127,8 @@ window.WM4 = (function () {
     if(w.compiti.some(t=>t.tipo==='PICK'&&t.consegna===c.numero))throw Error('Prelievo già pianificato per la consegna '+c.numero+'.');
     if(!u['GI-ZONE']||u['GI-ZONE'].blocco)throw Error('Zona spedizione GI-ZONE bloccata.');
     // Prepara l'intero piano senza annullare o modificare compiti esistenti.
-    if(w.crossDock&&u['GR-ZONE']&&!u['GR-ZONE'].blocco){
-      quanti(function(q){return q.ubic==='GR-ZONE'&&q.mat===c.materiale&&q.qta>0&&q.data<=data;})
+    if(w.crossDock&&!window.QM4?.trFefo?.(c.materiale)&&u['GR-ZONE']&&!u['GR-ZONE'].blocco){
+      quanti(function(q){return q.ubic==='GR-ZONE'&&q.mat===c.materiale&&q.qta>0&&q.data<=data&&traceOK(q,data);})
         .sort(function(a,b){return a.data<b.data?-1:a.data>b.data?1:(+a.id.slice(1))-(+b.id.slice(1));})
         .forEach(function(q){
           if(resto<=1e-9)return;
@@ -136,7 +139,7 @@ window.WM4 = (function () {
           xd.push({q:q,pa:pa,qta:x});resto=r2(resto-x);
         });
     }
-    var f=fifo(c.materiale,resto,['001','002'],function(q){return q.data<=data;},consumi);
+    var f=fifo(c.materiale,resto,['001','002'],function(q){return q.data<=data;},consumi,data);
     if(f.mancante>1e-9)throw Error('A magazzino mancano '+f.mancante+' '+c.materiale+' disponibili. Nessun compito modificato: controlla le messe a posto e le riserve.');
     return {xd:xd,f:f};
   }
@@ -241,7 +244,7 @@ window.WM4 = (function () {
     if(disp>q+1e-9)throw Error('In GI-ZONE la quantità supera quella della consegna '+c.numero+'. Verifica i prelievi prima di spedire.');
     if(data&&W().compiti.some(function(t){return t.consegna===c.numero&&t.tipo==='PICK'&&t.stato==='confermato'&&t.confermato>data;}))
       throw Error('Uscita merci anteriore alla conferma RF del prelievo.');
-    var lotti={};qs.forEach(function(x){if(x.lotto)lotti[x.lotto]=r2((lotti[x.lotto]||0)+x.qta);});
+    qs.forEach(x=>traceCheck(x,data||oggi()));var lotti={};qs.forEach(function(x){if(x.lotto)lotti[x.lotto]=r2((lotti[x.lotto]||0)+x.qta);});
     return {quanti:qs,lotti:Object.keys(lotti).map(function(l){return {lotto:l,qta:lotti[l]};})};
   }
   function uscitaSpedizione(c,q,data) {
@@ -253,30 +256,34 @@ window.WM4 = (function () {
   function approvvigiona(i) {
     richiesto(); var n = N(), data = n.data(i.data), o = window.PP4.ord(i.ordine), cp = window.PP4.comp(o), cm = cp.mat, ferro = cm === 'FERRO', um = ferro ? 'kg' : 'pz';
     var kg = L.num(i.kg == null || i.kg === '' ? r2(cp.q * o.qta) : i.kg, ferro ? 'Ferro (kg)' : cm + ' (pz)', 1);
-    var f = fifo(cm, kg, ferro ? ['002'] : ['001']);
+    var f = fifo(cm, kg, ferro ? ['002'] : ['001'],q=>q.data<=data,null,data);
     if (f.mancante > 1e-9) throw Error((ferro ? 'In catasta mancano ' + L.n0(f.mancante) + ' kg di ferro disponibili.' : 'A scaffale mancano ' + L.n0(f.mancante) + ' pz di ' + cm + ' disponibili: controlla che lo stadio prima sia entrato e messo a posto.'));
     var t = f.righe.map(function (x) { return compito({tipo: 'STAGING', mat: cm, qta: x.qta, quant: x.q.id, udc: x.q.udc, da: x.q.ubic, a: 'PSA-L1', creato: data, rif: o.numero, ordine: o.numero}); });
     n.salva();
     return '<p class="lab-nota">Creati ' + t.length + ' compiti di approvvigionamento (FIFO) per ' + L.n0(kg) + ' ' + um + ' di ' + (ferro ? 'ferro' : cm) + ' verso l\'area PSA-L1 dell\'ordine ' + o.numero + ': ' + t.map(function (x) { return x.numero + ' ' + x.da + ' ' + L.n0(x.qta) + ' ' + um; }).join(' · ') + '.</p>';
   }
-  function consumaPSA(mat, qta, ordine) {
-    var disp = r2(inUbic('PSA-L1').filter(function (q) { return q.mat === mat; }).reduce(function (s, q) { return s + q.qta; }, 0));
-    if (disp + 1e-9 < qta) throw Error('WMS attivo: ' + (mat === 'FERRO' ? 'il ferro' : 'il semilavorato ' + mat) + ' si preleva dall\'area di approvvigionamento PSA-L1, dove ce ne sono ' + L.n0(disp) + (mat === 'FERRO' ? ' kg' : ' pz') + '. Prima l\'approvvigionamento (Magazzino → Compiti) e la conferma con la pistola RF.');
-    var resto = qta;
-    inUbic('PSA-L1').filter(function (q) { return q.mat === mat; }).sort(function (a, b) { return a.data < b.data ? -1 : 1; }).forEach(function (q) { var d = Math.min(q.qta, resto); q.qta = r2(q.qta - d); resto = r2(resto - d); });
+  function consumaPSA(mat,qta,ordine,data){
+    var qs=inUbic('PSA-L1').filter(q=>q.mat===mat&&q.qta>0&&(!data||q.data<=data)&&traceOK(q,data||oggi())).sort((a,b)=>traceSort(a,b)||a.data.localeCompare(b.data)),resto=qta,plan=[],lotti={};
+    qs.forEach(q=>{var d=Math.min(q.qta,resto);if(d>0){plan.push({q,d});resto=r2(resto-d);if(q.lotto)lotti[q.lotto]=r2((lotti[q.lotto]||0)+d);}});
+    if(resto>1e-9)throw Error('WMS attivo: materiale utilizzabile insufficiente in PSA-L1. Prima approvvigionamento e conferma RF (controlla FEFO/richiamo).');
+    plan.forEach(x=>x.q.qta=r2(x.q.qta-x.d));
+    return Object.entries(lotti).map(([lotto,qta])=>({lotto,qta}));
   }
   // ── conto lavoro: 541 la merce esce dalle ubicazioni (ricevimento, scaffale, catasta o PSA, FIFO) verso l'ubicazione del terzista (tipo 950); 543 la consuma lì ──
   function inviaTerzista(mat, qta, forn, rif, data) {
-    var u = W().ubicazioni, dove = 'TERZI-' + forn; if (!u[dove]) u[dove] = {tipo: '950', cap: 0, blocco: ''};
-    var fonti = quanti(function (q) { return q.qta > 0 && q.mat === mat && u[q.ubic] && ['902', '001', '002', '100'].indexOf(u[q.ubic].tipo) >= 0 && !u[q.ubic].blocco && !riservato(q.id); })
-      .sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; });
+    var u = W().ubicazioni, dove = 'TERZI-' + forn;
+    var fonti = quanti(function (q) { return q.qta > 0 && q.mat === mat && u[q.ubic] && ['902', '001', '002', '100'].indexOf(u[q.ubic].tipo) >= 0 && !u[q.ubic].blocco && !riservato(q.id)&&q.data<=data&&traceOK(q,data); })
+      .sort(function (a, b) { return traceSort(a,b)||a.data.localeCompare(b.data); });
     var disp = r2(fonti.reduce(function (t, q) { return t + q.qta; }, 0));
     if (disp + 1e-9 < qta) throw Error('WMS attivo: fra ricevimento, scaffale, catasta e bordo linea ci sono solo ' + L.n0(disp) + ' ' + mat + ' liberi (senza compiti aperti): non si possono mandare ' + L.n0(qta) + ' al terzista.');
-    var resto = qta; fonti.forEach(function (q) { if (resto <= 1e-9) return; var x = Math.min(q.qta, resto); q.qta = r2(q.qta - x); resto = r2(resto - x); nuovoQuant(dove, mat, x, q.udc, q.data, rif); });
+    if (!u[dove]) u[dove] = {tipo: '950', cap: 0, blocco: ''};
+    var resto = qta; fonti.forEach(function (q) { if (resto <= 1e-9) return; var x = Math.min(q.qta, resto); q.qta = r2(q.qta - x); resto = r2(resto - x); var z=nuovoQuant(dove, mat, x, q.udc, q.data, rif);if(q.lotto)z.lotto=q.lotto; });
   }
-  function consumaTerzista(mat, qta, forn) {
-    var lista = inUbic('TERZI-' + forn).filter(function (q) { return q.mat === mat && q.qta > 0; }), resto = qta;
-    lista.sort(function (a, b) { return a.data < b.data ? -1 : 1; }).forEach(function (q) { var d = Math.min(q.qta, resto); q.qta = r2(q.qta - d); resto = r2(resto - d); });
+  function consumaTerzista(mat,qta,forn,data){
+    var lista=inUbic('TERZI-'+forn).filter(q=>q.mat===mat&&q.qta>0&&traceOK(q,data||oggi())).sort((a,b)=>traceSort(a,b)||a.data.localeCompare(b.data)),resto=qta,plan=[],lotti={};
+    lista.forEach(q=>{var d=Math.min(q.qta,resto);if(d>0){plan.push({q,d});resto=r2(resto-d);if(q.lotto)lotti[q.lotto]=r2((lotti[q.lotto]||0)+d);}});
+    if(resto>1e-9)throw Error('Quantità utilizzabile presso terzista insufficiente (FEFO/richiamo).');
+    plan.forEach(x=>x.q.qta=r2(x.q.qta-x.d));return Object.entries(lotti).map(([lotto,qta])=>({lotto,qta}));
   }
   // ── Wave Management: simulazione finita, rilascio selettivo e tracciabile ──
   function paramOndate(i){
@@ -712,7 +719,7 @@ window.WM4 = (function () {
     var residuo = residuoRecupero(t);
     if (!residuo) return {compiti:[], mancante:0};
     var tipi = t.tipo === 'STAGING' ? [tipoMat(t.mat) === 'ROH' ? '002' : '001'] : ['001','002'];
-    var f = fifo(t.mat, residuo, tipi, function(q) { return q.id !== t.quant && q.data <= data; });
+    var f = fifo(t.mat, residuo, tipi, function(q) { return q.id !== t.quant && q.data <= data; },null,data);
     var nuovi = f.righe.map(function (x) {
       return compito({tipo:t.tipo,mat:t.mat,qta:x.qta,quant:x.q.id,udc:x.q.udc,da:x.q.ubic,a:t.a,
         creato:data,rif:t.rif,consegna:t.consegna,ordine:t.ordine,ondata:t.ondata||'',origine:t.numero});
@@ -755,6 +762,7 @@ window.WM4 = (function () {
     var eff=i.qta===undefined||i.qta===''?t.qta:L.num(i.qta,'Quantità',0);
     if(!Number.isFinite(eff)||eff<0||r2(eff)!==eff||(String(n.materiale(t.mat).um).toLowerCase()==='pz'&&!Number.isInteger(eff)))
       throw Error('Quantità non valida per l’unità di misura.');
+    if(eff>0&&['PICK','STAGING','DEPOSITO'].includes(t.tipo))traceCheck(q,data);
     if(eff>t.qta+1e-9) throw Error('Non si conferma più della quantità del compito ('+t.qta+').');
     if(q.sq&&(!t.sq||t.sq!==q.sq||t.tipo!=='RESO'||t.a!=='GI-ZONE'||t.qta!==q.qta||eff!==q.qta))throw Error('Conferma integralmente la missione del reso Supplier Quality.');
     var parziale=['PICK','STAGING'].indexOf(t.tipo)>=0, diff=r2(t.qta-eff);
@@ -1138,6 +1146,7 @@ window.WM4 = (function () {
     reverseCasi().forEach(r=>su(r.ultimo));
     ((s.qm||{}).lotti||[]).filter(l=>l.operativo).forEach(l=>su(l.ultimo));
     ((s.qm||{}).supplier||[]).forEach(c=>su(c.ultimo));
+    Object.values(s.tracciabilita?.scadenze||{}).forEach(x=>su(x.data));Object.values(s.tracciabilita?.fefo||{}).forEach(x=>su(x.data));(s.tracciabilita?.richiami||[]).forEach(c=>{su(c.data);su(c.chiusura?.data);(c.storia||[]).forEach(x=>su(x.data));});
     return d;
   }
   var COSA = {'960': 'NELLO STABILIMENTO 1100 di Firenze: si vende da lì, non dal W100', '902': 'IN RICEVIMENTO: arrivata, ma ancora da mettere a scaffale', '980': 'BLOCCATA in quarantena: non si può spedire', '916': 'IN SPEDIZIONE: già prelevata, pronta a partire',
@@ -1735,7 +1744,7 @@ window.WM4 = (function () {
     // La disponibilità ombra esclude le quantità già promesse in PICK/STAGING/BLOCCO.
     // Le riserve di PUTAWAY e trasferimenti interni non sono consumi.
     quanti(function(q){return q.qta>0;}).forEach(function(q){
-      var u=w.ubicazioni[q.ubic];if(!u||u.blocco)return;
+      var u=w.ubicazioni[q.ubic];if(!u||u.blocco||!traceOK(q,p.data))return;
       if(q.ubic==='PSA-L1'){psa[q.mat]=r2((psa[q.mat]||0)+q.qta);return;}
       var impegnato=ctSum(ap.filter(function(t){return t.quant===q.id&&(['PICK','STAGING','BLOCCO'].includes(t.tipo)||(['001','002','902'].includes(u.tipo)&&!['001','002','902'].includes((w.ubicazioni[t.a]||{}).tipo)&&t.tipo==='TRASF'));}),function(t){return t.qta;}),lib=Math.max(0,r2(q.qta-impegnato));
       if(cat.includes(u.tipo))addStock(q.mat,lib);
@@ -1996,6 +2005,11 @@ window.WM4 = (function () {
       linea(day(r.atteso),'','Reverse Logistics',r.id,r.mat,r.qta,materiali[r.mat]&&materiali[r.mat].seriale?r.qta:uN(r.mat,r.qta),r.atteso<p.data?'Rientro scaduto':'Rientro atteso','Ricevere in quarantena / QC','RMA · RE '+r.reso);
       if(r.atteso>=reverse.data&&r.atteso<p.data)warn('critica',p.data,'Reverse Logistics',r.id,'Rientro non registrato entro la data di pianificazione.','Verificare il vettore','reverse');
     });
+    if(window.QM4?.trMonitor){var tr=window.QM4.trMonitor(p.data);
+      tr.richiami.filter(c=>c.stato==='aperto').forEach(c=>warn('critica',p.data,'Product Recall',c.id,'Richiamo attivo: '+c.report.clienti.length+' consegne interessate; '+c.report.incerte.length+' da verificare.','Qualità → Cruscotto qualità → Tracciabilità','recall'));
+      tr.lotti.filter(l=>l.qta>0&&l.fefo&&l.scadenza&&l.scadenza<p.fine&&l.blocco!=='Product Recall').forEach(l=>warn(l.scadenza<p.data?'critica':'attenzione',l.scadenza<p.data?p.data:l.scadenza,'FEFO',l.mat+' '+l.lotto,'Lotto in scadenza / scaduto: '+l.scadenza,'Verificare il lotto prima del prelievo','fefo'));
+      tr.lotti.filter(l=>l.qta>0&&l.fefo&&!l.scadenza).forEach(l=>warn('critica',p.data,'FEFO',l.mat+' '+l.lotto,'Scadenza non documentata.','Registrare la fonte della scadenza','fefo'));
+    }
     var sev={critica:0,attenzione:1};allarmi=allarmi.filter(function(a){return a.data<=p.fine;}).sort(function(a,b){return sev[a.livello]-sev[b.livello]||a.data.localeCompare(b.data)||a.area.localeCompare(b.area)||a.rif.localeCompare(b.rif);});
     var fasiAgenda=['Ricevimento','Qualità QM','Reverse Logistics','Stoccaggio','Produzione · staging','Produzione','WMS','Picking','Packing','Spedizioni','Trasporto'];
     agenda.sort(function(a,b){return a.data.localeCompare(b.data)||fasiAgenda.indexOf(a.fase)-fasiAgenda.indexOf(b.fase)||(a.ora||'99:99').localeCompare(b.ora||'99:99')||a.rif.localeCompare(b.rif);});
@@ -2173,7 +2187,7 @@ window.WM4 = (function () {
     if (cons && cons < data) throw Error('L’arrivo previsto non può precedere la data del trasferimento.');
     var t = {numero: 'UB' + String(lista.length + 1).padStart(3, '0'), data: data, da: da, a: a, mat: mat, qta: r2(qta), consegna: cons, partito: '', arrivato: '', ricevuto: null, diff: 0};
     if (da === 'W100') {
-      var f = fifo(mat, qta, ['001', '002']);
+      var f = fifo(mat, qta, ['001', '002'],q=>q.data<=data,null,data);
       if (f.mancante > 1e-9) throw Error('A scaffale mancano ' + L.n0(f.mancante) + ' ' + mat + ' liberi da prelevare per il deposito.');
       lista.push(t);
       var c = f.righe.map(function (x) { return compito({tipo: 'DEPOSITO', mat: mat, qta: x.qta, quant: x.q.id, udc: x.q.udc, da: x.q.ubic, a: 'GI-ZONE', creato: data, rif: t.numero, trasf: t.numero}); });
@@ -2191,8 +2205,10 @@ window.WM4 = (function () {
     if (data < t.data) throw Error('L’uscita non può precedere il trasferimento (' + L.fd(t.data) + ').');
     if (st.codice !== 'pronto') throw Error('Prima conferma con la pistola RF tutti i compiti di prelievo del trasferimento ' + t.numero + '.');
     var origine = t.da === 'W100' ? quanti(function (q) { return q.ubic === 'GI-ZONE' && q.rif === t.numero && q.qta > 0; }) : inUbic('D200').filter(function (q) { return q.mat === t.mat && q.qta > 0; });
+    var primaOrigine=origine.length;if(t.da==='W100')origine.forEach(q=>traceCheck(q,data));else origine=origine.filter(q=>traceOK(q,data)).sort((a,b)=>traceSort(a,b)||a.data.localeCompare(b.data));
+    if(origine.length<primaOrigine&&origine.reduce((a,q)=>a+q.qta,0)+1e-9<t.qta)throw Error('Tracciabilità: trasferimento con lotti non utilizzabili.');
     var resto = t.qta, tot = 0;
-    origine.forEach(function (q) { if (resto <= 1e-9) return; var x = Math.min(q.qta, resto); q.qta = r2(q.qta - x); resto = r2(resto - x); tot = r2(tot + x); nuovoQuant('IN-VIAGGIO', t.mat, x, q.udc, q.data, t.numero); });
+    origine.forEach(function (q) { if (resto <= 1e-9) return; var x = Math.min(q.qta, resto); q.qta = r2(q.qta - x); resto = r2(resto - x); tot = r2(tot + x); var z=nuovoQuant('IN-VIAGGIO', t.mat, x, q.udc, q.data, t.numero);if(q.lotto)z.lotto=q.lotto; });
     if (tot < 1e-9) throw Error('Non c’è merce del trasferimento ' + t.numero + ' da caricare.');
     t.spedito = tot; t.partito = data; registraDep(t.mat, data, '351', t.numero); n.salva();
     return '<p class="lab-nota">🚚 Uscita <b>351</b> del trasferimento ' + t.numero + ': ' + L.n0(tot) + ' ' + t.mat + ' sono sul camion verso ' + DEPOSITI[t.a] + '. Ora la merce <b>non è né qua né là</b>: non si può vendere da W100 e non è ancora nel deposito, ma è nostra e resta nel magazzino contabile (stock in transito). Nessuna scrittura.</p>';
@@ -2207,7 +2223,7 @@ window.WM4 = (function () {
     var viaggio = quanti(function (q) { return q.ubic === 'IN-VIAGGIO' && q.rif === t.numero && q.qta > 0; }), resto = rec, out = [];
     viaggio.forEach(function (q) {
       var x = Math.min(q.qta, resto); resto = r2(resto - x);
-      if (x > 1e-9) { if (t.a === 'D200') nuovoQuant('D200', t.mat, x, q.udc, q.data, t.numero); else out = out.concat(entrata(t.mat, x, data, t.numero, 'rientro dal deposito D200')); }
+      if (x > 1e-9) { if (t.a === 'D200') {var z=nuovoQuant('D200', t.mat, x, q.udc, q.data, t.numero);if(q.lotto)z.lotto=q.lotto;} else out = out.concat(entrata(t.mat, x, data, t.numero, 'rientro dal deposito D200',q.lotto)); }
       q.qta = r2(q.qta - x);
     });
     var diff = r2(t.spedito - rec);
