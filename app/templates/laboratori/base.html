@@ -16,6 +16,8 @@
    una vecchia sessione Firenze non deve comparire nell'esercizio Pistoia. #}
 {% set guida = config_guida(versione, esercizio=lab.esercizio, chiave=config.chiave) %}
 {% set corso_selezionato = guida.esercizio if guida else None %}
+{# S&OP è un laboratorio autonomo, non il passo corrente della guida ERP. #}
+{% set missione_sop = blueprint == 'erp_magazzino' and config.pagina == 'monitor' and request.args.get('vista') == 'sop' %}
 {% include "simulatore/_shell.html" %}
 {% set corso_barra = corso_selezionato %}
 {% if corso_barra not in ['firenze-30', 'magazziniere-5', 'dicembre-magazzino', 'dicembre-magazzino-30'] %}
@@ -39,7 +41,12 @@
   {# Per i due percorsi logistici una sola barra compatta in ogni pagina.
      Il tutor mostra i passi; le lezioni e la prova hanno UN solo accesso qui. #}
   {% set corso_attivo = corso_selezionato %}
-  {% if corso_attivo in ['firenze-30', 'magazziniere-5', 'dicembre-magazzino', 'dicembre-magazzino-30'] %}
+  {% if missione_sop %}
+  <nav aria-label="Ritorno dal laboratorio S&OP" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+    <a class="lab-btn sec" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='sop', _anchor='pratica') }}">← Torna alla lezione S&amp;OP</a>
+    <a class="lab-btn sec" href="{{ url_for('erp_dati.avvio', versione=versione, esercizio_guida=corso_selezionato, riprendi=1) }}">Riprendi l’esercizio ERP separato</a>
+  </nav>
+  {% elif corso_attivo in ['firenze-30', 'magazziniere-5', 'dicembre-magazzino', 'dicembre-magazzino-30'] %}
   <nav aria-label="Strumenti del corso di magazzino" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:9px 12px;background:#eaf3fa;border:1px solid #b9d1e1;border-radius:9px;color:#183b58">
     <strong style="font-size:.91rem;margin-right:5px">MAGAZZINIERE 5.0 · {{ 'GUIDA ESSENZIALE' if corso_attivo in ['firenze-30', 'dicembre-magazzino-30'] else 'GUIDA COMPLETA' }}</strong>
     <a href="{{ url_for('portale.lezioni_magazzino', versione=versione, pratica='completa') }}" target="_blank" rel="noopener" style="padding:8px 12px;border-radius:7px;background:#fff;border:1px solid #8fbbd1;color:#174868;text-decoration:none;font-weight:700">📚 Lezioni teoriche ↗</a>
@@ -65,7 +72,7 @@
 <script src="{{ url_for('erp_costi.static', filename='mensile-pagine.js') }}"></script>
 {% endif %}
 <script src="{{ url_for('static', filename='js/erp/tutor-laterale.js') }}"></script>
-{% include "guida/_pannello.html" %}
+{% if not missione_sop %}{% include "guida/_pannello.html" %}{% endif %}
 <script src="{{ url_for('static', filename='js/codici-sap.js') }}" defer></script>
 </body>
 </html>
