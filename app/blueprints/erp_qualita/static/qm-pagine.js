@@ -21,6 +21,48 @@
     d.innerHTML = '✓ Registrato.' + (typeof u.r === 'string' ? u.r : '<p class="lab-nota">Scrittura ' + L.esc((u.r || {}).numero || '') + ' registrata nel libro giornale.</p>');
     radice.insertBefore(d, radice.firstChild);
   }
+  function trDettaglio(r){
+    var cliente=c=>e(S().clienti[c]?.nome||c),rif=x=>e(x.mat+' / '+x.lotto);
+    return '<p class="lab-nota"><b>Virgilio:</b> parti dal lotto sospetto. Segui prima la genealogia, poi verifica pezzi a magazzino, consegne e resi. Gli ordini con colate mescolate sono trattati prudenzialmente: tutti i lotti in uscita possono essere coinvolti. Lo storico senza lotto fisico non può essere ricostruito con certezza.</p>'+
+      '<h3>Provenienza e lotti a valle</h3>'+L.tabella(['Materiale / lotto','IM attuale','Scadenza','Origine / riferimento'],r.lotti.map(x=>[rif(x),n0(x.qta),e(x.scadenza||'—'),e([x.origine.fornitore,x.origine.rif,x.origine.colata].filter(Boolean).join(' · ')||'—')]),'Nessun lotto identificato.')+
+      '<p><b>Lotti a monte:</b> '+r.antenati.map(rif).join(' · ')+'</p>'+
+      L.tabella(['Componente / lotto','Prodotto / lotto','Documento','Fonte'],r.archi.map(x=>[rif(x.da),rif(x.a),e(x.rif),e(x.fonte)]),'Nessun legame di trasformazione documentato.')+
+      '<h3>Giacenze fisiche interessate</h3>'+L.tabella(['Materiale / lotto','Ubicazione','UdC','Quantità'],r.stock.map(x=>[rif(x),e(x.ubic),e(x.udc||'—'),n0(x.qta)]),'Nessuna UdC identificata nello stock WMS corrente; confronta IM.')+
+      (r.nonIdentificati.length?'<p class="lab-nota"><b>⚠ UdC prive di lotto identificato:</b> verifica manuale obbligatoria.</p>'+L.tabella(['Materiale','Ubicazione','UdC','Quantità'],r.nonIdentificati.map(x=>[e(x.mat),e(x.ubic),e(x.udc||'—'),n0(x.qta)])):'')+
+      '<h3>Consegne già uscite (601)</h3>'+L.tabella(['Consegna','Cliente','Materiale / lotti','Data','Quantità spedita coinvolta','Rientro RMA certo','Da recuperare','RMA / verifica'],r.clienti.map(c=>[e(c.consegna),cliente(c.cliente),e(c.mat+' / '+c.lotti.map(l=>l.lotto).join(', ')),fd(c.data),n0(c.qta),n0(c.recuperati),n0(Math.max(0,c.qta-c.recuperati)),e(c.resi.map(r=>r.id+' ('+r.qta+')').join(', ')+(c.daVerificare?' · attribuzione da verificare':''))]),'Nessuna consegna coinvolta documentata.')+
+      (r.incerte.length?'<p class="lab-nota"><b>⚠ Consegne con lotti incompleti: '+r.incerte.map(e).join(', ')+'.</b> Non sono escluse dal rischio: richiedono verifica; impossibile chiudere il richiamo automaticamente.</p>':'')+
+      '<details><summary>Movimenti e numeri di serie ('+r.movimenti.length+' / '+r.seriali.length+')</summary>'+
+      L.tabella(['Data','Materiale','Movimento','Riferimento','Quantità','Lotti'],r.movimenti.map(x=>[fd(x.data),e(x.mat),e(x.tipo),e(x.rif),n0(x.qta),e((x.lotti||[]).map(l=>l.lotto+' ('+l.qta+')').join(', '))]),'Nessun movimento.')+
+      L.tabella(['Materiale','Seriale','Lotto attuale','Stato','Storia'],r.seriali.map(x=>[e(x.mat),e(x.sn),e(x.lotto),e(x.stato),e(x.storia.map(v=>v.data+' · '+v.tipo+' · '+v.rif).join(' → '))]),'Nessun numero di serie documentato.')+'</details>';
+  }
+  function trPannello(){
+    var t=QM.trMonitor(),ms=Object.keys(S().materiali),opts=ms.map(m=>[m,m+' · '+S().materiali[m].nome]),d=t.data||oggi(),first=t.lotti.find(l=>l.qta>0)||t.lotti[0],mat=first?.mat||ms[0],lot=first?.lotto||'';
+    var ricerca=[['materiale','Materiale','select',mat,opts],['lotto','Lotto IM (oppure seriale)','text',lot],['seriale','Numero di serie (opzionale: prevale sul lotto)','text','']];
+    var out=L.scheda('🔎','Tracciabilità lotti, seriali e Product Recall','Registro operativo · dalla materia prima al cliente',
+      '<p class="lab-nota"><b>Virgilio:</b> il lotto identifica un insieme di prodotti; il seriale identifica il singolo pezzo. Prima cerca la provenienza e la destinazione, quindi simula il richiamo. Nessun avviso viene inviato ai clienti reali.</p>'+
+      L.modulo('trp',ricerca.concat([['data','Data del richiamo','date',d],['motivo','Motivo / evidenza del difetto','text','']]),[['prev','Analizza tracciabilità (senza registrare)'],['open','Apri richiamo e blocca lotti']])+
+      '<p class="lab-nota">Il blocco logico impedisce prelievo, consumo e uscita dei lotti coinvolti; non crea movimenti contabili e non sostituisce la quarantena fisica. Il richiamo resta bloccante anche dopo la chiusura.</p>', 'tracciabilita')+
+      L.scheda('📅','FEFO — First Expired, First Out','Configurazione e registro scadenze',
+      '<p class="lab-nota"><b>Virgilio:</b> FIFO sceglie il lotto entrato prima; FEFO sceglie quello che scade prima, indipendentemente dall’arrivo. Attivalo solo per materiali con scadenza documentata. Il giorno riportato è incluso; dal giorno successivo il lotto è scaduto. I lotti senza data non sono prelevabili. Con FEFO il cross-docking automatico cede il passo alla selezione a scaffale.</p>'+
+      L.modulo('trcfg',[['materiale','Materiale','select',mat,opts],['attivo','Politica','select','si',[['si','FEFO'],['no','FIFO']]],['data','Data registrazione','date',d]],[['cfg','Salva politica']])+
+      L.modulo('trexp',[['materiale','Materiale','select',mat,opts],['lotto','Lotto IM','text',lot],['scadenza','Scadenza da etichetta / certificato','date',''],['data','Data registrazione','date',d],['motivo','Fonte documentale / motivazione correzione','text','']],[['exp','Registra scadenza']])+
+      L.tabella(['Materiale','Lotto','IM','Entrata','Scadenza','Politica','Blocco utilizzo'],t.lotti.map(x=>[e(x.mat),e(x.lotto),n0(x.qta),fd(x.data),e(x.scadenza||'—'),x.fefo?'FEFO':'FIFO',e(x.blocco||'—')]),'Nessun lotto: registra prima un ricevimento.'));
+    out+=L.scheda('🚨','Fascicoli di richiamo','Contenimento e riconciliazione',
+      (t.richiami.length?t.richiami.map(c=>'<details '+(c.stato==='aperto'?'open':'')+'><summary><b>'+e(c.id+' · '+c.stato)+'</b> — '+e(c.motivo)+'</summary>'+trDettaglio(c.report)+
+        L.tabella(['Consegna','Riscontro simulato','Nota'],c.report.clienti.map(x=>[e(x.consegna),e(c.risposte[x.consegna]?.esito||'da contattare'),e(c.risposte[x.consegna]?.nota||'—')]),'Nessun cliente identificato.')+
+        (c.stato==='aperto'?'<p>Usa Reverse Logistics per il rientro 651 autorizzato; il richiamo non registra un reso fittizio.</p>':'')+'</details>').join(''):'<p>Nessun richiamo aperto.</p>')+
+      (t.richiami.some(c=>c.stato==='aperto')?
+      L.modulo('trcontact',[['pratica','Fascicolo aperto','select',t.richiami.find(c=>c.stato==='aperto').id,t.richiami.filter(c=>c.stato==='aperto').map(c=>[c.id,c.id])],['consegna','Numero di consegna LF','text',''],['esito','Esito','select','contattato',[['contattato','Contattato (simulazione)'],['confermato','Confermato dal cliente (simulazione)']]],['nota','Evidenza / nota','text',''],['data','Data','date',d]],[['contact','Registra riscontro']])+
+      L.modulo('trclose',[['pratica','Fascicolo aperto','select',t.richiami.find(c=>c.stato==='aperto').id,t.richiami.filter(c=>c.stato==='aperto').map(c=>[c.id,c.id])],['data','Data','date',d],['nota','Verbale di riconciliazione','text','']],[['close','Chiudi fascicolo (senza sbloccare)']]):''));
+    return out;
+  }
+  function trCollega(){
+    L.collega(radice,'trp',{prev:i=>'<!--info-->'+trDettaglio(QM.trPreview(i)),open:conEsito('trp',{open:QM.trOpen}).open},rendi);
+    L.collega(radice,'trcfg',conEsito('trcfg',{cfg:QM.trConfig}),rendi);
+    L.collega(radice,'trexp',conEsito('trexp',{exp:QM.trSetExpiry}),rendi);
+    L.collega(radice,'trcontact',conEsito('trcontact',{contact:QM.trContact}),rendi);
+    L.collega(radice,'trclose',conEsito('trclose',{close:QM.trClose}),rendi);
+  }
   function configurazioni(){
     var q=QM.Q(), cfg=QM.quadro().config;
     return L.scheda('🛡️','Controllo qualità operativo','QP01 · attivazione per materiale',
@@ -183,7 +225,8 @@
       radice.innerHTML = U.avviso(S()) +
         L.scheda('📊', 'Cruscotto qualità', 'QM · KPI', L.tabella(['Indicatore', 'Valore›'], [['Lotti di controllo', r.lotti], ['Lotti ancora aperti', r.aperti], ['Avvisi qualità aperti / totali', r.avvisiAperti + ' / ' + r.avvisi],
           ['Resa al primo passaggio della produzione (lotti 04 decisi)', r.primaPassata == null ? '—' : String(r.primaPassata).replace('.', ',') + ' %']])) +
-        dashboard(r)+sqReport(r.quadro);
+        dashboard(r)+sqReport(r.quadro)+trPannello();
+      trCollega();
     }
   };
   function rendi() { (PAGINE[C.pagina] || PAGINE.lotti)(); mostraUltimo(); }

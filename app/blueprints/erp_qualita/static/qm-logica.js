@@ -466,6 +466,151 @@ window.QM4 = (function () {
       avvisiAperti: q.avvisi.filter(function (a) { return a.stato !== 'chiuso'; }).length, avvisi: q.avvisi.length,
       primaPassata: prodotti ? r2((prodotti - scarti) / prodotti * 100) : null};
   }
-  return {sqCasi,sqMonitor,sqCaso,sqApri,sqAnnulla,sqRiservato,sqVerificaEntrata,sqRegistraEntrata,sqRicevi,sqDDT,sqSpedisci,sqCredito,sqCosti,sqChiudi,configura:configura,pianoEntrata:pianoEntrata,riceviOperativo:riceviOperativo,quadro:quadro,statoOperativo:statoOperativo,scarto:scarto,rilavora:rilavora,riesame:riesame,avvisoRMA:avvisoRMA,Q: Q, PIANI_BASE: PIANI_BASE, DECISIONI: DECISIONI, TIPI_AVVISO: TIPI_AVVISO, FASI: FASI, caratteristica: caratteristica, campione: campione, genera: genera,
+  // Tracciabilità transazionale: consultazione pura, anagrafiche separate e blocco logico
+  // indipendente dal QM (nessun movimento IM/FI né doppio conteggio in quarantena).
+  var trState=()=>S().tracciabilita||{fefo:{},scadenze:{},richiami:[]};
+  var trWrite=()=>S().tracciabilita=S().tracciabilita||{fefo:{},scadenze:{},richiami:[]};
+  var trKey=(m,l)=>JSON.stringify([m,l]);
+  var trLots=m=>((S().lotti||{})[m]||{});
+  var trToday=()=>window.WM4?.oggi()||S().avviato;
+  var trKnown=(m,l)=>Object.prototype.hasOwnProperty.call(trLots(m),l)&&l!=='SENZA LOTTO';
+  var trExpiry=(m,l)=>trState().scadenze[trKey(m,l)]?.scadenza||'';
+  var trFefo=m=>!!trState().fefo[m]?.attivo;
+  function trConfig(i){
+    var m=String(i.materiale||''),data=N().data(i.data);
+    N().materiale(m);if(!['si','no'].includes(i.attivo))throw Error('Scegli FIFO o FEFO.');
+    trWrite().fefo[m]={attivo:i.attivo==='si',data};N().salva();
+    return '<p>Politica '+(trFefo(m)?'FEFO: scadenza più vicina, esclusi lotti scaduti o senza data':'FIFO: data di entrata; i richiami restano bloccati')+'.</p>';
+  }
+  function trSetExpiry(i){
+    var m=String(i.materiale||''),l=String(i.lotto||'').trim().toUpperCase(),data=N().data(i.data),scadenza=L.dataOk(i.scadenza),motivo=String(i.motivo||'').trim();
+    if(!trKnown(m,l)||!motivo||motivo.length>500)throw Error('Lotto IM esistente e fonte della scadenza obbligatori.');
+    if(!Number.isFinite(Date.parse(scadenza))||new Date(scadenza).toISOString().slice(0,10)!==scadenza)throw Error('Scadenza non valida.');
+    if(scadenza<trLots(m)[l].data)throw Error('Scadenza anteriore alla prima entrata del lotto.');
+    var t=trWrite(),k=trKey(m,l),old=t.scadenze[k];
+    if(old&&data<old.data)throw Error('Data anteriore alla registrazione precedente.');
+    t.scadenze[k]={scadenza,data,motivo,storia:(old?.storia||[]).concat(old?[{data:old.data,scadenza:old.scadenza,motivo:old.motivo}]:[])};
+    N().salva();return '<p>Scadenza registrata con fonte documentale.</p>';
+  }
+  // Genealogia prudenziale: un ordine con più colate può averle mescolate in qualsiasi
+  // pezzo del lotto prodotto. Conserviamo anche i consumi poi stornati: verifica manuale.
+  function trGraph(){
+    var edges=[],seen=new Set(),mv=S().movimenti||[];
+    function edge(m,l,n,k,rif,fonte){
+      if(!l||!k||l==='SENZA LOTTO'||k==='SENZA LOTTO'||trKey(m,l)===trKey(n,k))return;
+      var id=JSON.stringify([m,l,n,k,rif]);if(seen.has(id))return;seen.add(id);
+      edges.push({da:{mat:m,lotto:l},a:{mat:n,lotto:k},rif:String(rif),fonte});
+    }
+    function order(o,cons,source){
+      var input=mv.filter(x=>String(x.rif)===String(o.numero)&&x.tipo===cons&&x.qta<0);
+      var output=mv.filter(x=>String(x.rif)===String(o.numero)&&x.tipo==='101'&&x.qta>0&&x.mat===o.materiale);
+      input.forEach(a=>output.forEach(b=>(a.lotti||[]).forEach(l=>(b.lotti||[]).forEach(k=>edge(a.mat,l.lotto,b.mat,k.lotto,o.numero,source)))));
+    }
+    (S().produzione||[]).forEach(o=>order(o,'261','PP · 261 → 101 (lotto misto prudenziale)'));
+    (S().acquisti||[]).forEach(o=>order(o,'543','Conto lavoro · 543 → 101'));
+    // Rientri 651: il documento di vendita prova la provenienza. Se più lotti
+    // erano nella consegna, il nuovo lotto di reso è potenzialmente misto.
+    (S().ordini||[]).filter(o=>o.tipo==='RE'&&o.rientrato).forEach(o=>{
+      var r=((S().wm||{}).reverse||[]).find(x=>x.id===o.reverse);
+      var f=(S().fatture||[]).find(x=>x.numero===o.fattura);
+      var c=(S().consegne||[]).find(x=>x.numero===(r?.consegna||f?.consegna)&&x.tipo==='LF');
+      if(!c)return;
+      mv.filter(x=>x.tipo==='651'&&x.mat===o.materiale&&String(x.rif)===String(o.numero)).forEach(b=>
+        (c.lotti||[]).forEach(l=>(b.lotti||[]).forEach(k=>edge(c.materiale,l.lotto,b.mat,k.lotto,o.numero,'651 · provenienza consegna (prudenziale)'))));
+    });
+    return edges;
+  }
+  function trReach(roots,edges,inverse=false){
+    var found=new Map(roots.map(x=>[trKey(x.mat,x.lotto),x])),queue=roots.slice(),from=inverse?'a':'da',to=inverse?'da':'a',index=new Map();
+    edges.forEach(e=>{var k=trKey(e[from].mat,e[from].lotto);if(!index.has(k))index.set(k,[]);index.get(k).push(e[to]);});
+    for(var i=0;i<queue.length;i++)for(var x of index.get(trKey(queue[i].mat,queue[i].lotto))||[]){var k=trKey(x.mat,x.lotto);if(!found.has(k)){found.set(k,x);queue.push(x);}}
+    return found;
+  }
+  function trRoots(i){
+    var m=String(i.materiale||''),l=String(i.lotto||'').trim().toUpperCase(),sn=String(i.seriale||'').trim().toUpperCase();
+    if(sn){
+      var a=((S().seriali||{})[m]||{})[sn];if(!a)throw Error('Numero di serie inesistente per questo materiale.');
+      var roots=[a.lotto];(S().movimenti||[]).filter(x=>x.mat===m&&(x.seriali||[]).includes(sn)).forEach(x=>{
+        // Per i nuovi movimenti l'associazione seriale/lotto è esatta; per gli storici
+        // plurilotto adottiamo il perimetro prudenziale, non una falsa precisione.
+        var k=x.serialiLotto?.[sn];if(k)roots.push(k);else (x.lotti||[]).forEach(v=>roots.push(v.lotto));
+      });
+      return [...new Set(roots)].filter(k=>trKnown(m,k)).map(lotto=>({mat:m,lotto}));
+    }
+    if(!trKnown(m,l))throw Error('Seleziona un lotto IM esistente (oppure un seriale).');
+    return [{mat:m,lotto:l}];
+  }
+  function trHoldSet(){
+    var cases=trState().richiami;if(!cases.length)return new Map();
+    return trReach(cases.flatMap(c=>c.radici),trGraph());
+  }
+  function trBlocked(m,l,data,holds){
+    data=data||trToday();holds=holds||trHoldSet();
+    if(holds.has(trKey(m,l)))return 'Product Recall';
+    if((!l||l==='SENZA LOTTO'||!trKnown(m,l))&&[...holds.values()].some(x=>x.mat===m))return 'Lotto non identificato: richiamo da verificare';
+    if(trFefo(m)){var d=trExpiry(m,l);if(!d)return 'Scadenza non documentata';if(d<data)return 'Lotto scaduto';}
+    return '';
+  }
+  function trCompare(m,a,b){
+    if(!trFefo(m))return 0;
+    return (trExpiry(m,a)||'9999-12-31').localeCompare(trExpiry(m,b)||'9999-12-31');
+  }
+  // ATP: solo la quota aggiuntiva rispetto alle unità già bloccate QM/reso/344.
+  function trExtra(m,data){
+    var h=trHoldSet();if(!trFefo(m)&&![...h.values()].some(x=>x.mat===m))return 0;
+    var lm=trLots(m),qs=((S().wm||{}).quant||[]).filter(q=>q.mat===m&&q.qta>0),blocked=0;
+    if(window.WM4?.attivo()){
+      var pending=new Set(((S().wm||{}).compiti||[]).filter(t=>t.stato==='aperto'&&t.tipo==='BLOCCO').map(t=>t.quant));
+      blocked=qs.filter(q=>!pending.has(q.id)&&!q.qmInEsame&&!q.reverseInEsame&&!['Q-ZONE','DIFF','D200','P1100','IN-VIAGGIO'].includes(q.ubic)&&!String(q.ubic).startsWith('TERZI-')&&trBlocked(m,q.lotto,data,h)).reduce((a,q)=>a+q.qta,0);
+    }else blocked=Object.keys(lm).filter(l=>trBlocked(m,l,data,h)).reduce((a,l)=>a+Math.max(0,lm[l].qta),0);
+    return r2(Math.max(0,Math.min(blocked,(S().giacenze[m]||0)-((S().bloccato||{})[m]||0))));
+  }
+  function trReport(roots){
+    var edges=trGraph(),desc=trReach(roots,edges),asc=trReach(roots,edges,true),lots=[...desc.values()].map(x=>({...x,qta:trLots(x.mat)[x.lotto]?.qta||0,scadenza:trExpiry(x.mat,x.lotto),origine:trLots(x.mat)[x.lotto]||{}}));
+    var stock=((S().wm||{}).quant||[]).filter(q=>q.qta>0&&desc.has(trKey(q.mat,q.lotto))).map(q=>({mat:q.mat,lotto:q.lotto,ubic:q.ubic,udc:q.udc,qta:q.qta}));
+    var matSet=new Set(lots.map(x=>x.mat)),incerte=[],clienti=[];
+    (S().consegne||[]).filter(c=>c.tipo==='LF'&&c.pgi!==false&&matSet.has(c.materiale)).forEach(c=>{
+      var ls=(c.lotti||[]).filter(l=>desc.has(trKey(c.materiale,l.lotto))),qta=r2(ls.reduce((a,l)=>a+l.qta,0));
+      if(!c.lotti||c.lotti.some(l=>!trKnown(c.materiale,l.lotto))||Math.abs((c.lotti||[]).reduce((a,l)=>a+l.qta,0)-c.qta)>1e-9)incerte.push(c.numero);
+      if(!qta)return;
+      var resi=((S().wm||{}).reverse||[]).filter(r=>r.consegna===c.numero&&r.ricevuto).map(r=>({id:r.id,qta:r.ricevuto.qta}));
+      // Solo un rientro documentato di una consegna interamente interessata
+      // è attribuibile con certezza quantitativa; gli altri devono essere verificati.
+      var recuperati=qta===c.qta?r2(Math.min(qta,resi.reduce((a,r)=>a+r.qta,0))):0;
+      clienti.push({consegna:c.numero,cliente:c.cliente,mat:c.materiale,data:c.pgi||c.data,lotti:ls,qta,recuperati,resi,daVerificare:qta!==c.qta&&resi.length>0,seriali:(c.seriali||[]).filter(sn=>{var m=(S().movimenti||[]).find(x=>x.tipo==='601'&&x.mat===c.materiale&&x.rif===c.ordine&&(x.seriali||[]).includes(sn));return !m?.serialiLotto?.[sn]||desc.has(trKey(c.materiale,m.serialiLotto[sn]));})});
+    });
+    var seriali=[];matSet.forEach(m=>Object.entries((S().seriali||{})[m]||{}).forEach(([sn,a])=>{
+      if(desc.has(trKey(m,a.lotto))||clienti.some(c=>c.mat===m&&c.seriali.includes(sn)))seriali.push({mat:m,sn,lotto:a.lotto,stato:a.stato,storia:a.storia||[]});
+    }));
+    var movimenti=(S().movimenti||[]).filter(x=>(x.lotti||[]).some(l=>desc.has(trKey(x.mat,l.lotto))));
+    var nonIdentificati=((S().wm||{}).quant||[]).filter(q=>q.qta>0&&matSet.has(q.mat)&&!trKnown(q.mat,q.lotto)).map(q=>({mat:q.mat,ubic:q.ubic,udc:q.udc,qta:q.qta}));
+    return {radici:roots,lotti:lots,nonIdentificati,antenati:[...asc.values()],archi:edges.filter(x=>desc.has(trKey(x.da.mat,x.da.lotto))||asc.has(trKey(x.a.mat,x.a.lotto))&&asc.has(trKey(x.da.mat,x.da.lotto))),stock,clienti,incerte,seriali,movimenti};
+  }
+  function trPreview(i){return trReport(trRoots(i));}
+  function trOpen(i){
+    var radici=trRoots(i),data=N().data(i.data),motivo=String(i.motivo||'').trim();
+    if(!radici.length||!motivo||motivo.length>500)throw Error('Indica lotto/seriale e motivo del richiamo.');
+    if(radici.some(x=>x&&trHoldSet().has(trKey(x.mat,x.lotto))))throw Error('Lotto già compreso in un richiamo.');
+    var t=trWrite(),c={id:'REC-'+String(t.richiami.length+1).padStart(4,'0'),radici,data,motivo,stato:'aperto',risposte:{},storia:[]};
+    t.richiami.push(c);N().salva();return '<p>Richiamo '+c.id+' aperto: blocco logico dei lotti coinvolti. Nessuna comunicazione reale inviata.</p>';
+  }
+  function trCase(id){var c=trState().richiami.find(x=>x.id===String(id));if(!c)throw Error('Richiamo inesistente.');return c;}
+  function trContact(i){
+    var c=trCase(i.pratica),data=N().data(i.data),dest=trReport(c.radici).clienti.find(x=>x.consegna===String(i.consegna)),nota=String(i.nota||'').trim();
+    if(c.stato!=='aperto'||!dest||!nota||nota.length>500||data<c.data||data<dest.data||!['contattato','confermato'].includes(i.esito))throw Error('Richiamo, consegna, data e riscontro documentato obbligatori.');
+    var prev=c.risposte[dest.consegna];if(prev&&(data<prev.data||prev.esito==='confermato'&&i.esito!=='confermato'))throw Error('Riscontro precedente non annullabile.');
+    c.risposte[dest.consegna]={data,esito:i.esito,nota};c.storia.push({data,consegna:dest.consegna,esito:i.esito,nota});N().salva();return '<p>Riscontro simulato registrato.</p>';
+  }
+  function trClose(i){
+    var c=trCase(i.pratica),data=N().data(i.data),nota=String(i.nota||'').trim(),r=trReport(c.radici);
+    if(c.stato!=='aperto'||!nota||nota.length>500||data<c.data||c.storia.some(x=>x.data>data)||r.incerte.length||r.nonIdentificati.length||r.clienti.some(x=>c.risposte[x.consegna]?.esito!=='confermato'||x.recuperati<x.qta))throw Error('Completa i riscontri, i rientri RMA documentati e la verifica delle consegne incerte prima di chiudere.');
+    c.stato='chiuso · blocco permanente';c.chiusura={data,nota};N().salva();return '<p>Richiamo chiuso. I lotti rimangono in blocco permanente; nessuna liberazione automatica.</p>';
+  }
+  function trMonitor(data){
+    data=data||trToday();var holds=trHoldSet(),lotti=[];
+    Object.keys(S().lotti||{}).forEach(m=>Object.entries(trLots(m)).forEach(([lotto,x])=>lotti.push({mat:m,lotto,qta:x.qta,data:x.data,scadenza:trExpiry(m,lotto),fefo:trFefo(m),blocco:trBlocked(m,lotto,data,holds)})));
+    return {data,lotti,richiami:trState().richiami.map(c=>({...c,report:trReport(c.radici)}))};
+  }
+  return {trConfig,trSetExpiry,trBlocked,trCompare,trExtra,trPreview,trOpen,trContact,trClose,trMonitor,trFefo,trHoldSet,sqCasi,sqMonitor,sqCaso,sqApri,sqAnnulla,sqRiservato,sqVerificaEntrata,sqRegistraEntrata,sqRicevi,sqDDT,sqSpedisci,sqCredito,sqCosti,sqChiudi,configura:configura,pianoEntrata:pianoEntrata,riceviOperativo:riceviOperativo,quadro:quadro,statoOperativo:statoOperativo,scarto:scarto,rilavora:rilavora,riesame:riesame,avvisoRMA:avvisoRMA,Q: Q, PIANI_BASE: PIANI_BASE, DECISIONI: DECISIONI, TIPI_AVVISO: TIPI_AVVISO, FASI: FASI, caratteristica: caratteristica, campione: campione, genera: genera,
     lotto: lotto, risultati: risultati, decisione: decisione, aggiornaMovimenti: aggiornaMovimenti, avviso: avviso, aggiornaAvviso: aggiornaAvviso, chiudiAvviso: chiudiAvviso, report: report, dentro: dentro};
 })();
