@@ -79,6 +79,8 @@ window.WM4 = (function () {
     if (attivo()) throw Error('Il magazzino W100 è già attivo dal ' + L.fd(W().attivo) + '.');
     if (s.movimenti.some(function (m) { return m.data > data; })) throw Error('Ci sono movimenti di magazzino dopo il ' + L.fd(data) + ': attiva il WMS a una data successiva.');
     s.wm = {attivo: data, magazzino: 'W100', ubicazioni: layout(), quant: [], compiti: [], inventari: [], prossimoQuant: 0, carico: [], tolleranza: 20, risorse: RISORSE.slice(), registrazioni: []};
+    // La missione demo si può svolgere prima di attivare W100. Conservane il risultato.
+    if (s.sopMission) { s.wm.sopMission = s.sopMission; delete s.sopMission; }
     Object.keys(s.materiali).forEach(function (m) {
       // la merce dello stabilimento 1100 e quella in transito non entra negli scaffali del W100: va nelle sue ubicazioni
       var ST = window.STB4, p1100 = ST ? ST.stock1100(m) : 0, viaggio = ST ? ST.transito(m) : 0;
@@ -2367,9 +2369,10 @@ window.WM4 = (function () {
     return {history:hist,method,scores,metrics:scores.find(x=>x.method===method)||sopErrors([]),forecast:h=>r2(Math.max(0,sopForecast(xs,method,h)))};
   }
   function sopReport(i){
-    richiesto();i=i||{};
+    i=i||{};
     var source=i.source??'demo',method=i.method??'auto';
     if(!['demo','erp'].includes(source)||!['auto',...SOP_METHODS].includes(method))throw Error('Scegli una fonte e un metodo validi.');
+    if(source==='erp')richiesto(); // Solo i dati ERP effettivi richiedono W100 attivo.
     var p={source,method,growth:ioNumber(i.growth??100,'Domanda %',0,300,false),promo:ioNumber(i.promo??0,'Promozione %',0,200,false),promoMonth:ioNumber(i.promoMonth??3,'Mese promozione',1,12,true),hours:ioNumber(i.hours??8,'Ore per centro / giorno lavorativo',0,16,false),delay:ioNumber(i.delay??0,'Ritardo fornitore (giorni)',0,90,true)};
     var s=S(),demo=source==='demo',date=demo?'2027-01-01':(oggi()>W().attivo?oggi():W().attivo),first=sopMonth(date,0),hist=demo?{righe:[],storniNonAbbinati:0}:ioDemandHistory(date),months=Array.from({length:12},(_,j)=>{
       var start=j===0?date:sopMonth(first,j),end=ctGiorno(sopMonth(first,j+1),-1),work=0;
@@ -2450,6 +2453,21 @@ window.WM4 = (function () {
     var totals={buyValue:r2(ioSum(months,b=>ioSum(b.rows,x=>x.buyValue))),overHours:r2(ioSum(months,b=>ioSum(Object.values(b.centri),x=>x.over))),late:ioSum(months,b=>b.rows.filter(x=>x.late).length),overMonths:months.filter(b=>Object.values(b.centri).some(c=>c.over>0)).length,stockValue:ioSum(months.at(-1).rows,x=>x.value)};
     return {params:p,date,months,models:Object.fromEntries(codes.map(mat=>{var {forecast,...model}=models[mat];return [mat,model];})),materials:codes.map(mat=>({mat,nome:materials[mat].nome,um:materials[mat].um,tipo:materials[mat].tipo})),totals,uncertain,warnings:[...new Set(warnings)],storniNonAbbinati:hist.storniNonAbbinati};
   }
+  // Un unico archivio della missione: compatibile con i risultati già salvati in wm.
+  // Non inizializzare il WMS (né cambiare ordini/giacenze) per il solo laboratorio demo.
+  function sopHolder(){return attivo()?W():S();}
+  function sopMission(){return sopHolder().sopMission||null;}
+  function sopSave(value){
+    var holder=sopHolder(),old=holder.sopMission;
+    if(value)holder.sopMission=value;else delete holder.sopMission;
+    try{N().salva();}catch(err){if(old)holder.sopMission=old;else delete holder.sopMission;throw err;}
+  }
+  function sopDraft(params,mat){
+    var r=sopReport(params);
+    if(!r.materials.some(x=>x.mat===mat&&['FERT','HAWA'].includes(x.tipo)))throw Error('Scegli un prodotto finito o commerciale.');
+    var old=sopMission()||{attempts:0};
+    sopSave({...old,draft:{params:r.params,mat}});return r;
+  }
   function sopCheck(i,params,mat){
     var report=sopReport(params),m=report.materials.find(x=>x.mat===mat);if(!m||m.tipo!=='FERT'&&m.tipo!=='HAWA')throw Error('Scegli un prodotto finito o commerciale.');
     var rows=report.months.map(b=>b.rows.find(x=>x.mat===mat)),q=ioSum(rows,x=>x.commercial),over=report.totals.overMonths,decision=String(i.decision||''),note=String(i.note||'').trim();
@@ -2457,9 +2475,9 @@ window.WM4 = (function () {
     var qty=ioNumber(i.qty,'Domanda commerciale annua',0,100000000,false),months=ioNumber(i.over,'Mesi sovraccarichi',0,12,true);
     var checks=[Math.abs(qty-q)<.01,months===over,decision===((over||report.totals.late||report.uncertain.length||report.warnings.length||report.months.some(b=>b.rows.some(r=>r.backlog>0)))?'rivedi':'valida')];
     var result={date:report.date,params:report.params,mat,qty,over:months,decision,note,expected:{qty:q,over},checks,score:Math.round(checks.filter(Boolean).length*100/3),totals:report.totals,method:report.models[mat].method,wape:report.models[mat].metrics.wape,bias:report.models[mat].metrics.bias};
-    var old=W().sopMission;W().sopMission={attempts:(old?.attempts||0)+1,last:result};try{N().salva();}catch(err){if(old)W().sopMission=old;else delete W().sopMission;throw err;}return result;
+    var old=sopMission();sopSave({attempts:(old?.attempts||0)+1,last:result,draft:{params:report.params,mat}});return result;
   }
-  function sopReset(){if(W().sopMission){var old=W().sopMission;delete W().sopMission;try{N().salva();}catch(err){W().sopMission=old;throw err;}}return 'Risultati S&OP azzerati; documenti e avanzamento ERP conservati.';}
+  function sopReset(){if(sopMission())sopSave(null);return 'Risultati S&OP azzerati; documenti e avanzamento ERP conservati.';}
   function ioCreateRda(i){
     richiesto();if(i.conferma!=='si')throw Error('Conferma espressamente la creazione della richiesta d’acquisto.');
     var r=ioReport({giorni:i.giorni??60,scenario:i.scenario??100}).rows.find(r=>r.mat===i.materiale);
@@ -2574,7 +2592,7 @@ window.WM4 = (function () {
       return {mat: m, um: S().materiali[m].um, w100: r2(somma(function () { return true; }) - viaggio - dep), viaggio: viaggio, d200: dep, contabile: r2(S().giacenze[m] || 0)};
     });
   }
-  return {sopReport,sopCheck,sopReset,ioReport,ioPolicy,ioSave,ioCreateRda,creaPrelievoSQ,annullaSQ,uscitaSQ,entrataQM:entrataQM,rilascioQM:rilascioQM,scartoQM:scartoQM,reverseCasi:reverseCasi,reverseApri:reverseApri,reverseAutorizza:reverseAutorizza,reverseRisolvi:reverseRisolvi,reverseRicevi:reverseRicevi,reverseEntrata:reverseEntrata,reverseQualita:reverseQualita,reverseCredito:reverseCredito,reverseConsuntivo:reverseConsuntivo,reverseVerificaRiserva:reverseVerificaRiserva,reverseVerificaCredito:reverseVerificaCredito,monitorReverse:monitorReverse,configStaging:configStaging,salvaConfigStaging:salvaConfigStaging,monitorStaging:monitorStaging,assegnaStaging:assegnaStaging,rimuoviStaging:rimuoviStaging,pianoOndate:pianoOndate,rilasciaOndataPianificata:rilasciaOndataPianificata,prioritaAttiva:prioritaAttiva,configuraPriorita:configuraPriorita,impostaUrgenzaPicking:impostaUrgenzaPicking,monitorPrioritaPicking:monitorPrioritaPicking,codaCompiti:codaCompiti,regoleReintegro:regoleReintegro,salvaRegolaReintegro:salvaRegolaReintegro,rimuoviRegolaReintegro:rimuoviRegolaReintegro,proposteReintegro:proposteReintegro,creaReintegro:creaReintegro,controlTower:controlTower,confrontaTower:confrontaTower,economiaTower:economiaTower,simulaFlussi:simulaFlussi,statoFlussi:statoFlussi,produttivitaTurno:produttivitaTurno,geometriaUbic:geometriaUbic,tragitto:tragitto,tariffeLogistica:tariffeLogistica,salvaTariffeLogistica:salvaTariffeLogistica,stimaCompito:stimaCompito,simulaTragitti:simulaTragitti,applicaSequenzaTragitti:applicaSequenzaTragitti,costiLogistica:costiLogistica,indisponibilitaRisorse:indisponibilitaRisorse,programmaIndisponibilita:programmaIndisponibilita,revocaIndisponibilita:revocaIndisponibilita,CARRELLI:CARRELLI,ABILITAZIONI:ABILITAZIONI,pianiRisorse:pianiRisorse,pianoCompito:pianoCompito,requisitoCompito:requisitoCompito,pianificaCompito:pianificaCompito,propostaRisorse:propostaRisorse,pianificaAutomatico:pianificaAutomatico,avviaCompito:avviaCompito,annullaPiano:annullaPiano,monitorRisorse:monitorRisorse,YARD_POSTI:YARD_POSTI,BAIE_GR:BAIE_GR,visiteYard:visiteYard,prenotaInbound:prenotaInbound,registraOutbound:registraOutbound,ingressoYard:ingressoYard,attraccaInbound:attraccaInbound,liberaInbound:liberaInbound,annullaVisita:annullaVisita,uscitaYard:uscitaYard,monitorYard:monitorYard,verificaMigoYard:verificaMigoYard,registraMigoYard:registraMigoYard,verificaFinestraUscita:verificaFinestraUscita,visitaTrasporto:visitaTrasporto,verificaAttraccoOut:verificaAttraccoOut,attraccoOut:attraccoOut,rilascioOut:rilascioOut,TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
+  return {sopReport,sopCheck,sopReset,sopMission,sopDraft,ioReport,ioPolicy,ioSave,ioCreateRda,creaPrelievoSQ,annullaSQ,uscitaSQ,entrataQM:entrataQM,rilascioQM:rilascioQM,scartoQM:scartoQM,reverseCasi:reverseCasi,reverseApri:reverseApri,reverseAutorizza:reverseAutorizza,reverseRisolvi:reverseRisolvi,reverseRicevi:reverseRicevi,reverseEntrata:reverseEntrata,reverseQualita:reverseQualita,reverseCredito:reverseCredito,reverseConsuntivo:reverseConsuntivo,reverseVerificaRiserva:reverseVerificaRiserva,reverseVerificaCredito:reverseVerificaCredito,monitorReverse:monitorReverse,configStaging:configStaging,salvaConfigStaging:salvaConfigStaging,monitorStaging:monitorStaging,assegnaStaging:assegnaStaging,rimuoviStaging:rimuoviStaging,pianoOndate:pianoOndate,rilasciaOndataPianificata:rilasciaOndataPianificata,prioritaAttiva:prioritaAttiva,configuraPriorita:configuraPriorita,impostaUrgenzaPicking:impostaUrgenzaPicking,monitorPrioritaPicking:monitorPrioritaPicking,codaCompiti:codaCompiti,regoleReintegro:regoleReintegro,salvaRegolaReintegro:salvaRegolaReintegro,rimuoviRegolaReintegro:rimuoviRegolaReintegro,proposteReintegro:proposteReintegro,creaReintegro:creaReintegro,controlTower:controlTower,confrontaTower:confrontaTower,economiaTower:economiaTower,simulaFlussi:simulaFlussi,statoFlussi:statoFlussi,produttivitaTurno:produttivitaTurno,geometriaUbic:geometriaUbic,tragitto:tragitto,tariffeLogistica:tariffeLogistica,salvaTariffeLogistica:salvaTariffeLogistica,stimaCompito:stimaCompito,simulaTragitti:simulaTragitti,applicaSequenzaTragitti:applicaSequenzaTragitti,costiLogistica:costiLogistica,indisponibilitaRisorse:indisponibilitaRisorse,programmaIndisponibilita:programmaIndisponibilita,revocaIndisponibilita:revocaIndisponibilita,CARRELLI:CARRELLI,ABILITAZIONI:ABILITAZIONI,pianiRisorse:pianiRisorse,pianoCompito:pianoCompito,requisitoCompito:requisitoCompito,pianificaCompito:pianificaCompito,propostaRisorse:propostaRisorse,pianificaAutomatico:pianificaAutomatico,avviaCompito:avviaCompito,annullaPiano:annullaPiano,monitorRisorse:monitorRisorse,YARD_POSTI:YARD_POSTI,BAIE_GR:BAIE_GR,visiteYard:visiteYard,prenotaInbound:prenotaInbound,registraOutbound:registraOutbound,ingressoYard:ingressoYard,attraccaInbound:attraccaInbound,liberaInbound:liberaInbound,annullaVisita:annullaVisita,uscitaYard:uscitaYard,monitorYard:monitorYard,verificaMigoYard:verificaMigoYard,registraMigoYard:registraMigoYard,verificaFinestraUscita:verificaFinestraUscita,visitaTrasporto:visitaTrasporto,verificaAttraccoOut:verificaAttraccoOut,attraccoOut:attraccoOut,rilascioOut:rilascioOut,TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
     inviaTerzista: inviaTerzista, consumaTerzista: consumaTerzista, spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, creaPrelievoReso: creaPrelievoReso, frazionaUdc: frazionaUdc, accorpaUdc: accorpaUdc, udcRiconfezionabili: udcRiconfezionabili, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
     pianoUscitaSpedizione: pianoUscitaSpedizione, uscitaSpedizione: uscitaSpedizione, approvvigiona: approvvigiona, consumaPSA: consumaPSA, trasferisci: trasferisci, conferma: conferma, letturaUdcValida: letturaUdcValida, residuoRecupero: residuoRecupero, recuperiPendenti: recuperiPendenti, recuperaPrelievo: recuperaPrelievo, annulla: annulla, quadratura: quadratura,
     entrataBloccata: entrataBloccata, blocca: blocca, annullaBlocco: annullaBlocco, sblocca: sblocca, rottama: rottama, bloccati: bloccati, bloccato: bloccato,
