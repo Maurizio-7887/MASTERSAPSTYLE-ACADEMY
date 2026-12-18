@@ -299,7 +299,7 @@ if (!S30) {
   azione(4,'rf',{compito:t.numero,da:t.da,udc:t.udc,a:t.a,qta:String(t.qta)});
   azione(5,'pack',{consegna:beta,imballo:'EUR',perCollo:'20'});
   azione(6,'residuo',{consegna:delta,mancanti:'10'});
-  azione(7,'controllo',{scaffale:'10',spedizione:'20',im:'30',esito:'quadra'});
+  azione(7,'controllo',{scaffale:'10',spedizione:'20',im:'30',quadratura:'quadra'});
   ok(/Missione completata/.test(p.testo()),'missione completata visibile');
   ok(p.w.MSA_ESERCIZIO.passi.at(-1).titolo==='Consegna il lavoro al docente','consegna dopo missione');
 }

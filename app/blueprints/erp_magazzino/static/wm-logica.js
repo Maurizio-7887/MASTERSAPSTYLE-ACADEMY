@@ -2640,7 +2640,7 @@ window.WM4 = (function () {
         return 'Ricalcolo registrato: Delta rimane in attesa, mancano 10 pezzi. Non forzare un rilascio.';
       }
       var stock=quanti(q=>q.mat==='TR-STD'),quad=quadratura(),riep={quadratura:quad,scaffale:stock.filter(q=>q.ubic==='01-01-1').reduce((a,q)=>a+q.qta,0),spedizione:stock.filter(q=>q.ubic==='GI-ZONE').reduce((a,q)=>a+q.qta,0),aperti:aperti().length,uscite:s.movimenti.filter(m=>String(m.tipo)==='601').length};
-      if(Number(i.scaffale)!==riep.scaffale||Number(i.spedizione)!==riep.spedizione||Number(i.im)!==30||i.esito!=='quadra')throw Error('Confronta scorta IM, scaffale, GI-ZONE e quadratura nel consuntivo.');
+      if(Number(i.scaffale)!==riep.scaffale||Number(i.spedizione)!==riep.spedizione||Number(i.im)!==30||i.quadratura!=='quadra')throw Error('Confronta scorta IM, scaffale, GI-ZONE e quadratura nel consuntivo.');
       ev.controllo=riep;return 'Missione verificata: IM = WMS, 10 a scaffale, 20 in GI-ZONE, nessuna uscita merci.';
     });
     var missione={versione:1,stato:risultato.stato,evidenze:ev,log:(prev&&prev.log||[]).concat([{azione:azione,input:Object.assign({},i),esito:risultato.risultato}])};

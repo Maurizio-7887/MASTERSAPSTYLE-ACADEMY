@@ -29,7 +29,7 @@ test('missione Wave: otto operazioni obbligatorie, dati reali, ripresa, nessuna 
   reject('rf',{...rf,qta:19});stage(4,'rf',rf);reject('rf',rf);
   reject('pack',{consegna:later,imballo:'EUR',perCollo:20});stage(5,'pack',{consegna:urgent,imballo:'EUR',perCollo:20});
   reject('residuo',{consegna:later,mancanti:0});stage(6,'residuo',{consegna:later,mancanti:10});
-  reject('controllo',{scaffale:0,spedizione:20,im:30,esito:'quadra'});stage(7,'controllo',{scaffale:10,spedizione:20,im:30,esito:'quadra'});
+  reject('controllo',{scaffale:0,spedizione:20,im:30,quadratura:'quadra'});stage(7,'controllo',{scaffale:10,spedizione:20,im:30,quadratura:'quadra'});
   assert.equal(f.WM.waveCorso().missione.log.length,8);assert.equal(f.WM.waveCorso().prossimo,'');reject('controllo',{});
   f=fixture(f.local);assert.equal(f.WM.waveCorso().esiti.filter(Boolean).length,8);assert.equal(snapshot(f.S),base);
 });

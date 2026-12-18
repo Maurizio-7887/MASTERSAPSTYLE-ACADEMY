@@ -361,23 +361,27 @@
     ['Wave: conferma il prelievo con le scansioni RF','Conferma scansioni RF',[['compito','Numero compito','Leggi il numero nella tabella missioni'],['da','Origine','Leggi l’origine'],['udc','UdC','Leggi l’etichetta UdC'],['qta','Quantità','20'],['a','Destinazione','GI-ZONE']], 'Il compito è confermato e i 20 pezzi sono in GI-ZONE.'],
     ['Wave: imballa la consegna e genera SSCC','Crea collo SSCC',[['consegna','Consegna da imballare','Beta'],['imballo','Imballo','EUR'],['perCollo','Pezzi per collo','20']], 'Un collo con un SSCC univoco a 18 cifre; non è una spedizione.'],
     ['Wave: ricalcola l’arretrato senza duplicare le riserve','Ricalcola arretrato',[['consegna','Consegna rinviata','Delta'],['mancanti','Pezzi mancanti','10']], 'Il nuovo piano non propone altre ondate: Delta resta in attesa di 10 pezzi mancanti.'],
-    ['Wave: verifica il consuntivo operativo IM e WMS','Verifica consuntivo',[['scaffale','Pezzi a scaffale','10'],['spedizione','Pezzi in GI-ZONE','20'],['im','Giacenza IM','30'],['esito','Esito quadratura','IM = WMS']], 'Quadratura verificata: 30 pezzi totali, nessun compito aperto, nessuna uscita merci.']
+    ['Wave: verifica il consuntivo operativo IM e WMS','Verifica consuntivo',[['scaffale','Pezzi a scaffale','10'],['spedizione','Pezzi in GI-ZONE','20'],['im','Giacenza IM','30'],['quadratura','Esito quadratura','IM = WMS']], 'Quadratura verificata: 30 pezzi totali, nessun compito aperto, nessuna uscita merci.']
   ].map(function (x,k) {
     var azione=['start','criticita','ottimizza','rilascia','rf','pack','residuo','controllo'][k];
     return {g:'14 · Wave Management avanzato',titolo:x[0],laboratorioAvanzato:'wave',dove:{ep:'erp_magazzino.monitor',vista:'wave-corso'},percorso:'WMS → Monitor → Missione Wave · corso',
       campi:x[2].map(c=>[c[1],c[2]]).concat([['Pulsante',x[1]]]),grande:'SEI IL RESPONSABILE DEL TURNO: '+x[3],attesa:x[3],vedi:[x[3]],
       fai:[APRI].concat(x[2].map(c=>R('Riquadro «Operazione richiesta», '+c[1], 'Imposta', c[2])),[R('Riquadro «Operazione richiesta»','Premi «'+x[1]+'»')]),
       punti:x[2].map(function(c){
-        var d={t:['consegna','imballo','esito'].includes(c[0])?'scelta':'campo',sel:'#wavecorso-'+c[0],nome:c[1],serve:c[2],valore:c[2]};
+        var d={t:['consegna','imballo','quadratura'].includes(c[0])?'scelta':'campo',sel:'#wavecorso-'+c[0],nome:c[1],serve:c[2],valore:c[2]};
         if(c[0]==='consegna'||(k===4&&['compito','da','udc','a'].includes(c[0])))d.valoreDaStato=function(h){
           var a=((h.S.msaMagazzinoAvanzato||{}).wave||{}).stato;if(!a)return undefined;
           if(c[0]==='consegna')return (a.consegne.find(y=>y.cliente===(k===6?'C200':'C100'))||{}).numero;
           var t=a.wm.compiti[0]||{};return t[c[0]==='compito'?'numero':c[0]];
         };
-        if(c[0]==='esito')d.valore='quadra';
+        if(c[0]==='quadratura')d.valore='quadra';
         return d;
       }).concat([{t:'pulsante',sel:'[data-prefisso="wavecorso"] [data-azione="'+azione+'"]',nome:x[1],serve:'Premi il pulsante dopo aver verificato i valori; Virgilio controlla la registrazione.',statoObbligatorio:true,
         fatto:function(h){return verificaWaveCorso((h.S.msaMagazzinoAvanzato||{}).wave)[k];}}]),
+      diagnosi:function(h){
+        var m=(h.S.msaMagazzinoAvanzato||{}).wave,registro=m&&m.log||[],r=registro.find(y=>y.azione===azione),ok=verificaWaveCorso(m)[k];
+        return [[ok,ok&&r?'Esito salvato: '+r.esito+' · Dati operativi: '+JSON.stringify(r.input):'Operazione non verificata nel caso avanzato Wave.']];
+      },
       fatto:function(h){return verificaWaveCorso((h.S.msaMagazzinoAvanzato||{}).wave)[k];}};
   });
   // I primi 93 titoli e operazioni restano invariati. La consegna segue la missione.
