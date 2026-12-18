@@ -104,8 +104,8 @@ window.QM4 = (function () {
   function qtaLotto(l,v,n,min,max){return numero(v,n,min,max,N().materiale(l.mat).um==='pz');}
   function statoOperativo(l){
     var confermati=l.missioni.filter(m=>((S().wm||{}).compiti||[]).some(t=>t.numero===m.compito&&t.stato==='confermato')).reduce((a,m)=>a+m.qta,0);
-    var rilasciati=r2(l.missioni.reduce((a,m)=>a+m.qta,0)),scarti=r2(l.disposizioni.filter(x=>x.tipo==='rottamazione').reduce((a,x)=>a+x.qta,0)),residuo=l.decisione?r2(l.qta-rilasciati-scarti):l.qta,aperti=l.rilavorazioni.filter(x=>x.stato==='in corso');
-    return {stato:!l.decisione?l.risultati?'risultati':'aperto':residuo>1e-9?'disposizione':confermati<rilasciati?'messa a posto':'chiuso',residuo,rilasciati,confermati,scarti,inRilavorazione:aperti.length};
+    var rilasciati=r2(l.missioni.reduce((a,m)=>a+m.qta,0)),scarti=r2(l.disposizioni.filter(x=>x.tipo==='rottamazione').reduce((a,x)=>a+x.qta,0)),resi=r2(sqCasi().filter(c=>c.lotto===l.numero&&sqReso(c)?.stato==='spedito').reduce((a,c)=>a+c.qta,0)),residuo=l.decisione?r2(l.qta-rilasciati-scarti-resi):l.qta,aperti=l.rilavorazioni.filter(x=>x.stato==='in corso');
+    return {stato:!l.decisione?l.risultati?'risultati':'aperto':residuo>1e-9?'disposizione':confermati<rilasciati?'messa a posto':'chiuso',residuo,rilasciati,confermati,scarti,resi,inRilavorazione:aperti.length};
   }
   function decisioneOperativa(l,i){
     if(!l.risultati||l.decisione)throw Error('Serve un lotto con risultati, non ancora deciso.');
@@ -133,7 +133,7 @@ window.QM4 = (function () {
       return '<p>QA11: '+acc+' accettati · '+rif+' isolati. '+(acc?'Conferma i compiti RF per lo scaffale. ':'')+(rif?'Smaltisci o rilavora le UdC rifiutate dal pannello QM.':'')+'</p>';
     });
   }
-  function held(l,udc){var q=WM().quanti(x=>x.qm===l.numero&&x.qmInEsame&&x.ubic==='Q-ZONE'&&x.udc===String(udc)&&x.qta>0)[0];if(!q)throw Error('Seleziona una UdC ancora isolata di questo lotto.');return q;}
+  function held(l,udc){var q=WM().quanti(x=>x.qm===l.numero&&x.qmInEsame&&!x.sq&&x.ubic==='Q-ZONE'&&x.udc===String(udc)&&x.qta>0)[0];if(!q)throw Error('Seleziona una UdC ancora isolata di questo lotto.');return q;}
   function operativo(i){
     var l=lotto(i.lotto);if(!l.operativo||!l.decisione)throw Error('Serve un lotto operativo con decisione QA11.');
     var q=held(l,i.udc),data=giorno(i.data,l.ultimo);
@@ -166,13 +166,109 @@ window.QM4 = (function () {
     var data=giorno(i.data,r.data);
     return transazione(()=>{var a=nuovoAvviso({tipo:'Q1',mat:r.mat,qta:r.qta,data,partner:r.cliente,d2:r.motivo+' · '+r.id});a.rma=r.id;return '<p>Avviso Q1 '+L.esc(a.numero)+' collegato alla RMA. Nessun movimento di stock duplicato.</p>';});
   }
+  // Supplier Quality: fascicolo di reso collegato a un lotto operativo e al documento originale.
+  var sqCasi=()=>((S().qm||{}).supplier||[]);
+  function sqCaso(id){var c=sqCasi().find(c=>c.id===String(id||''));if(!c)throw Error('Pratica Supplier Quality inesistente.');return c;}
+  function sqReso(c){return (S().resiFornitore||[]).find(x=>x.riferimento===c.reso&&x.sq===c.id);}
+  function sqFase(c){
+    var a=sqReso(c),l=c.sostituzione&&((S().qm||{}).lotti||[]).find(x=>x.numero===c.sostituzione.lotto);
+    if(c.annullato)return 'annullato';
+    if(c.chiuso)return c.esitoFinale==='negativo'?'chiuso · sostituzione non conforme':'chiuso';
+    if(!a)return 'incoerente';
+    if(a.stato==='prelievo')return 'prelievo RF';
+    if(a.stato==='ddt')return 'spedizione';
+    if(a.stato!=='spedito')return 'incoerente';
+    if(a.fatturaReso&&!a.notaCredito)return 'nota di credito';
+    if(c.esito==='sostituzione'){
+      if(!l)return 'attesa sostituzione';
+      if(statoOperativo(l).stato!=='chiuso')return 'controllo sostituzione';
+    }
+    return c.consuntivo?'da chiudere':'consuntivo costi';
+  }
+  function sqApri(i){
+    var l=lotto(i.lotto);
+    if(!l.operativo||l.origine!=='01'||!l.decisione||!l.decisione.rifiutata)throw Error('Serve un lotto QM di acquisto con merce rifiutata (QA11).');
+    var data=giorno(i.data,l.ultimo),scadenza=giorno(i.scadenza,data),motivo=testo(i.motivo,'Motivo del reso'),autorizzazione=testo(i.autorizzazione,'Accordo/riferimento del fornitore',120);
+    if(!['122','161'].includes(i.movimento)||!['rimborso','sostituzione'].includes(i.esito))throw Error('Scegli movimento 122/161 e accordo con il fornitore.');
+    var qs=WM().quanti(q=>q.qm===l.numero&&q.qmInEsame&&q.ubic==='Q-ZONE'&&!q.sq&&q.qta>0&&!l.rilavorazioni.some(r=>r.udc===q.udc&&r.stato==='in corso'));
+    var max=r2(qs.reduce((a,q)=>a+q.qta,0)),qta=qtaLotto(l,i.qta,'Quantità da rendere',N().materiale(l.mat).um==='pz'?1:0.01,max);
+    var costiBase=r2(l.costi.filter(x=>['rilavorazione','riesame'].includes(x.tipo)).reduce((a,x)=>a+x.importo,0)*qta/l.qta);
+    return transazione(()=>{
+      var q=Q(),ls=q.supplier=q.supplier||[],c={id:'SQ-'+String(ls.length+1).padStart(5,'0'),lotto:l.numero,ordine:l.rif,documento:l.doc,mat:l.mat,fornitore:l.fornitore,qta,data,ultimo:data,scadenza,motivo,autorizzazione,movimento:i.movimento,esito:i.esito,costiBase,atteso:i.esito==='sostituzione'?scadenza:null,consuntivo:null};
+      ls.push(c);c.reso=window.MM4.sqPrepara(c,l);l.ultimo=data;l.stato=statoOperativo(l).stato;
+      return '<p>Pratica '+L.esc(c.id)+' · '+L.esc(c.reso)+' aperta. Conferma le missioni RF da Q-ZONE a GI-ZONE, poi DDT e uscita '+c.movimento+'. La merce resta indisponibile fino alla spedizione.</p>';
+    });
+  }
+  // Residuo aperto dell'ordine da riservare alla sola sostituzione; gli altri ricevimenti non possono assorbirlo.
+  function sqAnnulla(i){
+    var c=sqCaso(i.pratica),a=sqReso(c),data=giorno(i.data,c.ultimo),motivo=testo(i.motivo,'Motivo annullamento');
+    if(c.chiuso||c.annullato||!a||a.stato!=='prelievo')throw Error('Annullamento consentito solo prima del prelievo RF e DDT.');
+    return transazione(()=>{WM().annullaSQ(a,data,motivo);a.stato='annullato';a.motivoAnnullamento=motivo;a.dataAnnullamento=data;if(a.ordineReso){var or=(S().ordiniResoFornitore||[]).find(x=>x.numero===a.ordineReso);if(or)or.stato='annullato';}c.annullato=data;c.ultimo=data;c.motivoAnnullamento=motivo;lotto(c.lotto).ultimo=data;return '<p>Pratica annullata. Le UdC rimangono in quarantena e sono nuovamente disponibili per una disposizione QM; nessuna uscita merci.</p>';});
+  }
+  function sqRiservato(ordine){
+    return r2(sqCasi().filter(c=>String(c.ordine)===String(ordine)&&c.esito==='sostituzione'&&!c.sostituzione&&sqReso(c)?.stato==='spedito').reduce((s,c)=>s+c.qta,0));
+  }
+  function sqVerificaEntrata(id,o,data,qta,i){
+    var c=sqCaso(id),a=sqReso(c);
+    if(String(c.ordine)!==String(o.numero)||c.esito!=='sostituzione'||c.sostituzione||!a||a.stato!=='spedito'||c.chiuso||a.fatturaReso&&!a.notaCredito)throw Error('Sostituzione non autorizzata: completa reso e nota di credito prima del nuovo 101.');
+    giorno(data,[c.ultimo,a.dataUscita,a.notaCredito?.data||''].sort().at(-1));
+    testo(i?.lotto,'Lotto/colata sostitutiva',120);var ddt=testo(i?.ddt,'DDT sostitutivo',120);if((S().acquisti||[]).some(o=>o.fornitore===c.fornitore&&(o.entrate||[]).some(e=>e.ddt&&e.ddt.toUpperCase()===ddt.toUpperCase()&&e.data.slice(0,4)===data.slice(0,4))))throw Error('DDT sostitutivo già registrato.');
+    if(qta!==c.qta)throw Error('La sostituzione deve coincidere con la quantità concordata ('+c.qta+').');
+    var l=lotto(c.lotto),n=l.modo==='totale'?qta:l.campione;if(N().materiale(l.mat).um==='pz')n=Math.min(qta,n);
+    return {c,piano:{origine:'01',mat:l.mat,qta,n,ac:Math.min(l.ac,n-1),re:Math.min(l.ac,n-1)+1,scadenza:piuGiorni(data,Math.max(0,Math.round((Date.parse(l.scadenza)-Date.parse(l.data))/864e5))),modo:l.modo,piano:JSON.parse(JSON.stringify(l.piano))}};
+  }
+  function sqRegistraEntrata(info,id,doc,data){
+    var c=info.c,l=lotto(id);l.sostituzioneDi=c.id;c.sostituzione={lotto:id,doc,data};c.ultimo=data;
+  }
+  function sqRicevi(i){
+    var c=sqCaso(i.pratica),lot=String(i.colata||'').trim();
+    if(!lot)throw Error('Indica il lotto/colata della merce sostitutiva.');
+    var ddt=testo(i.ddt,'DDT sostitutivo',120);if((S().acquisti||[]).some(o=>o.fornitore===c.fornitore&&(o.entrate||[]).some(e=>e.ddt&&e.ddt.toUpperCase()===ddt.toUpperCase()&&e.data.slice(0,4)===String(i.data||'').slice(0,4))))throw Error('DDT sostitutivo già registrato.');
+    return window.MM4.entrata({ordine:c.ordine,data:i.data,qta:c.qta,lotto:lot,ddt,danneggiati:i.danneggiati, sqSostituzione:c.id});
+  }
+  function sqDDT(i){var c=sqCaso(i.pratica);giorno(i.data,c.ultimo);return window.MM4.ddtReso({reso:c.reso,data:i.data,ddt:i.ddt});}
+  function sqSpedisci(i){var c=sqCaso(i.pratica);giorno(i.data,c.ultimo);return window.MM4.uscitaReso({reso:c.reso,data:i.data});}
+  function sqCredito(i){var c=sqCaso(i.pratica);giorno(i.data,c.ultimo);return window.MM4.notaCreditoReso({reso:c.reso,data:i.data,rif:i.rif});}
+  function sqCosti(i){
+    var c=sqCaso(i.pratica),a=sqReso(c);
+    if(c.chiuso||c.consuntivo||!a||a.stato!=='spedito'||a.fatturaReso&&!a.notaCredito)throw Error('Prima completa la spedizione e l’eventuale nota di credito; il consuntivo si registra una sola volta.');
+    if(c.esito==='sostituzione'&&(!c.sostituzione||statoOperativo(lotto(c.sostituzione.lotto)).stato!=='chiuso'))throw Error('Completa anche il controllo della sostituzione.');
+    var ultimo=[c.ultimo,a.dataUscita,a.notaCredito?.data||'',c.sostituzione?lotto(c.sostituzione.lotto).ultimo:'',...((S().wm||{}).compiti||[]).filter(t=>t.qm===c.sostituzione?.lotto&&t.stato==='confermato'&&t.qm).map(t=>t.confermato)].sort().at(-1),data=giorno(i.data,ultimo);
+    var trasporto=numero(i.trasporto,'Trasporto reso €',0,1000000,false),movimentazione=numero(i.movimentazione,'Movimentazione €',0,1000000,false),amministrazione=numero(i.amministrazione,'Gestione reclamo €',0,1000000,false);
+    var totale=r2(c.costiBase+trasporto+movimentazione+amministrazione),richiesto=numero(i.richiesto,'Indennizzo richiesto €',0,totale,false),recuperato=numero(i.recuperato,'Indennizzo documentato €',0,richiesto,false);
+    var evidenza=recuperato?testo(i.evidenza,'Documento distinto dalla NC merce',120):String(i.evidenza||'').trim(),motivazione=testo(i.motivazione,'Accordo finale/motivo mancato recupero');
+    if(recuperato&&((a.notaCredito&&a.notaCredito.rif.toUpperCase()===evidenza.toUpperCase())||sqCasi().some(x=>x.fornitore===c.fornitore&&x.consuntivo?.recuperato&&x.consuntivo.evidenza.toUpperCase()===evidenza.toUpperCase())))throw Error('Evidenza già utilizzata o coincidente con la nota di credito merce.');
+    return transazione(()=>{c.consuntivo={data,trasporto,movimentazione,amministrazione,base:c.costiBase,totale,richiesto,recuperato,netto:r2(totale-recuperato),evidenza,motivazione};c.ultimo=data;return '<p>Costi della pratica € '+L.eur(totale)+' · recuperati € '+L.eur(recuperato)+' · costo residuo € '+L.eur(totale-recuperato)+'. Valori gestionali, separati dal credito merce FI.</p>';});
+  }
+  function sqChiudi(i){
+    var c=sqCaso(i.pratica);if(sqFase(c)!=='da chiudere')throw Error('Completa tutte le fasi della pratica prima della chiusura.');
+    var data=giorno(i.data,c.ultimo),l=c.sostituzione?lotto(c.sostituzione.lotto):null,esito=l&&(l.decisione.codice!=='A'||l.decisione.rifiutata>0)?'negativo':'positivo';
+    return transazione(()=>{c.chiuso=data;c.ultimo=data;c.esitoFinale=esito;return '<p>Pratica '+L.esc(c.id)+' chiusa: '+(esito==='negativo'?'sostituzione non conforme, esito negativo nella valutazione.':'accordo completato.')+'</p>';});
+  }
+  function sqMonitor(){
+    var oggi=WM()&&WM().attivo()?WM().oggi():S().avviato,ls=(S().qm||{}).lotti||[],casi=sqCasi().map(c=>Object.assign({},c,{fase:sqFase(c),resoDoc:sqReso(c)||null,ritardo:!c.annullato&&((!c.chiuso&&c.scadenza<oggi)||(c.chiuso&&c.chiuso>c.scadenza))})),gruppi={};
+    function g(f){return gruppi[f]||(gruppi[f]={fornitore:f,decisi:0,punti:0,consegne:0,puntuali:0,pratiche:0,risolteInTempo:0,aperte:0});}
+    ls.filter(l=>l.origine==='01'&&l.decisione&&l.fornitore).forEach(l=>{var f=g(l.fornitore);f.decisi++;f.punti+=l.decisione.punti;});
+    // Ogni ricevimento è confrontato con la data promessa fotografata al 101; nessuna aggregazione di kg e pezzi.
+    (S().acquisti||[]).forEach(o=>(o.entrate||[]).filter(e=>!e.stornato&&e.attesoSQ).forEach(e=>{var f=g(o.fornitore);f.consegne++;if(e.data<=e.attesoSQ)f.puntuali++;}));
+    casi.forEach(c=>{var f=g(c.fornitore);if(c.annullato)return;if(!c.chiuso)f.aperte++;if(c.chiuso||c.ritardo){f.pratiche++;if(c.chiuso&&!c.ritardo&&c.esitoFinale!=='negativo')f.risolteInTempo++;}});
+    var fornitori=Object.values(gruppi).map(f=>{
+      var qualita=f.decisi?Math.round(f.punti/f.decisi):null,puntualita=f.consegne?Math.round(100*f.puntuali/f.consegne):null,risposta=f.pratiche?Math.round(100*f.risolteInTempo/f.pratiche):null,criteri=[[qualita,60],[puntualita,25],[risposta,15]].filter(x=>x[0]!=null),indice=criteri.length?Math.round(criteri.reduce((s,x)=>s+x[0]*x[1],0)/criteri.reduce((s,x)=>s+x[1],0)):null;
+      return Object.assign(f,{qualita,puntualita,risposta,indice,classe:indice==null?'—':indice>=95?'A':indice>=80?'B':'C'});
+    }).sort((a,b)=>(b.indice??-1)-(a.indice??-1));
+    var costi={base:0,aggiuntivi:0,recuperato:0,netto:0,creditiMerce:0};
+    casi.forEach(c=>{if(c.consuntivo){costi.base=r2(costi.base+c.consuntivo.base);costi.aggiuntivi=r2(costi.aggiuntivi+c.consuntivo.totale-c.consuntivo.base);costi.recuperato=r2(costi.recuperato+c.consuntivo.recuperato);}if(c.resoDoc?.notaCredito)costi.creditiMerce=r2(costi.creditiMerce+c.resoDoc.notaCredito.imponibile);});
+    costi.netto=r2(costi.base+costi.aggiuntivi-costi.recuperato);
+    return {oggi,casi,fornitori,costi,aperti:casi.filter(c=>!c.chiuso&&!c.annullato).length,scaduti:casi.filter(c=>!c.chiuso&&c.ritardo).length};
+  }
+
   function quadro(){
     var q=S().qm||{},d=WM()&&WM().attivo()?WM().oggi():S().avviato,ls=(q.lotti||[]).filter(l=>l.operativo).map(l=>{
       var st=statoOperativo(l),costi=l.costi.reduce((a,x)=>a+x.importo,0),perdita=l.disposizioni.reduce((a,x)=>a+(x.perdita||0),0);
       return Object.assign({},l,st,{costoOperativo:r2(costi),perdita:r2(perdita),totale:r2(costi+perdita)});
     }),avvisi=[],gruppi={};
     function warn(l,r,testo,azione){avvisi.push({livello:l,rif:r,testo,azione});}
-    ls.forEach(l=>{if(['aperto','risultati'].includes(l.stato))warn(l.scadenza<d?'critica':'attenzione',l.numero,'Controllo / decisione '+(l.scadenza<d?'scaduta':'da completare')+' entro '+l.scadenza,'Registrare risultati e QA11.');if(l.stato==='disposizione')warn('attenzione',l.numero,'Merce non conforme ancora isolata.','Completare rilavorazione o rottamazione.');if(l.stato==='messa a posto')warn('attenzione',l.numero,'Merce approvata in attesa di RF.','Confermare la messa a posto.');});
+    ls.forEach(l=>{if(['aperto','risultati'].includes(l.stato))warn(l.scadenza<d?'critica':'attenzione',l.numero,'Controllo / decisione '+(l.scadenza<d?'scaduta':'da completare')+' entro '+l.scadenza,'Registrare risultati e QA11.');if(l.stato==='disposizione')warn('attenzione',l.numero,'Merce non conforme ancora isolata.','Completare disposizione: reso fornitore, rilavorazione o rottamazione.');if(l.stato==='messa a posto')warn('attenzione',l.numero,'Merce approvata in attesa di RF.','Confermare la messa a posto.');});
     (q.lotti||[]).filter(l=>l.origine==='01').forEach(l=>{
       var k=l.fornitore+'|'+l.mat,um=(S().materiali[l.mat]||{}).um||'',f=gruppi[k]||(gruppi[k]={fornitore:l.fornitore,mat:l.mat,um,ricevuto:0,deciso:0,rifiutato:0,lotti:0,decisi:0,punti:0,operativi:0});
       f.lotti++;f.ricevuto=r2(f.ricevuto+l.qta);if(l.operativo)f.operativi++;if(l.decisione){f.decisi++;f.deciso=r2(f.deciso+l.qta);f.rifiutato=r2(f.rifiutato+l.decisione.rifiutata);f.punti+=l.decisione.punti;}
@@ -181,7 +277,9 @@ window.QM4 = (function () {
     var kpi={aperti:ls.filter(l=>l.stato!=='chiuso').length,nonConformi:ls.filter(l=>l.stato==='disposizione').length,scaduti:ls.filter(l=>['aperto','risultati'].includes(l.stato)&&l.scadenza<d).length,rilavorazioni:ls.reduce((a,l)=>a+l.inRilavorazione,0),perdita:r2(ls.reduce((a,l)=>a+l.perdita,0)),costoOperativo:r2(ls.reduce((a,l)=>a+l.costoOperativo,0)),totale:r2(ls.reduce((a,l)=>a+l.totale,0))};
     var costi={controllo:0,rilavorazione:0,riesame:0,rottamazione:kpi.perdita};ls.forEach(l=>l.costi.forEach(c=>costi[c.tipo]=r2((costi[c.tipo]||0)+c.importo)));
     kpi.nonQualita=r2(costi.rilavorazione+costi.riesame+costi.rottamazione); valutazioni.forEach(f=>f.classe=f.indice==null?'—':f.indice>=95?'A':f.indice>=80?'B':'C');
-    return {data:d,lotti:ls,config:qOps(),avvisi,valutazioni,kpi,costi};
+    var sq=sqMonitor();sq.casi.filter(c=>!c.chiuso&&!c.annullato).forEach(c=>warn(c.ritardo?'critica':'attenzione',c.id,'Supplier Quality · '+c.fase+' · accordo entro '+c.scadenza,'Aprire la pratica Supplier Quality nel modulo QM.'));
+    kpi.sqAperti=sq.aperti;kpi.sqScaduti=sq.scaduti;kpi.nonQualitaLordo=r2(kpi.nonQualita+sq.costi.aggiuntivi);kpi.nonQualitaNetto=r2(kpi.nonQualitaLordo-sq.costi.recuperato);
+    return {data:d,lotti:ls,config:qOps(),avvisi,valutazioni,kpi,costi,supplier:sq};
   }
 
   // ── piano di controllo (QP01) ──
@@ -340,7 +438,7 @@ window.QM4 = (function () {
     var a = avvisoDi(i.avviso), n = N(), data = n.data(i.data);
     if (a.stato === 'chiuso') throw Error('Già chiuso.');
     var l = Q().lotti.find(x=>x.numero===a.lotto&&x.operativo);
-    if(l||a.rma){giorno(data,a.storia.at(-1).data);if(l&&statoOperativo(l).stato!=='chiuso')throw Error('Completa le disposizioni del lotto e le missioni RF prima della chiusura.');}
+    if(l||a.rma){giorno(data,a.storia.at(-1).data);if(l&&sqCasi().some(c=>c.lotto===l.numero&&!c.chiuso&&!c.annullato))throw Error('Completa le pratiche Supplier Quality collegate prima della chiusura 8D.');if(l&&statoOperativo(l).stato!=='chiuso')throw Error('Completa le disposizioni del lotto e le missioni RF prima della chiusura.');}
     var manca = FASI.filter(function (f) { return (l||a.rma||f[0] !== 'd7') && !a[f[0]]; });
     if (manca.length) throw Error('Per chiudere servono: ' + manca.map(function (f) { return f[1]; }).join('; ') + '.');
     if (/^(errore umano|distrazione|disattenzione)\.?$/i.test(a.d4.trim())) throw Error('«Errore umano» non è una causa radice: chiediti ancora «perché?» (formazione, istruzione, attrezzo, controllo mancante).');
@@ -368,6 +466,6 @@ window.QM4 = (function () {
       avvisiAperti: q.avvisi.filter(function (a) { return a.stato !== 'chiuso'; }).length, avvisi: q.avvisi.length,
       primaPassata: prodotti ? r2((prodotti - scarti) / prodotti * 100) : null};
   }
-  return {configura:configura,pianoEntrata:pianoEntrata,riceviOperativo:riceviOperativo,quadro:quadro,statoOperativo:statoOperativo,scarto:scarto,rilavora:rilavora,riesame:riesame,avvisoRMA:avvisoRMA,Q: Q, PIANI_BASE: PIANI_BASE, DECISIONI: DECISIONI, TIPI_AVVISO: TIPI_AVVISO, FASI: FASI, caratteristica: caratteristica, campione: campione, genera: genera,
+  return {sqCasi,sqMonitor,sqCaso,sqApri,sqAnnulla,sqRiservato,sqVerificaEntrata,sqRegistraEntrata,sqRicevi,sqDDT,sqSpedisci,sqCredito,sqCosti,sqChiudi,configura:configura,pianoEntrata:pianoEntrata,riceviOperativo:riceviOperativo,quadro:quadro,statoOperativo:statoOperativo,scarto:scarto,rilavora:rilavora,riesame:riesame,avvisoRMA:avvisoRMA,Q: Q, PIANI_BASE: PIANI_BASE, DECISIONI: DECISIONI, TIPI_AVVISO: TIPI_AVVISO, FASI: FASI, caratteristica: caratteristica, campione: campione, genera: genera,
     lotto: lotto, risultati: risultati, decisione: decisione, aggiornaMovimenti: aggiornaMovimenti, avviso: avviso, aggiornaAvviso: aggiornaAvviso, chiudiAvviso: chiudiAvviso, report: report, dentro: dentro};
 })();

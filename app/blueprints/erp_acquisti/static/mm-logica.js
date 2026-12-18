@@ -237,6 +237,8 @@ window.MM4 = (function () {
     if (o.rilascio && o.rilascio.stato !== 'rilasciato') throw Error('Ordine ' + o.numero + ' bloccato dalla strategia di rilascio (' + o.rilascio.stato + '): prima il rilascio ME29N.');
     if (P().acqParam.confermaObbligatoria && !confermato(o)) throw Error('Ordine ' + o.numero + ': il fornitore non ci ha ancora rispedito la conferma d\'ordine. Con il controllo conferme attivo non si riceve merce non confermata: registra prima la conferma del fornitore (ME2N → Conferma d\'ordine del fornitore).');
     if (q > o.qta - o.entrato + 1e-9) throw Error('Restano da ricevere ' + L.n0(o.qta - o.entrato) + ' ' + n.materiale(o.materiale).um + '.');
+    var sqInfo=i.sqSostituzione?window.QM4.sqVerificaEntrata(i.sqSostituzione,o,data,q,i):null,sqRiserva=window.QM4?.sqRiservato?window.QM4.sqRiservato(o.numero):0;
+    if(!sqInfo&&q>o.qta-o.entrato-sqRiserva+1e-9)throw Error('Quantità riservata alla sostituzione Supplier Quality: usa la pratica dedicata.');
     var m = n.materiale(o.materiale), std = r2(q * m.std), ord = r2(q * o.prezzo), pd = r2(ord - std);
     var dann = i.danneggiati == null || i.danneggiati === '' ? 0 : L.num(i.danneggiati, 'Quantità danneggiata', 0);
     if (dann > q + 1e-9) throw Error('La quantità danneggiata non può superare quella ricevuta.');
@@ -247,7 +249,7 @@ window.MM4 = (function () {
     n.validaPost({data: data, tipo: 'ENTRATA_ACQUISTO', righe: righe});
     var yard=window.WM4&&window.WM4.verificaMigoYard?window.WM4.verificaMigoYard(i,o,q,data):null;
     if(i.visita&&!yard)throw Error('Visita Yard non disponibile.');
-    var qm=window.QM4&&window.QM4.pianoEntrata?window.QM4.pianoEntrata(o.materiale,'01',data,q):null;
+    var qm=sqInfo?sqInfo.piano:(window.QM4&&window.QM4.pianoEntrata?window.QM4.pianoEntrata(o.materiale,'01',data,q):null);
     var snapshot=JSON.parse(JSON.stringify(S()));
     try {
     var doc = n.numero('materiale');
@@ -255,20 +257,22 @@ window.MM4 = (function () {
     var qmId=qm?window.QM4.riceviOperativo(qm,mv,doc,o.fornitore,dann):null;
     if (!qm && window.WM4 && window.WM4.attivo(data)) { if (q - dann > 1e-9) window.WM4.entrata(o.materiale, r2(q - dann), data, doc, '101 acquisto', mv.lotti[0].lotto); if (dann > 0) window.WM4.entrataBloccata(o.materiale, dann, data, doc, String(i.danno || 'merce danneggiata al ricevimento'), mv.lotti[0].lotto); }
     o.entrato = r2(o.entrato + q); o.valoreEntrato = r2(o.valoreEntrato + ord);
-    (o.entrate = o.entrate || []).push({doc: doc, qta: q, data: data, valoreStd: std, valoreOrdine: ord, pd: pd, lotto: mv.lotti[0].lotto, ddt: ddt, danneggiati: dann,...(qmId?{qm:qmId}:{})});
+    (o.entrate = o.entrate || []).push({doc: doc, qta: q, data: data, valoreStd: std, valoreOrdine: ord, pd: pd, lotto: mv.lotti[0].lotto, ddt: ddt, danneggiati: dann,...(qmId?{qm:qmId}:{}),...(sqInfo?{sqSostituzione:sqInfo.c.id,attesoSQ:sqInfo.c.atteso}:o.consegna?{attesoSQ:o.consegna}:{})});
     var r = n.post({data: data, tipo: 'ENTRATA_ACQUISTO', rif: doc, descrizione: 'MIGO 101 doc. ' + doc + ' — entrata ' + L.n0(q) + ' ' + m.um + ' ' + o.materiale + ' lotto ' + mv.lotti[0].lotto + ' da ordine ' + o.numero,
       righe: righe});
     if (Math.abs(pd) > 0.004) S().mlPD.push({data: data, mat: o.materiale, pd: pd, tipo: 'acquisto', rif: doc, qta: q});
+    if(sqInfo)window.QM4.sqRegistraEntrata(sqInfo,qmId,doc,data);
     if(yard)window.WM4.registraMigoYard(yard,doc,q,dann);
     n.salva(); return r;
     } catch(err){var st=S();Object.keys(st).forEach(function(k){delete st[k];});Object.assign(st,snapshot);throw err;}
   }
   // Anteprima non dispositiva del reso 122: nessuna modifica a IM, WMS o FI.
-  function anteprimaReso(i) {
+  function anteprimaReso(i, opzioni) {
     var n = N(), o = oda(i.ordine), data = n.data(i.data);
     if (o.categoria === 'L') throw Error('Il conto lavoro richiede un flusso di reso dedicato.');
     var e = (o.entrate || []).find(function (x) { return String(x.doc) === String(i.doc || '').trim(); });
     if (!e) throw Error('Indica il documento originale di entrata 101 appartenente all’ordine.');
+    if(e.qm&&!opzioni?.sq)throw Error('Ricevimento QM: apri un reso Supplier Quality dal lotto rifiutato, non un reso ordinario.');
     if (data < e.data) throw Error('Il reso non può precedere il ricevimento.');
     var motivo = String(i.motivo || '').trim();
     if (!motivo) throw Error('Indica il motivo del reso.');
@@ -277,6 +281,19 @@ window.MM4 = (function () {
     if (q > e.qta || q > o.entrato || q > (S().giacenze[o.materiale] || 0)) throw Error('Quantità superiore al ricevimento o alla giacenza contabile.');
     var std = r2(q * m.std), ord = r2(q * o.prezzo);
     return {ordine:o.numero, documento:e.doc, lotto:e.lotto, materiale:o.materiale, fornitore:o.fornitore, data:data, qta:q, motivo:motivo, valoreStd:std, valoreOrdine:ord, differenza:r2(ord-std), verificaFattura:o.fatturato > 0, soloAnteprima:true};
+  }
+  function sqPrepara(c,l){
+    var a=anteprimaReso({ordine:c.ordine,doc:c.documento,qta:c.qta,motivo:c.motivo,data:c.data},{sq:true}),reg=S().resiFornitore||[],o=oda(c.ordine);
+    if(c.lotto!==l.numero||c.documento!==l.doc||a.materiale!==l.mat||a.fornitore!==c.fornitore||a.lotto!==l.lotto)throw Error('Pratica e ricevimento non coerenti.');
+    var e=o.entrate.find(x=>String(x.doc)===String(a.documento)),impegnato=reg.filter(x=>x.ordine===a.ordine&&String(x.documento)===String(a.documento)&&!['stornato','annullato'].includes(x.stato)).reduce((z,x)=>z+x.qta,0);
+    if(r2(impegnato+a.qta)>e.qta)throw Error('Quantità già impegnata in un altro reso del documento.');
+    a.sq=c.id;a.qm=l.numero;a.movimento=c.movimento;a.riferimento='RF-'+String(reg.length+1);a.stato='prelievo';a.soloAnteprima=false;
+    if(c.movimento==='161'){
+      var ordini=S().ordiniResoFornitore||[];
+      var or=Object.assign({},a,{numero:'OR-'+String(ordini.length+1),tipo:'161',reso:a.riferimento});
+      a.ordineReso=or.numero;S().ordiniResoFornitore=ordini;ordini.push(or);
+    }
+    a.compiti=window.WM4.creaPrelievoSQ(a,l).map(t=>t.numero);S().resiFornitore=reg;reg.push(a);return a.riferimento;
   }
   function preparaReso(i) {
     var or=null;
@@ -302,23 +319,25 @@ window.MM4 = (function () {
   function ddtReso(i) {
     var n=N(), a=(S().resiFornitore||[]).find(function(x){return x.riferimento===String(i.reso);});
     if(!a || a.stato!=='prelievo') throw Error('Seleziona un reso in preparazione.');
-    var data=n.data(i.data), ddt=String(i.ddt||'').trim();
+    var data=n.data(i.data), ddt=String(i.ddt||'').trim(),sq=a.sq?window.QM4.sqCaso(a.sq):null;
+    if(sq&&data<sq.ultimo)throw Error('Data anteriore alla pratica Supplier Quality.');
     if(!ddt || data<a.data) throw Error('Indica numero DDT e data valida.');
     if(S().resiFornitore.some(function(x){return x.ddt && x.ddt.toUpperCase()===ddt.toUpperCase();})) throw Error('DDT di reso già utilizzato.');
     var t=window.WM4.compitiDi(a.riferimento);
     if(!t.length || t.some(function(x){return x.stato!=='confermato' || x.confermato>data;}) || Math.abs(t.reduce(function(z,x){return z+x.qtaEff;},0)-a.qta)>1e-6) throw Error('Conferma integralmente tutti i compiti RF prima del DDT.');
-    var q=S().wm.quant.filter(function(x){return x.ubic==='GI-ZONE' && x.rif===a.riferimento && x.mat===a.materiale && x.lotto===a.lotto && x.qta>0;});
+    var q=S().wm.quant.filter(function(x){return x.ubic==='GI-ZONE' && x.rif===a.riferimento && x.mat===a.materiale && x.lotto===a.lotto && x.qta>0&&(!a.sq||x.sq===a.sq&&x.qmInEsame);});
     if(Math.abs(q.reduce(function(z,x){return z+x.qta;},0)-a.qta)>1e-6) throw Error('Merce non quadrata in zona spedizione.');
-    a.ddt=ddt; a.dataDdt=data; a.stato='ddt'; n.salva();
+    a.ddt=ddt; a.dataDdt=data; a.stato='ddt';if(sq)sq.ultimo=data; n.salva();
     return '<p class="lab-nota">DDT '+L.esc(ddt)+' predisposto per '+L.esc(a.riferimento)+'. Nessuna uscita merci registrata.</p>';
   }
   // Prima versione dispositiva: solo ordini integralmente non fatturati.
   function uscitaReso(i) {
     var n=N(), a=(S().resiFornitore||[]).find(function(x){return x.riferimento===String(i.reso);});
     if(!a || a.stato!=='ddt') throw Error('Seleziona un reso con DDT registrato e non ancora spedito.');
-    var o=oda(a.ordine), data=n.data(i.data);
+    var o=oda(a.ordine), data=n.data(i.data),sq=a.sq?window.QM4.sqCaso(a.sq):null;
+    if(sq&&data<sq.ultimo)throw Error('Data anteriore alla pratica Supplier Quality.');
     if(data<a.dataDdt) throw Error('Uscita anteriore al DDT.');
-    var fatture=S().fattureFornitore.filter(function(f){return f.ordine===o.numero;});
+    var fatture=S().fattureFornitore.filter(function(f){return f.ordine===o.numero&&(!sq||!f.stornata&&f.qta>(S().resiFornitore||[]).filter(x=>x.fatturaReso===f.numero&&x.notaCredito).reduce((s,x)=>s+x.qta,0)+1e-9);});
     var fattura=null;
     if(o.fatturato>0){
       if(fatture.length!==1 || Math.abs(o.fatturato-o.entrato)>1e-6) throw Error('Per ora il reso fatturato richiede un ordine interamente fatturato con una sola fattura.');
@@ -327,7 +346,7 @@ window.MM4 = (function () {
       if((S().resiFornitore||[]).some(function(x){return x.ordine===o.numero && x.fatturaReso && !x.notaCredito;})) throw Error('Completa prima la nota di credito del reso precedente.');
     }
     if(!window.WM4.attivo(data)) throw Error('WMS non attivo.');
-    var w=S().wm, q=w.quant.filter(function(x){return x.ubic==='GI-ZONE' && x.rif===a.riferimento && x.mat===a.materiale && x.lotto===a.lotto && x.qta>0;});
+    var w=S().wm, q=w.quant.filter(function(x){return x.ubic==='GI-ZONE' && x.rif===a.riferimento && x.mat===a.materiale && x.lotto===a.lotto && x.qta>0&&(!a.sq||x.sq===a.sq&&x.qmInEsame);});
     if(w.ubicazioni['GI-ZONE'].blocco || Math.abs(q.reduce(function(z,x){return z+x.qta;},0)-a.qta)>1e-6 || o.entrato<a.qta || (S().giacenze[a.materiale]||0)<a.qta) throw Error('Giacenza o zona spedizione non coerente.');
     var e=(o.entrate||[]).find(function(x){return String(x.doc)===String(a.documento);});
     if(!e) throw Error('Ricevimento originale non trovato.');
@@ -338,15 +357,19 @@ window.MM4 = (function () {
     var ord=r2(a.qta===residuo?e.valoreOrdine-precedenti.reduce(function(z,x){return z+x.ordRegistrato;},0):e.valoreOrdine*a.qta/e.qta), pd=r2(ord-std);
     var righe=[{conto:'22',dareAvere:'DARE',importo:ord,partner:o.fornitore},{conto:n.contoMag(a.materiale),dareAvere:'AVERE',importo:std},{conto:'63',dareAvere:'AVERE',importo:pd}];
     n.validaPost({data:data,tipo:'RESO_FORNITORE',righe:righe});
-    n.movimento(a.materiale,-a.qta,data,a.movimento==='161'?'161':'122',a.riferimento,{lotti:[{lotto:a.lotto,qta:a.qta}]});
-    q.forEach(function(x){x.qta=0;});
+    var prima=JSON.parse(JSON.stringify(S()));
+    try{
+    n.movimento(a.materiale,-a.qta,data,a.movimento==='161'?'161':'122',a.riferimento,{lotti:[{lotto:a.lotto,qta:a.qta}],...(sq?{sq:sq.id}:{})});
+    if(sq)window.WM4.uscitaSQ(a,data);else q.forEach(function(x){x.qta=0;});
     o.entrato=r2(o.entrato-a.qta); o.valoreEntrato=r2(o.valoreEntrato-ord);
     var doc=n.numero('materiale');
     var r=n.post({data:data,tipo:'RESO_FORNITORE',rif:doc,descrizione:'MIGO '+(a.movimento==='161'?'161':'122')+' · '+a.riferimento+' · DDT '+a.ddt,righe:righe});
     if(Math.abs(pd)>0.004) S().mlPD.push({data:data,mat:a.materiale,pd:-pd,tipo:'reso acquisto',rif:doc,qta:-a.qta});
+    if(sq){sq.ultimo=data;if(sq.esito==='rimborso'){var primaQta=o.qta;o.qta=r2(o.qta-a.qta);if(o.contratto){var k=kDi(o.contratto);if(k){k.richiamato=r2(k.richiamato-a.qta);k.valoreRichiamato=r2(k.valoreRichiamato-ord);}}(o.sqRiduzioni=o.sqRiduzioni||[]).push({pratica:sq.id,data,prima:primaQta,dopo:o.qta,qta:a.qta,accordo:sq.autorizzazione});}var l=window.QM4.lotto(sq.lotto);l.ultimo=data;}
     a.stato='spedito';if(fattura) a.fatturaReso=fattura.numero;a.dataUscita=data;a.docUscita=doc;a.stdRegistrato=std;a.ordRegistrato=ord;
     if(a.ordineReso){var or=(S().ordiniResoFornitore||[]).find(function(x){return x.numero===a.ordineReso;});if(or){or.stato='spedito';or.docUscita=doc;}}
     n.salva();return r;
+    }catch(err){var st=S();Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,prima);throw err;}
   }
   // Ordine di reso dedicato: riferimento al ricevimento, senza creare un nuovo acquisto positivo.
   function ordineReso(i){
@@ -359,6 +382,7 @@ window.MM4 = (function () {
   function stornoReso(i){
     var n=N(), a=(S().resiFornitore||[]).find(function(x){return x.riferimento===String(i.reso);});
     if(!a || a.stato!=='spedito' || a.docStorno) throw Error('Seleziona un reso spedito non ancora stornato.');
+    if(a.sq)throw Error('Reso Supplier Quality: lo storno isolato non è disponibile.');
     if(a.notaCredito) throw Error('Prima occorre annullare la nota di credito: storno non disponibile per questo caso.');
     var data=n.data(i.data), motivo=String(i.motivo||'').trim(), o=oda(a.ordine);
     if(!motivo || data<a.dataUscita) throw Error('Indica motivo e data non anteriore alla spedizione.');
@@ -381,8 +405,9 @@ window.MM4 = (function () {
   function notaCreditoReso(i){
     var n=N(), a=(S().resiFornitore||[]).find(function(x){return x.riferimento===String(i.reso);});
     if(!a || a.stato!=='spedito' || !a.fatturaReso || a.notaCredito) throw Error('Seleziona un reso fatturato spedito senza nota di credito.');
+    var sq=a.sq?window.QM4.sqCaso(a.sq):null;
     var o=oda(a.ordine), f=S().fattureFornitore.find(function(x){return x.numero===a.fatturaReso;}), data=n.data(i.data), rif=String(i.rif||'').trim();
-    if(!f || !rif || data<a.dataUscita || data<f.data) throw Error('Indica riferimento e data validi della nota di credito.');
+    if(!f || !rif || data<a.dataUscita || data<f.data || sq&&data<sq.ultimo) throw Error('Indica riferimento e data validi della nota di credito.');
     var reg=S().resiFornitore||[];
     if(reg.some(function(x){return x.fornitore===a.fornitore && x.notaCredito && x.notaCredito.rif.toUpperCase()===rif.toUpperCase() && x.notaCredito.data.slice(0,4)===data.slice(0,4);})) throw Error('Nota di credito già registrata.');
     var prec=reg.filter(function(x){return x.fatturaReso===f.numero && x.notaCredito;});
@@ -395,13 +420,14 @@ window.MM4 = (function () {
     n.validaPost({data:data,tipo:'NOTA_CREDITO_FORNITORE',righe:righe});
     var r=n.post({data:data,tipo:'NOTA_CREDITO_FORNITORE',rif:rif,descrizione:'MIRO nota credito '+rif+' · '+a.riferimento,righe:righe});
     o.fatturato=r2(o.fatturato-a.qta);
-    a.notaCredito={rif:rif,data:data,imponibile:imponibile,iva:iva,wer:wer,contabile:r.numero};
+    a.notaCredito={rif:rif,data:data,imponibile:imponibile,iva:iva,wer:wer,contabile:r.numero};if(sq)sq.ultimo=data;
     if(Math.abs(diff)>0.004) S().mlPD.push({data:data,mat:a.materiale,pd:-diff,tipo:'nota credito acquisto',rif:rif,qta:0});
     n.salva();return r;
   }
   function stornoNotaCreditoReso(i){
     var n=N(), a=(S().resiFornitore||[]).find(function(x){return x.riferimento===String(i.reso);});
     if(!a || a.stato!=='spedito' || !a.notaCredito) throw Error('Seleziona un reso con nota di credito attiva.');
+    if(a.sq)throw Error('Nota di credito Supplier Quality: storno isolato non disponibile.');
     var c=a.notaCredito, o=oda(a.ordine), data=n.data(i.data), motivo=String(i.motivo||'').trim();
     if(!motivo || data<c.data) throw Error('Indica motivo e data non anteriore alla nota di credito.');
     var diff=r2(c.imponibile-c.wer);
@@ -415,6 +441,7 @@ window.MM4 = (function () {
     n.salva();return r;
   }
   function fattura(i) {
+    if((S().resiFornitore||[]).some(a=>a.sq&&a.ordine===String(i.ordine)&&a.stato==='spedito'&&a.fatturaReso&&!a.notaCredito))throw Error('Completa prima la nota di credito del reso Supplier Quality.');
     var n = N(), o = oda(i.ordine), data = n.data(i.data);
     var q = L.num(i.qta == null || i.qta === '' ? o.entrato - o.fatturato : i.qta, 'Quantità fatturata', 0.001), p = L.num(i.prezzo == null || i.prezzo === '' ? o.prezzo : i.prezzo, 'Prezzo fatturato', 0.0001);
     if (q > o.entrato - o.fatturato + 1e-9) throw Error('Si fattura solo la merce già entrata: restano ' + L.n0(o.entrato - o.fatturato) + '.');
@@ -522,7 +549,7 @@ window.MM4 = (function () {
     r.stato = 'assegnata'; r.vincitore = fid; r.ordine = o.numero; r.motivo = fid === c.consigliato ? 'offerta consigliata' : String(i.motivo || 'scelta diversa dalla consigliata'); n.salva();
     return '<p class="lab-nota">Richiesta di offerta ' + r.numero + ' <b>assegnata a ' + x.nome + '</b>' + (fid === c.consigliato ? ' (offerta consigliata)' : ' — attenzione: non è l\'offerta consigliata, il motivo resta nel documento') + '.</p>' + msg;
   }
-  return {ordineLavoro: ordineLavoro, invioTerzista: invioTerzista, CL: CL, compDi: compDi,
+  return {sqPrepara,ordineLavoro: ordineLavoro, invioTerzista: invioTerzista, CL: CL, compDi: compDi,
     contratto: contratto, residuo: residuo, KA: KA, obyc: obyc, chiaveDelConto: chiaveDelConto, simula: simula, CLASSI: CLASSI,
     richiesta: richiesta, approva: approva, ordine: ordine, rilascia: rilascia, parametri: parametri, entrata: entrata, fattura: fattura, anteprimaReso: anteprimaReso, preparaReso: preparaReso, ddtReso: ddtReso, uscitaReso: uscitaReso, notaCreditoReso: notaCreditoReso, ordineReso: ordineReso, stornoReso: stornoReso, stornoNotaCreditoReso: stornoNotaCreditoReso,
     confermaFornitore: confermaFornitore, revocaConferma: revocaConferma, confermato: confermato,

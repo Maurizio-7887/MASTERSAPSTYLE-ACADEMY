@@ -284,12 +284,19 @@
         // I lotti di controllo operativi sono patrimonio IM, non scorta liberamente consumabile.
         // Il vincolo segue la quantità bloccata per lotto, anche nei consumi che non passano dal picking SD.
         var riservaQM={},totQM=0;
+        var resoSQ=null;
+        if(opz.sq){
+          resoSQ=(S.resiFornitore||[]).find(a=>a.sq===opz.sq&&a.riferimento===rif&&a.stato==='ddt'&&a.movimento===tipo&&a.materiale===mat&&a.qta===-qta);
+          var qsSQ=((S.wm||{}).quant||[]).filter(q=>q.sq===opz.sq&&q.qmInEsame&&q.rif===rif&&q.mat===mat&&q.ubic==='GI-ZONE'&&q.lotto===resoSQ?.lotto&&q.qta>0);
+          if(!resoSQ||!['122','161'].includes(tipo)||Math.abs(qsSQ.reduce((z,q)=>z+q.qta,0)+qta)>1e-9)throw Error('Uscita Supplier Quality non autorizzata.');
+        }
         if(qta<0){
           ((S.wm||{}).quant||[]).filter(q=>q.mat===mat&&q.qmInEsame&&q.qta>0).forEach(q=>{
-            var n=q.qta;if(tipo==='555'&&opz.qm&&opz.qm.id===q.qm&&opz.qm.udc===q.udc&&opz.qm.lotto===q.lotto)n=r2(Math.max(0,n+qta));
+            var n=q.qta;if(resoSQ&&q.sq===opz.sq&&q.ubic==='GI-ZONE'&&q.rif===rif&&q.lotto===resoSQ.lotto)n=0;if(tipo==='555'&&opz.qm&&opz.qm.id===q.qm&&opz.qm.udc===q.udc&&opz.qm.lotto===q.lotto)n=r2(Math.max(0,n+qta));
             riservaQM[q.lotto]=r2((riservaQM[q.lotto]||0)+n);totQM=r2(totQM+n);
           });
           if((S.giacenze[mat]||0)+qta+1e-9<totQM)throw Error('Quantità riservata al controllo qualità QM: non consumabile.');
+          if(resoSQ&&((((S.lotti||{})[mat]||{})[resoSQ.lotto]?.qta||0)+qta+1e-9<(riservaQM[resoSQ.lotto]||0)))throw Error('Lotto IM del reso Supplier Quality non disponibile.');
           if(opz.qm&&tipo==='555'&&(!((S.lotti||{})[mat]||{})[opz.qm.lotto]||((S.lotti||{})[mat]||{})[opz.qm.lotto].qta+qta+1e-9<(riservaQM[opz.qm.lotto]||0)))throw Error('Lotto IM della rottamazione QM non disponibile.');
         }
         S.giacenze[mat] = r2((S.giacenze[mat] || 0) + qta);
