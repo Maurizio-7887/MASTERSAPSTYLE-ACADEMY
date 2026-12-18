@@ -107,3 +107,53 @@ test('Monitor WMS rende la vista S&OP e i controlli reali',()=>{
   vm.runInContext(read('app/blueprints/erp_magazzino/static/wm-pagine.js'),f.context);
   for(const x of ['Demand Planning e S&OP','Capacity Planning','Supply Planning','sop-run','sop-reset','sop-print','Missione finale di Virgilio','WAPE'])assert.ok(f.lab.innerHTML.includes(x),x);
 });
+test('S&OP apre la missione demo anche senza W100, senza creare il WMS; il risultato sopravvive all’attivazione',()=>{
+  const f=fixture();delete f.S.wm;f.N.salva();
+  const prior=JSON.stringify(f.S),r=sop(f),qty=r.months.reduce((a,b)=>a+b.rows.find(x=>x.mat==='TR-STD').commercial,0);
+  assert.equal(r.months.length,12);assert.equal(JSON.stringify(f.S),prior);assert.equal(f.WM.attivo(),false);
+  unchanged(f,()=>sop(f,{source:'erp'}),/WMS non è attivo/);
+  f.WM.sopDraft({growth:150,promo:25,promoMonth:3,delay:15},'TR-ALTA');
+  assert.equal(f.S.wm,undefined);assert.equal(f.S.sopMission.draft.params.growth,150);
+  const a=f.WM.sopCheck({qty,over:r.totals.overMonths,decision:'rivedi',note:'Verificare il servizio e la capacità dei centri.'},{source:'demo'},'TR-STD');
+  assert.equal(a.score,100);assert.equal(f.S.sopMission.attempts,1);assert.equal(f.S.wm,undefined);
+  const x=JSON.parse(JSON.stringify(f.S));delete x.sopMission;assert.equal(JSON.stringify(x),prior);
+  f.WM.attiva({data:DATE});assert.equal(f.S.sopMission,undefined);assert.equal(f.S.wm.sopMission.last.score,100);
+  assert.equal(f.WM.sopMission().attempts,1);
+});
+test('S&OP collegamento diretto con vecchio esercizio già alla consegna: calcolo, ripresa scenario e reset isolato',()=>{
+  const f=fixture(),lab=f.lab;
+  f.S.msaGuida={'magazziniere-5':{'Consegna il lavoro al docente':1}};f.N.salva();
+  f.window.LAB_PAGINA.pagina='monitor';f.context.location.pathname='/vuoto/s4/magazzino/monitor';f.context.location.search='?vista=sop&esercizio_guida=dicembre-magazzino&riprendi=1';
+  const dom=new Map();let markup='';
+  Object.defineProperty(lab,'innerHTML',{get(){return markup},set(html){markup=html;dom.clear();
+    for(const m of html.matchAll(/<input[^>]*id="([^"]+)"[^>]*value="([^"]*)"[^>]*>/g))dom.set(m[1],{value:m[2],id:m[1],type:'text'});
+    for(const m of html.matchAll(/<select id="([^"]+)">([\s\S]*?)<\/select>/g)){const options=[...m[2].matchAll(/<option value="([^"]*)"([^>]*)>/g)];dom.set(m[1],{value:(options.find(o=>o[2].includes('selected'))||options[0])[1],id:m[1],type:'select'});}
+    for(const m of html.matchAll(/<button[^>]*id="([^"]+)"[^>]*>/g))dom.set(m[1],{});
+    dom.set('sop-error',{innerHTML:''});
+    dom.set('sopquiz-esito',{className:'',innerHTML:''});
+    if(html.includes('data-azione="check"'))dom.set('check-btn',{dataset:{azione:'check'},addEventListener(ev,fn){if(ev==='click')this.onclick=fn}});
+  }});
+  lab.insertAdjacentHTML=(where,html)=>{markup=where==='beforeend'?markup+html:html+markup;};
+  lab.querySelector=sel=>dom.get(sel.slice(1))||null;
+  lab.querySelectorAll=sel=>sel==='[data-prefisso="sopquiz"] [data-azione]'?[dom.get('check-btn')].filter(Boolean):sel==='[id^="sopquiz-"]'?[...dom.values()].filter(x=>x.id?.startsWith('sopquiz-')):[];
+  f.window.confirm=()=>true;
+  function render(){vm.runInContext(read('app/blueprints/erp_magazzino/static/wm-pagine.js'),f.context);}
+  render();const original=JSON.stringify(f.window.SD4.N.S);assert.match(markup,/Missione S&amp;OP: da iniziare/);assert.doesNotMatch(markup,/data-monitor-vista=/);
+  dom.get('sop-growth').value='150';dom.get('sop-promo').value='25';dom.get('sop-delay').value='15';dom.get('sop-run').onclick();
+  assert.equal(f.window.SD4.N.S.wm.sopMission.draft.params.growth,150);assert.match(markup,/scenario salvato, quiz da completare/);
+  // Riapertura della pagina: nessun avanzamento perso e nessuna consegna automatica.
+  lab.dataset={};render();assert.equal(dom.get('sop-growth').value,'150');assert.equal(dom.get('sop-promo').value,'25');assert.equal(dom.get('sop-delay').value,'15');
+  const r=f.WM.sopReport(f.WM.sopMission().draft.params),qty=r.months.reduce((a,b)=>a+b.rows.find(x=>x.mat==='TR-STD').commercial,0);
+  dom.get('sopquiz-qty').value=String(qty);dom.get('sopquiz-over').value=String(r.totals.overMonths);dom.get('sopquiz-decision').value='rivedi';dom.get('sopquiz-note').value='Riprogrammare i picchi di capacità e gli arrivi.';
+  dom.get('check-btn').onclick();assert.equal(f.WM.sopMission().last.score,100);assert.match(markup,/ultimo tentativo 100\/100/);
+  dom.get('sop-reset').onclick();assert.equal(f.WM.sopMission(),null);assert.equal(JSON.stringify(f.window.SD4.N.S),original);
+});
+test('S&OP link diretto con WMS non attivato mostra campi e scenario demo senza modificare lo stato',()=>{
+  const f=fixture();delete f.S.wm;f.N.salva();
+  const before=JSON.stringify(f.S);f.window.LAB_PAGINA.pagina='monitor';f.context.location.pathname='/vuoto/s4/magazzino/monitor';f.context.location.search='?vista=sop';
+  vm.runInContext(read('app/blueprints/erp_magazzino/static/wm-pagine.js'),f.context);
+  assert.match(f.lab.innerHTML,/Demand Planning e S&OP/);assert.match(f.lab.innerHTML,/Puoi svolgere tutto lo scenario didattico/);
+  assert.ok(f.lab.innerHTML.includes('sop-run'));assert.doesNotMatch(f.lab.innerHTML,/<option value="erp"/);
+  const after=f.window.SD4.N.S,old=JSON.parse(before);assert.equal(f.WM.attivo(),false);
+  for(const k of ['registrazioni','movimenti','giacenze','ordini','consegne','acquisti','produzione','msaGuida','sopMission'])assert.equal(JSON.stringify(after[k]),JSON.stringify(old[k]),k);
+});

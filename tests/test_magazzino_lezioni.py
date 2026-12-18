@@ -172,6 +172,19 @@ sop = catalogo.links["w5-mappa-apri-sop"]
 assert "vista=sop" in sop and "esercizio_guida=dicembre-magazzino" in sop
 assert SchedeIntegrative(c.get(f"{url}?lezione=sop").get_data(as_text=True)).links["apri-sop"] == sop
 assert c.get(sop).status_code == 200 and "erp-ft-doc-dic-pistoia" in c.get(sop).get_data(as_text=True)
+# Il laboratorio conclusivo deve rimanere autonomo anche se il checkpoint
+# dell'esercizio ERP è arrivato alla consegna. Non caricare il tutor generico
+# (che può mostrare «Consegna il lavoro») né il reset generale.
+for client in (c,):
+    h = client.get(sop + "&riprendi=1").get_data(as_text=True)
+    assert 'Torna alla lezione S&amp;OP' in h
+    assert 'Riprendi l’esercizio ERP separato' in h
+    assert 'window.MSA_GUIDA = ' not in h
+    assert '/pannello.js' not in h and 'id="msa-reset-totale"' not in h
+    assert 'window.MSA_SYNC = ' in h
+    normale = client.get(tower).get_data(as_text=True)
+    assert 'window.MSA_GUIDA = ' in normale and '/pannello.js' in normale
+
 lezione_tower = SchedeIntegrative(c.get(f"{url}?lezione=control-tower").get_data(as_text=True))
 assert lezione_tower.links["apri-control-tower"] == tower
 r = c.get(tower)
