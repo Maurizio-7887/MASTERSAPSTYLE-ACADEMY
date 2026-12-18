@@ -8,7 +8,7 @@ PROGRAMMA_UNICO = {
     "ordine": [
         "fondamenti", "ordini", "acquisti", "produzione", "flussi", "mappa",
         "rf", "spedizioni", "inventario", "valori", "chiusura", "qualita",
-        "innovazione", "picking", "vision", "yard", "asrs", "rfid", "regex", "drone", "robot", "control-tower",
+        "innovazione", "picking", "vision", "yard", "asrs", "rfid", "regex", "drone", "robot", "control-tower", "sop",
     ],
 }
 
@@ -189,3 +189,32 @@ for _id, _tit, _testo, _caso, _pratica, _quiz, _ob, _sezioni, _kpi, _errore in _
     LEZIONI_5[_id] = dict(id=_id, uf="UF 10 / UF 11", titolo=_tit, teoria=_testo,
                           esempio=_caso, operativo=_pratica, quiz=_quiz)
     TEORIA_5[_id] = dict(ob=_ob, sections=_sezioni, kpi=_kpi, error=_errore)
+
+# Laboratorio conclusivo: la pianificazione completa il percorso WMS, senza
+# cambiare la durata dichiarata, gli slot ERP o i passi delle guide storiche.
+LEZIONI_5["sop"] = dict(
+    id="sop", uf="UF 10 / UF 11 · Pianificazione integrata",
+    titolo="Demand Planning e S&OP — dalla domanda alle decisioni di magazzino",
+    teoria="""Il responsabile del magazzino anticipa i flussi invece di limitarsi a reagire quando la merce manca. Il Demand Planning stima la domanda futura per prodotto e periodo. Lo storico delle spedizioni è una misura osservata: se la scorta era esaurita, le vendite perdute non vi compaiono. Il dato è quindi una stima imperfetta della domanda.
+
+Il Sales & Operations Planning riconcilia la previsione commerciale, gli ordini acquisiti, la disponibilità utilizzabile, gli acquisti e le ore dei centri di lavoro. Si confrontano scenari prima di autorizzare documenti. Le scorte bloccate, in quarantena, scadute o non disponibili non possono coprire i fabbisogni; gli arrivi con data o qualità non confermata vanno separati.
+
+La previsione può essere calcolata con media mobile, regressione lineare o stagionalità. Un modello va verificato su dati non usati per stimarlo; non si sceglie perché assomiglia di più allo storico di addestramento. Gli indicatori MAE, RMSE, MAPE, WAPE e Bias aiutano a distinguere accuratezza e direzione degli errori. Nessuno garantisce le vendite future.""",
+    esempio="Un cliente richiede 200 pezzi; la previsione del mese è 260. Il piano commerciale è 260, non 460. Con 80 pezzi disponibili, 40 attesi e scorta obiettivo 20, occorrono 160 pezzi di nuova produzione (260 + 20 − 80 − 40). Con 8 kg di ferro per pezzo sono 1.280 kg di fabbisogno dipendente. Se la saldatura richiede 0,4 h/pezzo, servono 64 ore più eventuali attrezzaggi. Si confrontano le ore disponibili e la data di approvvigionamento prima di concordare il piano.",
+    operativo="Apri la missione S&OP nel monitor WMS già attivo, senza azzerare l’esercitazione; seleziona lo scenario didattico e confronta i modelli su 36 mesi di storico artificiale; leggi il forecast mensile e confronta gli ordini aperti; simula una promozione del 25% nel terzo mese e una domanda al 150%, poi ipotizza un ritardo del fornitore di 15 giorni; confronta il fabbisogno di acquisto, la distinta e le ore di Taglio, Piegatura e Saldatura; cambia le ore disponibili e identifica i mesi a rischio; ripeti con i tuoi dati ERP se hai storico sufficiente; rispondi ai tre quesiti di Virgilio, salva e stampa la relazione senza creare ordini.",
+    quiz="Perché non sommare sempre previsione e ordini?|Perché gli ordini possono essere già inclusi nella previsione.\nCosa significa WAPE al 10%?|La somma degli errori assoluti è pari al 10% della domanda effettiva aggregata del test.\nBias positivo significa sottostima?|No: previsione meno effettivo è positivo, quindi sovrastima.\nIl piano mensile è una schedulazione fattibile?|No: vanno verificati vincoli di capacità, scadenze, forniture e sequenza delle fasi.",
+)
+TEORIA_5["sop"] = dict(
+    ob="Stimare la domanda, trasformarla in un piano di produzione e acquisto, riconoscere i vincoli e motivare una decisione comune.",
+    sections=[
+        ("Dati e calendario", "Confronta mesi completi, verifica i movimenti 601 e gli storni 602 abbinati; non modificare gli ordini per creare uno storico fittizio. Lo scenario didattico ha 36 mesi sintetici, separati dal gestionale. Con storico insufficiente si considerano gli ordini documentati. I mesi a zero appartengono allo storico osservato, mentre quelli antecedenti all’avvio non possono essere interpretati come domanda nulla."),
+        ("Previsione statistica", "La media mobile di tre mesi attenua le oscillazioni, la regressione lineare stima il trend e il modello stagionale usa il corrispondente mese dell’anno precedente. L’algoritmo automatico confronta al massimo sei previsioni rolling a un passo, con dati precedenti al mese verificato. Confronta gli errori sui medesimi mesi per non avvantaggiare un metodo; per la stagionalità servono almeno due anni completi di osservazioni."),
+        ("Forecast accuracy", "MAE è la media degli errori assoluti. RMSE penalizza gli errori grandi. MAPE è la media degli errori percentuali assoluti sui mesi con effettivo positivo. WAPE = somma errori assoluti / somma effettivi. Il Bias medio = forecast meno effettivo; il suo segno indica la direzione. Non confrontare MAPE di serie con diversa copertura senza cautela."),
+        ("Demand Review", "Varia la domanda generale e la promozione di un mese senza alterare gli ordini già acquisiti. Per ogni mese si usa il massimo fra forecast residuo e ordini aperti. Il residuo del mese corrente esclude le spedizioni già registrate. Discuti col commerciale se l’incremento promozionale è realistico: non deve diventare automaticamente un ordine o una promessa al cliente."),
+        ("Supply Review", "Bilancia stock utilizzabile, arrivi datati, fabbisogni e scorta obiettivo. Esplodi la nuova produzione nella distinta, anche a più livelli; netta il fabbisogno dei semilavorati rispetto a stock e arrivi. Le proposte MM richiedono un anticipo coerente col lead time. Se la data di lancio è già passata, evidenzia la criticità e concorda una nuova data con il fornitore."),
+        ("Capacity Review e riunione S&OP", "Confronta le ore richieste dagli ordini PP esistenti e dalla nuova produzione, per ogni centro. Le ore mensili teoriche sono giorni feriali per ore/giorno. Se la capacità non basta, confronta scenari e negozia consegne o risorse. Non confondere saldo ottenuto ipotizzando tutte le proposte con disponibilità confermata."),
+        ("Decisione e monitoraggio", "Registra una motivazione che consideri servizio, scorte, tempi e costo standard. Verifica gli scostamenti al ciclo successivo. Il correttore valuta tre risposte numeriche/decisionali, mentre il docente giudica la motivazione. I progetti di acquisto e produzione restano simulazioni. Il report è stampabile e l’azzeramento riguarda solo la missione finale, non la guida ERP."),
+    ],
+    kpi="MAE, RMSE, MAPE, WAPE, Bias, domanda non coperta senza proposte, mesi sovraccarichi, acquisti proposti e capitale finale teorico a standard.",
+    error="Sommare forecast e ordini senza nettare; credere che le proposte mensili siano ordini approvati o una capacità disponibile garantita.",
+)

@@ -9,7 +9,7 @@ from app.blueprints.portale.lezioni_magazzino_5 import LEZIONI_5, TEORIA_5, PROG
 ordine = PROGRAMMA_UNICO["ordine"]
 lezioni = {**LEZIONI, **LEZIONI_5}
 teoria = {**TEORIA_PROFESSIONALE, **TEORIA_5}
-assert len(ordine) == len(set(ordine)) == 22
+assert len(ordine) == len(set(ordine)) == 23
 assert set(ordine) == set(LEZIONI_5) | set(PERCORSI["firenze"]["ordine"]) | set(PERCORSI["pistoia"]["ordine"])
 assert set(PISTOIA_APPROFONDIMENTI) == set(PERCORSI["pistoia"]["ordine"])
 assert PERCORSI["firenze"]["esercizio"] == "dicembre-magazzino-30"
@@ -133,7 +133,7 @@ contabile = entra("unico.contabile", "password-test-locale")
 for path in (url, "/vuoto/lezioni-magazzino/firenze", "/vuoto/uf9-pistoia/laboratorio",
              "/vuoto/magazzino-5-0/drone", "/vuoto/int10-rfid/varco", "/vuoto/int11-regex/materiali/simulatore"):
     assert contabile.get(path).status_code == 403, path
-print("OK: corso unico, 22 lezioni, teoria prima dei simulatori, accessi e guide storiche conservati")
+print("OK: corso unico, 23 lezioni, teoria prima dei simulatori, accessi e guide storiche conservati")
 
 # Laboratori integrativi illustrati e accesso alla Control Tower nel medesimo archivio ERP.
 from html.parser import HTMLParser
@@ -156,10 +156,10 @@ class SchedeIntegrative(HTMLParser):
             assert a.get("alt")
             self.images[src_path.rsplit("/", 1)[-1]] = a["src"]
 catalogo = SchedeIntegrative(c.get(url).get_data(as_text=True))
-assert catalogo.cards == ["rfid", "regex", "control-tower"]
+assert catalogo.cards == ["rfid", "regex", "control-tower", "sop"]
 for k in catalogo.cards:
     assert catalogo.links["teoria-" + k] == f"{url}?lezione={k}#lezioni"
-    img = c.get(catalogo.images[k + ".webp"])
+    img = c.get(catalogo.images[("control-tower" if k == "sop" else k) + ".webp"])
     assert img.status_code == 200 and img.mimetype == "image/webp"
     assert img.data[:4] == b"RIFF" and img.data[8:12] == b"WEBP"
 for k in ("rfid", "regex"):
@@ -167,6 +167,10 @@ for k in ("rfid", "regex"):
 tower = catalogo.links["w5-mappa-apri-control-tower"]
 assert tower.startswith("/vuoto/s4/magazzino/monitor?")
 assert "vista=tower" in tower and "esercizio_guida=dicembre-magazzino" in tower
+sop = catalogo.links["w5-mappa-apri-sop"]
+assert "vista=sop" in sop and "esercizio_guida=dicembre-magazzino" in sop
+assert SchedeIntegrative(c.get(f"{url}?lezione=sop").get_data(as_text=True)).links["apri-sop"] == sop
+assert c.get(sop).status_code == 200 and "erp-ft-doc-dic-pistoia" in c.get(sop).get_data(as_text=True)
 lezione_tower = SchedeIntegrative(c.get(f"{url}?lezione=control-tower").get_data(as_text=True))
 assert lezione_tower.links["apri-control-tower"] == tower
 r = c.get(tower)
