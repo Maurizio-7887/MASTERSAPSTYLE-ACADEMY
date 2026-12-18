@@ -42,6 +42,11 @@
       (rw.length?L.scheda('🧪','Riesamina la merce rilavorata','Registra esito dopo verifica fisica integrale',L.modulo('qmt',[['lotto','Lotto','select',l.numero,[[l.numero,l.numero]]],['rw','Rilavorazione','select',rw[0].id,rw.map(r=>[r.id,r.id+' · '+r.qta])],['data','Data','date',l.ultimo],['operatore','Addetto','text',''],['prova','Verbale del controllo finale','text',''],['conformi','Quantità conforme verificata','num',0],['costo','Costo riesame €','num',0]],[['rs','Registra riesame']])):'')+
       L.tabella(['Intervento','UdC','Costo €','Stato','Conformi al riesame'],l.rilavorazioni.map(r=>[e(r.id),e(r.udc),L.eur(r.costo),e(r.stato),r.esito?n0(r.esito.conformi):'—']),'Nessuna rilavorazione.'));
   }
+  function storico(){
+    var g={};
+    QM.Q().lotti.filter(l=>!l.operativo&&l.origine==='01').forEach(l=>{var k=l.fornitore+'|'+l.mat,f=g[k]||(g[k]={fornitore:l.fornitore,mat:l.mat,ricevuto:0,rifiutato:0});f.ricevuto+=l.qta;f.rifiutato+=l.decisione?l.decisione.rifiutata:0;});
+    return Object.values(g).map(f=>[e(nome(f.fornitore)),e(f.mat+' / '+(S().materiali[f.mat]||{}).um),n0(f.ricevuto),n0(f.rifiutato),n0(Math.round(f.rifiutato/f.ricevuto*1e6))]);
+  }
   function dashboard(r){
     var q=r.quadro,k=q.kpi,c=q.costi;
     return L.scheda('💶','Costo della qualità e della non qualità','QM operativo · euro',
@@ -50,7 +55,9 @@
       L.scheda('📋','Lotti operativi','Tracciabilità per documento materiale',L.tabella(['Lotto','Documento','Materiale','Scadenza','Stato','Isolato','Costo €'],q.lotti.map(l=>[e(l.numero),e(l.doc),e(l.mat),fd(l.scadenza),e(STATO[l.stato]||l.stato),n0(l.residuo),L.eur(l.totale)]),'Nessun lotto operativo.')+
       L.tabella(['Livello','Lotto','Criticità','Azione'],q.avvisi.map(a=>[e(a.livello),e(a.rif),e(a.testo),e(a.azione)]),'Nessuna criticità.'))+
       L.scheda('🏭','Valutazione fornitori per materiale','ME61 · solo quantità decise nel denominatore',L.tabella(['Fornitore','Materiale/UM','Ricevuto','Deciso','Rifiutato','Per milione','Indice','Classe'],q.valutazioni.map(f=>[e(nome(f.fornitore)),e(f.mat+' / '+f.um),n0(f.ricevuto),n0(f.deciso),n0(f.rifiutato),f.ppm==null?'—':n0(f.ppm),f.indice??'—',e(f.classe)]),'Nessun lotto da fornitore.')+
-      '<p class="lab-nota">PPM per pezzi = rifiutati / quantità decisa × 1.000.000. Per materiali a peso indica la frazione di massa per milione, non il numero di pezzi difettosi. Le classi A ≥95, B ≥80, C &lt;80 usano il punteggio medio delle decisioni; i lotti in esame non abbassano artificialmente il tasso di rifiuto.</p>');
+      '<p class="lab-nota">PPM per pezzi = rifiutati / quantità decisa × 1.000.000. Per materiali a peso indica la frazione di massa per milione, non il numero di pezzi difettosi. Le classi A ≥95, B ≥80, C &lt;80 usano il punteggio medio delle decisioni; i lotti in esame non abbassano artificialmente il tasso di rifiuto.</p>')+
+      (QM.Q().lotti.some(l=>!l.operativo&&l.origine==='01')?L.scheda('','Serie storica · indicatore delle esercitazioni precedenti','Metodo precedente: rifiutati / ricevuti, solo lotti documentali',L.tabella(['Fornitore','Materiale / UM','Ricevuto','Rifiutato','Per milione storico'],storico()),''):'');
+
   }
 
   var PAGINE = {
@@ -66,7 +73,7 @@
           ['origine', 'Quando si controlla (solo per un piano nuovo)', 'select', '04', [['01', '01 · all’entrata merci da fornitore'], ['04', '04 · al versamento dalla produzione']]],
           ['codice', 'Codice breve', 'text', ''], ['nome', 'Che cosa si controlla', 'text', ''], ['tipo', 'Tipo', 'select', 'Q', [['Q', 'misura con limiti'], ['S', 'attributo sì/no']]],
           ['um', 'Unità di misura', 'text', 'mm'], ['nominale', 'Valore nominale', 'num', ''], ['min', 'Limite inferiore', 'num', ''], ['max', 'Limite superiore', 'num', '']], [['pc', 'Aggiungi al piano']]) +
-          '<p class="lab-nota">Il piano dice <b>che cosa</b> si controlla, <b>con quali limiti</b> e <b>quanti pezzi</b>. La tabella di campionamento didattica riprende le numerosità del livello generale II: un lotto di 300 transenne si giudica su 50 pezzi, non su tutti.</p>');
+          '<p class="lab-nota">Il piano dice <b>che cosa</b> si controlla, <b>con quali limiti</b> e <b>quanti pezzi</b>. La tabella di campionamento didattica riprende le numerosità del livello generale II della ISO 2859-1 (non costituisce validazione normativa): un lotto di 300 transenne si giudica su 50 pezzi, non su tutti.</p>');
       L.collega(radice,'qcfg',conEsito('qcfg',{cfg:QM.configura}),rendi);
       L.collega(radice, 'pc', conEsito('pc', {pc: QM.caratteristica}), rendi);
     },
