@@ -168,12 +168,15 @@ window.SD4 = (function () {
   var piuGiorni = function (d, g) { var x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + g); return x.toISOString().slice(0, 10); };
   function entrate(mat) {
     var out = [];
+    var qm=((S().qm||{}).operativi||{})[mat];
     S().produzione.forEach(function (p) {
+      if (qm&&qm.origine==='04')return;
       if (p.materiale !== mat || p.teco || p.liquidazione) return;
       var entrati = p.eventi.filter(function (e) { return e.tipo === '101' && !e.stornato; }).reduce(function (t, e) { return t + e.qta; }, 0), resta = r2(p.qta - entrati);
       if (resta > 1e-9) out.push({data: p.fine || piuGiorni(p.data, 5), qta: resta, fonte: 'ordine di produzione ' + p.numero});
     });
     (S().acquisti || []).forEach(function (a) {
+      if(qm&&qm.origine==='01')return;
       if (a.materiale !== mat || (a.rilascio && a.rilascio.stato !== 'rilasciato')) return;
       var resta = r2((a.qta || 0) - (a.entrato || 0));
       if (resta > 1e-9) out.push({data: a.consegna || a.data, qta: resta, fonte: 'ordine d\'acquisto ' + a.numero});
@@ -223,15 +226,16 @@ window.SD4 = (function () {
       inArrivo: totArrivi, liberoInArrivo: liberoInArrivo, arrivi: arrivi, subito: subito, dopo: dopo, produrre: produrre, esito: esito};
   }
   // V_V2: riprogramma gli ordini aperti in ordine di data (chi ha ordinato prima è servito prima)
-  function riconferma(mat) {
+  function riconferma(mat,opzioni) {
+    opzioni=opzioni||{};
     var liberi = {}, out = [];
     S().ordini.filter(function (o) { return vivo(o) && (!mat || o.materiale === mat); }).sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : (+a.numero) - (+b.numero); }).forEach(function (o) {
-      var m = o.materiale; if (liberi[m] == null) { var a = atp(m); liberi[m] = r2((S().giacenze[m] || 0) - fuoriSede(m) - a.inConsegna); }
+      var m = o.materiale; if (liberi[m] == null) { var a = atp(m); liberi[m] = r2(a.giacenza - a.inConsegna); }
       var serve = apertoOrd(o), c = Math.min(serve, Math.max(0, liberi[m])), prima = o.confermata;
       o.confermata = r2(o.consegnato + inPrelievo(o) + c); liberi[m] = r2(liberi[m] - c);
       if (prima !== o.confermata) out.push(o.numero + ' ' + m + ': confermati ' + o.confermata + ' su ' + o.qta);
     });
-    N.salva(); return out;
+    if(!opzioni.differisciSalvataggio)N.salva(); return out;
   }
   function esposizione(cliente) {
     var aperto = S().ordini.filter(function (o) { return vivo(o) && o.cliente === cliente && o.prezzi && o.fatturato < o.qta; })

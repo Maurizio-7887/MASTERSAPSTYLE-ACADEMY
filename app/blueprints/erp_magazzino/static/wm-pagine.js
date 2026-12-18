@@ -23,7 +23,7 @@
   }
   function navMonitor(){
     var vista=radice.dataset.monitorVista||'operativo';
-    return '<div class="lab-filtro" style="gap:8px;margin-bottom:12px">'+[['operativo','Monitor operativo'],['reintegro','Reintegro picking'],['priorita','Priorità picking'],['ondate','Wave Management'],['staging','Staging e packing'],['consolidamento','Consolidamento trasporti'],['tms','Transportation Management'],['reverse','Reverse Logistics'],['yard','Piazzale e ricevimento'],['risorse','Operatori e carrelli'],['tragitti','Tragitti e costi'],['flussi','Flussi e congestione'],['tower','Control Tower']].map(function(x){return '<button type="button" class="lab-btn '+(x[0]===vista?'':'sec')+'" data-monitor-vista="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
+    return '<div class="lab-filtro" style="gap:8px;margin-bottom:12px">'+[['operativo','Monitor operativo'],['reintegro','Reintegro picking'],['priorita','Priorità picking'],['ondate','Wave Management'],['staging','Staging e packing'],['consolidamento','Consolidamento trasporti'],['tms','Transportation Management'],['reverse','Reverse Logistics'],['qm','Quality Management'],['yard','Piazzale e ricevimento'],['risorse','Operatori e carrelli'],['tragitti','Tragitti e costi'],['flussi','Flussi e congestione'],['tower','Control Tower']].map(function(x){return '<button type="button" class="lab-btn '+(x[0]===vista?'':'sec')+'" data-monitor-vista="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
   }
   function collegaNavMonitor(){radice.querySelectorAll('[data-monitor-vista]').forEach(function(b){b.onclick=function(){radice.dataset.monitorVista=b.dataset.monitorVista;rendi();};});}
   function dataPiano(){return radice.dataset.giornoPiano||WM.oggi()||W().attivo;}
@@ -33,6 +33,16 @@
   function etVis(v){return v.id+' · '+v.tipo+' · '+v.targa+' · '+v.baia+' · '+v.stato;}
   function dataOra(ts){return ts?fd(ts.slice(0,10))+' '+ts.slice(11):'—';}
   function barraK(p){return '<b>'+n0(p)+'%</b><div style="height:8px;min-width:80px;background:#dbe2ea;border-radius:4px;overflow:hidden"><div style="height:100%;width:'+Math.min(100,p)+'%;background:'+(p>=90?'#c2410c':p>=75?'#ca8a04':'#137c65')+'"></div></div>';}
+  function mostraQM(){
+    var q=window.QM4&&window.QM4.quadro(),base=location.pathname.replace(/\/magazzino\/[^/]*$/, '/qualita/');
+    var links=['','lotti','decisione','avvisi','report'].map((p,i)=>'<a class="lab-btn sec" href="'+e(base+p)+'">'+['Piani di controllo','Lotti e risultati','Decisione e disposizioni','Avvisi 8D','Costi e fornitori'][i]+'</a>').join(' ');
+    radice.innerHTML=navMonitor()+L.scheda('','Quality Management · controllo operativo','Ricevimento 101 → quarantena → campione → QA11 → RF o disposizione',
+      '<p class="lab-nota">Attiva il piano per materiale nelle funzioni QM. I lotti automatici bloccano la merce fino alla decisione; qui trovi i rischi per la pianificazione.</p>'+links+
+      (q?'<div class="kpi4"><div><b>'+q.kpi.aperti+'</b><span>lotti non chiusi</span></div><div><b>'+q.kpi.scaduti+'</b><span>controlli scaduti</span></div><div><b>'+q.kpi.rilavorazioni+'</b><span>rilavorazioni</span></div><div><b>'+eur(q.kpi.nonQualita)+'</b><span>costi non qualità €</span></div></div>'+
+      L.tabella(['Lotto','Materiale','Documento','Scadenza','Stato','Isolato','Costo €'],q.lotti.map(l=>[e(l.numero),e(l.mat),e(l.doc),fd(l.scadenza),e(l.stato),n0(l.residuo)+' '+um(l.mat),eur(l.totale)]),'Nessun lotto operativo.')+
+      L.tabella(['Livello','Lotto','Criticità','Azione'],q.avvisi.map(a=>[e(a.livello),e(a.rif),e(a.testo),e(a.azione)]),'Nessuna criticità.'):'<p>Apri il modulo Qualità.</p>'));
+    collegaNavMonitor();
+  }
   function mostraReverse(){
     var ds=radice.dataset,m=WM.monitorReverse(),k=m.kpi,d=m.data,rs=m.casi,sel=rs.find(r=>r.id===ds.reverseRma)||rs.at(-1),v=sel||null;
     function card(q,l){return '<div><b>'+q+'</b><span>'+l+'</span></div>';}
@@ -356,6 +366,7 @@
       '<div class="lab-filtro"><label>Inizio previsione <input type="date" id="ct-data" min="'+e(q.snapshot)+'" value="'+e(q.data)+'"></label>'+numero('giorni','Orizzonte (giorni)',q.giorni,1,30)+numero('oreWms','Ore WMS dalle 06:00',q.oreWms,1,16)+numero('oreCentro','Ore/giorno per centro PP',q.oreCentro,1,16)+numero('addettiPack','Addetti packing dedicati',q.addettiPack,1,8)+numero('minPack','Minuti per collo',q.minPack,1,60)+numero('leadPutaway','Lead messa a posto (gg)',q.leadPutaway,0,3)+numero('soglia','Preallarme (%)',q.soglia,50,100)+'</div><button class="lab-btn" type="button" id="ct-calcola">Ricalcola scenario</button> <button class="lab-btn sec" type="button" id="ct-confronta">'+(confronto?'Chiudi confronto':'Confronta scenari what-if')+'</button> <span id="ct-errore" role="alert"></span>')+
       '<div class="kpi4">'+cardKpi('<span style="color:#b91c1c">'+crit.length+'</span>','criticità nell’orizzonte')+cardKpi('<span style="color:#b45309">'+avv.length+'</span>','preallarmi')+cardKpi(somma('consegneARischio')+' / '+somma('consegneDovute'),'preparazioni a rischio / dovute')+cardKpi(p.senzaData.length,'documenti senza data')+'</div>'+
       scenari()+businessCase()+
+      (p.qm?L.scheda('','Quality Management · quarantena e non conformità','Stato corrente dei lotti; le entrate soggette a QM non alimentano la disponibilità prevista prima della decisione','<div class="kpi4">'+cardKpi(p.qm.kpi.aperti,'lotti non chiusi')+cardKpi(p.qm.kpi.scaduti,'controlli scaduti')+cardKpi(p.qm.kpi.nonConformi,'lotti da disporre')+cardKpi(eur(p.qm.kpi.nonQualita),'costi non qualità €')+'</div><button class="lab-btn sec" type="button" data-monitor-vista="qm">Apri monitor QM</button>'):'')+
       (p.reverse?L.scheda('','Reverse Logistics · reclami e resi','Stato corrente e costi dei resi chiusi','<div class="kpi4">'+cardKpi(p.reverse.kpi.aperti,'pratiche aperte')+cardKpi(p.reverse.kpi.daControllare,'pezzi da controllare')+cardKpi(p.reverse.kpi.scarti,'pezzi rottamati')+cardKpi(eur(p.reverse.kpi.scostamento),'scostamento costi chiusi')+'</div><button class="lab-btn sec" type="button" data-monitor-vista="reverse">Apri Reverse Logistics</button>'):'')+
       (p.tms?L.scheda('','Transportation Management · viaggi e POD','Fotografia corrente degli eventi registrati; non una previsione GPS','<div class="kpi4">'+cardKpi(p.tms.kpi.inViaggio,'camion in viaggio')+cardKpi(p.tms.kpi.ritardi,'giri in ritardo')+cardKpi(p.tms.kpi.pod+' / '+p.tms.kpi.consegne,'POD / consegne')+cardKpi(eur(p.tms.kpi.scostamento),'scostamento giri chiusi')+'</div><button class="lab-btn" type="button" data-monitor-vista="tms">Apri monitor TMS</button>'):'')+
       (p.consolidamento?L.scheda('','Consolidamento e priorità spedizioni','Situazione corrente e stime dei soli trasporti consolidati rilasciati','<div class="kpi4">'+cardKpi(p.consolidamento.pronte,'consegne nazionali pronte senza camion')+cardKpi(p.consolidamento.urgenti,'prioritarie senza trasporto')+cardKpi(p.consolidamento.camion,'camion consolidati non partiti')+cardKpi(eur(p.consolidamento.risparmio),'risparmio stimato al rilascio (piani coerenti)')+'</div>'+(p.consolidamento.daRivalutare?'<p>'+p.consolidamento.daRivalutare+' stime da rivalutare dopo modifiche ai piani.</p>':'')+'<button class="lab-btn" type="button" data-monitor-vista="consolidamento">Pianifica consolidamento trasporti</button>'):'')+
@@ -760,8 +771,9 @@
       // Il link didattico apre la vista Control Tower una sola volta; i tab restano navigabili.
       if (!radice.dataset.monitorVista) {
         radice.dataset.monitorVista='operativo';
-        try { var richiesta=new URLSearchParams(location.search).get('vista'); if(['tower','reintegro','priorita','ondate','staging','consolidamento','tms','reverse'].includes(richiesta))radice.dataset.monitorVista=richiesta; } catch (x) { /* default operativo */ }
+        try { var richiesta=new URLSearchParams(location.search).get('vista'); if(['tower','reintegro','priorita','ondate','staging','consolidamento','tms','reverse','qm'].includes(richiesta))radice.dataset.monitorVista=richiesta; } catch (x) { /* default operativo */ }
       }
+      if(radice.dataset.monitorVista==='qm'){mostraQM();return;}
       if(radice.dataset.monitorVista==='reverse'){mostraReverse();return;}
       if(radice.dataset.monitorVista==='tms'){mostraTMS();return;}
       if(radice.dataset.monitorVista==='consolidamento'){mostraConsolidamento();return;}

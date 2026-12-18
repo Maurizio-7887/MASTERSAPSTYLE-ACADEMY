@@ -122,6 +122,7 @@ window.ST4 = (function () {
     s.acquisti.forEach(function (a) { (a.entrate || []).forEach(function (x) { if (x.doc === String(i.doc)) { o = a; e = x; } }); });
     if (!e) throw Error('Documento materiale ' + i.doc + ' non trovato fra le entrate da acquisto.');
     if (e.stornato) throw Error('Entrata già stornata.');
+    if(e.qm)throw Error('Entrata collegata al lotto QM '+e.qm+': serve una rettifica coordinata, non uno storno isolato.');
     if (o.fatturato > o.entrato - e.qta + 1e-9) throw Error('La merce è già fatturata dal fornitore: prima storna la fattura (MR8M).');
     if ((s.giacenze[o.materiale] || 0) < e.qta - 1e-9) throw Error('A magazzino non c\'è più tutta la merce di questa entrata: è già stata consumata.');
     if (e.danneggiati) throw Error('Parte di questa entrata è in stock bloccato (danneggiata): sblocca o rottama prima la merce in quarantena, oppure fai un reso al fornitore.');
@@ -165,6 +166,7 @@ window.ST4 = (function () {
       (ev.doc ? r.descrizione.indexOf(ev.doc) >= 0 : Math.abs(r.righe[0].importo - ev.valore) < 0.005); })[0];
     if (!r0) throw Error('Documento contabile dell\'evento non trovato.');
     if (ev.tipo === '101') {
+      if(ev.qm)throw Error('Versamento collegato al lotto QM '+ev.qm+': rettifica coordinata necessaria.');
       if ((s.giacenze[o.materiale] || 0) < ev.qta) throw Error('I pezzi versati sono già stati consumati o spediti.');
       if (s.wm && window.WM4.attivo(ev.data)) {
         var qs = window.WM4.quanti(function (q) { return q.rif === ev.doc && q.qta > 0; });
@@ -181,6 +183,7 @@ window.ST4 = (function () {
   function lt15(i) {
     var n = N(), w = S().wm; if (!w) throw Error('WMS non attivo.');
     var t = w.compiti.find(function (x) { return x.numero === String(i.compito); }); if (!t) throw Error('Compito inesistente.'); if (t.stato !== 'aperto') throw Error('Si annulla solo un compito aperto.');
+    if(t.qm)throw Error('Compito QM collegato alla decisione: non annullarlo isolatamente.');
     if(t.reverse)throw Error('Compito di reintegro RMA: completa la messa a posto RF collegata al controllo qualità; non annullarlo isolatamente.');
     if (t.tipo === 'BLOCCO') return window.WM4.annullaBlocco(i);
     t.stato = 'annullato'; t.motivo = 'annullato (LT15)' + (i.motivo ? ': ' + i.motivo : '');
