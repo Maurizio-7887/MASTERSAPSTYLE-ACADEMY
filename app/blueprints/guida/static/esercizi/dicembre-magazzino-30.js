@@ -49,7 +49,7 @@
   E.passi.forEach(function (p) { presenti[p.titolo] = true; });
   var mancanti = TOLGO.filter(function (t) { return !presenti[t]; });
   // il libro giornale spiegato è solo per Pistoia 80 ore: Firenze 30 ore resta senza ragioneria
-  var passi = E.passi.filter(function (p) { return TOLGO.indexOf(p.titolo) < 0 && !p.ragioneria; }).map(function (p) { return Object.assign({}, p); });
+  var passi = E.passi.filter(function (p) { return TOLGO.indexOf(p.titolo) < 0 && !p.ragioneria && !p.laboratorioAvanzato; }).map(function (p) { return Object.assign({}, p); });
 
   passi.push(
     {g: 'Verifica e consegna', titolo: 'Verifica finale del magazzino (essenziale)', dove: {ep: 'erp_magazzino.monitor'}, percorso: 'WMS → Monitor; WMS → Mappa',

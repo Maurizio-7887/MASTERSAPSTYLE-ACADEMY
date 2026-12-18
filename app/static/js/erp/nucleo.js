@@ -176,7 +176,7 @@
   }
 
   function crea(chiave) {
-    var S = null;
+    var S = null, scenarioDidattico = false;
     try { S = JSON.parse(localStorage.getItem(chiave) || 'null'); } catch (e) { S = null; }
     if (!S || S.lab !== 'erp') {
       // niente stato valido nel browser: prima di ripartire da zero si prova con il lavoro salvato sul server
@@ -195,12 +195,27 @@
     if (soloMagazzino) S.quizContabile = false;
     var N = {
       get S() { return S; },
+      // Esegue sincronicamente i motori ERP su una copia didattica indipendente.
+      // Nessuna scrittura in localStorage, evento o sostituzione dello stato del corsista.
+      // Il chiamante salva il risultato nel proprio archivio solo dopo i controlli.
+      conScenarioDidattico: function (istantanea, azione) {
+        if (scenarioDidattico) throw Error('Scenario didattico già in esecuzione.');
+        var principale = S;
+        S = istantanea ? JSON.parse(JSON.stringify(istantanea)) : completa(statoNuovo());
+        S.quizContabile = false; scenarioDidattico = true;
+        try {
+          var risultato = azione(N);
+          if (risultato && typeof risultato.then === 'function') throw Error('Lo scenario deve essere sincrono.');
+          return {stato: S, risultato: risultato};
+        } finally { S = principale; scenarioDidattico = false; }
+      },
       // Conti di dettaglio distinti: 10 resta il conto operativo storico, NON
       // un totale gerarchico. L'aggregato si calcola senza duplicare saldi.
       contiBancari: function () { return S.pianoDeiConti.filter(function (c) { return c.tipo === 'ATTIVO' && ['10', '10.02'].indexOf(c.codice) >= 0; }); },
       contoBancario: function (codice) { var c = String(codice == null || codice === '' ? '10' : codice).trim(); if (!N.contiBancari().some(function (x) { return x.codice === c; })) throw Error('Scegli un conto bancario valido (10 o 10.02).'); return c; },
       saldoBanche: function () { return r2(N.contiBancari().reduce(function (t, c) { return t + N.saldo(c.codice); }, 0)); },
       salva: function () {
+        if (scenarioDidattico) return;
         var prima = JSON.parse(JSON.stringify(baseRagioneria(S))), q = S.msaRagioneria;
         var visti = new Set(q.visti), aggiunti = 0;
         (S.registrazioni || []).forEach(function (r) {
@@ -217,7 +232,7 @@
         catch (e) { S.msaRagioneria = prima; throw Error('Memoria del browser piena.'); }
         if (aggiunti) window.dispatchEvent(new CustomEvent('msa:registrazioni-salvate'));
       },
-      azzera: function () { S = statoNuovo(); baseRagioneria(S); try { localStorage.setItem('msa-azzera-' + ((window.MSA_SYNC || {}).versione || ''), '1'); } catch (e) { /* ok */ } N.salva(); return S; },
+      azzera: function () { if (scenarioDidattico) throw Error('Reset non consentito nello scenario.'); S = statoNuovo(); baseRagioneria(S); try { localStorage.setItem('msa-azzera-' + ((window.MSA_SYNC || {}).versione || ''), '1'); } catch (e) { /* ok */ } N.salva(); return S; },
       fornitore: function (f) { var x = S.fornitori[f]; if (!x) throw Error('Fornitore ' + f + ' inesistente.'); return x; },
       numero: function (tipo) { return String(++S.numeri[tipo]); },
       data: function (d) { L.dataOk(d); if (!S.avviato) throw Error('Prima avvia il sistema (Dati di base → Avvia).'); if (d < S.avviato) throw Error('Data anteriore all\'avvio del sistema (' + L.fd(S.avviato) + ').'); if ((S.monthlyClosings || {})[String(d).slice(0,7)]) throw Error('Il mese ' + String(d).slice(0,7) + ' è chiuso. Riapri prima dal cockpit di chiusura mensile.'); return d; },
