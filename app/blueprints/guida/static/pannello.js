@@ -65,6 +65,9 @@
       // Questo NON modifica il libro giornale e non permette all'allievo
       // di autoattribuirsi una spunta "docente".
       var nota = ((C.progress_notes || {})[String(i)] || {});
+      if (p.laboratorioAvanzato) {
+        try { return p.fatto && p.fatto(h) ? 'auto' : ''; } catch (e) { return ''; }
+      }
       if (p.cpmVerificato) {
         try { if (p.fatto && p.fatto(h)) return 'auto'; } catch (e) { /* dato storico */ }
         return nota.giudizio === 'ok' ? 'docente' : '';
@@ -166,6 +169,9 @@
     (C.progress && Number(C.progress.totale) === N && Number.isInteger(serverPos) && serverPos >= 0 && serverPos < N
       ? serverPos : parseInt(ss(POS), 10));
   if (!(pos >= 0 && pos < N)) pos = primoDaFare();
+  // Un ex allievo arrivato alla vecchia consegna riprende dalla prima nuova attività non verificata.
+  var nuovoMancante = PASSI.findIndex(function(p,i){return p.laboratorioAvanzato && !stati[i];});
+  if (guidata && nuovoMancante >= 0 && pos > nuovoMancante) { pos = nuovoMancante; ss(POS,String(pos)); }
   // Ripresa dopo un salvataggio seguito subito da un cambio di pagina.
   if (guidata && stati[pos]) {
     // Riprendi un passo completato solo se TUTTI i precedenti sono validati.
@@ -280,6 +286,7 @@
     if (p.dove.esercizio) url.searchParams.set('esercizio', p.dove.esercizio);
     if (p.dove.sd) url.searchParams.set('sd', p.dove.sd);
     if (p.dove.pp) url.searchParams.set('pp', p.dove.pp);
+    if (p.dove.vista) url.searchParams.set('vista', p.dove.vista);
     // La selezione esplicita appartiene alla scheda del corso, non alla
     // sessione condivisa con altre schede del docente.
     if (E.codice === 'magazziniere-5' || E.codice === 'firenze-30' || E.codice === 'dicembre-magazzino' || E.codice === 'dicembre-magazzino-30')

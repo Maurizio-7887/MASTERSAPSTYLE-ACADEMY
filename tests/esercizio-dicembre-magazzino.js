@@ -24,7 +24,7 @@ const completo = f => { if (!S30) f(); };
   const E = w.MSA_ESERCIZIO;
   ok(E.codice === CODICE && E.verificaRagioneria === false, 'esercizio magazzino senza verifica di ragioneria');
   ok(E.mancanti.length === 0, 'tutti i passi di magazzino trovati nella versione con ragioneria: ' + E.mancanti.join(' | '));
-  ok(S30 ? E.passi.length >= 45 && E.passi.length <= 60 : E.passi.length >= 88, 'passi di magazzino: ' + E.passi.length);
+  ok(S30 ? E.passi.length === 56 : E.passi.length === 102, 'passi di magazzino: ' + E.passi.length);
   const rag = E.passi.filter(p => p.ragioneria);
   ok(S30 ? rag.length === 0 : rag.length === 8, 'libro giornale spiegato: ' + (S30 ? 'assente a Firenze' : '8 passi di lettura a Pistoia') + ' (' + rag.length + ')');
   ok(rag.every(p => !p.fatto && p.dove.ep === 'erp_magazzino.giornale'), 'i passi del libro giornale sono letture sulla pagina giusta');
@@ -45,12 +45,12 @@ const completo = f => { if (!S30) f(); };
 
 let memoria = null, ultima = null, codaMax = 0;
 let ULTIMI = null; const AUDIT = [];
-function apri(bp, pagina, corso) {
-  ULTIMI = [bp, pagina, corso];
+function apri(bp, pagina, corso, vista) {
+  ULTIMI = [bp, pagina, corso, vista];
   if (ultima) memoria = ultima.localStorage.getItem(CHIAVE) || memoria;
   if (ultima) ultima.close();
   // di solito l'allieva arriva dai menu, senza il corso nell'indirizzo: il divieto del quiz deve stare nell'azienda salvata
-  const w = new JSDOM('<!doctype html><body><div id="lab"></div></body>', {url: 'https://sim.local/vuoto/s4/' + (corso ? '?esercizio_guida=' + CODICE : ''), runScripts: 'outside-only'}).window;
+  const w = new JSDOM('<!doctype html><body><div id="lab"></div></body>', {url: 'https://sim.local/vuoto/s4/' + (corso || vista ? '?esercizio_guida=' + CODICE + (vista?'&vista='+vista:'') : ''), runScripts: 'outside-only'}).window;
   ultima = w;
   Object.defineProperty(w.HTMLElement.prototype,'offsetWidth',{get(){return 10;}}); Object.defineProperty(w.HTMLElement.prototype,'offsetHeight',{get(){return 10;}});
   w.HTMLElement.prototype.getBoundingClientRect=function(){return {top:100,bottom:120,left:0,right:10,width:10,height:20};}; w.HTMLElement.prototype.scrollIntoView=function(){};
@@ -103,7 +103,7 @@ const AUDITATI = {};
 function auditUno(prox, k1) { const k = k1 - 1;
   if (!prox || !prox.dove || !prox.dove.ep) { AUDIT.push([k + 2, prox ? prox.titolo : '?', 'senza pagina']); return; }
   const [bp, pg] = prox.dove.ep.split('.');
-  let q; try { q = apri(bp, pg); } catch (e) { AUDIT.push([k + 2, prox.titolo, 'PAGINA NON APRIBILE ' + prox.dove.ep + ': ' + e.message]); return; }
+  let q; try { q = apri(bp, pg, !!prox.dove.vista, prox.dove.vista); } catch (e) { AUDIT.push([k + 2, prox.titolo, 'PAGINA NON APRIBILE ' + prox.dove.ep + ': ' + e.message]); return; }
   const api = q.w.MSA_GUIDA_API, mancano = [];
   if (prox.puntiRF && /^RF (Inventario|Carico)/.test(prox.titolo)) {   // camminata come l'allieva: scheda, poi le caselle che compaiono
     for (const d of prox.punti) { const el = q.w.document.querySelector(d.sel); if (!el) { mancano.push(d.t + ' «' + d.nome + '»'); break; }
@@ -271,8 +271,38 @@ completo(() => {
 // il programma ha comunque tenuto la sua contabilità, in pareggio (per il docente)
 { const tot = p.S().registrazioni.reduce((v, r) => { r.righe.forEach(x => v[x.dareAvere === 'DARE' ? 0 : 1] += x.importo); return v; }, [0, 0]); vicino(tot[0], tot[1], 'giornale automatico in pareggio'); }
 // tutti i passi automatici spuntati
-{ const passi = p.w.MSA_ESERCIZIO.passi; passi.forEach(x => { if (x.fatto) ok(x.fatto({S: p.S()}), 'spunta finale: ' + x.titolo); }); }
+{ const passi = p.w.MSA_ESERCIZIO.passi; passi.forEach(x => { if (x.fatto) ok(x.laboratorioAvanzato ? !x.fatto({S: p.S()}) : x.fatto({S: p.S()}), 'spunta finale storica: ' + x.titolo); }); }
+// Conserva la fixture storica per i correttori dei corsi precedenti.
 fs.writeFileSync(path.join(__dirname, 'fixtures', CODICE + '-finale.json'), JSON.stringify(p.S()));
+// Missione avanzata: apertura diretta dalla guida, campi e pulsanti effettivi,
+// salvataggio e ripresa a metà, otto spunte e nessuna modifica al caso storico.
+if (!S30) {
+  const principale = JSON.parse(JSON.stringify(p.S()));
+  p = apri('erp_magazzino','monitor',true,'wave-corso');
+  const esiti = () => p.w.MSA_ESERCIZIO.passi.filter(x=>x.laboratorioAvanzato==='wave');
+  function azione(k,a,v) {
+    const step=esiti()[k], btn=step.punti.find(x=>x.t==='pulsante'&&x.sel&&x.sel.includes('wavecorso'));
+    ok(!!(btn&&p.lab.querySelector(btn.sel)), 'pulsante Virgilio presente: '+step.titolo);
+    for(const id of Object.keys(v))ok(!!p.lab.querySelector('#wavecorso-'+id),'campo missione: '+id);
+    ok(esiti().filter(x=>x.fatto({S:p.S()})).length===k,'spunte prima di '+a);
+    p.fai('wavecorso',v,a);
+    ok(esiti().filter(x=>x.fatto({S:p.S()})).length===k+1,'spunta dopo '+a);
+    let st=JSON.parse(JSON.stringify(p.S()));delete st.msaMagazzinoAvanzato;
+    ok(JSON.stringify(st)===JSON.stringify(principale),'archivio storico invariato: '+a);
+  }
+  azione(0,'start',{});azione(1,'criticita',{fine:'08:30',minPack:'25'});
+  azione(2,'ottimizza',{fine:'08:30',minPack:'5'});
+  let s=p.S().msaMagazzinoAvanzato.wave.stato, beta=s.consegne.find(c=>c.cliente==='C100').numero,delta=s.consegne.find(c=>c.cliente==='C200').numero;
+  azione(3,'rilascia',{consegna:beta});
+  p=apri('erp_magazzino','monitor',true,'wave-corso');
+  let t=p.S().msaMagazzinoAvanzato.wave.stato.wm.compiti[0];
+  azione(4,'rf',{compito:t.numero,da:t.da,udc:t.udc,a:t.a,qta:String(t.qta)});
+  azione(5,'pack',{consegna:beta,imballo:'EUR',perCollo:'20'});
+  azione(6,'residuo',{consegna:delta,mancanti:'10'});
+  azione(7,'controllo',{scaffale:'10',spedizione:'20',im:'30',quadratura:'quadra'});
+  ok(/Missione completata/.test(p.testo()),'missione completata visibile');
+  ok(p.w.MSA_ESERCIZIO.passi.at(-1).titolo==='Consegna il lavoro al docente','consegna dopo missione');
+}
 if (errori) { console.log('✗ dicembre in magazzino: ' + errori + ' errori su ' + controlli + ' controlli'); process.exit(1); }
 AUDIT.forEach(a => { if (/NON TROVATI|NON APRIBILE/.test(a[2]) && !/allievo\.consegna/.test(a[2])) ok(false, 'guida, passo ' + a[0] + ' «' + a[1] + '»: ' + a[2]); });
 ok(AUDIT.length >= (S30 ? 50 : 90), 'guida controllata passo per passo sulla sua pagina: ' + AUDIT.length + ' passi, caselle e pulsanti trovati');

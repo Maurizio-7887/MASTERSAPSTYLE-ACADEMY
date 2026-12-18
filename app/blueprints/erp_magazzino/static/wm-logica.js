@@ -2574,7 +2574,83 @@ window.WM4 = (function () {
       return {mat: m, um: S().materiali[m].um, w100: r2(somma(function () { return true; }) - viaggio - dep), viaggio: viaggio, d200: dep, contabile: r2(S().giacenze[m] || 0)};
     });
   }
-  return {sopReport,sopCheck,sopReset,ioReport,ioPolicy,ioSave,ioCreateRda,creaPrelievoSQ,annullaSQ,uscitaSQ,entrataQM:entrataQM,rilascioQM:rilascioQM,scartoQM:scartoQM,reverseCasi:reverseCasi,reverseApri:reverseApri,reverseAutorizza:reverseAutorizza,reverseRisolvi:reverseRisolvi,reverseRicevi:reverseRicevi,reverseEntrata:reverseEntrata,reverseQualita:reverseQualita,reverseCredito:reverseCredito,reverseConsuntivo:reverseConsuntivo,reverseVerificaRiserva:reverseVerificaRiserva,reverseVerificaCredito:reverseVerificaCredito,monitorReverse:monitorReverse,configStaging:configStaging,salvaConfigStaging:salvaConfigStaging,monitorStaging:monitorStaging,assegnaStaging:assegnaStaging,rimuoviStaging:rimuoviStaging,pianoOndate:pianoOndate,rilasciaOndataPianificata:rilasciaOndataPianificata,prioritaAttiva:prioritaAttiva,configuraPriorita:configuraPriorita,impostaUrgenzaPicking:impostaUrgenzaPicking,monitorPrioritaPicking:monitorPrioritaPicking,codaCompiti:codaCompiti,regoleReintegro:regoleReintegro,salvaRegolaReintegro:salvaRegolaReintegro,rimuoviRegolaReintegro:rimuoviRegolaReintegro,proposteReintegro:proposteReintegro,creaReintegro:creaReintegro,controlTower:controlTower,confrontaTower:confrontaTower,economiaTower:economiaTower,simulaFlussi:simulaFlussi,statoFlussi:statoFlussi,produttivitaTurno:produttivitaTurno,geometriaUbic:geometriaUbic,tragitto:tragitto,tariffeLogistica:tariffeLogistica,salvaTariffeLogistica:salvaTariffeLogistica,stimaCompito:stimaCompito,simulaTragitti:simulaTragitti,applicaSequenzaTragitti:applicaSequenzaTragitti,costiLogistica:costiLogistica,indisponibilitaRisorse:indisponibilitaRisorse,programmaIndisponibilita:programmaIndisponibilita,revocaIndisponibilita:revocaIndisponibilita,CARRELLI:CARRELLI,ABILITAZIONI:ABILITAZIONI,pianiRisorse:pianiRisorse,pianoCompito:pianoCompito,requisitoCompito:requisitoCompito,pianificaCompito:pianificaCompito,propostaRisorse:propostaRisorse,pianificaAutomatico:pianificaAutomatico,avviaCompito:avviaCompito,annullaPiano:annullaPiano,monitorRisorse:monitorRisorse,YARD_POSTI:YARD_POSTI,BAIE_GR:BAIE_GR,visiteYard:visiteYard,prenotaInbound:prenotaInbound,registraOutbound:registraOutbound,ingressoYard:ingressoYard,attraccaInbound:attraccaInbound,liberaInbound:liberaInbound,annullaVisita:annullaVisita,uscitaYard:uscitaYard,monitorYard:monitorYard,verificaMigoYard:verificaMigoYard,registraMigoYard:registraMigoYard,verificaFinestraUscita:verificaFinestraUscita,visitaTrasporto:visitaTrasporto,verificaAttraccoOut:verificaAttraccoOut,attraccoOut:attraccoOut,rilascioOut:rilascioOut,TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
+  // ── Missione obbligatoria WAVE del corso Magazzino 5.0 (scenario isolato) ──
+  var WAVE_DATA='2027-01-05', WAVE_BASE={data:WAVE_DATA,inizio:'08:00',fine:'08:30',addettiPick:2,addettiPack:1,minPack:25,maxConsegne:1,buffer:15,sogliaBaie:85,imballo:'EUR'};
+  var WAVE_AZIONI=['start','criticita','ottimizza','rilascia','rf','pack','residuo','controllo'];
+  function waveCorsoEsiti(m) {
+    var a=m&&m.stato,ev=m&&m.evidenze||{},w=a&&a.wm||{},cs=a&&a.consegne||[],urgent=cs.find(c=>c.cliente==='C100'),later=cs.find(c=>c.cliente==='C200'),tasks=w.compiti||[],waves=w.ondateRilasciate||[],colli=a&&a.sped&&a.sped.colli||[];
+    var ready=!!(a&&urgent&&later&&w.attivo&&a.giacenze['TR-STD']===30);
+    var crit=ready&&!!(ev.criticita&&ev.criticita.ondate.length===0&&ev.criticita.rinvii.length===2);
+    var opt=crit&&!!(ev.ottimizza&&ev.ottimizza.ondate.length===1&&ev.ottimizza.ondate[0].consegne[0].numero===urgent.numero&&ev.ottimizza.rinvii.some(r=>r.consegna===later.numero&&/mancano/i.test(r.motivo)));
+    var rel=opt&&waves.length===1&&waves[0].pianificata===true&&waves[0].consegne.length===1&&waves[0].consegne[0]===urgent.numero&&later.ondata==='in attesa'&&tasks.length===1&&tasks[0].consegna===urgent.numero&&tasks[0].tipo==='PICK'&&tasks[0].qta===20;
+    var picked=rel&&tasks[0].stato==='confermato'&&tasks[0].qtaEff===20&&w.quant.filter(q=>q.ubic==='GI-ZONE'&&q.mat==='TR-STD').reduce((n,q)=>n+q.qta,0)===20;
+    var packed=picked&&colli.length===1&&colli[0].consegna===urgent.numero&&colli[0].qta===20&&/^\d{18}$/.test(colli[0].sscc);
+    var residual=packed&&!!(ev.residuo&&ev.residuo.ondate.length===0&&ev.residuo.rinvii.some(r=>r.consegna===later.numero&&/mancano/i.test(r.motivo)));
+    var checked=residual&&!!(ev.controllo&&ev.controllo.quadratura.every(q=>q.ok)&&ev.controllo.scaffale===10&&ev.controllo.spedizione===20&&ev.controllo.aperti===0&&ev.controllo.uscite===0);
+    return [ready,crit,opt,rel,picked,packed,residual,checked].map(Boolean);
+  }
+  function waveCorso() {
+    var m=(S().msaMagazzinoAvanzato||{}).wave||null;
+    return {missione:m,esiti:waveCorsoEsiti(m),prossimo:WAVE_AZIONI[waveCorsoEsiti(m).findIndex(x=>!x)]||''};
+  }
+  function waveCorsoAzione(azione,i) {
+    i=i||{};var n=N(),main=n.S,old=waveCorso(),prev=old.missione,k=WAVE_AZIONI.indexOf(azione);
+    if(k<0||old.prossimo!==azione)throw Error('Completa prima il passaggio richiesto dal tutor; non duplicare le operazioni.');
+    var ev=prev?JSON.parse(JSON.stringify(prev.evidenze)):{};
+    var risultato=n.conScenarioDidattico(prev&&prev.stato,function(){
+      var s=S(),SP=window.SP4;
+      if(azione==='start'){
+        s.avviato='2027-01-01';attiva({data:'2027-01-02'});SP.SP();
+        n.movimento('TR-STD',30,'2027-01-03','101','WAVE-APERTURA',{lotto:'WAVE-L1'});
+        var q=nuovoQuant('01-01-1','TR-STD',30,String(n.numero('udc')),'2027-01-03','WAVE-APERTURA');q.lotto='WAVE-L1';q.docOrigine='WAVE-APERTURA';
+        W().ondate=true;
+        [['C200','2027-01-06'],['C100',WAVE_DATA]].forEach(row=>{
+          var o={numero:String(n.numero('ordine')),cliente:row[0],materiale:'TR-STD',qta:20,consegnato:0,consegnaRichiesta:row[1],data:'2027-01-04'};
+          s.ordini.push(o);var c={numero:String(n.numero('consegna')),tipo:'LF',ordine:o.numero,cliente:o.cliente,materiale:o.materiale,qta:20,data:WAVE_DATA,pgi:false,wm:true};
+          s.consegne.push(c);creaPrelievo(c,WAVE_DATA);
+        });
+        return 'Scenario avviato: 30 transenne, due consegne da 20.';
+      }
+      var urgente=s.consegne.find(c=>c.cliente==='C100'),ordinaria=s.consegne.find(c=>c.cliente==='C200');
+      if(azione==='criticita'||azione==='ottimizza'){
+        var config=Object.assign({},WAVE_BASE,{fine:String(i.fine||''),minPack:Number(i.minPack)});
+        if(config.fine!=='08:30'||config.minPack!==(azione==='criticita'?25:5))throw Error('Imposta fine turno 08:30 e '+(azione==='criticita'?25:5)+' minuti per collo, come richiesto.');
+        var piano=pianoOndate(config);ev[azione]=piano;
+        return azione==='criticita'?'Simulazione registrata: verifica i due rinvii.':'Piano ottimizzato: verifica la precedenza di Beta e lo stock mancante per Delta.';
+      }
+      if(azione==='rilascia'){
+        if(String(i.consegna)!==urgente.numero)throw Error('Seleziona la consegna con termine cliente più vicino, dopo aver letto il piano.');
+        var p=ev.ottimizza;rilasciaOndataPianificata(Object.assign({},p.parametri,{firma:p.firma}));
+        return 'Prima ondata rilasciata: il compito PICK riserva 20 pezzi, senza uscita merci.';
+      }
+      if(azione==='rf'){
+        var t=W().compiti[0];
+        if(String(i.compito)!==t.numero||String(i.da).trim()!==t.da||String(i.udc).trim()!==t.udc||String(i.a).trim()!==t.a||Number(i.qta)!==t.qta)throw Error('Scansione non coerente con il compito: verifica origine, UdC, quantità e destinazione.');
+        conferma({compito:i.compito,da:i.da,udc:i.udc,a:i.a,qta:i.qta,data:WAVE_DATA,risorsa:'MAG01 Marco'});
+        return 'Compito confermato nel motore RF; merce in GI-ZONE.';
+      }
+      if(azione==='pack'){
+        if(String(i.consegna)!==urgente.numero||i.imballo!=='EUR'||Number(i.perCollo)!==20)throw Error('Imballa la consegna prelevata: EUR, 20 pezzi per collo.');
+        SP.imballa({consegna:i.consegna,imballo:i.imballo,perCollo:i.perCollo,data:WAVE_DATA});
+        return 'Imballo creato: un SSCC da 20 pezzi.';
+      }
+      if(azione==='residuo'){
+        if(String(i.consegna)!==ordinaria.numero||Number(i.mancanti)!==10)throw Error('Identifica la consegna rinviata e calcola il fabbisogno residuo non coperto.');
+        ev.residuo=pianoOndate(ev.ottimizza.parametri);
+        return 'Ricalcolo registrato: Delta rimane in attesa, mancano 10 pezzi. Non forzare un rilascio.';
+      }
+      var stock=quanti(q=>q.mat==='TR-STD'),quad=quadratura(),riep={quadratura:quad,scaffale:stock.filter(q=>q.ubic==='01-01-1').reduce((a,q)=>a+q.qta,0),spedizione:stock.filter(q=>q.ubic==='GI-ZONE').reduce((a,q)=>a+q.qta,0),aperti:aperti().length,uscite:s.movimenti.filter(m=>String(m.tipo)==='601').length};
+      if(Number(i.scaffale)!==riep.scaffale||Number(i.spedizione)!==riep.spedizione||Number(i.im)!==30||i.quadratura!=='quadra')throw Error('Confronta scorta IM, scaffale, GI-ZONE e quadratura nel consuntivo.');
+      ev.controllo=riep;return 'Missione verificata: IM = WMS, 10 a scaffale, 20 in GI-ZONE, nessuna uscita merci.';
+    });
+    var missione={versione:1,stato:risultato.stato,evidenze:ev,log:(prev&&prev.log||[]).concat([{azione:azione,input:Object.assign({},i),esito:risultato.risultato}])};
+    if(!waveCorsoEsiti(missione)[k])throw Error('Esito operativo non coerente: nessuna modifica salvata.');
+    var archivio=main.msaMagazzinoAvanzato,nuovo=Object.assign({},archivio,{wave:missione});main.msaMagazzinoAvanzato=nuovo;
+    try{n.salva();}catch(err){if(archivio)main.msaMagazzinoAvanzato=archivio;else delete main.msaMagazzinoAvanzato;throw err;}
+    return '<p>'+L.esc(risultato.risultato)+'</p>';
+  }
+
+  return {waveCorso,waveCorsoAzione,waveCorsoEsiti,sopReport,sopCheck,sopReset,ioReport,ioPolicy,ioSave,ioCreateRda,creaPrelievoSQ,annullaSQ,uscitaSQ,entrataQM:entrataQM,rilascioQM:rilascioQM,scartoQM:scartoQM,reverseCasi:reverseCasi,reverseApri:reverseApri,reverseAutorizza:reverseAutorizza,reverseRisolvi:reverseRisolvi,reverseRicevi:reverseRicevi,reverseEntrata:reverseEntrata,reverseQualita:reverseQualita,reverseCredito:reverseCredito,reverseConsuntivo:reverseConsuntivo,reverseVerificaRiserva:reverseVerificaRiserva,reverseVerificaCredito:reverseVerificaCredito,monitorReverse:monitorReverse,configStaging:configStaging,salvaConfigStaging:salvaConfigStaging,monitorStaging:monitorStaging,assegnaStaging:assegnaStaging,rimuoviStaging:rimuoviStaging,pianoOndate:pianoOndate,rilasciaOndataPianificata:rilasciaOndataPianificata,prioritaAttiva:prioritaAttiva,configuraPriorita:configuraPriorita,impostaUrgenzaPicking:impostaUrgenzaPicking,monitorPrioritaPicking:monitorPrioritaPicking,codaCompiti:codaCompiti,regoleReintegro:regoleReintegro,salvaRegolaReintegro:salvaRegolaReintegro,rimuoviRegolaReintegro:rimuoviRegolaReintegro,proposteReintegro:proposteReintegro,creaReintegro:creaReintegro,controlTower:controlTower,confrontaTower:confrontaTower,economiaTower:economiaTower,simulaFlussi:simulaFlussi,statoFlussi:statoFlussi,produttivitaTurno:produttivitaTurno,geometriaUbic:geometriaUbic,tragitto:tragitto,tariffeLogistica:tariffeLogistica,salvaTariffeLogistica:salvaTariffeLogistica,stimaCompito:stimaCompito,simulaTragitti:simulaTragitti,applicaSequenzaTragitti:applicaSequenzaTragitti,costiLogistica:costiLogistica,indisponibilitaRisorse:indisponibilitaRisorse,programmaIndisponibilita:programmaIndisponibilita,revocaIndisponibilita:revocaIndisponibilita,CARRELLI:CARRELLI,ABILITAZIONI:ABILITAZIONI,pianiRisorse:pianiRisorse,pianoCompito:pianoCompito,requisitoCompito:requisitoCompito,pianificaCompito:pianificaCompito,propostaRisorse:propostaRisorse,pianificaAutomatico:pianificaAutomatico,avviaCompito:avviaCompito,annullaPiano:annullaPiano,monitorRisorse:monitorRisorse,YARD_POSTI:YARD_POSTI,BAIE_GR:BAIE_GR,visiteYard:visiteYard,prenotaInbound:prenotaInbound,registraOutbound:registraOutbound,ingressoYard:ingressoYard,attraccaInbound:attraccaInbound,liberaInbound:liberaInbound,annullaVisita:annullaVisita,uscitaYard:uscitaYard,monitorYard:monitorYard,verificaMigoYard:verificaMigoYard,registraMigoYard:registraMigoYard,verificaFinestraUscita:verificaFinestraUscita,visitaTrasporto:visitaTrasporto,verificaAttraccoOut:verificaAttraccoOut,attraccoOut:attraccoOut,rilascioOut:rilascioOut,TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
     inviaTerzista: inviaTerzista, consumaTerzista: consumaTerzista, spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, creaPrelievoReso: creaPrelievoReso, frazionaUdc: frazionaUdc, accorpaUdc: accorpaUdc, udcRiconfezionabili: udcRiconfezionabili, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
     pianoUscitaSpedizione: pianoUscitaSpedizione, uscitaSpedizione: uscitaSpedizione, approvvigiona: approvvigiona, consumaPSA: consumaPSA, trasferisci: trasferisci, conferma: conferma, letturaUdcValida: letturaUdcValida, residuoRecupero: residuoRecupero, recuperiPendenti: recuperiPendenti, recuperaPrelievo: recuperaPrelievo, annulla: annulla, quadratura: quadratura,
     entrataBloccata: entrataBloccata, blocca: blocca, annullaBlocco: annullaBlocco, sblocca: sblocca, rottama: rottama, bloccati: bloccati, bloccato: bloccato,

@@ -23,7 +23,7 @@
   }
   function navMonitor(){
     var vista=radice.dataset.monitorVista||'operativo';
-    return '<div class="lab-filtro" style="gap:8px;margin-bottom:12px">'+[['operativo','Monitor operativo'],['reintegro','Reintegro picking'],['priorita','Priorità picking'],['ondate','Wave Management'],['staging','Staging e packing'],['consolidamento','Consolidamento trasporti'],['tms','Transportation Management'],['reverse','Reverse Logistics'],['qm','Quality Management'],['inventory','Inventory Optimization'],['sop','Demand Planning / S&OP'],['yard','Piazzale e ricevimento'],['risorse','Operatori e carrelli'],['tragitti','Tragitti e costi'],['flussi','Flussi e congestione'],['tower','Control Tower']].map(function(x){return '<button type="button" class="lab-btn '+(x[0]===vista?'':'sec')+'" data-monitor-vista="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
+    return '<div class="lab-filtro" style="gap:8px;margin-bottom:12px">'+[['operativo','Monitor operativo'],['reintegro','Reintegro picking'],['priorita','Priorità picking'],['ondate','Wave Management'],...((S().corsoMagazzino==='dicembre-magazzino'||window.MSA_CORSO_GUIDA==='dicembre-magazzino'||new URLSearchParams(location.search).get('esercizio_guida')==='dicembre-magazzino')?[['wave-corso','Missione Wave · corso']]:[]),['staging','Staging e packing'],['consolidamento','Consolidamento trasporti'],['tms','Transportation Management'],['reverse','Reverse Logistics'],['qm','Quality Management'],['inventory','Inventory Optimization'],['sop','Demand Planning / S&OP'],['yard','Piazzale e ricevimento'],['risorse','Operatori e carrelli'],['tragitti','Tragitti e costi'],['flussi','Flussi e congestione'],['tower','Control Tower']].map(function(x){return '<button type="button" class="lab-btn '+(x[0]===vista?'':'sec')+'" data-monitor-vista="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
   }
   function collegaNavMonitor(){radice.querySelectorAll('[data-monitor-vista]').forEach(function(b){b.onclick=function(){radice.dataset.monitorVista=b.dataset.monitorVista;rendi();};});}
   function dataPiano(){return radice.dataset.giornoPiano||WM.oggi()||W().attivo;}
@@ -218,6 +218,26 @@
       L.scheda('','Interventi operativi','Preallarmi condivisi con la Logistics Control Tower',L.tabella(['Livello','Riferimento','Criticità','Azione'],m.allarmi.map(a=>[e(a.livello.toUpperCase()),e(a.rif),e(a.testo),e(a.azione)]),'Nessuna criticità di staging attiva.')+'<button class="lab-btn" type="button" data-monitor-vista="ondate">Pianifica nuove ondate</button> <button class="lab-btn sec" type="button" data-monitor-vista="tower">Apri Logistics Control Tower</button>');
     L.collega(radice,'stcfg',{save:WM.salvaConfigStaging},rendi);L.collega(radice,'starea',{assign:WM.assegnaStaging,remove:WM.rimuoviStaging},rendi);collegaNavMonitor();
   }
+  function mostraWaveCorso(){
+    var r=WM.waveCorso(),m=r.missione,a=m&&m.stato,ev=m&&m.evidenze||{},cs=a?a.consegne:[],ts=a?a.wm.compiti:[],colli=a&&a.sped?a.sped.colli:[],prossimo=r.prossimo;
+    var labels={start:'Avvia scenario Wave',criticita:'Simula turno critico',ottimizza:'Simula turno ottimizzato',rilascia:'Rilascia prima ondata',rf:'Conferma scansioni RF',pack:'Crea collo SSCC',residuo:'Ricalcola arretrato',controllo:'Verifica consuntivo'};
+    var opt=[['','— seleziona consegna —']].concat(cs.map(c=>[c.numero,c.numero+' · '+a.clienti[c.cliente].nome]));
+    var fields={start:[],criticita:[['fine','Fine turno HH:MM','text',''],['minPack','Minuti per collo','num','']],ottimizza:[['fine','Fine turno HH:MM','text',''],['minPack','Minuti per collo','num','']],rilascia:[['consegna','Consegna da rilasciare','select','',opt]],rf:[['compito','Numero compito','text',''],['da','Origine','text',''],['udc','UdC','text',''],['qta','Quantità','num',''],['a','Destinazione','text','']],pack:[['consegna','Consegna da imballare','select','',opt],['imballo','Imballo','select','',[['','— seleziona —'],['EUR','EUR · pallet europeo']]],['perCollo','Pezzi per collo','num','']],residuo:[['consegna','Consegna rinviata','select','',opt],['mancanti','Pezzi mancanti','num','']],controllo:[['scaffale','Pezzi a scaffale','num',''],['spedizione','Pezzi in GI-ZONE','num',''],['im','Giacenza IM','num',''],['quadratura','Esito quadratura','select','',[['','— seleziona —'],['quadra','IM = WMS'],['nonquadra','IM diverso da WMS']]]]};
+    function piano(nome,p){if(!p)return '';return L.scheda('',nome,'Risultati calcolati dal WMS',L.tabella(['Ondata','Consegna','Fine picking','Fine packing'],p.ondate.flatMap(o=>o.consegne.map(c=>[e(o.proposta),e(c.numero),e(o.finePick),e(o.finePack)])),'Nessuna ondata fattibile.')+L.tabella(['Consegna rinviata','Motivo'],p.rinvii.map(x=>[e(x.consegna),e(x.motivo)]),'Nessun rinvio.'));}
+    var q=a?a.wm.quant.filter(x=>x.mat==='TR-STD'&&x.qta):[];
+    radice.innerHTML=navMonitor()+L.scheda('','Missione Wave Management · corso Magazzino 5.0','Scenario operativo del 5 gennaio 2027',
+      '<p><b>'+r.esiti.filter(Boolean).length+' / 8 passaggi verificati</b></p><p>Il capo magazzino dispone di 30 transenne. Beta ne chiede 20 entro il 5 gennaio, Delta 20 entro il 6 gennaio. Il turno è 08:00–08:30, due coppie picking e un addetto packing. Dimensiona la capacità, rilascia solo il lavoro fattibile e verifica lo stock.</p><p class="lab-nota">Archivio della missione separato dal tuo esercizio di dicembre: i movimenti e i documenti storici restano invariati. Ogni esito viene salvato con il tuo lavoro.</p>')+
+      (a?L.scheda('','Consegne e giacenze','TR-STD · pezzi',L.tabella(['Consegna','Cliente','Termine','Richiesti›','Ondata'],cs.map(c=>[e(c.numero),e(a.clienti[c.cliente].nome),fd(a.ordini.find(o=>o.numero===c.ordine).consegnaRichiesta),c.qta,e(c.ondata)]))+L.tabella(['Ubicazione','UdC','Quantità›'],q.map(x=>[e(x.ubic),e(x.udc),x.qta]))+'<p>Giacenza IM: <b>'+a.giacenze['TR-STD']+' pz</b></p>'):'')+
+      piano('Simulazione con packing lento',ev.criticita)+piano('Simulazione ottimizzata',ev.ottimizza)+
+      (ts.length?L.scheda('','Missioni PICK','Leggi le etichette simulate per la conferma RF',tabCompiti(ts)):'')+
+      (colli.length?L.scheda('','Colli preparati','Identificativi SSCC',L.tabella(['SSCC','Consegna','Pezzi›'],colli.map(c=>[e(c.sscc),e(c.consegna),c.qta]))):'')+
+      piano('Ricalcolo dopo picking e packing',ev.residuo)+
+      (prossimo?L.scheda('','Operazione richiesta',labels[prossimo],L.modulo('wavecorso',fields[prossimo],[[prossimo,labels[prossimo]]])):L.scheda('','Missione completata','8 verifiche operative superate','<p>✓ Torna a Virgilio e prosegui con la consegna del lavoro.</p>'))+
+      (m?L.scheda('','Registro operazioni','Risultati salvati della missione',L.tabella(['Operazione','Esito'],m.log.map(x=>[e(labels[x.azione]),e(x.esito)]))):'');
+    if(prossimo){var az={};az[prossimo]=v=>WM.waveCorsoAzione(prossimo,v);L.collega(radice,'wavecorso',az,rendi);}
+    collegaNavMonitor();
+  }
+
   function mostraOndate(){
     var ds=radice.dataset,base=WM.oggi()>W().attivo?WM.oggi():W().attivo,cfg={};
     try{cfg=JSON.parse(ds.waveConfig||'{}');}catch(err){cfg={};}
@@ -879,7 +899,7 @@
       // Il link didattico apre la vista Control Tower una sola volta; i tab restano navigabili.
       if (!radice.dataset.monitorVista) {
         radice.dataset.monitorVista='operativo';
-        try { var richiesta=new URLSearchParams(location.search).get('vista'); if(['tower','reintegro','priorita','ondate','staging','consolidamento','tms','reverse','qm','inventory','sop'].includes(richiesta))radice.dataset.monitorVista=richiesta; } catch (x) { /* default operativo */ }
+        try { var richiesta=new URLSearchParams(location.search).get('vista'); if(['tower','reintegro','priorita','ondate','wave-corso','staging','consolidamento','tms','reverse','qm','inventory','sop'].includes(richiesta))radice.dataset.monitorVista=richiesta; } catch (x) { /* default operativo */ }
       }
       if(radice.dataset.monitorVista==='sop'){mostraSop();return;}
       if(radice.dataset.monitorVista==='inventory'){mostraInventory();return;}
@@ -888,6 +908,7 @@
       if(radice.dataset.monitorVista==='tms'){mostraTMS();return;}
       if(radice.dataset.monitorVista==='consolidamento'){mostraConsolidamento();return;}
       if(radice.dataset.monitorVista==='staging'){mostraStaging();return;}
+      if(radice.dataset.monitorVista==='wave-corso'){mostraWaveCorso();return;}
       if(radice.dataset.monitorVista==='ondate'){mostraOndate();return;}
       if(radice.dataset.monitorVista==='priorita'){mostraPrioritaPicking();return;}
       if(radice.dataset.monitorVista==='reintegro'){mostraReintegro();return;}
