@@ -2337,6 +2337,129 @@ window.WM4 = (function () {
   }
   // La simulazione non genera documenti. Su conferma esplicita solo una RDA
   // per un riordino suggerito oggi, ricalcolata sullo stato corrente.
+  // Demand Planning / S&OP: monthly, unconstrained planning, not an execution transaction.
+  // Historical demand = customer shipments 601 net of matched 602; returns do not cancel demand.
+  var SOP_METHODS=['media','trend','stagionale'];
+  function sopMonth(d,n){var t=new Date(d.slice(0,7)+'-01T00:00:00Z');t.setUTCMonth(t.getUTCMonth()+n);return t.toISOString().slice(0,10);}
+  function sopForecast(xs,method,h){
+    if(method==='firm')return 0;
+    if(method==='stagionale')return xs[xs.length-12+(h-1)%12];
+    if(method==='media')return ioSum(xs.slice(-3))/3;
+    var n=xs.length,mx=(n-1)/2,my=ioSum(xs)/n,den=ioSum(xs.map((_,j)=>(j-mx)**2));
+    var slope=den?ioSum(xs.map((y,j)=>(j-mx)*(y-my)))/den:0;
+    return Math.max(0,my+slope*(n-1+h-mx));
+  }
+  function sopErrors(pairs){
+    if(!pairs.length)return {n:0,mae:null,rmse:null,mape:null,wape:null,bias:null,biasPct:null,mapeN:0};
+    var err=pairs.map(x=>x.forecast-x.actual),abs=ioSum(err,Math.abs),total=ioSum(pairs,x=>x.actual),nz=pairs.filter(x=>x.actual>0),n=pairs.length;
+    return {n,mae:r2(abs/n),rmse:r2(Math.sqrt(ioSum(err,x=>x*x)/n)),mape:nz.length?r2(100*ioSum(nz,x=>Math.abs(x.forecast-x.actual)/x.actual)/nz.length):null,wape:total?r2(100*abs/total):null,bias:r2(ioSum(err)/n),biasPct:total?r2(100*ioSum(err)/total):null,mapeN:nz.length};
+  }
+  function sopModel(hist,requested){
+    var xs=hist.map(x=>x.qta),n=xs.length,available=n>=6&&xs.some(x=>x>0)?SOP_METHODS.filter(m=>m!=='stagionale'||n>=24):[];
+    // Same holdout origins for each candidate; only training months before the evaluated month.
+    // Keep at least 3 training months for MA/trend and 12 for seasonal naive.
+    var start=Math.max(n-6,available.includes('stagionale')?12:3),scores=available.map(method=>{
+      var pairs=xs.slice(start).map((actual,j)=>({mese:hist[start+j].mese,actual,forecast:r2(sopForecast(xs.slice(0,start+j),method,1))}));
+      return {method,...sopErrors(pairs),pairs};
+    });
+    var sorted=scores.slice().sort((a,b)=>(a.wape??a.mae)-(b.wape??b.mae)||a.mae-b.mae||SOP_METHODS.indexOf(a.method)-SOP_METHODS.indexOf(b.method));
+    var method=requested==='auto'?(sorted[0]?.method||'firm'):available.includes(requested)?requested:'firm';
+    return {history:hist,method,scores,metrics:scores.find(x=>x.method===method)||sopErrors([]),forecast:h=>r2(Math.max(0,sopForecast(xs,method,h)))};
+  }
+  function sopReport(i){
+    richiesto();i=i||{};
+    var source=i.source??'demo',method=i.method??'auto';
+    if(!['demo','erp'].includes(source)||!['auto',...SOP_METHODS].includes(method))throw Error('Scegli una fonte e un metodo validi.');
+    var p={source,method,growth:ioNumber(i.growth??100,'Domanda %',0,300,false),promo:ioNumber(i.promo??0,'Promozione %',0,200,false),promoMonth:ioNumber(i.promoMonth??3,'Mese promozione',1,12,true),hours:ioNumber(i.hours??8,'Ore per centro / giorno lavorativo',0,16,false),delay:ioNumber(i.delay??0,'Ritardo fornitore (giorni)',0,90,true)};
+    var s=S(),demo=source==='demo',date=demo?'2027-01-01':(oggi()>W().attivo?oggi():W().attivo),first=sopMonth(date,0),hist=demo?{righe:[],storniNonAbbinati:0}:ioDemandHistory(date),months=Array.from({length:12},(_,j)=>{
+      var start=j===0?date:sopMonth(first,j),end=ctGiorno(sopMonth(first,j+1),-1),work=0;
+      for(var d=start;d<=end;d=ctGiorno(d,1)){var w=new Date(d+'T00:00:00Z').getUTCDay();if(w>0&&w<6)work++;}
+      return {mese:sopMonth(first,j).slice(0,7),start,end,work,centri:{},rows:[]};
+    }),warnings=[],trace=demo?null:window.QM4?.trMonitor?.(date),tl=new Map((trace?.lotti||[]).map(l=>[JSON.stringify([l.mat,l.lotto]),l])),holds=demo?null:window.QM4?.trHoldSet?.(),flows=demo?{dem:{},arr:{},unc:{}}:ioFlows(date,tl,holds);
+    // Demo entirely separate from the learner's ERP documents, even the BOM and capacity.
+    var materials=demo?{
+      'TR-STD':{nome:'Transenna standard',tipo:'FERT',um:'pz',std:31.4,ferro:8,ore:{Taglio:.25,Piegatura:.2,Saldatura:.4},attrezzaggio:3},
+      'TR-ALTA':{nome:'Transenna alta',tipo:'FERT',um:'pz',std:36.1,ferro:10,ore:{Taglio:.25,Piegatura:.2,Saldatura:.5},attrezzaggio:3},
+      'TR-PED':{nome:'Transenna pedonale',tipo:'FERT',um:'pz',std:29.55,ferro:9,ore:{Taglio:.25,Piegatura:.2,Saldatura:.3},attrezzaggio:3},
+      FERRO:{nome:'Tubo di ferro',tipo:'ROH',um:'kg',std:.95}
+    }:s.materiali;
+    var demoStocks={'TR-STD':160,'TR-ALTA':80,'TR-PED':100,FERRO:2800},demoBases={'TR-STD':420,'TR-ALTA':180,'TR-PED':150},season=[.65,.72,.95,1.15,1.34,1.45,1.5,.72,1.22,1.02,.82,.62];
+    if(demo){flows.dem['TR-STD']=[{qta:180,data:date,fonte:'Ordine cliente demo',rif:'DEMO-SD'}];flows.arr.FERRO=[{qta:3000,data:'2027-01-15',fonte:'ODA residuo',rif:'DEMO-MM'}];}
+    var codes=Object.keys(materials),models={},cohorts={},component={},incoming={},firm={},dependent={},backlog={},uncertain=[],order=[],visited=new Set(),visiting=new Set();
+    function visit(mat){if(visited.has(mat))return;if(visiting.has(mat))throw Error('Distinta circolare: '+mat);visiting.add(mat);
+      var m=materials[mat],cp=m.comp||(m.ferro?{mat:'FERRO',q:m.ferro}:null);
+      if(cp&&(!materials[cp.mat]||!(Number(cp.q)>0)))throw Error('Distinta incompleta: '+mat);
+      component[mat]=cp;if(cp)visit(cp.mat);visiting.delete(mat);visited.add(mat);order.unshift(mat);}
+    codes.forEach(visit);
+    codes.forEach(mat=>{
+      var m=materials[mat],h=[];
+      if(m.tipo==='FERT'||m.tipo==='HAWA'){
+        if(demo){for(var j=0;j<36;j++){var dt=sopMonth(first,j-36);h.push({mese:dt.slice(0,7),qta:Math.round(demoBases[mat]*season[Number(dt.slice(5,7))-1]*(1+j*.009)+(j%5-2)*4)});}}
+        else {var begin=ioValidDate(s.avviato)?sopMonth(s.avviato,s.avviato.endsWith('-01')?0:1):first;if(begin<sopMonth(first,-36))begin=sopMonth(first,-36);
+          for(var d=begin;d<first;d=sopMonth(d,1))h.push({mese:d.slice(0,7),qta:r2(ioSum(hist.righe.filter(x=>x.tipo==='601'&&x.mat===mat&&x.data.slice(0,7)===d.slice(0,7)),x=>x.qta))});}
+      }
+      models[mat]=sopModel(h,method);
+      if(!demo&&['FERT','HAWA'].includes(m.tipo)&&models[mat].method==='firm')warnings.push(mat+': previsione statistica non stimabile; integrare lo storico.');
+      var obs=demo?{}:ioObserved(mat,ioPolicy(mat),date,hist.righe),stock=demo?{coorti:[{qta:demoStocks[mat]||0,scadenza:''}],fefo:false}:ioStock(mat,date,ioPolicy(mat),obs,tl,holds);
+      cohorts[mat]=stock.coorti.map(x=>({...x}));backlog[mat]=0;dependent[mat]=0;firm[mat]=flows.dem[mat]||[];
+      incoming[mat]=(flows.arr[mat]||[]).map(x=>({...x,data:x.fonte==='ODA residuo'?ctGiorno(x.data,p.delay):x.data}));
+      (flows.unc[mat]||[]).forEach(x=>uncertain.push({mat,...x}));
+      if(stock.fefo)warnings.push(mat+': nuove proposte richiedono lotti conformi e scadenza verificata; non sono disponibilità garantita.');
+    });
+    function center(bucket,k){return bucket.centri[k]||(bucket.centri[k]={centro:k,capacita:r2(bucket.work*p.hours),impegnate:0,proposte:0});}
+    codes.forEach(mat=>Object.keys(materials[mat].ore||{}).forEach(k=>months.forEach(b=>center(b,k))));
+    // Existing PP load is counted at planned completion month, even where an arrival is uncertain.
+    if(!demo)(s.produzione||[]).filter(o=>!o.teco&&!o.liquidazione).forEach(o=>{
+      var m=materials[o.materiale];if(!m)return;
+      var ev=(o.eventi||[]).filter(x=>!x.stornato),sum=(t,k)=>ioSum(ev.filter(x=>x.tipo===t),x=>x[k]||0),res=Math.max(0,o.qta-sum('101','qta'));if(!res)return;
+      var due=ioValidDate(o.fine)&&o.fine>=date?o.fine:date,b=months.find(x=>due>=x.start&&due<=x.end);if(!b)return;
+      if(!ioValidDate(o.fine)||o.fine<date)warnings.push('PP '+o.numero+': fine mancante o scaduta, carico prudenzialmente nel primo mese.');
+      var snap=o.piano?.par?.snapshot,cycle=snap?.ore||m.ore||{},ks=Object.keys(cycle),total=ioSum(ks,k=>Number(cycle[k])*o.qta),legacy=ioSum(ev.filter(x=>x.tipo==='CO11N'&&!x.fase&&!x.centro),x=>x.ore||0);
+      if(!ks.length)warnings.push('PP '+o.numero+': ciclo assente, capacità non verificabile.');
+      ks.forEach((k,j)=>{var actual=ioSum(ev.filter(x=>x.tipo==='CO11N'&&(x.fase||x.centro)===k),x=>x.ore||0),qphase=ioSum(ev.filter(x=>x.tipo==='CO11N'&&x.fase===k),x=>x.qta||0),
+        h=Array.isArray(o.fasi)&&o.fasi.includes(k)?Number(cycle[k])*Math.max(0,o.qta-qphase):Number(cycle[k])*o.qta-actual-(total?legacy*Number(cycle[k])*o.qta/total:0);
+        var c=center(b,k);c.impegnate=r2(c.impegnate+Math.max(0,h)+(j===0?Math.max(0,(m.attrezzaggio||0)-sum('CO11N','attrezzaggio')):0));});
+    });
+    months.forEach((b,j)=>{
+      codes.forEach(mat=>dependent[mat]=0);
+      order.forEach(mat=>{
+        var m=materials[mat],model=models[mat],sales=firm[mat].filter(x=>x.data>=b.start&&x.data<=b.end&&(/LF aperta|OR residuo|Ordine cliente demo/.test(x.fonte))),other=firm[mat].filter(x=>x.data>=b.start&&x.data<=b.end&&!sales.includes(x));
+        var firmSales=ioSum(sales,x=>x.qta),internal=ioSum(other,x=>x.qta),forecast=model.forecast(j+1);
+        // Current incomplete month: subtract actual shipments already posted, not extrapolated daily.
+        var shipped=demo||j!==0?0:ioSum(hist.righe.filter(x=>x.mat===mat&&x.tipo==='601'&&x.data>=first&&x.data<=date),x=>x.qta);
+        var scenario=Math.max(0,Math.round(forecast*p.growth/100*(j+1===p.promoMonth?1+p.promo/100:1)-shipped));
+        var commercial=Math.max(firmSales,scenario),dep=dependent[mat],demand=r2(commercial+internal+dep+backlog[mat]);
+        var old=cohorts[mat],opening=ioSum(old,x=>x.qta),expired=ioSum(old.filter(x=>x.scadenza&&x.scadenza<b.end),x=>x.qta);
+        var receipts=incoming[mat].filter(x=>x.data>=b.start&&x.data<=b.end),valid=receipts.filter(x=>!x.scadenza||x.scadenza>=b.end);
+        expired+=ioSum(receipts.filter(x=>!valid.includes(x)),x=>x.qta);var arr=ioSum(receipts,x=>x.qta);
+        var usable=old.filter(x=>!x.scadenza||x.scadenza>=b.end).concat(valid),available=ioSum(usable,x=>x.qta),target=demo?0:Math.max(0,Number(s.scorte?.[mat]?.min)||0),net=Math.max(0,r2(demand+target-available));
+        var produce=['FERT','HALB'].includes(m.tipo),buy=['ROH','HAWA'].includes(m.tipo),qty=net?(produce?Math.ceil(net):buy?Math.ceil(net*100)/100:0):0;
+        var lead=demo?7:ioPolicy(mat).lead,release=buy&&qty>0?ctGiorno(b.start,-lead):null,late=!!release&&release<date;
+        if(qty&&produce){var cp=component[mat];if(cp)dependent[cp.mat]=r2(dependent[cp.mat]+qty*cp.q);else warnings.push(mat+': distinta mancante.');
+          var cycle=m.ore||{},ks=Object.keys(cycle);if(!ks.length)warnings.push(mat+': ciclo mancante.');
+          ks.forEach((k,z)=>{var c=center(b,k);c.proposte=r2(c.proposte+qty*cycle[k]+(z===0?m.attrezzaggio||0:0));});}
+        // Proposals are assumed executed for supply balance only, never firm receipts.
+        if(qty)usable.push({qta:qty,scadenza:''});
+        usable.sort((a,b)=>(a.scadenza||'9999-12-31').localeCompare(b.scadenza||'9999-12-31'));
+        var left=demand;usable.forEach(x=>{var used=Math.min(left,x.qta);left=r2(left-used);x.qta=r2(x.qta-used);});cohorts[mat]=usable.filter(x=>x.qta>0);
+        backlog[mat]=Math.max(0,left);var closing=r2(ioSum(cohorts[mat],x=>x.qta));
+        b.rows.push({mat,um:m.um,forecast,shipped,scenario,firm:firmSales,commercial,internal,dependent:dep,demand,opening:r2(opening),arr:r2(arr),expired:r2(expired),target,produce:produce?qty:0,buy:buy?qty:0,release,late,closing,backlog:backlog[mat],uncovered:r2(Math.max(0,demand-available)),value:r2(closing*(m.std||0)),buyValue:r2((buy?qty:0)*(m.std||0))});
+      });
+      Object.values(b.centri).forEach(c=>{c.load=r2(c.impegnate+c.proposte);c.over=r2(Math.max(0,c.load-c.capacita));c.util=c.capacita?r2(c.load/c.capacita*100):null;});
+    });
+    var totals={buyValue:r2(ioSum(months,b=>ioSum(b.rows,x=>x.buyValue))),overHours:r2(ioSum(months,b=>ioSum(Object.values(b.centri),x=>x.over))),late:ioSum(months,b=>b.rows.filter(x=>x.late).length),overMonths:months.filter(b=>Object.values(b.centri).some(c=>c.over>0)).length,stockValue:ioSum(months.at(-1).rows,x=>x.value)};
+    return {params:p,date,months,models:Object.fromEntries(codes.map(mat=>{var {forecast,...model}=models[mat];return [mat,model];})),materials:codes.map(mat=>({mat,nome:materials[mat].nome,um:materials[mat].um,tipo:materials[mat].tipo})),totals,uncertain,warnings:[...new Set(warnings)],storniNonAbbinati:hist.storniNonAbbinati};
+  }
+  function sopCheck(i,params,mat){
+    var report=sopReport(params),m=report.materials.find(x=>x.mat===mat);if(!m||m.tipo!=='FERT'&&m.tipo!=='HAWA')throw Error('Scegli un prodotto finito o commerciale.');
+    var rows=report.months.map(b=>b.rows.find(x=>x.mat===mat)),q=ioSum(rows,x=>x.commercial),over=report.totals.overMonths,decision=String(i.decision||''),note=String(i.note||'').trim();
+    if(!['rivedi','valida'].includes(decision)||note.length<20||note.length>1000)throw Error('Scegli la decisione e motiva il compromesso (20–1000 caratteri).');
+    var qty=ioNumber(i.qty,'Domanda commerciale annua',0,100000000,false),months=ioNumber(i.over,'Mesi sovraccarichi',0,12,true);
+    var checks=[Math.abs(qty-q)<.01,months===over,decision===((over||report.totals.late||report.uncertain.length||report.warnings.length||report.months.some(b=>b.rows.some(r=>r.backlog>0)))?'rivedi':'valida')];
+    var result={date:report.date,params:report.params,mat,qty,over:months,decision,note,expected:{qty:q,over},checks,score:Math.round(checks.filter(Boolean).length*100/3),totals:report.totals,method:report.models[mat].method,wape:report.models[mat].metrics.wape,bias:report.models[mat].metrics.bias};
+    var old=W().sopMission;W().sopMission={attempts:(old?.attempts||0)+1,last:result};try{N().salva();}catch(err){if(old)W().sopMission=old;else delete W().sopMission;throw err;}return result;
+  }
+  function sopReset(){if(W().sopMission){var old=W().sopMission;delete W().sopMission;try{N().salva();}catch(err){W().sopMission=old;throw err;}}return 'Risultati S&OP azzerati; documenti e avanzamento ERP conservati.';}
   function ioCreateRda(i){
     richiesto();if(i.conferma!=='si')throw Error('Conferma espressamente la creazione della richiesta d’acquisto.');
     var r=ioReport({giorni:i.giorni??60,scenario:i.scenario??100}).rows.find(r=>r.mat===i.materiale);
@@ -2451,7 +2574,7 @@ window.WM4 = (function () {
       return {mat: m, um: S().materiali[m].um, w100: r2(somma(function () { return true; }) - viaggio - dep), viaggio: viaggio, d200: dep, contabile: r2(S().giacenze[m] || 0)};
     });
   }
-  return {ioReport,ioPolicy,ioSave,ioCreateRda,creaPrelievoSQ,annullaSQ,uscitaSQ,entrataQM:entrataQM,rilascioQM:rilascioQM,scartoQM:scartoQM,reverseCasi:reverseCasi,reverseApri:reverseApri,reverseAutorizza:reverseAutorizza,reverseRisolvi:reverseRisolvi,reverseRicevi:reverseRicevi,reverseEntrata:reverseEntrata,reverseQualita:reverseQualita,reverseCredito:reverseCredito,reverseConsuntivo:reverseConsuntivo,reverseVerificaRiserva:reverseVerificaRiserva,reverseVerificaCredito:reverseVerificaCredito,monitorReverse:monitorReverse,configStaging:configStaging,salvaConfigStaging:salvaConfigStaging,monitorStaging:monitorStaging,assegnaStaging:assegnaStaging,rimuoviStaging:rimuoviStaging,pianoOndate:pianoOndate,rilasciaOndataPianificata:rilasciaOndataPianificata,prioritaAttiva:prioritaAttiva,configuraPriorita:configuraPriorita,impostaUrgenzaPicking:impostaUrgenzaPicking,monitorPrioritaPicking:monitorPrioritaPicking,codaCompiti:codaCompiti,regoleReintegro:regoleReintegro,salvaRegolaReintegro:salvaRegolaReintegro,rimuoviRegolaReintegro:rimuoviRegolaReintegro,proposteReintegro:proposteReintegro,creaReintegro:creaReintegro,controlTower:controlTower,confrontaTower:confrontaTower,economiaTower:economiaTower,simulaFlussi:simulaFlussi,statoFlussi:statoFlussi,produttivitaTurno:produttivitaTurno,geometriaUbic:geometriaUbic,tragitto:tragitto,tariffeLogistica:tariffeLogistica,salvaTariffeLogistica:salvaTariffeLogistica,stimaCompito:stimaCompito,simulaTragitti:simulaTragitti,applicaSequenzaTragitti:applicaSequenzaTragitti,costiLogistica:costiLogistica,indisponibilitaRisorse:indisponibilitaRisorse,programmaIndisponibilita:programmaIndisponibilita,revocaIndisponibilita:revocaIndisponibilita,CARRELLI:CARRELLI,ABILITAZIONI:ABILITAZIONI,pianiRisorse:pianiRisorse,pianoCompito:pianoCompito,requisitoCompito:requisitoCompito,pianificaCompito:pianificaCompito,propostaRisorse:propostaRisorse,pianificaAutomatico:pianificaAutomatico,avviaCompito:avviaCompito,annullaPiano:annullaPiano,monitorRisorse:monitorRisorse,YARD_POSTI:YARD_POSTI,BAIE_GR:BAIE_GR,visiteYard:visiteYard,prenotaInbound:prenotaInbound,registraOutbound:registraOutbound,ingressoYard:ingressoYard,attraccaInbound:attraccaInbound,liberaInbound:liberaInbound,annullaVisita:annullaVisita,uscitaYard:uscitaYard,monitorYard:monitorYard,verificaMigoYard:verificaMigoYard,registraMigoYard:registraMigoYard,verificaFinestraUscita:verificaFinestraUscita,visitaTrasporto:visitaTrasporto,verificaAttraccoOut:verificaAttraccoOut,attraccoOut:attraccoOut,rilascioOut:rilascioOut,TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
+  return {sopReport,sopCheck,sopReset,ioReport,ioPolicy,ioSave,ioCreateRda,creaPrelievoSQ,annullaSQ,uscitaSQ,entrataQM:entrataQM,rilascioQM:rilascioQM,scartoQM:scartoQM,reverseCasi:reverseCasi,reverseApri:reverseApri,reverseAutorizza:reverseAutorizza,reverseRisolvi:reverseRisolvi,reverseRicevi:reverseRicevi,reverseEntrata:reverseEntrata,reverseQualita:reverseQualita,reverseCredito:reverseCredito,reverseConsuntivo:reverseConsuntivo,reverseVerificaRiserva:reverseVerificaRiserva,reverseVerificaCredito:reverseVerificaCredito,monitorReverse:monitorReverse,configStaging:configStaging,salvaConfigStaging:salvaConfigStaging,monitorStaging:monitorStaging,assegnaStaging:assegnaStaging,rimuoviStaging:rimuoviStaging,pianoOndate:pianoOndate,rilasciaOndataPianificata:rilasciaOndataPianificata,prioritaAttiva:prioritaAttiva,configuraPriorita:configuraPriorita,impostaUrgenzaPicking:impostaUrgenzaPicking,monitorPrioritaPicking:monitorPrioritaPicking,codaCompiti:codaCompiti,regoleReintegro:regoleReintegro,salvaRegolaReintegro:salvaRegolaReintegro,rimuoviRegolaReintegro:rimuoviRegolaReintegro,proposteReintegro:proposteReintegro,creaReintegro:creaReintegro,controlTower:controlTower,confrontaTower:confrontaTower,economiaTower:economiaTower,simulaFlussi:simulaFlussi,statoFlussi:statoFlussi,produttivitaTurno:produttivitaTurno,geometriaUbic:geometriaUbic,tragitto:tragitto,tariffeLogistica:tariffeLogistica,salvaTariffeLogistica:salvaTariffeLogistica,stimaCompito:stimaCompito,simulaTragitti:simulaTragitti,applicaSequenzaTragitti:applicaSequenzaTragitti,costiLogistica:costiLogistica,indisponibilitaRisorse:indisponibilitaRisorse,programmaIndisponibilita:programmaIndisponibilita,revocaIndisponibilita:revocaIndisponibilita,CARRELLI:CARRELLI,ABILITAZIONI:ABILITAZIONI,pianiRisorse:pianiRisorse,pianoCompito:pianoCompito,requisitoCompito:requisitoCompito,pianificaCompito:pianificaCompito,propostaRisorse:propostaRisorse,pianificaAutomatico:pianificaAutomatico,avviaCompito:avviaCompito,annullaPiano:annullaPiano,monitorRisorse:monitorRisorse,YARD_POSTI:YARD_POSTI,BAIE_GR:BAIE_GR,visiteYard:visiteYard,prenotaInbound:prenotaInbound,registraOutbound:registraOutbound,ingressoYard:ingressoYard,attraccaInbound:attraccaInbound,liberaInbound:liberaInbound,annullaVisita:annullaVisita,uscitaYard:uscitaYard,monitorYard:monitorYard,verificaMigoYard:verificaMigoYard,registraMigoYard:registraMigoYard,verificaFinestraUscita:verificaFinestraUscita,visitaTrasporto:visitaTrasporto,verificaAttraccoOut:verificaAttraccoOut,attraccoOut:attraccoOut,rilascioOut:rilascioOut,TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
     inviaTerzista: inviaTerzista, consumaTerzista: consumaTerzista, spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, creaPrelievoReso: creaPrelievoReso, frazionaUdc: frazionaUdc, accorpaUdc: accorpaUdc, udcRiconfezionabili: udcRiconfezionabili, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
     pianoUscitaSpedizione: pianoUscitaSpedizione, uscitaSpedizione: uscitaSpedizione, approvvigiona: approvvigiona, consumaPSA: consumaPSA, trasferisci: trasferisci, conferma: conferma, letturaUdcValida: letturaUdcValida, residuoRecupero: residuoRecupero, recuperiPendenti: recuperiPendenti, recuperaPrelievo: recuperaPrelievo, annulla: annulla, quadratura: quadratura,
     entrataBloccata: entrataBloccata, blocca: blocca, annullaBlocco: annullaBlocco, sblocca: sblocca, rottama: rottama, bloccati: bloccati, bloccato: bloccato,

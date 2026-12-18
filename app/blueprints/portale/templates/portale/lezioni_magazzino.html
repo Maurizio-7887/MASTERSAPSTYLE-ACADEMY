@@ -232,6 +232,11 @@
 {% elif lezione.id == 'regex' %}
 <a id="apri-regex" href="{{ url_for('portale.int11_materiale', versione=versione) }}" target="_blank" rel="noopener">▶ APRI IL SIMULATORE REGEX COMPLETO ↗</a>
 <a href="{{ url_for('portale.int11_regex', versione=versione) }}" target="_blank" rel="noopener">📖 Programma e materiali INT11 ↗</a>
+{% elif lezione.id == 'sop' %}
+<p>Il laboratorio usa lo stesso archivio ERP della guida. Attiva il WMS; inizia con lo storico didattico separato, poi confronta i dati della tua esercitazione.</p>
+<a id="apri-sop" href="{{ url_for('erp_magazzino.monitor', versione=versione, vista='sop', esercizio_guida=programma.esercizio) }}" target="_blank" rel="noopener">▶ APRI DEMAND PLANNING E S&amp;OP ↗</a>
+<a href="{{ url_for('erp_magazzino.monitor', versione=versione, vista='inventory', esercizio_guida=programma.esercizio) }}" target="_blank" rel="noopener">▶ Ripassa Inventory Optimization ↗</a>
+<a href="{{ url_for('erp_dati.avvio', versione=versione, esercizio_guida=programma.esercizio, riprendi=1) }}" target="_blank" rel="noopener">▶ Riprendi l'esercitazione ERP ↗</a>
 {% elif lezione.id == 'control-tower' %}
 <p>Riprendi i dati della tua esercitazione: il WMS deve essere già attivo. Il monitor calcola previsioni e scenari senza registrare movimentazioni.</p>
 <a id="apri-control-tower" href="{{ url_for('erp_magazzino.monitor', versione=versione, vista='tower', esercizio_guida=programma.esercizio) }}" target="_blank" rel="noopener">▶ APRI LOGISTICS CONTROL TOWER ↗</a>
