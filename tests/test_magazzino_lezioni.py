@@ -1,5 +1,6 @@
 """Regressione del corso unico Magazziniere 5.0 e della sua teoria propedeutica."""
 import re
+from html import unescape
 from tests._client import app, docente, entra, csrf
 from app.db import db, Utente, Impostazione
 from app.blueprints.portale.lezioni_magazzino_contenuti import LEZIONI, PERCORSI, PISTOIA_APPROFONDIMENTI
@@ -34,7 +35,7 @@ for slug in ordine:
     page = c.get(f"{url}?lezione={slug}&pratica=completa")
     assert page.status_code == 200, (slug, page.status_code)
     html = page.get_data(as_text=True)
-    assert lezioni[slug]["titolo"] in html
+    assert lezioni[slug]["titolo"] in unescape(html), slug
     assert "Esempio concreto" in html and "Domande per controllare" in html
     assert "Approfondimento professionale" in html and "Competenza da acquisire" in html
     assert teoria[slug]["sections"][-1][0] in html
@@ -117,7 +118,7 @@ for nome, guida in (("unico.firenze", "dicembre-magazzino"),   # ex Firenze: seg
     assert 'id="tile-lezioni"' in home and 'id="mappa"' in home and 'id="lezioni"' not in home
     for slug in ordine:
         page = client.get(f"{url}?lezione={slug}")
-        assert page.status_code == 200 and lezioni[slug]["titolo"] in page.get_data(as_text=True)
+        assert page.status_code == 200 and lezioni[slug]["titolo"] in unescape(page.get_data(as_text=True))
         assert f'esercizio_guida={guida}&amp;riprendi=1' in page.get_data(as_text=True)
         assert 'id="torna-al-corso"' in page.get_data(as_text=True) and 'id="mappa"' not in page.get_data(as_text=True)
     for old in ("firenze", "pistoia"):
