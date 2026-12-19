@@ -17,3 +17,10 @@
 @media(min-width:1220px){body:has(#msa-step-assistant:not([hidden])) .msa-lp{padding-right:365px}}
 @media(max-width:1219px){#msa-step-assistant{top:auto;bottom:14px;max-height:min(58vh,510px)}}
 @media print{#msa-step-assistant,#msa-step-reopen{display:none!important}}
+/* S&OP: Virgilio rimane a destra e lascia libero il laboratorio anche sui portatili. */
+#msa-step-assistant.msa-step-sop{border-color:#1b3a5c}
+#msa-sop-tutor-status{background:#eaf3fa;border-left:3px solid #0a6ed1;padding:8px 10px}
+@media(min-width:1000px) and (max-width:1219px){
+  body:has(#msa-step-assistant.msa-step-sop:not([hidden])) .msa-lp{padding-right:365px}
+  #msa-step-assistant.msa-step-sop{top:95px;bottom:auto;max-height:calc(100vh - 116px)}
+}
