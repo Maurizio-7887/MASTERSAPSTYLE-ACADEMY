@@ -27,5 +27,9 @@ jobs:
         run: node --check app/blueprints/guida/static/esercizi/magazziniere-5-v2-operazioni.js
       - name: Execute 44 real-state validator regression tests
         run: node tests/warehouse5-january-v2.test.js
+      - name: Validate EPAL ledger syntax
+        run: node --check app/blueprints/erp_spedizione/static/epal-logica.js
+      - name: Test EPAL carrier, DDT, balance, returns and disputes
+        run: node tests/warehouse5-epal.test.js
       - name: Preserve original January guide syntax
         run: node --check app/blueprints/guida/static/esercizi/magazziniere-5.js
