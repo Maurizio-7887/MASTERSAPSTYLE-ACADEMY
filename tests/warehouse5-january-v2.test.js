@@ -44,4 +44,16 @@ unsupported.forEach(s=>{
   assert.equal(s.fatto(e({sped:{scambioPallet:[{tipo:'uscita',qta:20,vettore:'V1'}]}})),false,
                s.id+' must be locked pending integrated adapter');
 });
+const c={numero:'INV-001',tipo:'rotazione',selezione:'A',stato:'creato',
+  w5Cycle:{planner:'Marco',approved:null,posted:null},
+  righe:[{riconta:false,conta1:null,conta2:null,libro:50}]};
+good('cyc01',{wm:{inventari:[c]}});
+bad('cyc02',{wm:{inventari:[c]}});
+const count={...c,stato:'contato',contatore:'Sara',contatore2:'Luca',
+  righe:[{riconta:true,conta1:49,conta2:49,contatore1:'Sara',contatore2:'Luca',libro:50}]};
+good('cyc02',{wm:{inventari:[count]}});
+bad('cyc03',{wm:{inventari:[count]}});
+good('cyc03',{wm:{inventari:[{...count,stato:'chiuso',
+  w5Cycle:{planner:'Marco',approved:{approvatore:'Anna'},
+           posted:{documenti:['FI-123']}}}]}});
 console.log('PASS: 44 Jan v2 steps, no false completions, 20+ ERP validators, unsupported functions locked.');
