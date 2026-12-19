@@ -1,0 +1,23 @@
+name: Warehouse 5.0 — January V2 isolated operational checks
+on:
+  push:
+    branches:
+      - feature/warehouse-5-january-v2-operational
+  pull_request:
+    paths:
+      - 'app/blueprints/guida/static/esercizi/magazziniere-5-v2-operazioni.js'
+      - 'tests/warehouse5-january-v2.test.js'
+jobs:
+  jan-v2:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax check for January V2 operational guide
+        run: node --check app/blueprints/guida/static/esercizi/magazziniere-5-v2-operazioni.js
+      - name: Execute 44 real-state validator regression tests
+        run: node tests/warehouse5-january-v2.test.js
+      - name: Preserve original January guide syntax
+        run: node --check app/blueprints/guida/static/esercizi/magazziniere-5.js
