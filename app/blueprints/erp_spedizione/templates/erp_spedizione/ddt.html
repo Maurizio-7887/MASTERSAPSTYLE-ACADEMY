@@ -1,3 +1,19 @@
 {% extends "laboratori/base.html" %}
 {% block intro %}Il documento di trasporto che accompagna la merce: mittente, destinatario, causale, beni, colli, peso, porto, vettore e firme.{% endblock %}
-{% block nota %}Sistema integrato della Ferro &amp; Transenne: un solo libro giornale per tutti i moduli, condiviso da tutti i moduli del launchpad. Il lavoro si salva sul portale e si consegna dalla tua area.{% endblock %}
+{% block nota %}
+{% if request.args.get('w5_lab') == 'international' %}
+<style>
+#w5-ops{background:#fff;border:2px solid #197c8c;border-radius:12px;padding:22px;margin:12px auto;max-width:1100px;color:#213e52}
+#w5-ops .w5-operation{border:1px solid #c5d6e0;border-radius:8px;padding:16px;margin:16px 0}
+#w5-ops .w5-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+#w5-ops .w5-field{display:flex;flex-direction:column;gap:4px;font-weight:600}
+#w5-ops input,#w5-ops select,#w5-ops textarea{padding:10px;border:1px solid #9db5c4;border-radius:6px;max-width:100%;font:inherit}
+#w5-ops button{grid-column:1/-1;background:#0a647a;color:white;border:0;border-radius:7px;padding:12px;cursor:pointer;font-weight:700}
+#w5-ops .w5-status{padding:12px;background:#edf3f7;border-radius:6px;overflow-wrap:anywhere}
+#w5-ops .w5-ok{background:#e2f5e8}#w5-ops .w5-error{background:#fce7e1}
+</style>
+<div id="w5-ops" data-kind="international"></div>
+<script defer src="{{ url_for('erp_spedizione.static', filename='w5-international-logica.js') }}"></script>
+<script defer src="{{ url_for('erp_magazzino.static', filename='w5-operations-ui.js') }}"></script>
+{% endif %}
+Sistema integrato della Ferro &amp; Transenne: un solo libro giornale per tutti i moduli, condiviso da tutti i moduli del launchpad. Il lavoro si salva sul portale e si consegna dalla tua area.{% endblock %}
