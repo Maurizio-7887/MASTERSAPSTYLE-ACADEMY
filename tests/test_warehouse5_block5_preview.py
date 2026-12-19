@@ -36,7 +36,7 @@ class JanuaryV2PreviewTest(unittest.TestCase):
         self.assertNotIn(b"magazziniere-5-v2",r.data)
 
     def test_teacher_isolated_slot_and_scripts(self):
-        r=self.teacher.get("/vuoto/s4/dati/avvio?esercizio_guida=magazziniere-5-v2")
+        r=self.teacher.get("/vuoto/s4/dati/?esercizio_guida=magazziniere-5-v2")
         self.assertEqual(r.status_code,200)
         txt=r.get_data(as_text=True)
         self.assertIn('magazziniere-5-v2.js',txt)
@@ -45,7 +45,7 @@ class JanuaryV2PreviewTest(unittest.TestCase):
         self.assertNotIn('erp-ft-doc-pistoia',txt)
 
     def test_student_cannot_request_preview_explicitly(self):
-        r=self.student.get("/vuoto/s4/dati/avvio?esercizio_guida=magazziniere-5-v2")
+        r=self.student.get("/vuoto/s4/dati/?esercizio_guida=magazziniere-5-v2")
         self.assertIn(r.status_code,(200,403))
         if r.status_code==200:
             content=r.get_data(as_text=True)
@@ -53,7 +53,7 @@ class JanuaryV2PreviewTest(unittest.TestCase):
             self.assertNotIn('erp-ft-doc-w5v2',content)
 
     def test_old_january_guide_is_still_available(self):
-        r=self.student.get("/vuoto/s4/dati/avvio?esercizio_guida=magazziniere-5")
+        r=self.student.get("/vuoto/s4/dati/?esercizio_guida=magazziniere-5")
         self.assertEqual(r.status_code,200)
         text=r.get_data(as_text=True)
         self.assertIn('esercizi/magazziniere-5.js',text)
