@@ -63,3 +63,11 @@ Il manifesto prevede 44 nuovi passi. La guida di gennaio esistente **nello ZIP a
 - Un allarme di sicurezza blocca sempre il passaggio, anche se la parte logistica è completa.
 
 **Non modificare la versione attiva per le allieve e non fare deploy di questo ramo prima dell'assemblaggio.**
+
+## Integrazione aggiuntiva: registro EPAL sullo stato ERP
+
+È stato aggiunto anche `app/blueprints/erp_spedizione/static/epal-logica.js`, che implementa `window.W5_EPAL` con `uscita`, `rientro`, `saldo`, `confermaSaldo` e `contestazione`. L'adapter legge/scrive nel medesimo `SD4.N.S.sped` ERP, con invocazione `salva()`, gestione delle duplicazioni, controllo del DDT appartenente alla consegna del vettore, bilancio usciti-rientrati e rollback in caso di errore.
+
+**Da assemblare ancora:** caricare lo script nelle pagine di spedizione con ordine di dipendenze corretto, aggiungere maschere HTML/azioni e autorizzazioni per il controllo interscambio. Le 4 schede EPAL della guida rimangono bloccate finché la UI e i collaudi integrati non rendono le funzioni realmente eseguibili.
+
+Test: `tests/warehouse5-epal.test.js`, in GitHub Actions. Il registro EPAL non cambia le giacenze commerciali degli articoli.
