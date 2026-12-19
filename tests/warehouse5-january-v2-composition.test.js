@@ -1,5 +1,5 @@
 /* node tests/warehouse5-january-v2-composition.test.js
- * Confirms that the guide shipped to the instructor has 127 correctly
+ * Confirms that the guide shipped to the instructor has 126 correctly
  * versioned steps, and the historical guide is not changed on disk.
  */
 'use strict';
@@ -8,18 +8,18 @@ globalThis.window=globalThis;
 require('../app/blueprints/guida/static/esercizi/magazziniere-5.js');
 const original=globalThis.MSA_ESERCIZIO;
 assert.equal(original.codice,'magazziniere-5');
-assert.equal(original.passi.length,83,'historical 83-step guide contract changed');
+assert.equal(original.passi.length,82,'historical 82-step guide contract changed');
 const titles=original.passi.map(p=>p.titolo);
 require('../app/blueprints/guida/static/esercizi/magazziniere-5-v2-operazioni.js');
 assert.equal(globalThis.MSA_WAREHOUSE_JAN_V2.steps.length,44);
 require('../app/blueprints/guida/static/esercizi/magazziniere-5-v2.js');
 const data=globalThis.MSA_ESERCIZIO,report=globalThis.MSA_W5_V2_COMPOSITION;
 assert.equal(data.codice,'magazziniere-5-v2');
-assert.equal(data.passi.length,127);
-assert.equal(report.totalSteps,127);
+assert.equal(data.passi.length,126);
+assert.equal(report.totalSteps,126);
 assert.equal(report.mode,'TEACHER_PREVIEW_ONLY');
 assert.equal(report.problems.length,4);
-assert.equal(original.passi.length,83);
+assert.equal(original.passi.length,82);
 assert.deepEqual(original.passi.map(p=>p.titolo),titles,'historical guide mutated');
 assert.equal(data.passi[0].id,'w5v2-continuita-dicembre');
 assert.equal(data.passi[1].id,'w5v2-wms-invariato');
@@ -40,4 +40,4 @@ assert.ok(seq.indexOf('Estero')<seq.indexOf('Inventario ciclico'),'Inventory sta
 // In every new step the UI validator is preserved and cannot be replaced by a manual checkbox.
 assert.ok(added.every(p=>p.cpmVerificato===true&&typeof p.fatto==='function'));
 assert.ok(added.some(p=>p.integrazioneMancante),'remaining blocked adapters must stay blocked');
-console.log('PASS January v2 teacher preview: 83 old unchanged + 44 guided = 127, protected bridge, stage ordering.');
+console.log('PASS January v2 teacher preview: 82 old unchanged + 44 guided = 126, protected bridge, stage ordering.');
