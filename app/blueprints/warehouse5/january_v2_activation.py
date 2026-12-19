@@ -12,8 +12,7 @@ import json
 import os
 from hashlib import sha256
 
-from flask import abort, jsonify, request
-from sqlalchemy.exc import IntegrityError
+from flask import jsonify, request
 
 from ...accesso import csrf_valido
 from ...db import AvanzamentoGuida, Impostazione, StatoLavoro, db
@@ -121,8 +120,7 @@ def january_v2_activate():
     # transactional adapters and the server-backed 44-step validation.
     if os.environ.get(FLAG)!="1":
         return jsonify(error="Il Gennaio V2 non è ancora abilitato"),409
-    if True:
-        return jsonify(error="Le 44 operazioni ERP non sono ancora tutte collaudate. Nessun avanzamento modificato."),409
-    # Future implementation must hold a DB lock and recheck all preconditions
-    # before writing a pinned assignment. Do not remove the above lock early.
-    abort(503)
+    # Hard lock remains even when the early feature flag is set: no accidental
+    # migration can be triggered before database-atomic pinning is implemented.
+    # Future integration must re-check all learner preconditions under a DB lock.
+    return jsonify(error="Le 44 operazioni ERP non sono ancora tutte collaudate. Nessun avanzamento modificato."),409
