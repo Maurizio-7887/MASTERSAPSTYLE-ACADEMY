@@ -10,15 +10,44 @@
   var path = (window.location.pathname || '').replace(/\/+$/, '');
   var area = (path.match(/\/s4\/([^/]+)/) || [])[1] || '';
   var page = cfg.pagina;
-  var key = area + ':' + page, memory = 'msa-erp-guida-autonoma';
+  // La missione autonoma S&OP non deve mai usare l'avanzamento o la consegna ERP.
+  var sop = area === 'magazzino' && page === 'monitor' &&
+    new URLSearchParams(window.location.search).get('vista') === 'sop';
+  var key = sop ? 'magazzino:sop' : area + ':' + page;
+  var memory = sop ? 'msa-sop-guida-autonoma' : 'msa-erp-guida-autonoma';
   var guided;
   try { guided = localStorage.getItem(memory) !== '1'; } catch (_) { guided = true; }
-  var index = 0, root, pointer, title, description, counter, switcher;
+  var index = 0, root, pointer, title, description, counter, switcher, sopHadMission = false;
+  function sopState() {
+    try { return window.WM4 && window.WM4.sopMission(); } catch (_) { return null; }
+  }
+  function sopCurrentResult(m) {
+    return m && m.last && m.draft && m.last.mat === m.draft.mat &&
+      JSON.stringify(m.last.params) === JSON.stringify(m.draft.params);
+  }
   function step(widget, field, heading, body, click, expected) {
     return {widget:widget,field:field,heading:heading,body:body,
       click:click || '',expected:expected || ''};
   }
   var entries = {
+    'magazzino:sop': [
+      step('Demand Planning e S&OP','sop-source','1. Apri lo scenario didattico','Benvenuto! Sono Virgilio. In Fonte scegli Ferro & Transenne · scenario didattico 36 mesi. Puoi svolgerlo anche senza W100. L’esercizio ERP rimane separato.'),
+      step('Demand Planning e S&OP','sop-mat','2. Scegli il prodotto','Seleziona TR-STD. Osserveremo la domanda di transenne standard nei prossimi 12 mesi.'),
+      step('Demand Planning e S&OP','sop-method','3. Scegli il metodo previsionale','In Metodo seleziona Automatico (backtest). Imposta inizialmente Domanda 100%, Promozione 0%, Mese 3, Ore 8, Ritardo 0. Premi Calcola / salva scenario.'),
+      step('Demand Planning ·','','4. Confronta accuratezza e stagionalità','Nella tabella dei metodi confronta WAPE, MAE, RMSE e Bias. Una WAPE più bassa indica un errore assoluto relativo minore nel periodo di verifica. Apri Storico e osserva anche i picchi stagionali.'),
+      step('Demand Planning e S&OP','sop-growth','5. Simula la crescita commerciale','Scrivi 150 nel campo Domanda (%): è il 150% del piano di base, cioè +50%.'),
+      step('Demand Planning e S&OP','sop-promo','6. Aggiungi la promozione','Scrivi 25 nel campo Incremento promozione (%) e 3 nel campo Mese promozione.'),
+      step('Demand Planning e S&OP','sop-delay','7. Simula il ritardo fornitori','Scrivi 15 nel campo Ritardo ODA (gg). Mantieni inizialmente 8 ore per centro e giorno.'),
+      step('Demand Planning e S&OP','sop-run','8. Calcola e salva lo scenario','Premi Calcola / salva scenario. Leggi i KPI per il prodotto scelto, il confronto base/scenario e le proposte di acquisto. Nessun movimento ERP sarà registrato.'),
+      step('Supply Planning','','9. Verifica acquisti e produzione','Apri il dettaglio mensile di tutti i materiali. Confronta stock iniziale, arrivi, fabbisogno, PP proposta, acquisto proposto e data di lancio MM; controlla gli scoperti e gli arrivi esclusi.'),
+      step('Capacity Planning','','10. Controlla la capacità','Leggi Saturazione % ed Eccedenza base / scenario per ogni centro. Prova anche una capacità alternativa nel campo Ore per centro / giorno, poi ricalcola. Conta una sola volta ogni mese con almeno un centro sovraccarico.'),
+      step('Missione finale di Virgilio','sopquiz-qty','11. Inserisci la domanda annua','Leggi il KPI Domanda 12 mesi del prodotto selezionato e scrivi la quantità nella prima risposta della missione, nell’unità indicata.'),
+      step('Missione finale di Virgilio','sopquiz-over','12. Inserisci i mesi sovraccarichi','Scrivi il numero di mesi con almeno un centro oltre capacità: usa il KPI Mesi sovraccarichi (da 0 a 12).'),
+      step('Missione finale di Virgilio','sopquiz-decision','13. Prendi una decisione','Se emergono carenze di capacità, forniture in ritardo o disponibilità insufficiente, proponi di rivedere il piano. Altrimenti puoi condividere il piano preliminare, ancora da verificare.'),
+      step('Missione finale di Virgilio','sopquiz-note','14. Motiva la decisione','Scrivi almeno 20 caratteri: spiega come tuteleresti il servizio al cliente, gestiresti i fornitori e bilanceresti la capacità dei centri.'),
+      step('Missione finale di Virgilio','sopquiz','15. Controlla e salva la missione','Premi Controlla e salva la missione. Leggi il punteggio e gli eventuali errori; correggi le risposte se necessario. Non devi aprire la consegna generale ERP.','Controlla e salva la missione'),
+      step('Missione finale di Virgilio','sop-report','16. Leggi la relazione','Controlla che l’ultimo tentativo sia salvato. Puoi scaricare la relazione HTML o stamparla in PDF. Se mancano risposte, torna indietro e completa la missione. Nessuna consegna automatica.')
+    ],
     'controllo:centri': [
       step('Apri il piano CO','cpm-start','Apri la versione 0 del piano','Qui nasce la struttura dei centri di costo. Il piano previsionale non è una registrazione FI: prepara importi, centri e tariffe.','Attiva il piano'),
       step('Assegnazione automatica del centro','okb9','Dove imputare i costi fissi','La regola OKB9 assegna automaticamente un centro ai conti di affitto, servizi e ammortamenti quando la riga FI non lo indica. Non crea un nuovo costo.','Salva le assegnazioni')],
@@ -85,6 +114,18 @@
   if (!items || !items.length) return;
   function findControl(s) {
     if (!s) return null;
+    if (sop) {
+      // Cerca solo nel laboratorio S&OP; non evidenziare menu o link ERP.
+      if (s.click) return target.querySelector('[data-prefisso="sopquiz"] button[data-azione="check"]');
+      if (s.field) {
+        var control = document.getElementById(s.field);
+        return control && target.contains(control) ? control : null;
+      }
+      var heading = Array.from(target.querySelectorAll('.lab-card h2')).find(function(h) {
+        return h.textContent.indexOf(s.widget) === 0;
+      });
+      return heading || null;
+    }
     var buttonPrefix=(s.field||'').match(/^[a-z0-9]+/i);
     if (s.click && buttonPrefix) {
       var action=document.querySelector('[data-prefisso="'+buttonPrefix[0]+'"] button[data-azione]');
@@ -106,37 +147,45 @@
     var card=cards.find(function(x){return (x.textContent||'').toLowerCase().includes(keyword)});
     return card || target.querySelector('input,select,button,textarea') || target;
   }
-  function highlight(){
+  function highlight(scroll){
     document.querySelectorAll('.msa-step-target').forEach(function(x){x.classList.remove('msa-step-target')});
     if (!guided || !items[index] || (root && root.hidden)) return;
     var current=items[index];
     var obj=findControl(current);
     if (obj) {
       obj.classList.add('msa-step-target');
-      if (document.activeElement===document.body) {
+      if (document.activeElement===document.body || (sop && scroll)) {
         // Non spostare il focus mentre l'allievo sta digitando.
         try {obj.scrollIntoView({behavior:'smooth',block:'nearest'});}catch(_){}
       }
     }
   }
-  function render(){
+  function render(scroll){
     if (!root) return;
     root.classList.toggle('msa-step-autonomous',!guided);
     switcher.textContent=guided?'Disattiva illuminazione · modalità autonoma':'Attiva illuminazione · modalità guidata';
+    if (sop) {
+      var m = sopState();
+      if (sopHadMission && !m) index = 0; // reset della sola missione
+      sopHadMission = !!m;
+      var status = root.querySelector('#msa-sop-tutor-status');
+      if (status) status.textContent = sopCurrentResult(m) ? 'Ultimo tentativo salvato: '+Number(m.last.score).toLocaleString('it-IT',{maximumFractionDigits:2})+'/100' : m && m.draft ? 'Scenario salvato · verifica finale da svolgere' : 'Missione da iniziare';
+    }
     var s=items[index];
     counter.textContent='Passaggio '+(index+1)+' di '+items.length;
     title.textContent=s.heading;
     description.textContent=s.body;
     document.getElementById('msa-step-prev').disabled=index===0;
     document.getElementById('msa-step-next').disabled=index===items.length-1;
-    highlight();
+    highlight(scroll);
   }
   function mount(){
     root=document.createElement('aside');
     root.id='msa-step-assistant';
-    root.setAttribute('aria-label','Tutor laterale ERP Style');
-    root.innerHTML='<div class="msa-step-heading"><strong>🧭 Tutor operativo</strong><button type="button" id="msa-step-hide" aria-label="Nascondi tutor">×</button></div>'+
-      '<p class="msa-step-mode" id="msa-step-counter"></p><h3 id="msa-step-title"></h3><p id="msa-step-description"></p>'+
+    if (sop) root.classList.add('msa-step-sop');
+    root.setAttribute('aria-label',sop?'Virgilio · guida Demand Planning e S&OP':'Tutor laterale ERP Style');
+    root.innerHTML='<div class="msa-step-heading"><strong>'+(sop?'📘 Virgilio · S&OP':'🧭 Tutor operativo')+'</strong><button type="button" id="msa-step-hide" aria-label="Nascondi tutor">×</button></div>'+
+      '<p class="msa-step-mode" id="msa-step-counter"></p>'+(sop?'<p role="status" id="msa-sop-tutor-status"></p>':'')+'<h3 id="msa-step-title"></h3><p id="msa-step-description"></p>'+
       '<div class="msa-step-controls"><button type="button" id="msa-step-prev">← Indietro</button><button type="button" id="msa-step-next">Passo successivo →</button></div>'+
       '<button type="button" id="msa-step-toggle" class="msa-step-toggle"></button>'+
       '<p class="msa-step-caption">Il tutor spiega ma non compila i dati e non registra movimenti al posto tuo.</p>';
@@ -144,16 +193,21 @@
     counter=root.querySelector('#msa-step-counter');
     title=root.querySelector('#msa-step-title');description=root.querySelector('#msa-step-description');
     switcher=root.querySelector('#msa-step-toggle');
-    root.querySelector('#msa-step-prev').onclick=function(){index=Math.max(0,index-1);render();};
-    root.querySelector('#msa-step-next').onclick=function(){index=Math.min(items.length-1,index+1);render();};
+    root.querySelector('#msa-step-prev').onclick=function(){index=Math.max(0,index-1);render(true);};
+    root.querySelector('#msa-step-next').onclick=function(){index=Math.min(items.length-1,index+1);render(true);};
     switcher.onclick=function(){guided=!guided;try{localStorage.setItem(memory,guided?'0':'1')}catch(_){}render();};
     root.querySelector('#msa-step-hide').onclick=function(){root.hidden=true;document.querySelectorAll('.msa-step-target').forEach(function(x){x.classList.remove('msa-step-target')});reopen.hidden=false;};
-    var reopen=document.createElement('button');reopen.type='button';reopen.id='msa-step-reopen';reopen.textContent='🧭 Apri tutor';reopen.hidden=true;reopen.onclick=function(){root.hidden=false;reopen.hidden=true;render();};
+    var reopen=document.createElement('button');reopen.type='button';reopen.id='msa-step-reopen';reopen.textContent=sop?'📘 Riapri Virgilio':'🧭 Apri tutor';reopen.hidden=true;reopen.onclick=function(){root.hidden=false;reopen.hidden=true;render(true);};
     document.body.appendChild(reopen);
     var frame=0;
-    var observer=new MutationObserver(function(){if(frame)return;frame=requestAnimationFrame(function(){frame=0;highlight();});});
+    var observer=new MutationObserver(function(){if(frame)return;frame=requestAnimationFrame(function(){frame=0;if(sop)render();else highlight();});});
     observer.observe(target,{childList:true,subtree:true});
-    render();
+    if (sop) {
+      var mission = sopState();
+      if (sopCurrentResult(mission)) index = items.length - 1;
+      else if (mission && mission.draft) index = 3;
+    }
+    render(true);
   }
   if (document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);
   else mount();
