@@ -312,6 +312,12 @@ LABORATORI = {
         {"endpoint": "abbinamento", "titolo": "Abbinamento a livelli", "icona": "🧩", "tcode": "Programma 2 · L1-L4"},
         {"endpoint": "pratica", "titolo": "Pratica di chiusura", "icona": "📑", "tcode": "Faldone · Excel"},
     ]},
+    # corsi Magazzino 5.0 (Firenze e Pistoia): tre casi pratici con giacenze, lotti e documenti propri (slot lab-mag)
+    "casi_magazzino": {"slot": "lab-mag", "titolo": "Magazzino 5.0 — tre casi pratici", "sigla": "MAG", "esercizio": "casi-magazzino", "codice": "mag",
+                       "js": ["mag-logica.js", "mag-pagine.js", ("guida.static", "cosa-successo.js")], "pagine": [
+        {"endpoint": "casi", "titolo": "Casi pratici", "icona": "📦", "tcode": "difformità · picking · trasferimento alla linea"},
+        {"endpoint": "giacenze", "titolo": "Giacenze, lotti e movimenti", "icona": "🗺️", "tcode": "MMBE · LX02 · MB51"},
+    ]},
     # corso Amministrazione (Firenze): tre casi pratici di un'azienda di servizi, libro giornale proprio (non tocca erp-ft)
     "servizi": {"slot": "lab-srv", "titolo": "Aziende di servizi — tre casi pratici", "sigla": "SRV", "esercizio": "servizi-amministrazione", "codice": "srv",
                 "js": ["srv-logica.js", "srv-pagine.js", ("guida.static", "cosa-successo.js")], "pagine": [
@@ -510,6 +516,9 @@ MODULI += [
     {"codice": "ric", "sigla": "RIC", "breve": "Riconciliazione", "titolo": "Riconciliazione mastrini", "icona": "🧮", "colore": "laboratorio", "kpi": None,
      "descrizione": "Laboratorio: quadratura dei saldi e riconciliazione dei mastri (fornitori, clienti, cassa, IVA/F24, carte, transitori) con i riscontri esterni, fino alla pratica di chiusura",
      "app": [(f"riconciliazione.{p['endpoint']}", None, p["titolo"], p["icona"], p["tcode"], None) for p in LABORATORI["riconciliazione"]["pagine"]]},
+    {"codice": "mag", "sigla": "MAG", "breve": "Casi di magazzino", "titolo": "Magazzino 5.0 — tre casi pratici", "icona": "📦", "colore": "laboratorio", "kpi": None,
+     "descrizione": "Laboratorio di magazzino: ricevimento con difformità, picking e spedizione con sotto-scorta, trasferimento alla produzione con lotti",
+     "app": [(f"casi_magazzino.{p['endpoint']}", None, p["titolo"], p["icona"], p["tcode"], None) for p in LABORATORI["casi_magazzino"]["pagine"]]},
     {"codice": "srv", "sigla": "SRV", "breve": "Aziende di servizi", "titolo": "Aziende di servizi — tre casi pratici", "icona": "🤝", "colore": "laboratorio", "kpi": None,
      "descrizione": "Laboratorio di amministrazione: consulenza con acconto e saldo (SAL), canone con risconti e ratei, parcella con cassa, ritenuta d'acconto e F24",
      "app": [(f"servizi.{p['endpoint']}", None, p["titolo"], p["icona"], p["tcode"], None) for p in LABORATORI["servizi"]["pagine"]]},

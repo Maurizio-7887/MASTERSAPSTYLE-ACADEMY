@@ -32,6 +32,14 @@ m = entra("srv.magazzino", "password-test-locale")
 assert "/vuoto/servizi/" not in m.get("/vuoto/").get_data(as_text=True), "la tessera è solo del corso di amministrazione"
 h = m.get("/vuoto/servizi/").get_data(as_text=True)
 assert "servizi-amministrazione.js" not in h, "senza il corso di amministrazione la guida dei casi non parte"
+# dal 19/12/2026 le migliorie valgono anche per il magazzino: casi pratici, riquadro, cronologia e Virgilio tra le fasi
+lp = m.get("/vuoto/").get_data(as_text=True)
+assert "/vuoto/casi-magazzino/" in lp and "TRE CASI PRATICI" in lp
+h = m.get("/vuoto/casi-magazzino/").get_data(as_text=True)
+for js in ("mag-logica.js", "mag-pagine.js", "cosa-successo.js", "esercizi/casi-magazzino.js", "cronologia.js", "fasi-virgilio.js"):
+    assert js in h, js
+assert "lab-mag-civilistico" in h
 h = m.get("/vuoto/s4/vendite/?esercizio_guida=dicembre-magazzino").get_data(as_text=True)
-assert "cronologia.js" not in h, "i corsi di magazzino restano come sono"
+assert "cronologia.js" in h and "fasi-virgilio.js" in h, "corso di magazzino: riquadro, cronologia e Virgilio tra le fasi"
+assert "/vuoto/casi-magazzino/" not in a.get("/vuoto/").get_data(as_text=True), "i casi di magazzino sono del corso di magazzino"
 print("✅ Amministrazione Firenze: laboratorio servizi, riquadro «Cosa è successo» e cronologia caricati solo dove servono")

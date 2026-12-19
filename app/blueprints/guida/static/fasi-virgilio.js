@@ -82,11 +82,52 @@
     }
   };
 
+  var MAG5 = {
+    'Avvio': 'Si parte: avvii il percorso logistico della Ferro & Transenne. Prima di muovere un solo pallet controlli l\'azienda, il magazzino a ubicazioni e gli strumenti (pistola RF, etichette): un magazzino ordinato comincia da qui.',
+    'Ordini dei clienti': 'Tutto parte dal cliente: Beta, Delta e Gamma ordinano transenne. Registri gli ordini e guardi la disponibilità: la merce promessa ai clienti diventa IMPEGNATA, anche se a scaffale non c\'è ancora.',
+    'Acquisto e ricevimento': 'Adesso che sai quanto serve ai clienti, controlli la scorta minima del ferro e ordini al fornitore. Quando arriva il camion confronti il DDT con la merce: i fasci buoni il magazziniere li mette a scaffale con la pistola RF, quelli piegati vanno in quarantena e poi si rottamano.',
+    'Produzione': 'Adesso che il ferro del fornitore è entrato a magazzino e il magazziniere l\'ha messo negli scaffali, la produzione può partire: si apre l\'ordine di produzione, il magazzino preleva il ferro e lo porta alla linea (261), i reparti lavorano e le transenne finite tornano a magazzino e vanno a scaffale.',
+    'Movimenti interni': 'Il magazzino è pieno di transenne: ora impari a gestire gli imprevisti di tutti i giorni. Un pallet urtato dal carrello va bloccato e portato in quarantena; dopo il controllo si sblocca o si sposta. La merce bloccata c\'è fisicamente, ma non si può vendere.',
+    'Innovazione: slotting': 'Prima di spedire riorganizzi gli scaffali: con lo slotting i prodotti che escono più spesso vanno vicino alla porta. Meno strada per il carrellista, prelievi più veloci.',
+    'Spedizione a ondate': 'La merce è a scaffale e al posto giusto: adesso si spedisce. Raggruppi le consegne in un\'ondata, stampi la lista, prelevi con la pistola in ordine FIFO, imballi in colli con SSCC, carichi il camion (anche con il varco RFID) e registri l\'uscita 601 con il DDT. Solo dopo l\'ufficio può fatturare.',
+    'Resi': 'Dopo la consegna un cliente rende 10 transenne difettose. Il reso entra in magazzino bloccato (651), il magazziniere lo mette a posto, si controlla: quello che non si ripara si rottama.',
+    'Spedizione standard': 'Non tutte le consegne passano dalle ondate: per Gamma spegni le ondate e fai una spedizione singola, dal prelievo all\'uscita 601.',
+    'Inventario': 'Le operazioni del mese sono finite: ora si conta. Classifichi i materiali (ABC), prepari l\'inventario, conti con la pistola, riconti le differenze e le registri: la giacenza del sistema torna uguale a quella vera.',
+    'Deposito esterno': 'Lo spazio è poco: trasferisci le transenne pedonali al deposito esterno. Finché sono sul camion la merce è «in viaggio»: non è più qui e non è ancora là.',
+    'Valori e controlli': 'Ultimo passo da responsabile di magazzino: dai un valore alle scorte (FIFO, LIFO, costo medio, standard), controlli la scorta minima e leggi i KPI del mese.',
+    'Consegna': 'Il percorso è completo: consegna l\'esercitazione al docente, che vedrà quello che hai fatto e in quanto tempo.',
+    'Prima di cominciare': 'È il 1° dicembre 2026 e il sistema è vuoto. Costruirai il magazzino della Ferro & Transenne da zero, seguendo la merce dal primo ordine del cliente fino all\'inventario di fine anno.',
+    'L\'azienda nasce e il magazzino si accende': 'Prima di tutto l\'azienda deve esistere: la crei e accendi il magazzino a ubicazioni W100. Da questo momento ogni chilo di ferro e ogni transenna avrà uno scaffale preciso.',
+    'Distinta base e ciclo di lavoro': 'Prima di comprare capiamo che cosa serve per fare una transenna: 8 kg di ferro e tre fasi (taglio, piegatura, saldatura). Senza questa ricetta non sapremmo quanto ferro ordinare.',
+    'Vendite: gli ordini dei clienti': 'Tutto parte dal cliente: Beta e Delta ordinano 300 transenne. La merce promessa diventa IMPEGNATA; il semaforo è rosso perché a scaffale non c\'è ancora niente.',
+    'Fabbisogni: quanto ferro serve': 'Con gli ordini in mano calcoli il fabbisogno: 300 transenne per i clienti e 20 kit a scorta. Moltiplicando per la distinta base sai quanto ferro comprare.',
+    'Acquisti: ordina, ricevi e metti a scaffale il ferro': 'Adesso che sai quanto ferro serve, lo ordini al fornitore. Quando arriva confronti merce e DDT: 200 kg schiacciati vanno in quarantena, i fasci buoni il magazziniere li mette a scaffale con la pistola RF.',
+    'Produzione: 300 transenne su un solo ordine': 'Adesso che il ferro del fornitore è entrato a magazzino e il magazziniere l\'ha messo negli scaffali, puoi partire con l\'ordine di produzione per le 300 transenne: il magazzino porta il ferro alla linea, i reparti di taglio, piegatura e saldatura lavorano e le transenne finite tornano a scaffale.',
+    'Produzione: 20 kit tagliati a scorta': 'Le transenne per i clienti sono pronte: con la linea libera produci 20 kit tagliati da tenere a scorta. È un ordine a parte, con il suo prelievo di ferro e il suo versamento a magazzino.',
+    'Pistola RF, quarantena e slotting': 'Il magazzino è pieno: impari a governarlo con la pistola RF. Interroghi un\'ubicazione, blocchi un pallet urtato, lo porti in quarantena, lo sblocchi dopo il controllo e avvicini le transenne alla porta di spedizione.',
+    'Spedizione: ondata, picking, SSCC, camion e DDT': 'Ora che le transenne sono a scaffale e vicine alla porta, spedisci a Beta e Delta: ondata di prelievo, picking FIFO con la pistola, colli con SSCC, camion, carico e uscita merci con il DDT.',
+    'Inventario di fine anno e deposito esterno': 'È il 31 dicembre: si conta tutto. Inventario fisico con la pistola, riconta, rettifica autorizzata delle differenze, valorizzazione del ferro e trasferimento dei kit al deposito esterno.',
+    'Inventario di fine anno': 'È il 31 dicembre: si conta tutto. Prepari l\'inventario (perimetro, cut-off, documenti), conti con la pistola, riconti le differenze e le registri: la giacenza del sistema torna uguale a quella vera.',
+    'Gennaio: i kit arrivano al deposito': 'A gennaio il camion arriva al deposito esterno: registri l\'entrata dei kit e la merce «in viaggio» torna a essere una giacenza vera.',
+    'La ragioneria del tuo magazzino: il libro giornale spiegato': 'Ogni movimento che hai fatto ha lasciato una traccia anche in amministrazione. Ora leggi il libro giornale per capire come entrate, prelievi, spedizioni e differenze inventariali diventano numeri di bilancio.',
+    'Verifica e consegna': 'Il percorso è completo: verifica finale del magazzino e consegna del lavoro al docente.'
+  };
+  ['magazziniere-5', 'firenze-30', 'dicembre-magazzino', 'dicembre-magazzino-30'].forEach(function (k) { TESTI[k] = MAG5; });
+  TESTI['casi-magazzino'] = {
+    'Prima di cominciare': 'Oggi segui la merce in tre situazioni reali del magazzino W100. In ognuna il documento viene prima del movimento e il movimento viene prima della contabilità: è la catena che tiene vero il magazzino.',
+    'Caso 1 · Ricevimento merce con difformità': 'Primo caso, il ricevimento: il camion di Acciaierie Umbre è in banchina. La successione è questa: prima confronti DDT, ordine e merce; poi carichi solo quello che c\'è (i piegati in quarantena); poi apri la non conformità; infine metti a scaffale.',
+    'Caso 2 · Picking e spedizione al cliente': 'Adesso che sai far entrare la merce, la fai uscire: crei la consegna per Delta Strade, prelevi in ordine FIFO, registri l\'uscita 601 con il DDT e, siccome la giacenza scende, controlli la scorta minima e proponi il riordino.',
+    'Caso 3 · Trasferimento magazzino → produzione con lotti': 'Ultimo caso, la merce che va in produzione: prima porti il ferro alla linea seguendo il FIFO dei lotti, poi lo prelevi sull\'ordine di produzione e infine registri da quali lotti vengono le transenne.'
+  };
+
   // ── i blocchi: un blocco nuovo comincia ogni volta che cambia il gruppo «g» ──
+  // il macro-blocco è l'ultima coppia «numero · titolo» del gruppo: «UF 10 · 2 · Acquisto» e «UF 8 · 2 · Acquisto» sono la stessa fase
+  var macro = function (g) { g = String(g || ''); if ((g.match(/·/g) || []).length < 2) return g; var m = g.match(/(\d+[a-z]?\s*·\s*[^·]+)$/); return m ? m[1].trim() : g; };
+  var titoloFase = function (g) { return macro(g).replace(/^\d+[a-z]?\s*·\s*/, ''); };
   var BLOCCHI = [], visti = {};
   PASSI.forEach(function (p, i) {
-    var g = p.g || '';
-    if (i === 0 || g !== (PASSI[i - 1].g || '')) {
+    var g = macro(p.g);
+    if (i === 0 || g !== macro(PASSI[i - 1].g)) {
       visti[g] = (visti[g] || 0) + 1;
       BLOCCHI.push({inizio: i, fine: i, g: g, chiave: g + (visti[g] > 1 ? '#' + visti[g] : '')});
     } else BLOCCHI[BLOCCHI.length - 1].fine = i;
@@ -98,7 +139,7 @@
   var pulisci = function (g) { return String(g || '').replace(/^\s*(Passo\s+)?\d+[a-z]?\s*[·—-]\s*/i, ''); };
   function racconto(k) {
     var b = BLOCCHI[k], T = TESTI[E.codice] || {}, n = function (x) { return String(x).replace(/[’‘]/g, '\''); };   // apostrofo tipografico o dritto
-    var t = T[n(b.chiave)] || T[n(b.g)];
+    var t = T[n(b.chiave)] || T[n(b.g)] || T[n(titoloFase(b.g)) + (b.chiave.indexOf('#') > 0 ? b.chiave.slice(b.chiave.indexOf('#')) : '')] || T[n(titoloFase(b.g))];
     if (t) return t;
     // ponte costruito dai passi: fine della fase precedente → prima azione di questa
     var p = PASSI[b.inizio], prima = k > 0 ? BLOCCHI[k - 1] : null;

@@ -51,10 +51,10 @@ def csrf_valido(token):
 CORSI_MAGAZZINO = {"magazzino-firenze", "magazzino-pistoia", "magazzino-unico"}
 
 CORSI_GUIDE = {
-    "magazzino-unico": {"dicembre-magazzino", "magazziniere-5"},
+    "magazzino-unico": {"dicembre-magazzino", "magazziniere-5", "casi-magazzino"},
     # Corso di Firenze chiuso il 17/12/2026: chi era abilitato a Firenze segue il corso completo Magazzino 5.0 (ex Pistoia).
-    "magazzino-firenze": {"dicembre-magazzino", "magazziniere-5"},
-    "magazzino-pistoia": {"dicembre-magazzino", "magazziniere-5"},
+    "magazzino-firenze": {"dicembre-magazzino", "magazziniere-5", "casi-magazzino"},
+    "magazzino-pistoia": {"dicembre-magazzino", "magazziniere-5", "casi-magazzino"},
     "executive": {"executive-assistant"},
     "ragioneria": {"dicembre-wms", "ragioneria-wms", "ragioneria-wms-chiusura", "guidato-dic-2026", "s4-integrato", "completo-formas", "riconciliazione-mastrini", "servizi-amministrazione"},
 }

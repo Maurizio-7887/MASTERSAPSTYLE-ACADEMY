@@ -138,6 +138,13 @@ class Lavoro:
                          "ric_quadrati": len(quad), "ric_abbinati": len(abb),
                          "ric_scostamento": (quad.get("06") or {}).get("scost"), "ric_azioni": "sì" if ric.get("azioni") else "no",
                          "ric_pratica": "chiusa" if ric.get("pratica") else "aperta"})
+        elif lab == "mag":
+            mag = s.get("mag") or {}
+            ver = mag.get("verificati") or {}
+            g, b = s.get("giacenze") or {}, s.get("bloccato") or {}
+            base.update({"mag_caso1": "sì" if ver.get("1") or ver.get(1) else "no", "mag_tubo_libero": g.get("TUBO-30", 0), "mag_tubo_bloccato": b.get("TUBO-30", 0),
+                         "mag_caso2": "sì" if ver.get("2") or ver.get(2) else "no", "mag_trstd": g.get("TR-STD", 0), "mag_cogs": self.saldo("41"),
+                         "mag_caso3": "sì" if ver.get("3") or ver.get(3) else "no", "mag_ferro": g.get("FERRO", 0), "mag_wip": self.saldo("15")})
         elif lab == "srv":
             # laboratorio Aziende di servizi: saldi per caso (le scritture portano il numero del caso)
             srv = s.get("srv") or {}

@@ -209,6 +209,21 @@ ESERCIZI = {
             ("ferro_finale", "Ferro rimasto (kg)", 733, 0.005),
         ],
     },
+    "casi-magazzino": {
+        "titolo": "Magazzino 5.0 — tre casi pratici: difformità, picking e sotto-scorta, trasferimento alla linea",
+        "versione": "lab-mag",
+        "attesi": [
+            ("mag_caso1", "Caso 1 · Ricevimento con difformità: controllo superato", "sì", None),
+            ("mag_tubo_libero", "Caso 1 · Tubo Ø30 libero a magazzino (kg)", 1800, 0.001),
+            ("mag_tubo_bloccato", "Caso 1 · Tubo Ø30 in quarantena (kg)", 100, 0.001),
+            ("mag_caso2", "Caso 2 · Picking e spedizione: controllo superato", "sì", None),
+            ("mag_trstd", "Caso 2 · Transenne TR-STD rimaste (pz)", 30, 0.001),
+            ("mag_cogs", "Caso 2 · Costo del venduto", 3768.00, 0.005),
+            ("mag_caso3", "Caso 3 · Trasferimento alla linea: controllo superato", "sì", None),
+            ("mag_ferro", "Caso 3 · Ferro rimasto (kg)", 450, 0.001),
+            ("mag_wip", "Caso 3 · WIP dell'ordine 1000101", 380.00, 0.005),
+        ],
+    },
     "servizi-amministrazione": {
         "titolo": "Aziende di servizi — acconto e saldo (SAL), canone con risconti e ratei, parcella con ritenuta e F24",
         "versione": "lab-srv",
