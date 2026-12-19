@@ -1,0 +1,29 @@
+name: Warehouse 5.0 Block 3 — safety and EPAL
+on:
+  push:
+    branches:
+      - feature/warehouse-5-block3-safety-epal
+  pull_request:
+    paths:
+      - 'app/blueprints/erp_magazzino/static/w5-*'
+      - 'app/blueprints/erp_spedizione/static/epal-logica.js'
+      - 'tests/warehouse5-*'
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax safety, EPAL and UI
+        run: |
+          node --check app/blueprints/erp_magazzino/static/w5-safety-logica.js
+          node --check app/blueprints/erp_magazzino/static/w5-operations-ui.js
+          node --check app/blueprints/erp_spedizione/static/epal-logica.js
+      - name: Safety checklists and handover
+        run: node tests/warehouse5-safety.test.js
+      - name: EPAL balances and disputes
+        run: node tests/warehouse5-epal.test.js
+      - name: January V2 validators remain intact
+        run: node tests/warehouse5-january-v2.test.js
