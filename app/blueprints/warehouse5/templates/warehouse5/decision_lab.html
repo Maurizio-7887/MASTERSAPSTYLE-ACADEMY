@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MASTER CAMPUS · Warehouse 5.0 Decision Lab</title>
+<style>
+:root{--ink:#14324b;--blue:#0a5988;--gold:#e5ad34;--bg:#edf3f7;--panel:#fff;--line:#cbd9e5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#233b50;font:15px/1.53 system-ui,"Segoe UI",sans-serif}
+header{background:#16334d;color:#fff;padding:19px max(16px,calc((100vw - 1300px)/2));display:flex;align-items:center;justify-content:space-between;gap:14px}
+h1{font-size:clamp(19px,2.4vw,27px);margin:0}header p{margin:2px 0;color:#d3e2ef}.back{color:white;white-space:nowrap}
+.wrap{max-width:1300px;margin:20px auto;padding:0 16px;display:grid;grid-template-columns: minmax(0,1.8fr) minmax(290px,1fr);gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:20px;margin-bottom:16px;box-shadow:0 3px 14px #14324b0a}
+h2{font-size:19px;margin:0 0 12px;color:var(--ink)}h3{margin:0 0 9px;color:var(--ink)}p{margin:8px 0}
+.dim{color:#5d7180}.pill{display:inline-block;background:#e4eff8;color:#164e78;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.kpi{padding:10px;border:1px solid #d5e0e9;border-radius:8px;background:#f7fafc}
+.kpi strong{display:block;color:#154767;font-size:22px}.kpi span{font-size:12px;color:#527083}.question{font-size:20px;font-weight:700;line-height:1.4;margin:16px 0}
+.options{display:grid;gap:10px}.options button{padding:13px 15px;text-align:left;background:#f4f9fd;color:#12354c;border:2px solid #adcede;border-radius:10px;font:inherit;cursor:pointer}
+.options button:hover,.options button:focus{border-color:#0b6999;background:#dceffc}.options button:disabled{opacity:.55;cursor:wait}
+#message{padding:12px;border-radius:9px;min-height:45px;background:#f0f5fa;border-left:5px solid #9db8ce;margin:15px 0}
+#message.ok{background:#e8f7ed;border-color:#19804b}#message.err{background:#fff0eb;border-color:#b65335}
+.steps{padding-left:22px;margin:8px 0}.steps li{margin:8px 0;padding-left:4px}
+button.action,.export{border:none;background:#165e88;border-radius:8px;color:#fff;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+button.action:disabled{opacity:.5}.export{background:#275373}
+.badge{color:#1b6041;font-weight:700}.note{font-size:13px;background:#fff7e6;border-left:4px solid #d4a243;padding:11px}
+small{color:#647b8e}#mission-title{margin:10px 0 8px}
+.progress{background:#dce6ee;border-radius:10px;height:12px;overflow:hidden}.progress>div{height:100%;width:0;background:#17835e;transition:width .2s}
+#why{display:none;margin-top:12px;padding:11px;background:#e9f2f8;border-radius:9px}
+.mini{font-size:12px}.flag{font-weight:700;color:#9e3b2b}
+@media(max-width:850px){.wrap{grid-template-columns:1fr}header{flex-wrap:wrap}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+<div><h1>MASTER CAMPUS · WAREHOUSE 5.0 DECISION LAB</h1><p>Responsabilità, Control Tower, AI, WMS–MES, automazione e sicurezza</p></div>
+<a class="back" href="{{ url_for('warehouse5.indice', versione=versione) }}">← Torna ai simulatori</a>
+</header>
+<div class="wrap">
+<main>
+<section class="card">
+<span class="pill">Laboratorio avanzato · percorso separato</span>
+<h2 id="mission-title">Caricamento scenario…</h2>
+<p id="brief" class="dim"></p>
+<div class="progress"><div id="bar"></div></div>
+<p class="mini" id="progress-text"></p>
+<p class="question" id="question"></p>
+<div id="choices" class="options" aria-label="Decisioni disponibili"></div>
+<div id="message" role="status" aria-live="polite">Carico la tua situazione dal server…</div>
+<div id="why"></div>
+<button class="action" id="refresh" type="button">Aggiorna situazione</button>
+<a class="export" href="/api/warehouse5/decision-lab/report">Esporta rapporto JSON</a>
+</section>
+<section class="card">
+<h2>Stato operativo simulato</h2>
+<div class="kpis">
+<div class="kpi"><strong id="k-service">—</strong><span>Indice di servizio</span></div>
+<div class="kpi"><strong id="k-accuracy">—</strong><span>Indice accuratezza</span></div>
+<div class="kpi"><strong id="k-risk">—</strong><span>Indice rischio</span></div>
+<div class="kpi"><strong id="k-cost">—</strong><span>Costo simulato (€)</span></div>
+<div class="kpi"><strong id="k-time">—</strong><span>Tempo simulato</span></div>
+<div class="kpi"><strong id="k-score">—</strong><span>Valutazione / 100</span></div>
+</div>
+<p class="dim" id="baseline"></p>
+</section>
+</main>
+<aside>
+<section class="card">
+<h2>Virgilio · Tutor operativo</h2>
+<ol class="steps">
+<li><strong>SPIEGAZIONE</strong> — Leggi lo scenario e identifica il problema reale.</li>
+<li><strong>DIMOSTRAZIONE</strong> — Confronta le azioni disponibili: nessun comando CAD o ERP richiesto.</li>
+<li><strong>AZIONE</strong> — Seleziona una decisione: sarà inviata al motore di verifica.</li>
+<li><strong>CONTROLLO</strong> — Il server verifica la risposta prima di cambiare i KPI.</li>
+<li><strong>CORREZIONE</strong> — In caso di errore Virgilio spiega il motivo; non finge di aver registrato movimenti.</li>
+<li><strong>PASSAGGIO</strong> — Il passo successivo viene sbloccato soltanto dopo una decisione corretta salvata.</li>
+</ol>
+<div id="tutor-result" class="note">Una scelta sbagliata non altera le giacenze reali. Qui misuriamo la qualità delle decisioni.</div>
+</section>
+<section class="card">
+<h2>Limiti e dati protetti</h2>
+<p>Questo laboratorio è <strong>una simulazione</strong>. Non modifica gli ordini, le giacenze, le rettifiche, il WMS o le scritture contabili reali.</p>
+<p>Le decisioni e la cronologia vengono salvate nell'archivio personale del corso sul database del server.</p>
+<p id="warnings" class="flag"></p>
+<p class="note">Il superamento richiede tutte le missioni, almeno 75/100 e nessun errore critico di sicurezza. La simulazione non sostituisce abilitazioni e formazione obbligatoria.</p>
+</section>
+</aside>
+</div>
+<script>
+"use strict";
+const CSRF={{ csrf|tojson }};
+let rev=0, busy=false, state=null;
+const el=id=>document.getElementById(id);
+const fmt=n=>Number(n).toLocaleString('it-IT',{maximumFractionDigits:1});
+function inform(message,kind=''){
+ let m=el('message');m.className=kind;m.textContent=message;
+}
+async function requestState(){
+ const response=await fetch('/api/warehouse5/decision-lab',{credentials:'same-origin'});
+ if(response.status===401){location.href='/accesso';return}
+ const data=await response.json();
+ if(!response.ok)throw Error(data.error||'Impossibile caricare il laboratorio');
+ rev=data.rev;render(data);
+}
+function render(data){
+ state=data;
+ const p=data.progress;
+ el('progress-text').textContent=p.completed_steps+' / '+p.total_steps+' decisioni verificate · '+p.missions+' / '+p.total_missions+' missioni';
+ el('bar').style.width=(p.total_steps?100*p.completed_steps/p.total_steps:0)+'%';
+ ['service','accuracy','risk','cost','time'].forEach(k=>el('k-'+k).textContent=fmt(data.kpis[k]));
+ el('k-score').textContent=fmt(data.score);
+ el('baseline').textContent=data.baseline&&data.baseline.source==='erp-ft-read-only'
+  ?'Già presente uno stato ERP personale: fotografato in sola lettura (non modificato).'
+  :'Nessuna giacenza importata automaticamente: il laboratorio resta separato dall’ERP.';
+ el('warnings').textContent=data.critical_errors?'Errori critici di sicurezza registrati: '+data.critical_errors:'';
+ const c=data.current;
+ const box=el('choices');box.replaceChildren();
+ if(!c){
+  el('mission-title').textContent='Percorso completato';
+  el('brief').textContent='Puoi esportare il rapporto con tutte le decisioni.';
+  el('question').textContent='Fine delle missioni.';
+  inform('Valutazione finale: '+data.score+'/100. '+(data.critical_errors?'Sono presenti errori critici.':'Verifica i requisiti dell’esame.'),'ok');
+  return;
+ }
+ el('mission-title').textContent=c.title;
+ el('brief').textContent=c.category+' · '+c.brief;
+ el('question').textContent='Passo '+c.step+'/'+c.steps+' — '+c.prompt;
+ c.options.forEach(o=>{
+  const button=document.createElement('button');
+  button.type='button';button.textContent=o.label;
+  button.onclick=()=>submitDecision(c.id,o.id);
+  box.appendChild(button)
+ });
+}
+async function submitDecision(mission,choice){
+ if(busy)return;busy=true;
+ document.querySelectorAll('#choices button').forEach(b=>b.disabled=true);
+ inform('Virgilio sta verificando la decisione sul server…');
+ try{
+  const response=await fetch('/api/warehouse5/decision-lab/answer',{
+    method:'POST',credentials:'same-origin',
+    headers:{'Content-Type':'application/json','X-CSRF':CSRF},
+    body:JSON.stringify({mission,choice,rev})
+  });
+  if(response.status===401){location.href='/accesso';return}
+  const data=await response.json();
+  if(response.status===409){inform(data.error||'Modifica simultanea: aggiorna la situazione','err');await requestState();return}
+  if(!response.ok)throw Error(data.error||'Errore verifica');
+  rev=data.rev;render(data);
+  const event=data.last_event||{};
+  inform(event.message||'Esito disponibile',event.ok?'ok':'err');
+  el('tutor-result').textContent=(event.ok?'CONTROLLO E PASSAGGIO: ':'CORREZIONE: ')+(event.why||'Controlla la decisione.');
+ }catch(err){
+  inform(err.message,'err');
+ }finally{
+  busy=false;
+  document.querySelectorAll('#choices button').forEach(b=>b.disabled=false);
+ }
+}
+el('refresh').onclick=()=>requestState().catch(err=>inform(err.message,'err'));
+requestState().catch(err=>inform(err.message,'err'));
+</script>
+</body></html>
