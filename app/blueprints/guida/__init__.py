@@ -118,11 +118,15 @@ def guida_secondo_lavoro(esercizio, utente):
 def config_guida(versione, esercizio=None, chiave=None):
     esercizio = esercizio or ESERCIZIO_PER_VERSIONE.get(versione)
     if esercizio == "s4-integrato":
-        scelte = {"ragioneria-wms", "dicembre-wms", "dicembre-magazzino", "dicembre-magazzino-30", "s4-integrato", "completo-formas", "magazziniere-5", "firenze-30", "executive-assistant", "pianificazione-forecast", "mrp-pianificazione", "ewm-flusso", "qualita-manutenzione-progetti"}
+        scelte = {"ragioneria-wms", "dicembre-wms", "dicembre-magazzino", "dicembre-magazzino-30", "s4-integrato", "completo-formas", "magazziniere-5", "magazziniere-5-v2", "firenze-30", "executive-assistant", "pianificazione-forecast", "mrp-pianificazione", "ewm-flusso", "qualita-manutenzione-progetti"}
         scelta = request.args.get("esercizio_guida")
+        if scelta == "magazziniere-5-v2" and not (utente_corrente() and utente_corrente().docente):
+            scelta = None  # V2: soltanto anteprima docente, mai assegnazione implicita a studenti
         if scelta in scelte:
             session["guida_integrata"] = scelta
         esercizio = session.get("guida_integrata", "dicembre-wms")   # uso libero: l’esercizio di dicembre 2026 con riapertura
+        if esercizio == "magazziniere-5-v2" and not (utente_corrente() and utente_corrente().docente):
+            esercizio = "dicembre-wms"  # il cookie condiviso non sblocca il Gennaio V2
         if esercizio not in scelte:
             esercizio = "dicembre-wms"
         corsi = corsi_assegnati(utente_corrente())
@@ -131,6 +135,8 @@ def config_guida(versione, esercizio=None, chiave=None):
             esercizio = next((e for e in preferite if guida_autorizzata(utente_corrente(), e)), None)
             if esercizio:
                 session["guida_integrata"] = esercizio
+    if esercizio == "magazziniere-5-v2" and not (utente_corrente() and utente_corrente().docente):
+        return None  # accesso diretto negato agli allievi finché il percorso non è completo
     if not esercizio or utente_corrente() is None or not guida_autorizzata(utente_corrente(), esercizio):
         return None
     esercizio = guida_secondo_lavoro(esercizio, utente_corrente())
@@ -139,10 +145,10 @@ def config_guida(versione, esercizio=None, chiave=None):
         for p in lab["pagine"]:
             url[f"{bp_lab}.{p['endpoint']}"] = url_for(f"{bp_lab}.{p['endpoint']}", versione=versione)
     url["allievo.consegna"] = url_for("allievo.consegna")
-    progresso = _avanzamento(utente_corrente(), esercizio, "erp-ft" if versione in ("vuoto", "completo") and esercizio in {"dicembre-wms", "dicembre-magazzino", "dicembre-magazzino-30", "s4-integrato", "completo-formas", "magazziniere-5", "firenze-30", "executive-assistant", "pianificazione-forecast", "mrp-pianificazione", "ewm-flusso", "ragioneria-wms", "qualita-manutenzione-progetti"} else versione)
+    progresso = _avanzamento(utente_corrente(), esercizio, "erp-ft" if versione in ("vuoto", "completo") and esercizio in {"dicembre-wms", "dicembre-magazzino", "dicembre-magazzino-30", "s4-integrato", "completo-formas", "magazziniere-5", "magazziniere-5-v2", "firenze-30", "executive-assistant", "pianificazione-forecast", "mrp-pianificazione", "ewm-flusso", "ragioneria-wms", "qualita-manutenzione-progetti"} else versione)
     return {"esercizio": esercizio, "versione": versione, "chiave": chiave or f"ferro-transenne-fi-2026-{versione}-civilistico", "url": url,
             "progress_url": url_for("guida.registra_progresso", esercizio=esercizio),
-            "progress_version": "erp-ft" if versione in ("vuoto", "completo") and esercizio in {"dicembre-wms", "dicembre-magazzino", "dicembre-magazzino-30", "s4-integrato", "completo-formas", "magazziniere-5", "firenze-30", "executive-assistant", "pianificazione-forecast", "mrp-pianificazione", "ewm-flusso", "ragioneria-wms", "qualita-manutenzione-progetti"} else versione,
+            "progress_version": "erp-ft" if versione in ("vuoto", "completo") and esercizio in {"dicembre-wms", "dicembre-magazzino", "dicembre-magazzino-30", "s4-integrato", "completo-formas", "magazziniere-5", "magazziniere-5-v2", "firenze-30", "executive-assistant", "pianificazione-forecast", "mrp-pianificazione", "ewm-flusso", "ragioneria-wms", "qualita-manutenzione-progetti"} else versione,
             "progress_csrf": csrf_token(), "progress_notes": progresso.osservazioni if progresso else {},
             # spunte già salvate sul server, per titolo: una lettura confermata non torna «da fare» se lo stato del browser si perde
             "progress_steps": {str(v.get("titolo") or ""): v.get("stato") or "" for v in (progresso.passi or {}).values() if isinstance(v, dict)} if progresso else {},
