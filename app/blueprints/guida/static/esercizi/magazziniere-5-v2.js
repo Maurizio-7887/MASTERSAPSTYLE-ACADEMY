@@ -1,4 +1,4 @@
-/* MASTER CAMPUS · Gennaio V2 — composizione guidata, 83 + 44 = 127.
+/* MASTER CAMPUS · Gennaio V2 — composizione guidata, 82 + 44 = 126.
  * Loads AFTER the historical 83-step guide and the separately validated
  * 44-operations manifest. Does NOT change the old file, title or progress.
  *
@@ -12,8 +12,8 @@
   var old=root.MSA_ESERCIZIO,extra=root.MSA_WAREHOUSE_JAN_V2;
   if(!old||old.codice!=='magazziniere-5'||!extra||!Array.isArray(extra.steps))
     throw Error('Gennaio V2 richiede la guida Magazziniere 5.0 originale e le 44 integrazioni.');
-  if(old.passi.length!==83||extra.steps.length!==44)
-    throw Error('Composizione non sicura: attesi 83 passi originali e 44 aggiuntivi.');
+  if(old.passi.length!==82||extra.steps.length!==44)
+    throw Error('Composizione non sicura: attesi 82 passi originali e 44 aggiuntivi.');
   function clone(s){return Object.assign({},s);}
   function guard(h){
     var s=h&&h.S||{},wm=s.wm||{};
@@ -105,8 +105,8 @@
       inserted.add(key);
     }
   });
-  if(inserted.size!==planned.size||merged.length!==127)
-    throw Error('Composizione Gennaio V2 incompleta: '+merged.length+'/127');
+  if(inserted.size!==planned.size||merged.length!==126)
+    throw Error('Composizione Gennaio V2 incompleta: '+merged.length+'/126');
   var ids=new Set();
   merged.forEach(function(p,i){
     var id=p.id||'original-'+i;
