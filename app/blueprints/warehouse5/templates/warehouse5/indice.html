@@ -18,5 +18,16 @@ body{margin:0;background:#eef2f6;font-family:"72","Segoe UI",system-ui,Arial,san
 <li>Segui <b>Virgilio</b>, il tutor sulla destra: ti mostra il percorso, cosa stiamo facendo, che cosa fare ora (il campo da usare è contornato in oro), perché e che cosa succede dopo.</li>
 <li>Il lavoro si salva da solo in questo browser, con il tuo nome utente. Per consegnarlo al docente usa <b>«Esporta risultati JSON»</b> o <b>«Scarica relazione»</b>.</li>
 <li>Questi simulatori non modificano il gestionale né le tue esercitazioni ERP.</li></ul></div>
+<div class="w5-info" style="border-left-color:#137c65">
+  <h2 style="margin:0 0 7px">🧠 NUOVO · Warehouse 5.0 Decision Lab</h2>
+  <p>22 missioni con 72 decisioni verificabili, supervisione di robot e Control Tower,
+  qualità, MRP, cybersecurity, contabilità dei costi e responsabilità. Con Virgilio
+  e salvataggio dei progressi sul server, <strong>senza modificare l'ERP e senza
+  cambiare le esercitazioni già iniziate</strong>.</p>
+  <a id="w5-decision-lab" href="{{ url_for('warehouse5.decision_lab_page', versione=versione) }}"
+     style="display:inline-block;padding:10px 16px;background:#156a83;color:white;border-radius:8px;font-weight:700">
+    Apri il laboratorio decisionale →
+  </a>
+</div>
 {% with w5_in_corso=false %}{% include "warehouse5/_cards.html" %}{% endwith %}
 </main></body></html>
