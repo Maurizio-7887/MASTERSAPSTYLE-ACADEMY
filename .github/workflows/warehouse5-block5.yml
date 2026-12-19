@@ -1,0 +1,33 @@
+name: Warehouse 5.0 Block 5 — January V2 preview and continuity gate
+on:
+  push:
+    branches:
+      - feature/warehouse-5-block5-january-v2-integration
+  pull_request:
+    paths:
+      - 'app/blueprints/guida/**'
+      - 'app/laboratori.py'
+      - 'app/blueprints/warehouse5/**'
+      - 'tests/warehouse5-january-v2-composition.test.js'
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install existing Flask dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Validate 83 + 44 guided steps and non-mutating bridge
+        run: node tests/warehouse5-january-v2-composition.test.js
+      - name: Verify all 44 task validators are still active
+        run: node tests/warehouse5-january-v2.test.js
+      - name: Check teacher-only preview and legacy guide isolation
+        run: python -m tests.test_warehouse5_block5_preview
+      - name: Verify historical guide unchanged syntactically
+        run: node --check app/blueprints/guida/static/esercizi/magazziniere-5.js
