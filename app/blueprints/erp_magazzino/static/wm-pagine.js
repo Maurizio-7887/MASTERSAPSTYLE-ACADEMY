@@ -25,7 +25,14 @@
     var vista=radice.dataset.monitorVista||'operativo';
     return '<div class="lab-filtro" style="gap:8px;margin-bottom:12px">'+[['operativo','Monitor operativo'],['reintegro','Reintegro picking'],['priorita','Priorità picking'],['ondate','Wave Management'],['staging','Staging e packing'],['consolidamento','Consolidamento trasporti'],['tms','Transportation Management'],['reverse','Reverse Logistics'],['qm','Quality Management'],['inventory','Inventory Optimization'],['sop','Demand Planning / S&OP'],['yard','Piazzale e ricevimento'],['risorse','Operatori e carrelli'],['tragitti','Tragitti e costi'],['flussi','Flussi e congestione'],['tower','Control Tower']].map(function(x){return '<button type="button" class="lab-btn '+(x[0]===vista?'':'sec')+'" data-monitor-vista="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
   }
-  function collegaNavMonitor(){radice.querySelectorAll('[data-monitor-vista]').forEach(function(b){b.onclick=function(){radice.dataset.monitorVista=b.dataset.monitorVista;rendi();};});}
+  function collegaNavMonitor(){radice.querySelectorAll('[data-monitor-vista]').forEach(function(b){b.onclick=function(){
+    if(b.dataset.monitorVista==='sop'){
+      // Passa sempre alla pagina autonoma: il server esclude il tutor ERP generale.
+      var q=new URLSearchParams(location.search);q.set('vista','sop');
+      location.assign(location.pathname+'?'+q.toString());return;
+    }
+    radice.dataset.monitorVista=b.dataset.monitorVista;rendi();
+  };});}
   function dataPiano(){return radice.dataset.giornoPiano||WM.oggi()||W().attivo;}
   function oraPiano(){return radice.dataset.oraPiano||'22:00';}
   function filtroPiano(){return '<div class="lab-filtro"><label>Giorno <input id="piano-giorno" type="date" value="'+e(dataPiano())+'"></label><label>Ora osservazione <input id="piano-ora" type="time" value="'+e(oraPiano())+'"></label><button type="button" class="lab-btn sec" id="piano-aggiorna">Aggiorna</button></div>';}

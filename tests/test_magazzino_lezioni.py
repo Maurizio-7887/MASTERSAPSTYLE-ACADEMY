@@ -181,6 +181,7 @@ for client in (c,):
     assert 'Riprendi l’esercizio ERP separato' in h
     assert 'window.MSA_GUIDA = ' not in h
     assert '/pannello.js' not in h and 'id="msa-reset-totale"' not in h
+    assert 'tutor-laterale.js?v=sop-virgilio-1' in h
     assert 'window.MSA_SYNC = ' in h
     normale = client.get(tower).get_data(as_text=True)
     assert 'window.MSA_GUIDA = ' in normale and '/pannello.js' in normale
