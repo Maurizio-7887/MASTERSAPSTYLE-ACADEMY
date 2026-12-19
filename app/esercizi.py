@@ -209,6 +209,23 @@ ESERCIZI = {
             ("ferro_finale", "Ferro rimasto (kg)", 733, 0.005),
         ],
     },
+    "servizi-amministrazione": {
+        "titolo": "Aziende di servizi — acconto e saldo (SAL), canone con risconti e ratei, parcella con ritenuta e F24",
+        "versione": "lab-srv",
+        "attesi": [
+            ("srv_caso1", "Caso 1 · SAL: controllo finale superato", "sì", None),
+            ("srv_ricavi_sal", "Caso 1 · Ricavi per servizi (SAL 100%)", 12000.00, 0.005),
+            ("srv_acconti", "Caso 1 · Conto 19 Acconti da clienti dopo la fattura finale", 0.00, 0.005),
+            ("srv_crediti", "Caso 1 · Crediti verso il cliente dopo il saldo", 0.00, 0.005),
+            ("srv_caso2", "Caso 2 · Canone: controllo finale superato", "sì", None),
+            ("srv_risconto", "Caso 2 · Risconto attivo al 31/12/2027", 1800.00, 0.005),
+            ("srv_rateo", "Caso 2 · Rateo attivo al 31/12/2027", 1000.00, 0.005),
+            ("srv_costo_canone", "Caso 2 · Costo del canone di competenza 2027", 600.00, 0.005),
+            ("srv_caso3", "Caso 3 · Parcella: controllo finale superato", "sì", None),
+            ("srv_ritenute", "Caso 3 · Erario c/ritenute dopo l'F24", 0.00, 0.005),
+            ("srv_uscite_parcella", "Caso 3 · Uscite di banca (netto + F24)", 2537.60, 0.005),
+        ],
+    },
     "riconciliazione-mastrini": {
         "titolo": "Laboratorio Riconciliazione mastrini — quadratura dei saldi e pratica di chiusura (6 mastri)",
         "versione": "lab-ric",

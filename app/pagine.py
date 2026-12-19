@@ -312,6 +312,12 @@ LABORATORI = {
         {"endpoint": "abbinamento", "titolo": "Abbinamento a livelli", "icona": "🧩", "tcode": "Programma 2 · L1-L4"},
         {"endpoint": "pratica", "titolo": "Pratica di chiusura", "icona": "📑", "tcode": "Faldone · Excel"},
     ]},
+    # corso Amministrazione (Firenze): tre casi pratici di un'azienda di servizi, libro giornale proprio (non tocca erp-ft)
+    "servizi": {"slot": "lab-srv", "titolo": "Aziende di servizi — tre casi pratici", "sigla": "SRV", "esercizio": "servizi-amministrazione", "codice": "srv",
+                "js": ["srv-logica.js", "srv-pagine.js", ("guida.static", "cosa-successo.js")], "pagine": [
+        {"endpoint": "casi", "titolo": "Casi pratici", "icona": "🤝", "tcode": "SAL · risconti e ratei · ritenuta e F24"},
+        {"endpoint": "giornale", "titolo": "Libro giornale e saldi", "icona": "📚", "tcode": "FB03 · bilancio di verifica"},
+    ]},
 }
 # ── SISTEMA INTEGRATO ERP: più blueprint (un modulo ERP per cartella), un solo stato «erp-ft» e un solo libro giornale ──
 _ERP_COMUNI = [("static", "js/erp/nucleo.js"), ("static", "js/erp/ui.js"), ("erp_vendite.static", "sd-logica.js"), ("erp_dati.static", "md-logica.js"), ("erp_copa.static", "copa-logica.js"),
@@ -504,6 +510,9 @@ MODULI += [
     {"codice": "ric", "sigla": "RIC", "breve": "Riconciliazione", "titolo": "Riconciliazione mastrini", "icona": "🧮", "colore": "laboratorio", "kpi": None,
      "descrizione": "Laboratorio: quadratura dei saldi e riconciliazione dei mastri (fornitori, clienti, cassa, IVA/F24, carte, transitori) con i riscontri esterni, fino alla pratica di chiusura",
      "app": [(f"riconciliazione.{p['endpoint']}", None, p["titolo"], p["icona"], p["tcode"], None) for p in LABORATORI["riconciliazione"]["pagine"]]},
+    {"codice": "srv", "sigla": "SRV", "breve": "Aziende di servizi", "titolo": "Aziende di servizi — tre casi pratici", "icona": "🤝", "colore": "laboratorio", "kpi": None,
+     "descrizione": "Laboratorio di amministrazione: consulenza con acconto e saldo (SAL), canone con risconti e ratei, parcella con cassa, ritenuta d'acconto e F24",
+     "app": [(f"servizi.{p['endpoint']}", None, p["titolo"], p["icona"], p["tcode"], None) for p in LABORATORI["servizi"]["pagine"]]},
     {"codice": "s4", "sigla": "ERP", "breve": "Sistema integrato", "titolo": "Sistema integrato", "icona": "🏢", "colore": "laboratorio", "kpi": None,
      "descrizione": "Un solo libro giornale: vendite e resi, CO-PA; acquisti, produzione, costo standard, varianze di lotto, Material Ledger; magazzino a ubicazioni con pistola RF, inventari e spedizione; tesoreria, valute e paghe",
      "app": [(p["ep"], None, p["titolo"], p["icona"], p["tcode"], None, p["gruppo"]) for p in _ERP_NAV]},

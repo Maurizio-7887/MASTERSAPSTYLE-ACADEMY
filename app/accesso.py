@@ -56,7 +56,7 @@ CORSI_GUIDE = {
     "magazzino-firenze": {"dicembre-magazzino", "magazziniere-5"},
     "magazzino-pistoia": {"dicembre-magazzino", "magazziniere-5"},
     "executive": {"executive-assistant"},
-    "ragioneria": {"dicembre-wms", "ragioneria-wms", "ragioneria-wms-chiusura", "guidato-dic-2026", "s4-integrato", "completo-formas", "riconciliazione-mastrini"},
+    "ragioneria": {"dicembre-wms", "ragioneria-wms", "ragioneria-wms-chiusura", "guidato-dic-2026", "s4-integrato", "completo-formas", "riconciliazione-mastrini", "servizi-amministrazione"},
 }
 
 

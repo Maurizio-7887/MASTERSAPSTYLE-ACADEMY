@@ -50,6 +50,11 @@
 <script src="{{ url_for('guida.static', filename='esercizi/spiegazioni/applica-perche.js') }}"></script>{% endif %}
 <script src="{{ url_for('guida.static', filename='ragioneria.js') }}"></script>
 <script src="{{ url_for('guida.static', filename='pannello.js') }}"></script>
+{# corso Amministrazione (Firenze): «Cronologia passaggi» e «Cosa è successo nel sistema?» — si aggiungono al pannello senza cambiarne la logica #}
+{% if guida.esercizio in ['dicembre-wms', 'ragioneria-wms', 'ragioneria-wms-chiusura', 'guidato-dic-2026', 's4-integrato', 'completo-formas', 'riconciliazione-mastrini', 'servizi-amministrazione'] %}
+<script src="{{ url_for('guida.static', filename='cosa-successo.js') }}"></script>
+<script src="{{ url_for('guida.static', filename='cronologia.js') }}"></script>
+{% endif %}
 {% endif %}
 
 <a href="{{ url_for('guida.miei_premi') }}" target="_blank" rel="noopener" style="position:fixed;top:85px;right:20px;z-index:9998;background:#fff9e6;color:#25344a;border:1px solid #c69b37;border-radius:8px;padding:8px">🏆 I miei premi</a>

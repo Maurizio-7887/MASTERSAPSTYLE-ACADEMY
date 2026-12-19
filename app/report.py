@@ -138,6 +138,24 @@ class Lavoro:
                          "ric_quadrati": len(quad), "ric_abbinati": len(abb),
                          "ric_scostamento": (quad.get("06") or {}).get("scost"), "ric_azioni": "sì" if ric.get("azioni") else "no",
                          "ric_pratica": "chiusa" if ric.get("pratica") else "aperta"})
+        elif lab == "srv":
+            # laboratorio Aziende di servizi: saldi per caso (le scritture portano il numero del caso)
+            srv = s.get("srv") or {}
+            ver = srv.get("verificati") or {}
+            def sc_caso(n, conto):
+                t = 0.0
+                for r in self.regs:
+                    if r.get("caso") == n:
+                        for x in r.get("righe") or []:
+                            if x.get("conto") == conto:
+                                t += x["importo"] if x.get("dareAvere") == "DARE" else -x["importo"]
+                return round(t, 2)
+            base.update({"srv_caso1": "sì" if ver.get("1") or ver.get(1) else "no", "srv_ricavi_sal": -sc_caso(1, "44"),
+                         "srv_acconti": -sc_caso(1, "19"), "srv_crediti": sc_caso(1, "11"),
+                         "srv_caso2": "sì" if ver.get("2") or ver.get(2) else "no", "srv_risconto": sc_caso(2, "06"),
+                         "srv_rateo": sc_caso(2, "05"), "srv_costo_canone": sc_caso(2, "54.70"),
+                         "srv_caso3": "sì" if ver.get("3") or ver.get(3) else "no", "srv_ritenute": -sc_caso(3, "29.10"),
+                         "srv_uscite_parcella": -sc_caso(3, "10")})
         elif lab == "erp":
             gen = "2027-01-31"   # gennaio: vendite e redditività · febbraio: costi del prodotto e Material Ledger
             cp = s.get("copa") or []
