@@ -25,5 +25,9 @@ jobs:
         run: node tests/warehouse5-safety.test.js
       - name: EPAL balances and disputes
         run: node tests/warehouse5-epal.test.js
+      - name: CMR / ADR syntax and document checks
+        run: |
+          node --check app/blueprints/erp_spedizione/static/w5-international-logica.js
+          node tests/warehouse5-international.test.js
       - name: January V2 validators remain intact
         run: node tests/warehouse5-january-v2.test.js
