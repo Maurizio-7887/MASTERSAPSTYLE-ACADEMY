@@ -157,3 +157,72 @@ test('S&OP link diretto con WMS non attivato mostra campi e scenario demo senza 
   const after=f.window.SD4.N.S,old=JSON.parse(before);assert.equal(f.WM.attivo(),false);
   for(const k of ['registrazioni','movimenti','giacenze','ordini','consegne','acquisti','produzione','msaGuida','sopMission'])assert.equal(JSON.stringify(after[k]),JSON.stringify(old[k]),k);
 });
+
+test('Virgilio S&OP: pannello laterale 16 passi, evidenziazione, ripresa e nessun cambio pagina ERP',()=>{
+  const f=fixture(),{window:w,context:c,lab}=f;
+  c.location.pathname='/vuoto/s4/magazzino/monitor';c.location.search='?vista=sop&esercizio_guida=dicembre-magazzino';
+  w.location=c.location;w.LAB_PAGINA.pagina='monitor';
+  delete f.S.wm;f.S.msaGuida={'dicembre-magazzino':{'Consegna il lavoro':1}};f.N.salva();
+  vm.runInContext(read('app/blueprints/erp_magazzino/static/wm-pagine.js'),c);
+  const html=lab.innerHTML, nodes=new Map(), headers=[];
+  function el(id='',text=''){
+    const classes=new Set();
+    return {id,textContent:text,hidden:false,disabled:false,attrs:{},
+      classList:{add(x){classes.add(x)},remove(x){classes.delete(x)},contains(x){return classes.has(x)},toggle(x,v){if(v)classes.add(x);else classes.delete(x)}},
+      setAttribute(k,v){this.attrs[k]=v},scrollIntoView(){this.scrolled=true},querySelector(s){return nodes.get(s.slice(1))||null}}
+  }
+  for(const m of html.matchAll(/id="([^"]+)"/g))nodes.set(m[1],el(m[1]));
+  for(const m of html.matchAll(/<h2>(.*?)<\/h2>/g))headers.push(el('',m[1]));
+  const check=el('check-btn');assert.match(html,/data-azione="check"/);
+  lab.contains=n=>[...nodes.values(),...headers,check].includes(n);
+  lab.querySelector=s=>s.includes('data-prefisso="sopquiz"')?check:null;
+  lab.querySelectorAll=s=>s==='.lab-card h2'?headers:[];
+  let observer=null, frame=null;
+  c.MutationObserver=class{constructor(fn){observer=fn}observe(){}};
+  c.requestAnimationFrame=fn=>{frame=fn;return 1;};
+  c.document.readyState='complete';c.document.body=el('body');c.document.activeElement=c.document.body;
+  c.document.body.appendChild=n=>{nodes.set(n.id,n);if(n.id==='msa-step-assistant')for(const m of n.innerHTML.matchAll(/id="([^"]+)"/g))nodes.set(m[1],el(m[1]));};
+  c.document.createElement=()=>el();c.document.getElementById=id=>id==='lab'?lab:nodes.get(id)||null;
+  c.document.querySelectorAll=s=>s==='.msa-step-target'?[...nodes.values(),...headers,check].filter(n=>n.classList.contains('msa-step-target')):[];
+  const baseline=JSON.stringify(f.S),url=c.location.pathname+c.location.search;
+  vm.runInContext(read('app/static/js/erp/tutor-laterale.js'),c);
+  const panel=nodes.get('msa-step-assistant'),counter=nodes.get('msa-step-counter'),status=nodes.get('msa-sop-tutor-status');
+  assert.match(panel.innerHTML,/Virgilio · S&OP/);assert.match(counter.textContent,/1 di 16/);
+  assert.match(status.textContent,/da iniziare/);assert.equal(nodes.has('msa-guida'),false);
+  assert.equal(nodes.get('sop-source').classList.contains('msa-step-target'),true);
+  const targets=['sop-mat','sop-method','Demand Planning ·','sop-growth','sop-promo','sop-delay','sop-run','Supply Planning','Capacity Planning','sopquiz-qty','sopquiz-over','sopquiz-decision','sopquiz-note','check-btn','sop-report'];
+  targets.forEach((id,i)=>{
+    nodes.get('msa-step-next').onclick();
+    const n=id==='check-btn'?check:nodes.get(id)||headers.find(h=>h.textContent.startsWith(id));
+    assert.ok(n&&n.classList.contains('msa-step-target'),id);
+    assert.match(counter.textContent,new RegExp((i+2)+' di 16'));
+  });
+  assert.equal(nodes.get('msa-step-next').disabled,true);
+  assert.equal(JSON.stringify(f.S),baseline);
+  assert.equal(c.location.pathname+c.location.search,url);
+  nodes.get('msa-step-hide').onclick();assert.equal(panel.hidden,true);
+  assert.equal(nodes.get('msa-step-reopen').hidden,false);nodes.get('msa-step-reopen').onclick();assert.equal(panel.hidden,false);
+  nodes.get('msa-step-toggle').onclick();assert.equal(nodes.get('sop-report').classList.contains('msa-step-target'),false);
+  nodes.get('msa-step-toggle').onclick();assert.equal(nodes.get('sop-report').classList.contains('msa-step-target'),true);
+  assert.equal(f.local['msa-erp-guida-autonoma'],undefined);
+  f.WM.sopDraft({growth:150,promo:25,promoMonth:3,delay:15},'TR-STD');
+  observer();frame();assert.match(status.textContent,/Scenario salvato/);
+  const p=f.WM.sopMission().draft.params,r=f.WM.sopReport(p),qty=r.months.reduce((a,b)=>a+b.rows.find(x=>x.mat==='TR-STD').commercial,0);
+  f.WM.sopCheck({qty,over:r.totals.overMonths,decision:'rivedi',note:'Riprogrammare gli acquisti e la capacità.'},p,'TR-STD');
+  observer();frame();assert.match(status.textContent,/100\/100/);
+  f.WM.sopDraft({growth:120},'TR-STD');observer();frame();assert.match(status.textContent,/verifica finale da svolgere/);
+  f.WM.sopReset();observer();frame();assert.match(status.textContent,/da iniziare/);assert.match(counter.textContent,/1 di 16/);
+  assert.equal(JSON.stringify(f.S),baseline);assert.equal(c.location.pathname+c.location.search,url);
+});
+
+test('Accesso S&OP anche dal Monitor WMS tramite la pagina autonoma, conservando il corso',()=>{
+  const f=fixture(),btn={dataset:{monitorVista:'sop'}};
+  f.window.LAB_PAGINA.pagina='monitor';f.context.location.pathname='/vuoto/s4/magazzino/monitor';
+  f.context.location.search='?vista=tower&esercizio_guida=dicembre-magazzino&riprendi=1';
+  let destination='';f.context.location.assign=url=>{destination=url};
+  f.lab.querySelectorAll=s=>s==='[data-monitor-vista]'?[btn]:[];
+  vm.runInContext(read('app/blueprints/erp_magazzino/static/wm-pagine.js'),f.context);
+  btn.onclick();
+  assert.equal(destination,'/vuoto/s4/magazzino/monitor?vista=sop&esercizio_guida=dicembre-magazzino&riprendi=1');
+  assert.equal(f.lab.dataset.monitorVista,'tower');
+});
