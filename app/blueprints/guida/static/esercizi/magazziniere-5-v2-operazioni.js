@@ -118,12 +118,17 @@
       'La giacenza globale non deve cambiare con uno spostamento interno.',s=>doneTask(s,t=>!!t.reintegro),['Conferma compito REINTEGRO','Verifica quanti e ubicazioni']),
 
     // L'inventario ciclico richiede verifica distinta dal fine anno.
-    define('cyc01','Inventario ciclico','Crea conteggio ciclico per area',I+'conta','Inventario → Conta',
-      'Il conteggio a rotazione deve essere identificato come ciclico.',s=>arr(wm(s).inventari).some(i=>i.tipo==='ciclico'),['Seleziona area e data','Crea inventario a rotazione']),
-    define('cyc02','Inventario ciclico','Registra conta cieca e riconta',I+'conta','Inventario → Conta e riconta',
-      'Le due conte non sono la stessa registrazione.',s=>arr(wm(s).inventari).some(i=>i.tipo==='ciclico'&&arr(i.conte).length>=2),['Prima conta cieca','Seconda conta di controllo']),
-    define('cyc03','Inventario ciclico','Autorizza scostamento con audit',I+'differenze','Inventario → Differenze',
-      'Una rettifica deve essere autorizzata e non duplicata.',s=>arr(wm(s).inventari).some(i=>i.tipo==='ciclico'&&i.autorizzazione&&i.rettifica),['Verifica differenza','Registra approvatore e assestamento']),
+    define('cyc01','Inventario ciclico','Pianifica e crea conta a rotazione ABC',I+'documenti','Inventario → Documenti · Inventario ciclico 5.0',
+      'Il documento di classe A, B o C deve esistere nel vero WMS.',s=>arr(wm(s).inventari).some(i=>i.tipo==='rotazione'&&i.numero&&i.w5Cycle&&i.w5Cycle.planner),
+      ['Seleziona classe ABC e pianificatore','Crea documento ciclico con W5_CYCLE']),
+    define('cyc02','Inventario ciclico','Esegui conta cieca e riconta indipendente',I+'documenti','Inventario → Documenti · Inventario ciclico 5.0',
+      'La prima conta e la riconta differiscono per operatore.',s=>arr(wm(s).inventari).some(i=>i.tipo==='rotazione'&&i.w5Cycle&&['contato','chiuso'].includes(i.stato)&&
+         arr(i.righe).some(r=>r.riconta&&r.conta2!=null&&r.contatore2&&r.contatore2!==r.contatore1)&&i.contatore2&&i.contatore2!==i.contatore),
+      ['Registra conta cieca e scostamento','Fai ricontare a un secondo operatore']),
+    define('cyc03','Inventario ciclico','Autorizza rettifica e registra 711/712',I+'documenti','Inventario → Documenti · Inventario ciclico 5.0',
+      'LI20 e LI21 devono seguire l’approvazione indipendente.',s=>arr(wm(s).inventari).some(i=>i.tipo==='rotazione'&&i.stato==='chiuso'&&i.w5Cycle&&i.w5Cycle.approved&&
+         i.w5Cycle.posted&&arr(i.w5Cycle.posted.documenti).length>0),
+      ['Approvatore diverso dai contatori','Chiudi LI20 e contabilizza LI21']),
 
     // Viaggi e reclami su strutture reali.
     define('pod01','Trasporti','Crea piano di viaggio con vettore',X+'trasporti','Spedizione → Trasporti TMS',
@@ -167,9 +172,6 @@
     safe03:'Da implementare: registro portate e ispezioni ubicazione',
     safe05:'Da implementare: controllo segregazione pedoni/carrelli',
     safe06:'Da implementare: handover strutturato',
-    cyc01:'Da validare: tipo inventario ciclico in WMS',
-    cyc02:'Da validare: conte e riconta cicliche nello stato WMS',
-    cyc03:'Da validare: autorizzazione rettifica ciclica',
     epal01:'Da implementare: ledger EPAL',
     epal02:'Da implementare: ledger EPAL',
     epal03:'Da implementare: saldo EPAL per vettore',
