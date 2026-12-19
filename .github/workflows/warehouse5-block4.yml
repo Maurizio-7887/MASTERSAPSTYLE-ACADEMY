@@ -1,0 +1,32 @@
+name: Warehouse 5.0 Block 4 — cycle count governance
+on:
+  push:
+    branches:
+      - feature/warehouse-5-block4-cycle-counts
+  pull_request:
+    paths:
+      - 'app/blueprints/erp_inventario/static/w5-cycle-*'
+      - 'app/blueprints/erp_inventario/templates/erp_inventario/documenti.html'
+      - 'tests/warehouse5-cycle.test.js'
+jobs:
+  cycle-governance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax check (old inventory engine stays unchanged)
+        run: |
+          node --check app/blueprints/erp_inventario/static/inv-logica.js
+          node --check app/blueprints/erp_inventario/static/w5-cycle-governance.js
+          node --check app/blueprints/erp_inventario/static/w5-cycle-ui.js
+      - name: Test full cyclic inventory path + safety constraints
+        run: node tests/warehouse5-cycle.test.js
+      - name: Regression of 44 guided January V2 validators
+        run: node tests/warehouse5-january-v2.test.js
+      - name: Regression EPAL/safety/international
+        run: |
+          node tests/warehouse5-epal.test.js
+          node tests/warehouse5-safety.test.js
+          node tests/warehouse5-international.test.js
