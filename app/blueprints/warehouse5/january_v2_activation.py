@@ -109,6 +109,19 @@ def january_v2_eligibility():
                    note="Attivazione sospesa: attendere integrazione e collaudo dei 44 passi ERP.")
 
 
+@bp.get("/api/warehouse5/january-v2/continuity-review")
+def january_v2_continuity_review():
+    """Provide own-stock discrepancies and WMS warnings; no migration."""
+    from .continuity_audit import audit_of_state_row
+    u=_autorizzato()
+    if u.docente:
+        return jsonify(error="La diagnosi dei saldi è personale; per il docente usare l'ambiente di prova"),403
+    row=StatoLavoro.query.filter_by(utente_id=u.id,versione="erp-ft").first()
+    verdict=_status(u.id)
+    return jsonify(eligibility=verdict, audit=audit_of_state_row(row),
+                   activation_allowed=False)
+
+
 @bp.post("/api/warehouse5/january-v2/activate")
 def january_v2_activate():
     u=_autorizzato()
