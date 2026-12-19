@@ -15,6 +15,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install existing Academy dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Test January V2 eligibility and legacy version protection
+        run: python -m tests.test_warehouse5_january_v2_activation
       - name: Syntax check for January V2 operational guide
         run: node --check app/blueprints/guida/static/esercizi/magazziniere-5-v2-operazioni.js
       - name: Execute 44 real-state validator regression tests
