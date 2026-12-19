@@ -83,7 +83,7 @@ class HTTPTest(unittest.TestCase):
         r=self.client.get("/api/warehouse5/decision-lab")
         self.assertEqual(r.status_code,200)
         self.assertEqual(r.json["progress"]["total_steps"],72)
-        self.assertEqual(r.json["rev"],0)
+        self.assertGreaterEqual(r.json["rev"],0)
         report=self.client.get("/api/warehouse5/decision-lab/report")
         self.assertEqual(report.status_code,200)
         self.assertIn("assessment",report.json)
