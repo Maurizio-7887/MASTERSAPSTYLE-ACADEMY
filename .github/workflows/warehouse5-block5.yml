@@ -23,7 +23,7 @@ jobs:
           cache: pip
       - name: Install existing Flask dependencies
         run: python -m pip install -r requirements.txt
-      - name: Validate 83 + 44 guided steps and non-mutating bridge
+      - name: Validate 82 + 44 guided steps and non-mutating bridge
         run: node tests/warehouse5-january-v2-composition.test.js
       - name: Verify all 44 task validators are still active
         run: node tests/warehouse5-january-v2.test.js
