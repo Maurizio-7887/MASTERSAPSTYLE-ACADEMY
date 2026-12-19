@@ -7,7 +7,7 @@
 <title>{{ pagina.titolo }} · {{ lab.sigla }} · MASTERSAPSTYLE Academy</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/fiori.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/laboratori.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/tutor-laterale.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tutor-laterale.css', v='sop-virgilio-1') if blueprint == 'erp_magazzino' and config.pagina == 'monitor' and request.args.get('vista') == 'sop' else url_for('static', filename='css/tutor-laterale.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/vista-semplice.css') }}">
 <script src="{{ url_for('static', filename='js/erp/vista-semplice.js') }}"></script>
 </head>
@@ -71,7 +71,7 @@
 <script src="{{ url_for('static', filename='js/erp/chiusura-mensile.js') }}"></script>
 <script src="{{ url_for('erp_costi.static', filename='mensile-pagine.js') }}"></script>
 {% endif %}
-<script src="{{ url_for('static', filename='js/erp/tutor-laterale.js') }}"></script>
+<script src="{{ url_for('static', filename='js/erp/tutor-laterale.js', v='sop-virgilio-1') if missione_sop else url_for('static', filename='js/erp/tutor-laterale.js') }}"></script>
 {% if not missione_sop %}{% include "guida/_pannello.html" %}{% endif %}
 <script src="{{ url_for('static', filename='js/codici-sap.js') }}" defer></script>
 </body>
