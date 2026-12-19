@@ -60,8 +60,26 @@ if(kind==='safety'){
    ['rif','Numero pratica contestazione','text'],['motivo','Motivazione','textarea']
   ]]
  ];
+} else if(kind==='international'){
+ sections=[
+  ['CMR — lettera di vettura internazionale (bozza didattica)','cmr',[
+    ['numero','Numero univoco CMR','text'],['data','Data','date'],
+    ['trasporto','Numero trasporto ERP','text'],['ddt','Numero DDT','text'],
+    ['mittente','Mittente','text'],['destinatario','Destinatario','text'],
+    ['vettore','Codice vettore (V10, V20, V00)','text'],
+    ['paeseOrigine','Paese partenza (es. IT)','text'],['paeseDestinazione','Paese destinazione (es. FR)','text'],
+    ['colli','Numero colli','number'],['massaKg','Massa lorda in kg (intera)','number'],
+    ['descrizioneMerce','Descrizione merce','textarea']
+  ]],
+  ['ADR — verifica documentale ed escalation','adr',[
+    ['rif','Numero trasporto ERP','text'],['data','Data','date'],
+    ['categoria','Classificazione merce (MERCE_ORDINARIA oppure classe pertinente)','text'],
+    ['esito','Esito preliminare','select',[['da_valutare','Da valutare'],['richiede_specialista','Invia a specialista'],['non_applicabile','ADR non applicabile (solo ordinaria)']]],
+    ['responsabile','Nome verificatore','text'],['motivo','Motivazione e fonte','textarea']
+  ]]
+ ];
 } else return;
-root.appendChild(elt('h2',{text:kind==='safety'?'Sicurezza operativa 5.0':'Interscambio bancali EPAL'}));
+root.appendChild(elt('h2',{text:kind==='safety'?'Sicurezza operativa 5.0':kind==='epal'?'Interscambio bancali EPAL':'Spedizioni estere: CMR e ADR'}));
 root.appendChild(elt('p',{text:'Ambiente didattico: la registrazione è salvata nello stato ERP dell’allieva. Verifica prima di confermare; non inventare eventi. La sicurezza simulata non sostituisce le abilitazioni.'}));
 var status=elt('p',{role:'status','aria-live':'polite',className:'w5-status',text:'Scegli una scheda e registra un evento verificabile.'});
 root.appendChild(status);
@@ -87,7 +105,7 @@ root.addEventListener('submit',function(evt){
  evt.preventDefault();
  var action=target.dataset.action,raw=Object.fromEntries(new FormData(target).entries());
  try{
-  var api=kind==='safety'?window.W5_SAFETY:window.W5_EPAL;
+  var api=kind==='safety'?window.W5_SAFETY:kind==='epal'?window.W5_EPAL:window.W5_INTERNATIONAL;
   if(!api||typeof api[action]!=='function')throw Error('Il modulo ERP non è stato caricato.');
   if(action==='check')raw.difetti=(raw.difetti||'').split('\n').map(s=>s.trim()).filter(Boolean);
   var output=api[action](raw);
@@ -105,6 +123,9 @@ function showBalances(){
    overview.appendChild(elt('h3',{text:'Registro sicurezza'}));
    overview.appendChild(elt('p',{text:(d.checklist||[]).length+' controlli, '+(d.handover||[]).length+' passaggi consegne.'}));
   }catch(e){overview.appendChild(elt('p',{text:'Attiva WMS per consultare i registri.'}));}
+ } else if(kind==='international'){
+  try{var data=window.W5_INTERNATIONAL.report();overview.appendChild(elt('h3',{text:'Registro internazionale'}));overview.appendChild(elt('p',{text:data.cmr.length+' CMR didattici; '+data.adr.length+' verifiche ADR preliminari.'}));}
+  catch(e){overview.appendChild(elt('p',{text:'Documenti non disponibili: '+e.message}));}
  } else {
   overview.appendChild(elt('h3',{text:'Saldo EPAL per vettore'}));
   ['V10','V20','V00'].forEach(v=>{
