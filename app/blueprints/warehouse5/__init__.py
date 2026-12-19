@@ -80,3 +80,7 @@ def studio(versione, nome):
         abort(404)
     _autorizzato()
     return render_template(f"warehouse5/studio_{nome}.html", versione=versione, nome=nome, s=SIMULATORI[nome])
+
+
+# Modulo sperimentale indipendente: rotte nuove, nessuna modifica al WMS ERP.
+from . import decision_lab_routes  # noqa: E402,F401
