@@ -16,7 +16,7 @@
     return Number(s);
   }
   function text(v,name,max){var s=serial(v);if(!s||s.length>(max||120))throw Error(name+': campo obbligatorio');return s;}
-  function date(v){var s=serial(v);if(!/^\d{4}-\d\d-\d\d$/.test(s)||new Date(s).toISOString?.()===undefined)throw Error('Data YYYY-MM-DD obbligatoria');if(new Date(s).toISOString().slice(0,10)!==s)throw Error('Data non valida');return s;}
+  function date(v){var s=serial(v);if(!/^\d{4}-\d\d-\d\d$/.test(s)||!Number.isFinite(Date.parse(s+'T00:00:00Z')))throw Error('Data YYYY-MM-DD obbligatoria');if(new Date(s+'T00:00:00Z').toISOString().slice(0,10)!==s)throw Error('Data non valida');return s;}
   function vettore(id){
     var v=text(id,'Vettore');
     var records=root.SP4&&root.SP4.VETTORI||{};
