@@ -1,3 +1,19 @@
 {% extends "laboratori/base.html" %}
 {% block intro %}Il documento d'inventario: crea, attiva (blocco delle ubicazioni), conta, riconta oltre la tolleranza, chiudi nel WMS.{% endblock %}
-{% block nota %}Sistema integrato della Ferro &amp; Transenne: un solo libro giornale per tutti i moduli, condiviso da tutti i moduli del launchpad. Il lavoro si salva sul portale e si consegna dalla tua area.{% endblock %}
+{% block nota %}
+{% if request.args.get('w5_lab') == 'cycle' %}
+<style>
+#w5-cycle{padding:18px;border:2px solid #17818b;border-radius:12px;background:#fff;margin:16px 0;color:#183852}
+#w5-cycle .w5-cycle-card{border:1px solid #b9ccd7;border-radius:9px;padding:13px;margin:12px 0}
+#w5-cycle .w5-cycle-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+#w5-cycle .w5-cycle-field{display:flex;flex-direction:column;gap:4px;font-weight:600}
+#w5-cycle input,#w5-cycle textarea,#w5-cycle select{padding:8px;border:1px solid #98b3c4;border-radius:5px;font:inherit;width:100%}
+#w5-cycle button{grid-column:1/-1;background:#126883;color:white;border:0;padding:11px 16px;border-radius:6px;cursor:pointer;font-weight:700}
+#w5-cycle .w5-cycle-msg{padding:11px;background:#eaf3f8;border-radius:8px}
+#w5-cycle .w5-cycle-error{background:#ffebe6}.w5-cycle-ok{background:#e2f5e8!important}
+</style>
+<div id="w5-cycle"></div>
+<script defer src="{{ url_for('erp_inventario.static', filename='w5-cycle-governance.js') }}"></script>
+<script defer src="{{ url_for('erp_inventario.static', filename='w5-cycle-ui.js') }}"></script>
+{% endif %}
+Sistema integrato della Ferro &amp; Transenne: un solo libro giornale per tutti i moduli, condiviso da tutti i moduli del launchpad. Il lavoro si salva sul portale e si consegna dalla tua area.{% endblock %}
