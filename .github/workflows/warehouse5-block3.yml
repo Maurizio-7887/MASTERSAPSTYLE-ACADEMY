@@ -16,6 +16,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install existing Flask app dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Flask route UI regression
+        run: python -m tests.test_warehouse5_block3_screens
       - name: Syntax safety, EPAL and UI
         run: |
           node --check app/blueprints/erp_magazzino/static/w5-safety-logica.js
