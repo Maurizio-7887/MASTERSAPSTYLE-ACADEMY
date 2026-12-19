@@ -118,7 +118,7 @@ class HTTPTest(unittest.TestCase):
         self.assertEqual(r.json["progress"]["completed_steps"],1)
         self.assertEqual(self.client.post("/api/warehouse5/decision-lab/answer",
                          json=payload,headers={"X-CSRF":csrf}).status_code,409)
-        self.assertEqual(self.client.get("/api/warehouse5/decision-lab")["status"],"200 OK")
+        self.assertEqual(self.client.get("/api/warehouse5/decision-lab").status_code,200)
         with self.app.app_context():
             teacher=Utente.query.filter_by(ruolo="docente").first()
             erp=StatoLavoro.query.filter_by(utente_id=teacher.id,versione="erp-ft").first()
