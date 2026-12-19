@@ -29,5 +29,7 @@ jobs:
         run: node tests/warehouse5-january-v2.test.js
       - name: Check teacher-only preview and legacy guide isolation
         run: python -m tests.test_warehouse5_block5_preview
+      - name: Audit immutable December ERP stock and scenario differences
+        run: python -m tests.test_warehouse5_block5_continuity
       - name: Verify historical guide unchanged syntactically
         run: node --check app/blueprints/guida/static/esercizi/magazziniere-5.js
