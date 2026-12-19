@@ -17,7 +17,7 @@ def render_lab(blueprint, endpoint):
     u = utente_corrente()
     if slot == "erp-ft" and u is not None and u.docente:
         if corso == "magazziniere-5-v2":
-            slot = "erp-ft-doc-w5v2-preview"  # mai usare lo stato dicembre o la guida attiva
+            slot = "erp-ft-doc-w5v2"  # mai usare lo stato dicembre o la guida attiva
         elif corso == "magazziniere-5":
             slot = "erp-ft-doc-pistoia"
         elif corso == "firenze-30":
