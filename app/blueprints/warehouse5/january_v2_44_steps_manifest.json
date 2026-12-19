@@ -1,0 +1,858 @@
+{
+  "name": "MAGAZZINIERE 5.0 — GENNAIO V2, backlog 44 passi operativi",
+  "schema": "w5-january-extension-manifest-v1",
+  "activation": "DISABLED_UNTIL_ERP_ADAPTERS_AND_VERSION_LOCK_TESTED",
+  "expected_extra_steps": 44,
+  "notes": "Manifest tecnico per Claude. NON attivare senza collegare ogni prova al dato ERP reale e al tutor; non si completano passi con sola spunta manuale.",
+  "groups": [
+    {
+      "area": "Sicurezza operativa",
+      "prefix": "SAFE",
+      "numero": 6
+    },
+    {
+      "area": "Qualità in accettazione",
+      "prefix": "QM",
+      "numero": 5
+    },
+    {
+      "area": "Reso fornitore e DDT",
+      "prefix": "RET",
+      "numero": 4
+    },
+    {
+      "area": "FEFO e lotti a scadenza",
+      "prefix": "FEFO",
+      "numero": 4
+    },
+    {
+      "area": "Conto lavoro 541/543",
+      "prefix": "SUB",
+      "numero": 5
+    },
+    {
+      "area": "Reintegro ubicazione picking",
+      "prefix": "REP",
+      "numero": 3
+    },
+    {
+      "area": "Inventario ciclico",
+      "prefix": "CYC",
+      "numero": 3
+    },
+    {
+      "area": "TMS, POD e reclamo",
+      "prefix": "POD",
+      "numero": 5
+    },
+    {
+      "area": "Pallet EPAL e interscambio",
+      "prefix": "EPAL",
+      "numero": 4
+    },
+    {
+      "area": "Cross-docking",
+      "prefix": "CROSS",
+      "numero": 3
+    },
+    {
+      "area": "CMR e cenni ADR",
+      "prefix": "INT",
+      "numero": 2
+    }
+  ],
+  "steps": [
+    {
+      "id": "w5-safe-01",
+      "area": "Sicurezza operativa",
+      "azione": "Controlla DPI obbligatori",
+      "prova_richiesta": "Scheda pre-turno firmata e idoneità DPI",
+      "modulo_erp": "warehouse5.safety",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-safe-02",
+      "area": "Sicurezza operativa",
+      "azione": "Verifica carrello elevatore",
+      "prova_richiesta": "Checklist preuso con esito idoneo",
+      "modulo_erp": "warehouse5.safety",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-safe-03",
+      "area": "Sicurezza operativa",
+      "azione": "Controlla portata scaffale",
+      "prova_richiesta": "Carico simulato sotto limite per ubicazione",
+      "modulo_erp": "warehouse5.safety",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-safe-04",
+      "area": "Sicurezza operativa",
+      "azione": "Isola pallet danneggiato",
+      "prova_richiesta": "Segnalazione con blocco movimentazione",
+      "modulo_erp": "warehouse5.safety",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-safe-05",
+      "area": "Sicurezza operativa",
+      "azione": "Gestisci pedoni e corsie",
+      "prova_richiesta": "Percorso sicuro e autorizzazione registrata",
+      "modulo_erp": "warehouse5.safety",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-safe-06",
+      "area": "Sicurezza operativa",
+      "azione": "Passaggio di consegne sulla sicurezza",
+      "prova_richiesta": "Anomalie aperte assegnate al capoturno",
+      "modulo_erp": "warehouse5.safety",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-qm-01",
+      "area": "Qualità in accettazione",
+      "azione": "Genera lotto controllo ricevimento",
+      "prova_richiesta": "Lotto QM associato a documento 101",
+      "modulo_erp": "erp_qualita",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-qm-02",
+      "area": "Qualità in accettazione",
+      "azione": "Preleva campione identificato",
+      "prova_richiesta": "Campione e risultati collegati al lotto",
+      "modulo_erp": "erp_qualita",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-qm-03",
+      "area": "Qualità in accettazione",
+      "azione": "Registra difetto e segregazione",
+      "prova_richiesta": "Merce in quarantena non disponibile",
+      "modulo_erp": "erp_qualita",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-qm-04",
+      "area": "Qualità in accettazione",
+      "azione": "Emetti decisione impiego",
+      "prova_richiesta": "Accettato oppure reso/scartato con autorizzazione",
+      "modulo_erp": "erp_qualita",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-qm-05",
+      "area": "Qualità in accettazione",
+      "azione": "Verifica quadratura IM/WMS dopo decisione",
+      "prova_richiesta": "Stock libero e bloccato riconciliato",
+      "modulo_erp": "erp_qualita",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-ret-01",
+      "area": "Reso fornitore e DDT",
+      "azione": "Individua entrata 101 e fornitore",
+      "prova_richiesta": "Riferimento documento originale verificato",
+      "modulo_erp": "erp_acquisti",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-ret-02",
+      "area": "Reso fornitore e DDT",
+      "azione": "Prepara picking reso",
+      "prova_richiesta": "Task RF e quantità difettosa confermati",
+      "modulo_erp": "erp_acquisti",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-ret-03",
+      "area": "Reso fornitore e DDT",
+      "azione": "Emetti DDT di reso",
+      "prova_richiesta": "Documento di reso collegato ad acquisto e lotto",
+      "modulo_erp": "erp_acquisti",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-ret-04",
+      "area": "Reso fornitore e DDT",
+      "azione": "Registra uscita 122",
+      "prova_richiesta": "Movimento 122 senza duplicazioni, giacenza aggiornata",
+      "modulo_erp": "erp_acquisti",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-fefo-01",
+      "area": "FEFO e lotti a scadenza",
+      "azione": "Carica due lotti con scadenza diversa",
+      "prova_richiesta": "Date di scadenza valide e lotti identificati",
+      "modulo_erp": "erp_magazzino",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-fefo-02",
+      "area": "FEFO e lotti a scadenza",
+      "azione": "Attiva regola FEFO per articolo",
+      "prova_richiesta": "Regola attiva registrata",
+      "modulo_erp": "erp_magazzino",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-fefo-03",
+      "area": "FEFO e lotti a scadenza",
+      "azione": "Preleva lotto con scadenza più vicina",
+      "prova_richiesta": "Task e lotto scelto verificati",
+      "modulo_erp": "erp_magazzino",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-fefo-04",
+      "area": "FEFO e lotti a scadenza",
+      "azione": "Gestisci un lotto scaduto",
+      "prova_richiesta": "Blocco e nuova proposta di prelievo",
+      "modulo_erp": "erp_magazzino",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-sub-01",
+      "area": "Conto lavoro 541/543",
+      "azione": "Crea ordine conto lavoro tipo L",
+      "prova_richiesta": "Ordine con terzista, lavorazione e quantità",
+      "modulo_erp": "erp_acquisti",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-sub-02",
+      "area": "Conto lavoro 541/543",
+      "azione": "Invia componenti con 541",
+      "prova_richiesta": "Stock del terzista aumentato, stock interno ridotto",
+      "modulo_erp": "erp_acquisti",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-sub-03",
+      "area": "Conto lavoro 541/543",
+      "azione": "Verifica materiale presso terzista",
+      "prova_richiesta": "Disponibilità e titolarità materiale coerenti",
+      "modulo_erp": "erp_acquisti",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-sub-04",
+      "area": "Conto lavoro 541/543",
+      "azione": "Ricevi lavorato 101",
+      "prova_richiesta": "Entrata prodotto finito legata all'ordine L",
+      "modulo_erp": "erp_acquisti",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-sub-05",
+      "area": "Conto lavoro 541/543",
+      "azione": "Verifica consumo 543 e costi",
+      "prova_richiesta": "Consumo componenti e valorizzazione quadrati",
+      "modulo_erp": "erp_acquisti",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-rep-01",
+      "area": "Reintegro ubicazione picking",
+      "azione": "Controlla minimo e massimo ubicazione",
+      "prova_richiesta": "Sotto minimo rilevato",
+      "modulo_erp": "erp_magazzino",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-rep-02",
+      "area": "Reintegro ubicazione picking",
+      "azione": "Genera compito reintegro riserva→picking",
+      "prova_richiesta": "Origine, destinazione e quantità valide",
+      "modulo_erp": "erp_magazzino",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-rep-03",
+      "area": "Reintegro ubicazione picking",
+      "azione": "Conferma trasferimento via RF",
+      "prova_richiesta": "Compito confermato, stock complessivo invariato",
+      "modulo_erp": "erp_magazzino",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-cyc-01",
+      "area": "Inventario ciclico",
+      "azione": "Pianifica conteggio a rotazione",
+      "prova_richiesta": "Area e lotto selezionati senza bloccare tutto il sito",
+      "modulo_erp": "erp_inventario",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-cyc-02",
+      "area": "Inventario ciclico",
+      "azione": "Registra conta cieca e riconta",
+      "prova_richiesta": "Due verifiche fisiche archiviate",
+      "modulo_erp": "erp_inventario",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-cyc-03",
+      "area": "Inventario ciclico",
+      "azione": "Fai autorizzare rettifica",
+      "prova_richiesta": "Movimento di assestamento unico e audit",
+      "modulo_erp": "erp_inventario",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-pod-01",
+      "area": "TMS, POD e reclamo",
+      "azione": "Crea viaggio e assegna vettore",
+      "prova_richiesta": "Trasporto collegato a DDT",
+      "modulo_erp": "erp_spedizione",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-pod-02",
+      "area": "TMS, POD e reclamo",
+      "azione": "Registra partenza e arrivo",
+      "prova_richiesta": "Eventi TMS con data/ora",
+      "modulo_erp": "erp_spedizione",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-pod-03",
+      "area": "TMS, POD e reclamo",
+      "azione": "Registra POD consegna",
+      "prova_richiesta": "Esito prova consegna non fittizio",
+      "modulo_erp": "erp_spedizione",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-pod-04",
+      "area": "TMS, POD e reclamo",
+      "azione": "Apri reclamo su consegna contestata",
+      "prova_richiesta": "Pratica RMA/POD collegata all'anomalia",
+      "modulo_erp": "erp_spedizione",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-pod-05",
+      "area": "TMS, POD e reclamo",
+      "azione": "Riconcilia KPI OTIF e costi viaggio",
+      "prova_richiesta": "Consuntivo TMS e stato reclamo coerenti",
+      "modulo_erp": "erp_spedizione",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-epal-01",
+      "area": "Pallet EPAL e interscambio",
+      "azione": "Registra bancali consegnati al vettore",
+      "prova_richiesta": "Usciti per vettore e documento",
+      "modulo_erp": "erp_magazzino",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-epal-02",
+      "area": "Pallet EPAL e interscambio",
+      "azione": "Registra EPAL rientrati",
+      "prova_richiesta": "Reso pallet referenziato",
+      "modulo_erp": "erp_magazzino",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-epal-03",
+      "area": "Pallet EPAL e interscambio",
+      "azione": "Calcola saldo pallet",
+      "prova_richiesta": "Saldo per vettore = iniziale + usciti − rientrati",
+      "modulo_erp": "erp_magazzino",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-epal-04",
+      "area": "Pallet EPAL e interscambio",
+      "azione": "Contesta differenza pallet",
+      "prova_richiesta": "Pratica di contestazione con evidenza",
+      "modulo_erp": "erp_magazzino",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-cross-01",
+      "area": "Cross-docking",
+      "azione": "Abilita flusso cross-dock ricevimento",
+      "prova_richiesta": "Consegna collegata a ricevimento previsto",
+      "modulo_erp": "erp_magazzino",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-cross-02",
+      "area": "Cross-docking",
+      "azione": "Genera task GR-ZONE→GI-ZONE",
+      "prova_richiesta": "Nessun finto PUTAWAY a scaffale",
+      "modulo_erp": "erp_magazzino",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-cross-03",
+      "area": "Cross-docking",
+      "azione": "Conferma prelievo e uscita",
+      "prova_richiesta": "RF e DDT con giacenze coerenti",
+      "modulo_erp": "erp_magazzino",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-int-01",
+      "area": "CMR e cenni ADR",
+      "azione": "Compila CMR spedizione estera",
+      "prova_richiesta": "Mittente, destinatario, vettore, colli e riferimenti",
+      "modulo_erp": "erp_spedizione",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    },
+    {
+      "id": "w5-int-02",
+      "area": "CMR e cenni ADR",
+      "azione": "Riconosci requisiti speciali ADR",
+      "prova_richiesta": "Segnalazione a personale qualificato e verifica documentale",
+      "modulo_erp": "erp_spedizione",
+      "stato": "da_integrare_con_verifica_erp",
+      "validazione_automatica_obbligatoria": true,
+      "autorizzazione_docente_puo_sostituire_movimento": false,
+      "tutor": [
+        "SPIEGAZIONE",
+        "DIMOSTRAZIONE",
+        "AZIONE",
+        "CONTROLLO",
+        "CORREZIONE",
+        "PASSAGGIO"
+      ]
+    }
+  ]
+}
