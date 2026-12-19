@@ -40,5 +40,16 @@ body{margin:0;background:#eef2f6;font-family:"72","Segoe UI",system-ui,Arial,san
  <a href="{{ url_for('erp_spedizione.ddt', versione=versione, w5_lab='international') }}" style="padding:10px 16px;background:#156a83;color:white;border-radius:8px;font-weight:700">Spedizione internazionale CMR / ADR →</a>
  <p style="font-size:.87rem">Nota: il terzo blocco non è collegato automaticamente al nuovo Gennaio; serve una verifica finale di integrazione prima del merge.</p>
 </div>
+<div class="w5-info" style="border-left-color:#5b7397">
+  <h2 style="margin:0 0 7px">📋 BLOCCO 4 · Inventari ciclici, doppia conta e autorizzazioni</h2>
+  <p>Programma i controlli in base alla classe ABC, attiva il blocco delle ubicazioni, conta senza vedere le quantità teoriche,
+  fai ricontare da un'altra persona e richiedi l'approvazione prima delle rettifiche LI20 e LI21.
+  Il nuovo modulo utilizza il motore d'inventario già presente, senza duplicare i movimenti.</p>
+  <a href="{{ url_for('erp_inventario.documenti', versione=versione, w5_lab='cycle') }}"
+     style="display:inline-block;padding:10px 16px;background:#156a83;color:white;border-radius:8px;font-weight:700">
+    Apri inventario ciclico supervisionato →
+  </a>
+  <p style="font-size:.87rem">Laboratorio sperimentale, separato dalla guida Gennaio attiva. Non certifica ancora le operazioni al server.</p>
+</div>
 {% with w5_in_corso=false %}{% include "warehouse5/_cards.html" %}{% endwith %}
 </main></body></html>
