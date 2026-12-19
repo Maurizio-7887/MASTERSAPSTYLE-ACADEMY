@@ -33,7 +33,14 @@
 <script src="{{ url_for('guida.static', filename='esercizi/dicembre-wms-semplice.js') }}"></script>{% endif %}
 {% if guida.esercizio == 'dicembre-magazzino-30' %}<script src="{{ url_for('guida.static', filename='esercizi/dicembre-magazzino.js') }}"></script>{% endif %}
 {% if guida.esercizio == 'riconciliazione-mastrini' %}<script src="{{ url_for('riconciliazione.static', filename='ric-dati.js') }}"></script>{% endif %}
+{% if guida.esercizio == 'magazziniere-5-v2' %}
+{# ANTEPRIMA DOCENTE: prima l'originale e i validatori, poi il compositore. #}
+<script src="{{ url_for('guida.static', filename='esercizi/magazziniere-5.js') }}"></script>
+<script src="{{ url_for('guida.static', filename='esercizi/magazziniere-5-v2-operazioni.js') }}"></script>
+<script src="{{ url_for('guida.static', filename='esercizi/magazziniere-5-v2.js') }}"></script>
+{% else %}
 <script src="{{ url_for('guida.static', filename='esercizi/' ~ guida.esercizio ~ '.js') }}"></script>
+{% endif %}
 {% if guida.esercizio == 'dicembre-wms' %}<script src="{{ url_for('guida.static', filename='esercizi/dicembre-wms-semplice.js') }}"></script>{% endif %}
 {# «cosa stiamo facendo»: spiegazione scritta a mano per ogni passo degli esercizi che non l'avevano #}
 {% set spieg = {'s4-integrato':'s4-integrato','guidato-dic-2026':'guidato-dic-2026','executive-assistant':'executive-assistant','hmlv-disaccoppiamento':'laboratori-produzione','rem-trattore':'laboratori-produzione','pianificazione-forecast':'pianificazione-forecast'} %}
