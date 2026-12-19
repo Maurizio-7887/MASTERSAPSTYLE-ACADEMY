@@ -36,7 +36,7 @@ assert.equal(added.length,44);
 const seq=added.map(p=>p.g.replace(/^GENNAIO V2 · /,''));
 assert.ok(seq.indexOf('Sicurezza')<seq.indexOf('Qualità'));
 assert.ok(seq.indexOf('Qualità')<seq.indexOf('Inventario ciclico'));
-assert.ok(seq.indexOf('Inventario ciclico')<seq.indexOf('Estero')===false,'Area locations should reflect stage order, not arbitrary append');
+assert.ok(seq.indexOf('Estero')<seq.indexOf('Inventario ciclico'),'Inventory stage follows shipping');
 // In every new step the UI validator is preserved and cannot be replaced by a manual checkbox.
 assert.ok(added.every(p=>p.cpmVerificato===true&&typeof p.fatto==='function'));
 assert.ok(added.some(p=>p.integrazioneMancante),'remaining blocked adapters must stay blocked');
