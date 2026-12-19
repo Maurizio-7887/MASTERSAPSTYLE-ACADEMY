@@ -29,5 +29,15 @@ body{margin:0;background:#eef2f6;font-family:"72","Segoe UI",system-ui,Arial,san
     Apri il laboratorio decisionale →
   </a>
 </div>
+<div class="w5-info" style="border-left-color:#3e809c">
+ <h2 style="margin:0 0 7px">🦺 BLOCCO 3 · Sicurezza ed EPAL — laboratorio ERP sperimentale</h2>
+ <p>Registra controlli preoperativi, anomalie di sicurezza, passaggi di consegne e interscambi EPAL con vettori e DDT.
+ Queste operazioni usano lo stato dell'azienda didattica: aprirle non cambia nulla finché non registri esplicitamente un evento.</p>
+ <p style="display:flex;flex-wrap:wrap;gap:12px">
+ <a href="{{ url_for('erp_magazzino.monitor', versione=versione, w5_lab='safety') }}" style="padding:10px 16px;background:#156a83;color:white;border-radius:8px;font-weight:700">Controlli sicurezza e handover →</a>
+ <a href="{{ url_for('erp_spedizione.imballi', versione=versione, w5_lab='epal') }}" style="padding:10px 16px;background:#156a83;color:white;border-radius:8px;font-weight:700">Interscambio pallet EPAL →</a>
+ </p>
+ <p style="font-size:.87rem">Nota: il terzo blocco non è collegato automaticamente al nuovo Gennaio; serve una verifica finale di integrazione prima del merge.</p>
+</div>
 {% with w5_in_corso=false %}{% include "warehouse5/_cards.html" %}{% endwith %}
 </main></body></html>
