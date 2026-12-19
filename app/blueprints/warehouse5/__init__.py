@@ -50,7 +50,9 @@ def indice(versione):
     if versione not in VERSIONI:
         abort(404)
     _autorizzato()
-    return render_template("warehouse5/indice.html", versione=versione, simulatori=SIMULATORI)
+    u = _autorizzato()
+    return render_template("warehouse5/indice.html", versione=versione, simulatori=SIMULATORI,
+                           preview_teacher=bool(u.docente))
 
 
 @bp.route("/<versione>/magazzino-5-0/<nome>")
