@@ -51,5 +51,18 @@ body{margin:0;background:#eef2f6;font-family:"72","Segoe UI",system-ui,Arial,san
   </a>
   <p style="font-size:.87rem">Laboratorio sperimentale, separato dalla guida Gennaio attiva. Non certifica ancora le operazioni al server.</p>
 </div>
+{% if preview_teacher %}
+<div class="w5-info" style="border-left-color:#ac7026">
+  <h2>🧪 BLOCCO 5 · Gennaio V2 — anteprima per docenti</h2>
+  <p>Guida sperimentale di <b>127 passi</b>: 83 del Gennaio originale e 44 nuovi distribuiti lungo le fasi.
+     Il primo avvio è stato sostituito da un controllo <b>senza azzeramento dell'azienda</b>.
+     La continuità del saldo reale Dicembre→Gennaio e le quantità degli ordini storici
+     devono ancora essere riconciliate. <strong>Non assegnare questa anteprima alle allieve.</strong></p>
+  <a href="{{ url_for('erp_dati.avvio', versione=versione, esercizio_guida='magazziniere-5-v2') }}"
+     style="display:inline-block;padding:10px 16px;background:#a86421;color:white;border-radius:8px;font-weight:700">
+     Apri l'anteprima Gennaio V2 in uno spazio docente separato →
+  </a>
+</div>
+{% endif %}
 {% with w5_in_corso=false %}{% include "warehouse5/_cards.html" %}{% endwith %}
 </main></body></html>
