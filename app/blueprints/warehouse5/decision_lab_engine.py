@@ -6,6 +6,8 @@ All student decisions are validated on the server; the correct answer is never
 included in the client-side scenario payload.
 """
 from copy import deepcopy
+from hashlib import sha256
+from secrets import token_hex
 
 VERSION = "w5-decision-v1"
 SCENARIOS = []
@@ -238,7 +240,7 @@ def create_state(baseline=None):
     """A new independent profile. Snapshot is read-only and never mutates ERP."""
     return {"schema": VERSION, "cursor": 0, "step": 0, "attempts": 0,
             "completed": [], "answers": [], "critical_errors": 0,
-            "points": 0, "kpis": {"service": 70, "accuracy": 85, "risk": 10,
+            "points": 0, "nonce": token_hex(16), "kpis": {"service": 70, "accuracy": 85, "risk": 10,
                                   "cost": 600, "time": 100},
             "baseline": baseline or {"source": "not_available"},
             "last_event": None}
@@ -248,6 +250,10 @@ def current(state):
         return None, None
     mission = SCENARIOS[state["cursor"]]
     return mission, mission["steps"][state["step"]]
+
+def _choice_token(state, mission_id, step_index, option_id):
+    return sha256((state["nonce"] + ":" + mission_id + ":" + str(step_index) + ":" + option_id).encode()).hexdigest()[:20]
+
 
 def status(state, include_audit=False):
     mission, stage = current(state)
@@ -262,7 +268,9 @@ def status(state, include_audit=False):
                 "id": mission["id"], "title": mission["title"], "category": mission["category"],
                 "brief": mission["brief"], "step": state["step"] + 1,
                 "steps": len(mission["steps"]), "prompt": stage["prompt"],
-                "options": deepcopy(stage["options"])},
+                "options": sorted([{"id": _choice_token(state, mission["id"], state["step"], opt["id"]),
+                                    "label": opt["label"]} for opt in stage["options"]],
+                                   key=lambda opt: opt["id"])},
             "finished": mission is None, "last_event": state.get("last_event")}
     if include_audit:
         data["audit"] = deepcopy(state["answers"])
@@ -277,12 +285,12 @@ def answer(state, mission_id, option_id):
         raise ValueError("Percorso già completato")
     if mission_id != mission["id"]:
         raise ValueError("Missione non corrente: recupera lo stato prima di proseguire")
-    allowed = {o["id"] for o in stage["options"]}
+    allowed = {_choice_token(state, mission_id, state["step"], o["id"]): o["id"] for o in stage["options"]}
     if option_id not in allowed:
         raise ValueError("Scelta non prevista per questa fase")
-    correct = option_id == stage["correct"]
+    correct = allowed[option_id] == stage["correct"]
     attempts = state["attempts"] + 1
-    entry = {"mission": mission_id, "step": state["step"], "choice": option_id,
+    entry = {"mission": mission_id, "step": state["step"], "choice": allowed[option_id],
              "correct": correct, "why": stage["why"] if not correct else ""}
     state["answers"].append(entry)
     state["answers"] = state["answers"][-250:]
