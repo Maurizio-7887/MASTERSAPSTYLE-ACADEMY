@@ -4,8 +4,10 @@ Uses existing StatoLavoro row with a new version key. No schema migration,
 no write to ERP stock and no modification to legacy magazziniere-5 progress.
 """
 import json
+import hmac
+from hashlib import sha256
 
-from flask import abort, jsonify, render_template, request
+from flask import abort, jsonify, render_template, request, current_app
 from sqlalchemy.exc import IntegrityError
 
 from ...accesso import csrf_token, csrf_valido
@@ -47,10 +49,20 @@ def _row(user_id, lock=False):
     return query.first()
 
 
+def _new_state(user_id):
+    """Stable pre-save option IDs: GET and first POST must share the same nonce."""
+    data=create_state(_snapshot_dicembre(user_id))
+    signing_key=current_app.secret_key
+    if isinstance(signing_key,str):
+        signing_key=signing_key.encode("utf-8")
+    data["nonce"]=hmac.new(signing_key, (VERSION+":"+str(user_id)).encode("utf-8"), sha256).hexdigest()[:32]
+    return data
+
+
 def _load(user_id):
     row = _row(user_id)
     if row is None:
-        return create_state(_snapshot_dicembre(user_id)), 0
+        return _new_state(user_id), 0
     data = json.loads(row.dati)
     if data.get("schema") != VERSION:
         raise ValueError("Versione del laboratorio non compatibile")
@@ -100,7 +112,7 @@ def decision_lab_answer():
         else:
             if payload["rev"]!=0:
                 return jsonify(error="Stato già modificato: ricarica"),409
-            data=create_state(_snapshot_dicembre(u.id))
+            data=_new_state(u.id)
         result=answer(data,payload["mission"],payload["choice"])
         if row is None:
             row=StatoLavoro(utente_id=u.id,versione=VERSION,
