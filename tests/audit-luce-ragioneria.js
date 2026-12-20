@@ -10,7 +10,7 @@ const R = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 // Ogni percorso si controlla con le librerie e le pagine del SUO collaudo operativo (e con le sue fotografie).
 const CONFIG = {
   's4-integrato': {fonte: 'tests/s4.js', pre: []},
-  'dicembre-wms': {fonte: 'tests/esercizio-dicembre-wms.js', pre: ['dicembre-wms-legacy.js']},
+  'dicembre-wms': {fonte: 'tests/esercizio-dicembre-wms.js', pre: ['dicembre-wms-legacy.js', 'cpm-formas.js']},   // come nella pagina vera: 233 passi,
   'ragioneria-wms': {fonte: 'tests/esercizio-ragioneria-wms.js', pre: []},
 };
 function leggiFonte(f) {
