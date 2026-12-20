@@ -21,3 +21,6 @@ tests/_completo/
 tests/magazzino-smoke-results.json
 tests/magazzino-rf-regression-results.json
 dist/
+
+# QA Firefox/Chromium Firenze: immagini di test, mai nel repository
+tests/browser-firenze-screens/
