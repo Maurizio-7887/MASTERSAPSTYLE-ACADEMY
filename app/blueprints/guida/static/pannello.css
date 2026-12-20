@@ -244,6 +244,7 @@ input.msa-g-brilla,select.msa-g-brilla,textarea.msa-g-brilla{background-color:#F
 
 #msa-guida .msa-g-annuncio{margin:6px 0;padding:7px 9px;border-radius:5px;border:2px dashed #B8860B;background:repeating-linear-gradient(135deg,#FFF6D6 0 12px,#FFEFB8 12px 24px);font-size:12.5px;color:#5A4300}
 #msa-guida .msa-g-nuovo{margin:6px 0;padding:6px 9px;border-radius:5px;background:#EEF5FF;border:1px solid #9CC2F0;font-size:12.5px;color:#0B3D7A}
+#msa-guida .msa-g-cantiere{margin:6px 0;padding:6px 9px;border-radius:5px;background:repeating-linear-gradient(135deg,#FFF4C2 0 12px,#FFE9A0 12px 24px);border:1px solid #C9A227;font-size:12.5px;color:#5A4300}
 
 /* nuvoletta corta: tre righe, non copre la pagina */
 #msa-g-bolla{padding:7px 10px;font-size:12.5px;border-width:2px}

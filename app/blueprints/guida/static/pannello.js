@@ -278,8 +278,15 @@
     p.punti = [{t:'leggi', nome: sd ? 'Crea la consegna Gamma' : 'Disattiva le ondate', serve:p.nota}];
   }
   var ultimaFaseGamma = '';
+  // Passi che calcolano dati e punti dallo stato vero dell'allieva (es. imposte 2026 da versare, fondo svalutazione
+  // disponibile): il passo li ricalcola prima di essere mostrato. Legge soltanto: non scrive nulla nello stato.
+  function preparaDaStato(p) {
+    if (!p || typeof p.prepara !== 'function') return;
+    try { var S = stato(); if (S) p.prepara(aiutanti(S)); } catch (e) { /* stato non pronto: restano i dati del caso base */ }
+  }
   function urlPasso(p) {
     preparaGamma(p);
+    preparaDaStato(p);
     var base = (C.url || {})[p.dove && p.dove.ep];
     if (!base) return null;
     var url = new URL(base, location.href);
@@ -524,6 +531,7 @@
     }
     // annuncio dell'esercizio (es. «under construction» quando si aggiungono argomenti nuovi)
     if (E.annuncio) h += '<div class="msa-g-annuncio" role="note">' + E.annuncio + '</div>';
+    if (p.cantiere) h += '<div class="msa-g-cantiere" role="note">🚧 <b>UNDER CONSTRUCTION 😈</b> Passo nuovissimo, aggiunto dopo la consegna: lo stiamo ancora rifinendo. Se qualcosa non torna non è colpa tua: avvisa il docente e vai avanti.</div>';
     if (p.nuovo) h += '<div class="msa-g-nuovo">🆕 Passo nuovo: aggiunto per la tua preparazione. Se il tutor ti ha riportato qui da più avanti non hai sbagliato niente: fai questi passi e poi torni dov’eri.</div>';
     // Per Firenze e Pistoia i collegamenti a teoria e UF9 sono nella
     // barra didattica della pagina ERP. Qui il tutor mostra solo il passo.
