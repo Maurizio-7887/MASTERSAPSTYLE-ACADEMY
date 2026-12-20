@@ -919,5 +919,359 @@
     if (!p.idea) p.idea = 'Esegui questo passaggio nel programma: le caselle e i valori da utilizzare sono elencati qui sotto, senza anticipare la soluzione dell’eventuale esercizio contabile.';
     if (!p.vedi && p.attesa && !p.contabile) p.vedi = [p.attesa];
   });
+  // ── 17-19 · IL 2027 DELL’UFFICIO AMMINISTRATIVO (richiesta del docente, dic 2026: 10 operazioni di ragioneria in più) ──
+  // Vanno IN CODA, dopo «Consegna il lavoro al docente»: l'avanzamento salvato usa l'indice del passo (posizione,
+  // posizione_massima e passi completati per numero), quindi accodando gli indici 0-232 restano identici per tutte.
+  // Le date sono maggio 2027 – febbraio 2028, dopo l'approvazione del bilancio 2026 (30/04/2027): nessun numero del
+  // 2026 cambia. Il passo si spunta solo con il documento vero salvato. Importi che dipendono dal lavoro dell'allieva
+  // (imposte 2026, fondo svalutazione, vendite 2027) sono calcolati dallo stato in «prepara», mai inventati.
+  (function aggiungiOperazioni2027() {
+    var G = window.MSA_GUIDA || {};
+    if (G.esercizio && G.esercizio !== 'dicembre-wms') return;   // completo-formas e i corsi di magazzino restano com'erano
+    var r2 = function (x) { return Math.round((Number(x) || 0) * 100) / 100; };
+    var eu = function (x) { return r2(x).toLocaleString('it-IT', {minimumFractionDigits: 2, maximumFractionDigits: 2}); };
+    var vivi = function (h) { return regs(h).filter(function (r) { return !r.stornato && !r.stornoDi; }); };
+    var saldoAl = function (h, conto, alla) { return r2(vivi(h).reduce(function (t, r) { if (alla && r.data > alla) return t; if (['epilogo', 'stato patrimoniale', 'riapertura'].indexOf(r.chiusura) >= 0) return t;
+      return t + (r.righe || []).filter(function (x) { return x.conto === conto; }).reduce(function (u, x) { return u + (x.dareAvere === 'DARE' ? x.importo : -x.importo); }, 0); }, 0)); };
+    // prima nota con le righe giuste (anche il cliente/fornitore sulle righe 11 e 20)
+    var pn = function (h, data, righe) { return vivi(h).some(function (r) { if (r.data !== data) return false;
+      return righe.length === (r.righe || []).length && righe.every(function (x) { return r.righe.some(function (y) { return y.conto === x[0] && y.dareAvere === x[1] && Math.abs(y.importo - x[2]) < 0.005 && (!x[3] || y.partner === x[3]); }); }); }); };
+    var stessaData = function (h, data) { return vivi(h).filter(function (r) { return r.data === data && r.tipo === 'SA'; }); };
+    // ── documenti del caso ──
+    var fs27 = function (h, cli) { return (h.S.fattureServizi || []).find(function (f) { return f.cliente === cli && f.data === '2027-05-03'; }); };
+    var rb27 = function (h, cli) { var f = fs27(h, cli); return f && (((h.S.tes || {}).riba) || []).find(function (x) { return x.fattura === f.numero; }); };
+    var tardiva = function (h) { return (h.S.fatturePassive || []).find(function (f) { return f.fornitore === 'F460' && String(f.rif).trim().toUpperCase() === 'TT-2027-0458' && !f.stornata; }); };
+    var rimborso = function (h) { return (h.S.sopravvenienze || []).find(function (x) { return String(x.rif).trim().toUpperCase() === 'REG-2027-031'; }); };
+    // ── numeri che dipendono dal lavoro dell'allieva ──
+    var imp26 = function (h) { var x = (((h.S.chiusura || {}).imposte) || []).find(function (y) { return String(y.anno) === '2026'; }); return {ires: r2(x ? x.ires : 264.88), irap: r2(x ? x.irap : 40.73)}; };
+    // acconti col metodo storico (100% dell'imposta 2026, nessun acconto versato nel 2026, primo anno): fino a 20,66 € niente;
+    // fino a 257,52 € unica rata a novembre; sopra, due rate del 50% (soggetti ISA, art. 58 DL 124/2019; ris. 93/E/2019)
+    var acc = function (t) { if (t <= 20.66) return {prima: 0, seconda: 0}; if (t <= 257.52) return {prima: 0, seconda: r2(t)}; var p1 = r2(t * 0.5); return {prima: p1, seconda: r2(t - p1)}; };
+    // 30/06: saldo IRES 2026 + primo acconto IRES 2027 (e IRAP se in due rate). Il saldo IRAP viene dimenticato: ravvedimento il 10/07.
+    var f24giugno = function (h) { var i = imp26(h), a = acc(i.ires), b = acc(i.irap), righe = [];
+      if (i.ires) righe.push(['23', 'DARE', i.ires]); if (a.prima) righe.push(['17.10', 'DARE', a.prima]); if (b.prima) righe.push(['17.20', 'DARE', b.prima]);
+      righe.push(['10', 'AVERE', r2(i.ires + a.prima + b.prima)]); return {righe: righe, i: i, a: a, b: b}; };
+    var f24novembre = function (h) { var i = imp26(h), a = acc(i.ires).seconda, b = acc(i.irap).seconda, righe = [];
+      if (a) righe.push(['17.10', 'DARE', a]); if (b) righe.push(['17.20', 'DARE', b]); if (righe.length) righe.push(['10', 'AVERE', r2(a + b)]); return righe; };
+    // ravvedimento del saldo IRAP 2026: 10 giorni (30/06 → 10/07/2027). Sanzione 25% (art. 13 D.Lgs. 471/97 dopo il D.Lgs. 87/2024),
+    // metà entro 90 giorni e 1/15 per giorno entro 15 giorni, ridotta a 1/10 col ravvedimento entro 30 giorni (art. 13 D.Lgs. 472/97);
+    // interessi al tasso legale 2027 3,40% (DM MEF 14/12/2026) giorno per giorno. Codici 3800, 8907, 1993.
+    var ravv = function (h) { var R = imp26(h).irap, s = r2(R * 0.25 * 0.5 * 10 / 15 / 10), it = r2(R * 0.034 * 10 / 365);
+      return {R: R, s: s, it: it, righe: [['35', 'DARE', R], ['85.10', 'DARE', s], ['60.20', 'DARE', it], ['10', 'AVERE', r2(R + s + it)]]}; };
+    // TFR: rivalutazione al 31/12/2027 del fondo al 31/12/2026 (art. 2120 c.c.: 1,5% + 75% dell'aumento FOI dicembre su dicembre).
+    // L'indice di dicembre 2027 esce a gennaio 2028: il caso usa l'ultimo coefficiente ufficiale noto, dicembre 2025 = 2,311148%.
+    var COEFF_TFR = 2.311148;
+    var tfr = function (h) { var F = r2(-saldoAl(h, '31', '2026-12-31')), riv = r2(F * COEFF_TFR / 100), imp = r2(riv * 0.17);
+      return {F: F, riv: riv, imp: imp, righe: [['82', 'DARE', riv], ['31', 'AVERE', r2(riv - imp)], ['29.20', 'AVERE', imp]]}; };
+    var perdita = function (h) { var fondo = Math.min(1500, r2(-saldoAl(h, '11.90', '2027-09-19'))); fondo = fondo > 0.004 ? fondo : 0;
+      var righe = [['21', 'DARE', 330]]; if (fondo) righe.push(['11.90', 'DARE', fondo]); righe.push(['62', 'DARE', r2(1500 - fondo)], ['11', 'AVERE', 1830, 'C600']); return {fondo: fondo, righe: righe}; };
+    var garanzia = function (h) { var ric = r2(-vivi(h).reduce(function (t, r) { if (r.data < '2027-01-01' || r.data > '2027-12-31' || r.chiusura) return t;
+      return t + (r.righe || []).filter(function (x) { return x.conto === '40'; }).reduce(function (u, x) { return u + (x.dareAvere === 'DARE' ? x.importo : -x.importo); }, 0); }, 0)); return {ricavi: ric, quota: r2(ric * 0.02)}; };
+    // ── guida luminosa: punti precisi per moduli e prima nota ──
+    var campo = function (sel, nome, valore, serve, attenzione, x) { return Object.assign({t: 'campo', sel: sel, nome: nome, valore: valore, serve: serve, attenzione: attenzione}, x || {}); };
+    var scelta = function (sel, nome, valore, serve, attenzione, x) { return Object.assign({t: 'scelta', sel: sel, nome: nome, valore: valore, serve: serve, attenzione: attenzione}, x || {}); };
+    var tasto = function (pref, az, nome, serve, fatto) { return {t: 'pulsante', sel: '[data-prefisso="' + pref + '"] [data-azione="' + az + '"]', nome: nome, serve: serve, fatto: fatto, finale: true}; };
+    function PN(data, testo, rif, righe, fatto) {
+      var riga = function (i, q) { return '#fi-free-rows tbody tr:nth-child(' + (i + 1) + ') ' + q; }, out = [
+        campo('#fi-free-form [name="dataDoc"]', 'Data documento', data, 'La data del documento che hai in mano (F24, contratto, nota spese, estratto conto).', 'Usa esattamente questa data: decide l’esercizio e il mese in cui la scrittura entra.', {fatto: fatto}),
+        campo('#fi-free-form [name="data"]', 'Data registrazione', data, 'Il giorno in cui la scrittura entra nel libro giornale: qui coincide con il documento.', 'Stessa data del documento: se è diversa il passo non si spunta.', {fatto: fatto}),
+        campo('#fi-free-form [name="descrizione"]', 'Testo testata', testo, 'Il testo che chi legge il giornale tra un anno deve capire senza aprire altro.', 'Scrivi una descrizione chiara: non è controllata parola per parola, ma deve dire che cosa è successo.', {fatto: fatto, libero: true}),
+        campo('#fi-free-form [name="rif"]', 'Riferimento', rif, 'Il numero del documento: serve a ritrovarlo e ad abbinarlo.', 'Copia il riferimento così com’è.', {fatto: fatto, libero: true})];
+      if (righe.length > 2) out.push({t: 'pulsante', sel: '#fi-free-add', nome: '+ Aggiungi posizione (' + (righe.length - 2) + ' volte)', serve: 'La prima nota parte con due righe: questa scrittura ne ha ' + righe.length + '.', fatto: function (h, el) { return fatto(h) || document.querySelectorAll('#fi-free-rows tbody tr').length >= righe.length; }});
+      righe.forEach(function (x, i) {
+        var n = 'Posizione ' + (i + 1) + ' · ';
+        out.push(scelta(riga(i, '.fi-conto'), n + 'conto', x[0], 'Conto ' + x[0] + ': ' + (x[4] || 'è il conto che cambia con questo fatto.'), 'Scegli esattamente il conto ' + x[0] + ': con un altro conto il bilancio racconta un fatto diverso e il passo non si spunta.', {fatto: fatto}));
+        out.push(scelta(riga(i, '.fi-da'), n + 'Dare / Avere', x[1] === 'DARE' ? 'Dare' : 'Avere', x[1] === 'DARE' ? 'In Dare: il conto aumenta se è un’attività o un costo, diminuisce se è un debito.' : 'In Avere: il conto aumenta se è un debito, un fondo o un ricavo, diminuisce se è un’attività.', 'Il lato decide se il saldo sale o scende: col lato sbagliato la scrittura raddoppia l’errore invece di correggerlo.', {fatto: fatto}));
+        out.push(campo(riga(i, '.fi-val'), n + 'importo', eu(x[2]), 'Importo in euro con i centesimi.', 'Scrivi esattamente ' + eu(x[2]) + ': Dare e Avere devono quadrare al centesimo.', {fatto: fatto}));
+        if (x[3]) out.push(scelta(riga(i, '.fi-partner'), n + 'cliente/fornitore', x[3], 'Sul conto ' + x[0] + ' va sempre indicato chi è il cliente o il fornitore, altrimenti il suo partitario non si chiude.', 'Scegli ' + x[3] + ': il credito o il debito è di quel soggetto, non di un altro.', {fatto: fatto}));
+      });
+      out.push({t: 'pulsante', sel: '#fi-free-check', nome: 'Simula / Verifica', serve: 'Il programma controlla che Dare = Avere prima di registrare.', fatto: fatto});
+      out.push({t: 'pulsante', sel: '#fi-free-post', nome: 'Registra documento', serve: 'Solo ora la scrittura entra nel libro giornale.', fatto: fatto, finale: true});
+      return out;
+    }
+    var aggiorna = function (p, data, testo, rif, righe, fatto, campi) { p.punti = PN(data, testo, rif, righe, fatto); p.campi = campi.concat(righe.map(function (x, i) { return ['Posizione ' + (i + 1), x[0] + ' · ' + (x[1] === 'DARE' ? 'Dare' : 'Avere') + ' · ' + eu(x[2]) + (x[3] ? ' · ' + x[3] : '')]; })); };
+    var scrittura = function (righe) { return righe.map(function (x) { return (x[1] === 'DARE' ? 'D ' : 'A ') + x[0] + ' ' + eu(x[2]) + (x[3] ? ' (' + x[3] + ')' : ''); }).join(' / '); };
+    // correzione formativa: che cosa c'è già e che cosa manca, con il perché
+    var diagPN = function (data, atteso, perche) { return function (h) { var giorno = stessaData(h, data), esatta = pn(h, data, atteso(h));
+      if (esatta) return [[true, 'Scrittura del ' + data.split('-').reverse().join('/') + ' trovata: è giusta.']];
+      var out = [[false, giorno.length ? 'C’è una prima nota del ' + data.split('-').reverse().join('/') + ' ma i conti o gli importi non sono questi: ' + scrittura(atteso(h)) + '. Non registrarne un’altra sopra: stornala da «Manage Journal Entries» e rifalla.' : 'Manca la prima nota del ' + data.split('-').reverse().join('/') + '.']];
+      if (perche) out.push([false, perche]); return out; }; };
+    var Ftes = T, Ffi = F, base = {cantiere: true};
+    var nuovi = [
+      {g: '17 · Il 2027 dell’ufficio amministrativo: maggio–luglio', data: '03/05/2027', titolo: 'FB70: fattura a Edil Sigma il noleggio di maggio', contabile: true, dove: {ep: Ffi + 'fatture'}, percorso: 'FI → Contabilità → Fatture di servizi',
+       grande: 'Il bilancio 2026 è approvato: si torna alla vita di tutti i giorni. Edil Sigma noleggia 60 transenne per un cantiere e ti paga con Ri.Ba. a fine giugno.',
+       campi: [['Documento', 'Fattura n. (la dà il programma) del 03/05/2027 a Edil Sigma Srl: noleggio di 60 transenne per il cantiere di via Pisana, maggio 2027'], ['Cliente', 'C400 Edil Sigma Srl'], ['Descrizione', 'noleggio 60 transenne cantiere via Pisana maggio 2027'], ['Imponibile', '2.000'], ['IVA %', '22'], ['Scadenza', '30/06/2027 (Ri.Ba.)'], ['Data', '03/05/2027']],
+       attesa: 'D 11 Edil Sigma 2.440 / A 44 Ricavi per servizi 2.000 / A 21 IVA a debito 440. Il credito resta aperto fino alla Ri.Ba. di fine giugno.',
+       perche: 'Un noleggio è una prestazione di servizi: la fattura si emette con IVA 22% e non muove il magazzino (le transenne restano nostre).',
+       punti: [scelta('#fs-cliente', 'Cliente', 'C400', 'Il cliente che riceve la fattura e a cui sarà addebitata la Ri.Ba.', 'Scegli C400 Edil Sigma: con un altro cliente la Ri.Ba. partirebbe verso la persona sbagliata.'),
+         campo('#fs-testo', 'Descrizione del servizio', 'noleggio 60 transenne cantiere via Pisana maggio 2027', 'Che cosa fatturi: si legge in fattura e nel partitario.', 'Descrivi il servizio: un testo generico non fa capire al cliente che cosa paga.', {libero: true}),
+         campo('#fs-imponibile', 'Imponibile €', '2000', 'Il prezzo del noleggio senza IVA.', 'Scrivi 2000: l’IVA la calcola il programma.'),
+         campo('#fs-iva', 'IVA %', '22', 'Aliquota ordinaria dei servizi.', 'Lascia 22: il noleggio non ha aliquote ridotte.', {controlla: true}),
+         campo('#fs-scadenza', 'Scadenza del pagamento', '2027-06-30', 'La Ri.Ba. si presenta per questa data.', 'Usa il 30/06/2027: è la scadenza concordata e la Ri.Ba. la eredita.'),
+         campo('#fs-data', 'Data della fattura', '2027-05-03', 'Data del documento: decide il mese dell’IVA.', 'Usa il 03/05/2027.'),
+         tasto('fs', 'fs', 'Registra la fattura', 'Crea la fattura e la scrittura D 11 / A 44 / A 21.', function (h) { return !!fs27(h, 'C400'); })],
+       diagnosi: function (h) { var f = fs27(h, 'C400'); return [[!!f, f ? 'Fattura ' + f.numero + ' a Edil Sigma registrata.' : 'Nessuna fattura di servizi del 03/05/2027 a C400: controlla cliente e data.'], [!f || Math.abs(f.imponibile - 2000) < 0.005, f ? 'Imponibile ' + eu(f.imponibile) + ' (deve essere 2.000: è il prezzo del noleggio).' : '']].filter(function (x) { return x[1]; }); },
+       fatto: function (h) { var f = fs27(h, 'C400'); return !!f && Math.abs(f.imponibile - 2000) < 0.005 && Math.abs(f.iva - 440) < 0.005; }},
+      {g: '17 · Il 2027 dell’ufficio amministrativo: maggio–luglio', data: '03/05/2027', titolo: 'FB70: fattura a Usato Epsilon il noleggio per la fiera', contabile: true, dove: {ep: Ffi + 'fatture'}, percorso: 'FI → Contabilità → Fatture di servizi',
+       grande: 'Secondo noleggio del giorno: Usato Epsilon prende 45 transenne per la sua fiera dell’usato. Anche lui paga con Ri.Ba. al 30/06.',
+       campi: [['Documento', 'Fattura del 03/05/2027 a Usato Epsilon Srl: noleggio di 45 transenne per la fiera di maggio'], ['Cliente', 'C600 Usato Epsilon Srl'], ['Descrizione', 'noleggio 45 transenne fiera dell’usato maggio 2027'], ['Imponibile', '1.500'], ['IVA %', '22'], ['Scadenza', '30/06/2027 (Ri.Ba.)'], ['Data', '03/05/2027']],
+       attesa: 'D 11 Usato Epsilon 1.830 / A 44 1.500 / A 21 330.',
+       punti: [scelta('#fs-cliente', 'Cliente', 'C600', 'Il cliente della fiera.', 'Scegli C600 Usato Epsilon.'),
+         campo('#fs-testo', 'Descrizione del servizio', 'noleggio 45 transenne fiera dell’usato maggio 2027', 'Che cosa fatturi.', 'Descrivi il servizio.', {libero: true}),
+         campo('#fs-imponibile', 'Imponibile €', '1500', 'Prezzo del noleggio senza IVA.', 'Scrivi 1500.'),
+         campo('#fs-iva', 'IVA %', '22', 'Aliquota ordinaria.', 'Lascia 22.', {controlla: true}),
+         campo('#fs-scadenza', 'Scadenza del pagamento', '2027-06-30', 'Scadenza della Ri.Ba.', 'Usa il 30/06/2027.'),
+         campo('#fs-data', 'Data della fattura', '2027-05-03', 'Data del documento.', 'Usa il 03/05/2027.'),
+         tasto('fs', 'fs', 'Registra la fattura', 'Crea la fattura e il credito verso Usato Epsilon.', function (h) { return !!fs27(h, 'C600'); })],
+       fatto: function (h) { var f = fs27(h, 'C600'); return !!f && Math.abs(f.imponibile - 1500) < 0.005 && Math.abs(f.iva - 330) < 0.005; }},
+      {g: '17 · Il 2027 dell’ufficio amministrativo: maggio–luglio', data: '03/05/2027', titolo: 'Trasmetti allo SdI le due fatture di noleggio', dove: {ep: Ffi + 'sdi'}, percorso: 'FI → Contabilità → Fattura elettronica (SdI)',
+       grande: 'Una fattura esiste per il fisco solo quando passa dal Sistema di Interscambio: le mandi una alla volta.',
+       campi: [['Documenti', 'le due fatture del 03/05/2027 (Edil Sigma 2.440 e Usato Epsilon 1.830)'], ['Data di invio', '03/05/2027']],
+       attesa: 'Le due fatture risultano «consegnate». Nessuna scrittura: da adesso non si stornano più, si correggono solo con una nota di credito.',
+       prepara: function (h) { var a = fs27(h, 'C400'), b = fs27(h, 'C600'), passo = this, ok = function (f) { return function (hh) { var x = f && (hh.S.fattureServizi || []).find(function (y) { return y.numero === f.numero; }); return !!x && !!x.sdi; }; };
+         passo.punti = [a, b].filter(Boolean).reduce(function (t, f) { return t.concat([scelta('#sd-fattura', 'Documento di vendita', f.numero, 'La fattura ' + f.numero + ' (' + eu(f.totale) + ').', 'Scegli ' + f.numero + ': ogni fattura si trasmette da sola.', {fatto: ok(f)}),
+           campo('#sd-data', 'Data di invio', '2027-05-03', 'Lo stesso giorno della fattura.', 'Usa il 03/05/2027.', {fatto: ok(f)}), tasto('sd', 'sd', 'Invia allo SdI', 'Trasmette la fattura ' + f.numero + '.', ok(f))]); }, []); },
+       fatto: function (h) { var a = fs27(h, 'C400'), b = fs27(h, 'C600'); return !!a && !!b && !!a.sdi && !!b.sdi; }},
+      {g: '17 · Il 2027 dell’ufficio amministrativo: maggio–luglio', data: '05/05/2027', titolo: 'Presenta in banca la Ri.Ba. di Edil Sigma salvo buon fine', contabile: true, dove: {ep: Ftes + 'riba'}, percorso: 'Tesoreria → Ri.Ba. salvo buon fine',
+       grande: 'Hai bisogno di liquidità subito: presenti la Ri.Ba. di Edil Sigma con anticipo dell’80% «salvo buon fine».',
+       campi: [['Fattura', 'quella di Edil Sigma del 03/05/2027 (2.440)'], ['Scadenza', 'vuoto = quella della fattura (30/06/2027)'], ['Anticipo SBF %', '80'], ['Commissione di presentazione', '4 €'], ['Data', '05/05/2027']],
+       attesa: 'D 10 Banca 1.952 / A 36 Banca c/anticipi SBF 1.952 e D 58 4 / A 10 4. Il credito verso Edil Sigma NON si chiude: l’anticipo è un debito verso la banca finché il cliente non paga.',
+       perche: '«Salvo buon fine» vuol dire che la banca ti anticipa i soldi ma non si prende il rischio: se il cliente non paga, l’anticipo torna indietro.',
+       prepara: function (h) { var f = fs27(h, 'C400'), fatto = function (hh) { return !!rb27(hh, 'C400'); };
+         this.punti = [scelta('#rp-fattura', 'Fattura del cliente', f ? f.numero : '', 'La partita aperta di Edil Sigma da 2.440.', 'Scegli la fattura di Edil Sigma: ogni Ri.Ba. è legata a una sola fattura.', {fatto: fatto}),
+           campo('#rp-scadenza', 'Scadenza della Ri.Ba.', 'vuoto', 'Vuoto = la scadenza scritta in fattura (30/06/2027).', 'Lasciala vuota: una scadenza diversa da quella concordata sarebbe un sollecito anticipato al cliente.', {fatto: fatto, descrittivo: true}),
+           campo('#rp-anticipo', 'Anticipo salvo buon fine %', '80', 'La banca anticipa l’80% del credito.', 'Scrivi 80: è il fido SBF concordato con la banca.', {fatto: fatto}),
+           campo('#rp-commissione', 'Commissione di presentazione €', '4', 'Costo bancario della distinta.', 'Scrivi 4: va a costo (58) subito.', {fatto: fatto}),
+           campo('#rp-data', 'Data di presentazione', '2027-05-05', 'Il giorno in cui porti la distinta in banca.', 'Usa il 05/05/2027.', {fatto: fatto}),
+           tasto('rp', 'rp', 'Presenta la distinta', 'Registra l’anticipo SBF e la commissione.', fatto)]; },
+       fatto: function (h) { var x = rb27(h, 'C400'); return !!x && Math.abs(x.anticipo - 1952) < 0.005; }},
+      {g: '17 · Il 2027 dell’ufficio amministrativo: maggio–luglio', data: '05/05/2027', titolo: 'Presenta in banca la Ri.Ba. di Usato Epsilon salvo buon fine', contabile: true, dove: {ep: Ftes + 'riba'}, percorso: 'Tesoreria → Ri.Ba. salvo buon fine',
+       grande: 'Nella stessa distinta metti anche Usato Epsilon, alle stesse condizioni.',
+       campi: [['Fattura', 'quella di Usato Epsilon del 03/05/2027 (1.830)'], ['Scadenza', 'vuoto (30/06/2027)'], ['Anticipo SBF %', '80'], ['Commissione', '4 €'], ['Data', '05/05/2027']],
+       attesa: 'D 10 1.464 / A 36 1.464 e D 58 4 / A 10 4.',
+       prepara: function (h) { var f = fs27(h, 'C600'), fatto = function (hh) { return !!rb27(hh, 'C600'); };
+         this.punti = [scelta('#rp-fattura', 'Fattura del cliente', f ? f.numero : '', 'La partita aperta di Usato Epsilon da 1.830.', 'Scegli la fattura di Usato Epsilon.', {fatto: fatto}),
+           campo('#rp-scadenza', 'Scadenza della Ri.Ba.', 'vuoto', 'Vuoto = 30/06/2027.', 'Lasciala vuota.', {fatto: fatto, descrittivo: true}),
+           campo('#rp-anticipo', 'Anticipo salvo buon fine %', '80', 'Anticipo dell’80%.', 'Scrivi 80.', {fatto: fatto}),
+           campo('#rp-commissione', 'Commissione di presentazione €', '4', 'Costo della distinta.', 'Scrivi 4.', {fatto: fatto}),
+           campo('#rp-data', 'Data di presentazione', '2027-05-05', 'Stessa distinta.', 'Usa il 05/05/2027.', {fatto: fatto}),
+           tasto('rp', 'rp', 'Presenta la distinta', 'Registra l’anticipo SBF.', fatto)]; },
+       fatto: function (h) { var x = rb27(h, 'C600'); return !!x && Math.abs(x.anticipo - 1464) < 0.005; }},
+      {g: '17 · Il 2027 dell’ufficio amministrativo: maggio–luglio', data: '20/05/2027', titolo: 'FB60: arriva tardi la fattura di un trasporto di dicembre 2026 (sopravvenienza passiva)', contabile: true, dove: {ep: Ffi + 'passive'}, percorso: 'FI → Contabilità → Fatture passive di servizi (FB60)',
+       grande: 'Trasporti Toscani ti fattura oggi una consegna fatta a Beta il 22/12/2026 che nessuno aveva registrato tra le fatture da ricevere. Il bilancio 2026 è già approvato: il costo entra nel 2027 come sopravvenienza passiva.',
+       campi: [['Documento', 'Fattura TT-2027-0458 del 20/05/2027 di Trasporti Toscani Srl: «trasporto del 22/12/2026, 1 viaggio Firenze–Prato per Beta Costruzioni», 150 + IVA 22% 33 = 183'], ['Fornitore', 'F460 Trasporti Toscani Srl'], ['Numero della fattura', 'TT-2027-0458'], ['Conto di costo', '85 Sopravvenienze passive'], ['Descrizione', 'trasporto del 22/12/2026 non rilevato nel 2026'], ['Imponibile', '150'], ['IVA %', '22'], ['IVA detraibile %', '100'], ['Scadenza', '30/06/2027'], ['Data', '20/05/2027']],
+       attesa: 'D 85 Sopravvenienze passive 150 + D 14 IVA a credito 33 / A 20 Trasporti Toscani 183.',
+       perche: 'Il costo è di un esercizio già chiuso e approvato: non si riapre il bilancio 2026 per un errore non rilevante, lo si corregge nel conto economico dell’anno in cui lo scopri (OIC 29), alla voce «oneri diversi di gestione». L’IVA si detrae nel 2027, quando la fattura arriva. Per le imposte il costo è di competenza 2026: nel 2027 si riprende in aumento e si recupera con la dichiarazione integrativa del 2026 (art. 109 TUIR; art. 2 c. 8 DPR 322/98).',
+       punti: [scelta('#fp-fornitore', 'Fornitore', 'F460', 'Il corriere che ha fatto il trasporto.', 'Scegli F460 Trasporti Toscani: il debito è verso di lui.'),
+         campo('#fp-rif', 'Numero della fattura del fornitore', 'TT-2027-0458', 'Il numero stampato sulla fattura.', 'Copia TT-2027-0458: con un altro numero il pagamento non si abbina.'),
+         scelta('#fp-conto', 'Conto di costo', '85', 'Sopravvenienze passive: costo di un esercizio già chiuso.', 'Scegli 85, non 57.10 Trasporti: il trasporto è del 2026, se lo metti tra i trasporti 2027 il costo dell’anno risulta gonfiato.'),
+         campo('#fp-testo', 'Descrizione', 'trasporto del 22/12/2026 non rilevato nel 2026', 'Spiega perché è una sopravvenienza.', 'Scrivi che è un costo del 2026 arrivato dopo.', {libero: true}),
+         campo('#fp-imponibile', 'Imponibile €', '150', 'Il prezzo del viaggio senza IVA.', 'Scrivi 150.'),
+         campo('#fp-iva', 'IVA %', '22', 'Il trasporto merci ha IVA ordinaria.', 'Scrivi 22.'),
+         campo('#fp-detraibile', 'IVA detraibile %', '100', 'Trasporto per l’attività: IVA tutta detraibile.', 'Lascia 100.', {controlla: true}),
+         campo('#fp-scadenza', 'Scadenza del pagamento', '2027-06-30', 'Quando pagheremo il corriere.', 'Usa il 30/06/2027.'),
+         campo('#fp-data', 'Data di registrazione', '2027-05-20', 'Il giorno in cui la fattura arriva.', 'Usa il 20/05/2027: è il 2027 che paga questo costo.'),
+         tasto('fp', 'fp', 'Registra la fattura', 'Registra il costo sul conto 85 e il debito verso il corriere.', function (h) { return !!tardiva(h); })],
+       diagnosi: function (h) { var f = tardiva(h); return f ? [[f.conto === '85', 'Conto ' + f.conto + (f.conto === '85' ? ': giusto.' : ': doveva essere 85 Sopravvenienze passive. Storna la fattura (FB08) e rifalla.')], [Math.abs(f.totale - 183) < 0.005, 'Totale ' + eu(f.totale) + ' (atteso 183,00).']] : [[false, 'Manca la fattura TT-2027-0458 di F460.']]; },
+       fatto: function (h) { var f = tardiva(h); return !!f && f.conto === '85' && Math.abs(f.totale - 183) < 0.005; }},
+      {g: '17 · Il 2027 dell’ufficio amministrativo: maggio–luglio', data: '24/05/2027', titolo: 'Sopravvenienza attiva: l’assicurazione rimborsa parte del premio 2026', contabile: true, dove: {ep: Ffi + 'sopravvenienze'}, percorso: 'FI → Contabilità → Sopravvenienze attive',
+       grande: 'Lettera di Assicurazioni Omega: regolando la polizza a consuntivo, il premio 2026 era troppo alto e ti restituisce 180 €. Nessuno lo aveva previsto.',
+       campi: [['Documento', 'Lettera REG-2027-031 del 24/05/2027 di Assicurazioni Omega: «regolazione del premio 2026, rimborso di 180,00 €»'], ['Compagnia', 'F400 Assicurazioni Omega Spa'], ['Riferimento', 'REG-2027-031'], ['Evento', 'rimborso per regolazione del premio 2026'], ['Importo', '180'], ['Data', '24/05/2027']],
+       attesa: 'D 09 Crediti verso compagnie di assicurazione 180 / A 84 Sopravvenienze attive 180. Nessuna IVA: le assicurazioni sono esenti.',
+       perche: 'È un provento che riguarda un anno già chiuso e che nessuno aveva stimato: una sopravvenienza attiva (altri ricavi e proventi, A5). Per il fisco è un ricavo tassato nell’anno in cui lo ottieni (art. 88 TUIR).',
+       punti: [scelta('#sv-compagnia', 'Compagnia di assicurazione', 'F400', 'Chi ti deve i soldi.', 'Scegli F400 Assicurazioni Omega.'),
+         campo('#sv-rif', 'Riferimento', 'REG-2027-031', 'Il numero della lettera.', 'Copia REG-2027-031: serve per l’incasso.'),
+         campo('#sv-testo', 'Evento', 'rimborso per regolazione del premio 2026', 'Perché ti pagano.', 'Descrivi il rimborso.', {libero: true}),
+         campo('#sv-importo', 'Importo €', '180', 'Importo riconosciuto.', 'Scrivi 180.'),
+         campo('#sv-data', 'Data', '2027-05-24', 'Il giorno della lettera.', 'Usa il 10/06/2027.'),
+         tasto('sv', 'sv', 'Registra la sopravvenienza', 'Crea il credito verso la compagnia e il provento.', function (h) { return !!rimborso(h); })],
+       fatto: function (h) { var x = rimborso(h); return !!x && Math.abs(x.importo - 180) < 0.005; }},
+      {g: '17 · Il 2027 dell’ufficio amministrativo: maggio–luglio', data: '25/05/2027', titolo: 'I soci versano 10.000 € in conto capitale', contabile: true, dove: {ep: Ffi + 'prima_nota'}, percorso: 'FI → Contabilità → Prima nota libera (F0718 / FB50)',
+       grande: 'Per comprare altre transenne da noleggio i soci mettono soldi in azienda in due modi diversi. Primo: 10.000 € «in conto capitale», senza obbligo di restituzione.',
+       campi: [['Documento', 'Verbale dell’assemblea del 20/05/2027 e contabile del bonifico dei soci del 25/05/2027: «versamento in conto capitale, senza obbligo di restituzione, 10.000 €»']],
+       attesa: 'D 10 Banca 10.000 / A 30.20 Riserva per versamenti in conto capitale 10.000.',
+       perche: 'Senza obbligo di restituzione il versamento è patrimonio netto (riserva di capitale, OIC 28), non un debito: rafforza l’azienda e non si restituisce, se non distribuendo la riserva. Non è un ricavo e non paga imposte. Deve risultare dal bilancio: altrimenti il fisco lo considera un prestito (art. 46 TUIR).',
+       prepara: function () { aggiorna(this, '2027-05-25', 'versamento dei soci in conto capitale (verbale 20/05/2027)', 'VCC-2027-01', [['10', 'DARE', 10000, '', 'la banca riceve il bonifico dei soci.'], ['30.20', 'AVERE', 10000, '', 'riserva di patrimonio netto: nessun obbligo di restituzione.']], function (hh) { return pn(hh, '2027-05-25', [['10', 'DARE', 10000], ['30.20', 'AVERE', 10000]]); }, [['Data documento e di registrazione', '25/05/2027'], ['Riferimento', 'VCC-2027-01']]); },
+       diagnosi: diagPN('2027-05-25', function () { return [['10', 'DARE', 10000], ['30.20', 'AVERE', 10000]]; }, 'Se hai usato 37.20 hai registrato un prestito: qui i soci NON vogliono indietro i soldi, quindi è patrimonio netto (30.20).'),
+       fatto: function (h) { return pn(h, '2027-05-25', [['10', 'DARE', 10000], ['30.20', 'AVERE', 10000]]); }},
+      {g: '17 · Il 2027 dell’ufficio amministrativo: maggio–luglio', data: '25/05/2027', titolo: 'I soci prestano 15.000 € alla società (finanziamento soci)', contabile: true, dove: {ep: Ffi + 'prima_nota'}, percorso: 'FI → Contabilità → Prima nota libera (F0718 / FB50)',
+       grande: 'Secondo modo: altri 15.000 € come prestito infruttifero, da restituire entro il 2029.',
+       campi: [['Documento', 'Contratto di finanziamento soci del 25/05/2027: «finanziamento infruttifero di 15.000 €, rimborso entro il 31/12/2029» e contabile del bonifico']],
+       attesa: 'D 10 Banca 15.000 / A 37.20 Debiti verso soci per finanziamenti 15.000.',
+       perche: 'Qui i soci vogliono indietro i soldi: è un DEBITO (OIC 19), non patrimonio netto. Nelle S.r.l. il rimborso è postergato agli altri creditori quando la società è squilibrata (art. 2467 c.c.). Infruttifero: nessun interesse da registrare.',
+       prepara: function () { aggiorna(this, '2027-05-25', 'finanziamento infruttifero dei soci, rimborso entro il 31/12/2029', 'FIN-SOCI-2027', [['10', 'DARE', 15000, '', 'la banca riceve il prestito.'], ['37.20', 'AVERE', 15000, '', 'debito verso i soci: andrà restituito.']], function (hh) { return pn(hh, '2027-05-25', [['10', 'DARE', 15000], ['37.20', 'AVERE', 15000]]); }, [['Data documento e di registrazione', '25/05/2027'], ['Riferimento', 'FIN-SOCI-2027']]); },
+       diagnosi: diagPN('2027-05-25', function () { return [['10', 'DARE', 15000], ['37.20', 'AVERE', 15000]]; }, 'Il finanziamento va restituito: è un debito (37.20), non una riserva.'),
+       fatto: function (h) { return pn(h, '2027-05-25', [['10', 'DARE', 15000], ['37.20', 'AVERE', 15000]]); }},
+      {g: '17 · Il 2027 dell’ufficio amministrativo: maggio–luglio', data: '31/05/2027', titolo: 'Incassa il rimborso dell’assicurazione', contabile: true, dove: {ep: Ffi + 'sopravvenienze'}, percorso: 'FI → Contabilità → Sopravvenienze attive → Incasso',
+       grande: 'Il bonifico di Omega arriva in banca.', campi: [['Rimborso', 'REG-2027-031 · 180'], ['Data', '31/05/2027']],
+       attesa: 'D 10 Banca 180 / A 09 180. Il ricavo era già stato registrato il 24/05.',
+       punti: [scelta('#ii-sopravvenienza', 'Indennizzo', 'REG-2027-031', 'Il rimborso da incassare.', 'Scegli REG-2027-031.', {fatto: function (h) { var x = rimborso(h); return !!x && !!x.incassato; }}),
+         campo('#ii-data', 'Data dell’accredito', '2027-05-31', 'Il giorno del bonifico.', 'Usa il 25/06/2027.', {fatto: function (h) { var x = rimborso(h); return !!x && !!x.incassato; }}),
+         tasto('ii', 'ii', 'Registra l’incasso', 'Chiude il credito verso la compagnia.', function (h) { var x = rimborso(h); return !!x && !!x.incassato; })],
+       fatto: function (h) { var x = rimborso(h); return !!x && x.incassato === '2027-05-31'; }},
+      {g: '17 · Il 2027 dell’ufficio amministrativo: maggio–luglio', data: '30/06/2027', titolo: 'Ri.Ba. di Edil Sigma: esito a buon fine', contabile: true, dove: {ep: Ftes + 'riba'}, percorso: 'Tesoreria → Ri.Ba. → Esito alla scadenza',
+       grande: 'Scadenza del 30/06: la banca comunica che Edil Sigma ha pagato.', campi: [['Ri.Ba.', 'quella di Edil Sigma (2.440)'], ['Esito', 'pagata (buon fine)'], ['Data', '30/06/2027']],
+       attesa: 'D 36 1.952 (si chiude l’anticipo) + D 10 488 / A 11 Edil Sigma 2.440. Il credito è incassato.',
+       prepara: function (h) { var x = rb27(h, 'C400'), fatto = function (hh) { var y = rb27(hh, 'C400'); return !!y && y.stato === 'pagata'; };
+         this.punti = [scelta('#re-riba', 'Ri.Ba. presentata', x ? x.numero : '', 'La Ri.Ba. ' + (x ? x.numero : '') + ' di Edil Sigma.', 'Scegli quella di Edil Sigma: l’altra avrà un esito diverso.', {fatto: fatto}),
+           scelta('#re-risultato', 'Esito', 'pagata', 'Il cliente ha pagato.', 'Scegli «pagata»: chiude credito e anticipo insieme.', {fatto: fatto}),
+           campo('#re-data', 'Data dell’esito', '2027-06-30', 'La scadenza.', 'Usa il 30/06/2027: l’esito non può arrivare prima della scadenza.', {fatto: fatto}),
+           tasto('re', 're', 'Registra l’esito', 'Chiude il credito e l’anticipo SBF.', fatto)]; },
+       fatto: function (h) { var x = rb27(h, 'C400'); return !!x && x.stato === 'pagata'; }},
+      {g: '17 · Il 2027 dell’ufficio amministrativo: maggio–luglio', data: '30/06/2027', titolo: 'Ri.Ba. di Usato Epsilon: insoluta, con le spese della banca', contabile: true, dove: {ep: Ftes + 'riba'}, percorso: 'Tesoreria → Ri.Ba. → Esito alla scadenza',
+       grande: 'Brutte notizie: Usato Epsilon non ha pagato. La banca si riprende l’anticipo e ti addebita 7,50 € di spese di insoluto.',
+       campi: [['Documento', 'Avviso di insoluto della banca del 30/06/2027: Ri.Ba. Usato Epsilon 1.830, «effetto insoluto», spese 7,50'], ['Ri.Ba.', 'quella di Usato Epsilon (1.830)'], ['Esito', 'insoluta'], ['Spese di insoluto', '7,50'], ['Data', '30/06/2027']],
+       attesa: 'D 36 1.464 / A 10 1.464 (l’anticipo torna alla banca) e D 58 7,50 / A 10 7,50. Il credito di 1.830 verso Usato Epsilon RESTA APERTO.',
+       perche: 'Con il «salvo buon fine» il rischio resta tuo: l’insoluto non cancella il credito, lo lascia aperto da incassare o sollecitare.',
+       prepara: function (h) { var x = rb27(h, 'C600'), fatto = function (hh) { var y = rb27(hh, 'C600'); return !!y && y.stato === 'insoluta'; };
+         this.punti = [scelta('#re-riba', 'Ri.Ba. presentata', x ? x.numero : '', 'La Ri.Ba. ' + (x ? x.numero : '') + ' di Usato Epsilon.', 'Scegli quella di Usato Epsilon.', {fatto: fatto}),
+           scelta('#re-risultato', 'Esito', 'insoluta', 'Il cliente non ha pagato.', 'Scegli «insoluta»: se scegli «pagata» chiudi un credito che invece è ancora da incassare.', {fatto: fatto}),
+           campo('#re-spese', 'Spese di insoluto €', '7,50', 'Quello che la banca ti addebita per l’insoluto.', 'Scrivi 7,50: vanno a costo bancario (58).', {fatto: fatto}),
+           campo('#re-data', 'Data dell’esito', '2027-06-30', 'La scadenza.', 'Usa il 30/06/2027.', {fatto: fatto}),
+           tasto('re', 're', 'Registra l’esito', 'Restituisce l’anticipo e lascia aperto il credito.', fatto)]; },
+       diagnosi: function (h) { var x = rb27(h, 'C600'); return [[!!x && x.stato === 'insoluta', x ? 'Ri.Ba. ' + x.numero + ': stato «' + x.stato + '». Deve diventare «insoluta».' : 'Manca la Ri.Ba. di Usato Epsilon.']]; },
+       fatto: function (h) { var x = rb27(h, 'C600'); return !!x && x.stato === 'insoluta' && vivi(h).some(function (r) { return r.tipo === 'RIBA_INSOLUTO' && r.rif === x.numero && r.righe.some(function (y) { return y.conto === '58' && Math.abs(y.importo - 7.5) < 0.005; }); }); }},
+      {g: '17 · Il 2027 dell’ufficio amministrativo: maggio–luglio', data: '30/06/2027', titolo: 'F24 del 30 giugno: saldo IRES 2026 e primo acconto IRES 2027', contabile: true, dove: {ep: Ffi + 'prima_nota'}, percorso: 'FI → Contabilità → Prima nota libera (F0718 / FB50)',
+       grande: 'Scadenza delle imposte: con l’F24 paghi il saldo dell’IRES 2026 (calcolata al passo «Calcola e registra IRES e IRAP») e il primo acconto 2027 col metodo storico. Attenzione: nell’F24 di oggi qualcuno dimentica la riga dell’IRAP. Lo scoprirai tra dieci giorni.',
+       campi: [['Documento', 'F24 telematico del 30/06/2027, sezione Erario (importi dal tuo bilancio 2026)']],
+       attesa: 'D 23 Erario c/IRES (si chiude il debito 2026) + D 17.10 Erario c/acconti IRES / A 10 Banca.',
+       perche: 'Saldo = imposta 2026 meno gli acconti già versati: nessuno, perché il 2026 era il primo anno. L’acconto 2027 col metodo storico è il 100% dell’imposta 2026. Sopra 257,52 € si paga in due rate uguali del 50% (soggetti ISA, art. 58 DL 124/2019; ris. AdE 93/E/2019): la prima ora, la seconda il 30 novembre. Fino a 257,52 € si versa tutto a novembre, e sotto 20,66 € l’acconto non è dovuto. L’acconto non è un costo: è un credito verso l’Erario (17.10) che a fine 2027 si scala dall’IRES dell’anno. Termine ordinario del 30 giugno (art. 17 DPR 435/2001).',
+       prepara: function (h) { var c = f24giugno(h), self = this;
+         self.vedi = ['F24 sezione Erario: 2003 saldo IRES 2026 ' + eu(c.i.ires) + (c.a.prima ? ' · 2001 primo acconto IRES 2027 ' + eu(c.a.prima) : ' · acconto IRES 2027 tutto a novembre') + '. Manca la riga 3800 saldo IRAP ' + eu(c.i.irap) + ' (dimenticata: ravvedimento il 10/07).'];
+         self.attesa = scrittura(c.righe) + '. ' + self.vedi[0];
+         aggiorna(self, '2027-06-30', 'F24 30/06/2027 saldo IRES 2026 e primo acconto IRES 2027', 'F24-2027-06-30', c.righe.map(function (x) { return x.concat(['', {'23': 'si chiude il debito IRES 2026.', '17.10': 'l’acconto è un credito verso l’Erario, non un costo.', '17.20': 'acconto IRAP: credito verso l’Erario.', '10': 'il pagamento esce dalla banca.'}[x[0]]]); }),
+           function (hh) { return pn(hh, '2027-06-30', f24giugno(hh).righe); }, [['Data documento e di registrazione', '30/06/2027'], ['Riferimento', 'F24-2027-06-30']]); },
+       diagnosi: diagPN('2027-06-30', function (h) { return f24giugno(h).righe; }, 'Il saldo va sul debito 23 (lo chiude), l’acconto su 17.10 (credito). Se metti l’acconto su un costo, nel 2027 pagheresti le imposte due volte.'),
+       fatto: function (h) { return pn(h, '2027-06-30', f24giugno(h).righe); }},
+      {g: '17 · Il 2027 dell’ufficio amministrativo: maggio–luglio', data: '05/07/2027', titolo: 'Sollecita Usato Epsilon: il credito è ancora aperto', dove: {ep: Ffi + 'partitari'}, percorso: 'FI → Contabilità → Partitari clienti',
+       grande: 'Prima di tutto si sollecita: controlli nel partitario che il credito di 1.830 sia aperto e mandi la lettera di sollecito.',
+       campi: [['Partitario', 'C600 Usato Epsilon: fattura del 03/05/2027 aperta per 1.830'], ['Sollecito', 'PEC del 05/07/2027: «vi invitiamo a saldare entro il 31/07/2027 la fattura ... di 1.830 €, rimasta insoluta il 30/06»']],
+       attesa: 'Nessuna scrittura: il sollecito è una comunicazione. Le spese di insoluto restano un nostro costo (le potremo addebitare al cliente solo se il contratto lo prevede).', nota: 'Spunta a mano dopo aver letto il partitario.'},
+      {g: '17 · Il 2027 dell’ufficio amministrativo: maggio–luglio', data: '10/07/2027', titolo: 'Ravvedimento operoso: versa in ritardo il saldo IRAP 2026 con sanzione ridotta e interessi', contabile: true, dove: {ep: Ffi + 'prima_nota'}, percorso: 'FI → Contabilità → Prima nota libera (F0718 / FB50)',
+       grande: 'Controllando il mastro del 35 Erario c/IRAP ti accorgi che il debito 2026 è ancora aperto: il 30/06 la riga IRAP non era nell’F24. Prima che arrivi un controllo ti «ravvedi»: imposta, sanzione molto ridotta e interessi.',
+       campi: [['Documento', 'F24 del 10/07/2027 con ravvedimento, sezione Regioni: 3800 saldo IRAP 2026 · 8907 sanzione IRAP · 1993 interessi sul ravvedimento IRAP · anno 2026'], ['Ritardo', '10 giorni (scadenza 30/06, versamento 10/07/2027)']],
+       attesa: 'D 35 Erario c/IRAP + D 85.10 Sanzioni + D 60.20 Interessi / A 10 Banca.',
+       perche: 'Sanzione piena 25% (art. 13 D.Lgs. 471/97 come modificato dal D.Lgs. 87/2024), dimezzata al 12,5% se versi entro 90 giorni e ridotta a 1/15 per ogni giorno di ritardo entro i primi 15: con 10 giorni 12,5% × 10/15 = 8,33%. Col ravvedimento entro 30 giorni se ne paga 1/10 (art. 13 c. 1 lett. a D.Lgs. 472/97): 0,833%. Interessi al tasso legale 2027, 3,40% annuo (DM MEF 14/12/2026), giorno per giorno. Sanzione e interessi sono costi; la sanzione non è deducibile.',
+       prepara: function (h) { var c = ravv(h);
+         this.vedi = ['Saldo IRAP ' + eu(c.R) + ' · sanzione ' + eu(c.R) + ' × 25% × ½ × 10/15 × 1/10 = ' + eu(c.s) + ' (codice 8907) · interessi ' + eu(c.R) + ' × 3,40% × 10/365 = ' + eu(c.it) + ' (codice 1993) · totale F24 ' + eu(c.R + c.s + c.it) + '.'];
+         this.attesa = scrittura(c.righe) + '. ' + this.vedi[0];
+         aggiorna(this, '2027-07-10', 'ravvedimento operoso saldo IRAP 2026 versato con 10 giorni di ritardo', 'F24-2027-07-10', c.righe.map(function (x) { return x.concat(['', {'35': 'si chiude il debito IRAP 2026.', '85.10': 'sanzione ridotta: costo non deducibile.', '60.20': 'interessi del ritardo.', '10': 'il pagamento esce dalla banca.'}[x[0]]]); }),
+           function (hh) { return pn(hh, '2027-07-10', ravv(hh).righe); }, [['Data documento e di registrazione', '10/07/2027'], ['Riferimento', 'F24-2027-07-10']]); },
+       diagnosi: diagPN('2027-07-10', function (h) { return ravv(h).righe; }, 'Sanzione e interessi vanno su conti di costo separati (85.10 e 60.20), non dentro l’imposta: così si vede quanto è costato il ritardo.'),
+       fatto: function (h) { return pn(h, '2027-07-10', ravv(h).righe); }},
+      {g: '18 · Il 2027 dell’ufficio amministrativo: settembre–dicembre', data: '20/09/2027', titolo: 'Usato Epsilon in liquidazione giudiziale: nota di variazione IVA, fondo e perdita su crediti', contabile: true, dove: {ep: Ffi + 'prima_nota'}, percorso: 'FI → Contabilità → Prima nota libera (F0718 / FB50)',
+       grande: 'Il Tribunale di Firenze apre la liquidazione giudiziale di Usato Epsilon (sentenza del 20/09/2027). Il credito di 1.830 è perso: recuperi l’IVA con la nota di variazione, usi il fondo svalutazione e il resto è perdita.',
+       campi: [['Documento', 'Sentenza del Tribunale di Firenze del 20/09/2027: apertura della liquidazione giudiziale di Usato Epsilon Srl. Nota di variazione in diminuzione (TD04) del 20/09/2027 sulla fattura di noleggio: imponibile 1.500, IVA 330']],
+       attesa: 'D 21 IVA a debito 330 + D 11.90 Fondo svalutazione + D 62 Perdite su crediti / A 11 Usato Epsilon 1.830.',
+       perche: 'Dal 26/05/2021 la nota di variazione IVA si può emettere già dalla data di apertura della procedura concorsuale, senza aspettarne la fine (art. 26 c. 3-bis DPR 633/72, DL 73/2021; circ. AdE 20/E/2021), al più tardi entro la dichiarazione IVA dell’anno. Il curatore non la registra. L’imponibile si copre prima con il fondo svalutazione accantonato a dicembre (art. 106 TUIR); quello che il fondo non copre è perdita su crediti, deducibile dalla data della sentenza (art. 101 c. 5 TUIR).',
+       prepara: function (h) { var c = perdita(h), self = this;
+         self.vedi = ['Fondo svalutazione disponibile prima della sentenza: ' + eu(c.fondo) + ' € (quello che hai accantonato a dicembre 2026). Perdita su crediti: ' + eu(1500 - c.fondo) + ' €.'];
+         self.attesa = scrittura(c.righe) + '. ' + self.vedi[0];
+         var spieg = {'21': 'l’IVA a debito diminuisce: la recuperi con la nota di variazione.', '11.90': 'usi il fondo svalutazione accantonato prima.', '62': 'la parte non coperta dal fondo è una perdita.', '11': 'il credito verso Usato Epsilon si chiude.'};
+         aggiorna(self, '2027-09-20', 'Usato Epsilon in liquidazione giudiziale: nota di variazione IVA e stralcio del credito', 'NV-2027-01', c.righe.map(function (x) { return [x[0], x[1], x[2], x[3] || '', spieg[x[0]]]; }),
+           function (hh) { return pn(hh, '2027-09-20', perdita(hh).righe); }, [['Data documento e di registrazione', '20/09/2027'], ['Riferimento', 'NV-2027-01']]); },
+       diagnosi: diagPN('2027-09-20', function (h) { return perdita(h).righe; }, 'Prima il fondo, poi la perdita: se metti tutto a perdita (62) il fondo resta in bilancio senza più nessun credito da coprire.'),
+       fatto: function (h) { return pn(h, '2027-09-20', perdita(h).righe); }},
+      {g: '18 · Il 2027 dell’ufficio amministrativo: settembre–dicembre', data: '05/10/2027', titolo: 'Anticipo di cassa al magazziniere per la trasferta', contabile: true, dove: {ep: Ffi + 'prima_nota'}, percorso: 'FI → Contabilità → Prima nota libera (F0718 / FB50)',
+       grande: 'Il magazziniere va due giorni alla fiera di Bologna con un cliente. Prima di partire gli dai 150 € in contanti dalla cassa.',
+       campi: [['Documento', 'Ricevuta di anticipo trasferta del 05/10/2027 firmata dal dipendente: «ricevo 150,00 € in contanti per la trasferta Bologna 06–07/10/2027»']],
+       attesa: 'D 09.40 Anticipi a dipendenti per trasferte 150 / A 10.50 Cassa contanti 150. Non è un costo: è un credito verso il dipendente finché non porta i giustificativi.',
+       prepara: function () { var r = [['09.40', 'DARE', 150, '', 'credito verso il dipendente: deve giustificare la spesa.'], ['10.50', 'AVERE', 150, '', 'i contanti escono dalla cassa.']];
+         aggiorna(this, '2027-10-05', 'anticipo di cassa trasferta Bologna 06-07/10 al magazziniere', 'ANT-2027-10', r, function (hh) { return pn(hh, '2027-10-05', r); }, [['Data documento e di registrazione', '05/10/2027'], ['Riferimento', 'ANT-2027-10']]); },
+       diagnosi: diagPN('2027-10-05', function () { return [['09.40', 'DARE', 150], ['10.50', 'AVERE', 150]]; }, 'L’anticipo non va a costo: il costo nasce solo con la nota spese e i giustificativi. I soldi escono dalla cassa contanti (10.50), non dalla banca.'),
+       fatto: function (h) { return pn(h, '2027-10-05', [['09.40', 'DARE', 150], ['10.50', 'AVERE', 150]]); }},
+      {g: '18 · Il 2027 dell’ufficio amministrativo: settembre–dicembre', data: '08/10/2027', titolo: 'Nota spese del magazziniere: IVA sì e no, rappresentanza, carburante e differenza da restituire', contabile: true, dove: {ep: Ffi + 'prima_nota'}, percorso: 'FI → Contabilità → Prima nota libera (F0718 / FB50)',
+       grande: 'Al ritorno il magazziniere consegna la nota spese con i giustificativi: ha speso 246,50 €, 96,50 più dell’anticipo. Registri i costi uno per uno, chiudi l’anticipo e gli bonifichi la differenza.',
+       campi: [['Documento', 'Nota spese NS-2027-10 del 08/10/2027 con 4 giustificativi: (1) treno Firenze–Bologna A/R 62,00, biglietto · (2) Hotel Fiera Bologna, fattura n. 812 intestata a Ferro & Transenne: 100 + IVA 10% 10 = 110,00, pagata con carta · (3) cena con il cliente Bau Alpen, fattura n. 77 del Ristorante Il Portico intestata alla società: 40 + IVA 10% 4 = 44,00 · (4) carburante per l’auto aziendale a uso promiscuo, fattura elettronica del distributore: 25 + IVA 22% 5,50 = 30,50, pagata con carta'], ['Totale', '246,50 · anticipo 150,00 · da restituire al dipendente 96,50']],
+       attesa: 'D 54.40 Viaggi 162 + D 54.50 Rappresentanza 44 + D 54.30 Carburanti 28,30 + D 14 IVA 12,20 / A 09.40 150 + A 10 Banca 96,50.',
+       perche: 'Treno: biglietto, niente IVA da detrarre. Hotel: fattura intestata alla società, IVA 10% detraibile. Cena con il cliente: è rappresentanza, l’IVA non si detrae mai (art. 19-bis1 lett. h DPR 633/72) e diventa costo. Carburante di un’auto a uso promiscuo: IVA detraibile al 40% (art. 19-bis1 lett. c), cioè 2,20; i 3,30 restanti vanno a costo. Il rimborso a piè di lista di una trasferta fuori comune non è reddito del dipendente (art. 51 c. 5 TUIR); dal 2025 vitto, alloggio e taxi devono essere pagati con mezzi tracciabili, il treno no.',
+       prepara: function () { var r = [['54.40', 'DARE', 162, '', 'treno 62 + hotel 100: costi della trasferta.'], ['54.50', 'DARE', 44, '', 'cena con il cliente: rappresentanza, IVA compresa nel costo.'], ['54.30', 'DARE', 28.30, '', 'carburante 25 + 60% dell’IVA non detraibile (3,30).'], ['14', 'DARE', 12.20, '', 'IVA detraibile: hotel 10 + 40% del carburante 2,20.'], ['09.40', 'AVERE', 150, '', 'l’anticipo è giustificato: il credito si chiude.'], ['10', 'AVERE', 96.50, '', 'bonifico della differenza al dipendente.']];
+         aggiorna(this, '2027-10-08', 'nota spese NS-2027-10 trasferta Bologna magazziniere e restituzione della differenza', 'NS-2027-10', r, function (hh) { return pn(hh, '2027-10-08', r); }, [['Data documento e di registrazione', '08/10/2027'], ['Riferimento', 'NS-2027-10']]); },
+       diagnosi: diagPN('2027-10-08', function () { return [['54.40', 'DARE', 162], ['54.50', 'DARE', 44], ['54.30', 'DARE', 28.30], ['14', 'DARE', 12.20], ['09.40', 'AVERE', 150], ['10', 'AVERE', 96.50]]; }, 'Controlla l’IVA: detrai l’IVA dell’hotel (10) e il 40% di quella del carburante (2,20). Quella della cena di rappresentanza va a costo.'),
+       fatto: function (h) { return pn(h, '2027-10-08', [['54.40', 'DARE', 162], ['54.50', 'DARE', 44], ['54.30', 'DARE', 28.30], ['14', 'DARE', 12.20], ['09.40', 'AVERE', 150], ['10', 'AVERE', 96.50]]); }},
+      {g: '18 · Il 2027 dell’ufficio amministrativo: settembre–dicembre', data: '20/10/2027', titolo: 'Carta di credito aziendale: registra le spese dell’estratto di ottobre', contabile: true, dove: {ep: Ffi + 'prima_nota'}, percorso: 'FI → Contabilità → Prima nota libera (F0718 / FB50)',
+       grande: 'Arriva l’estratto della carta di credito dell’amministratore: due spese di ottobre, tutte con fattura intestata alla società. La banca le addebiterà il 15/11.',
+       campi: [['Documento', 'Estratto conto carta aziendale **** 4417 del 20/10/2027: 12/10 Hotel Fiera Bologna, fattura n. 845, 2 notti per la fiera Saie: 180 + IVA 10% 18 = 198,00 · 16/10 Magazzino Utensili Online, fattura n. A-3391, dischi e guanti: 40 + IVA 22% 8,80 = 48,80 · totale 246,80, addebito in c/c il 15/11/2027']],
+       attesa: 'D 54.40 180 + D 54.60 Materiali di consumo 40 + D 14 IVA 26,80 / A 38.20 Carta di credito aziendale 246,80.',
+       perche: 'Con la carta di credito il pagamento non esce subito dalla banca: fino all’addebito il debito è verso l’emittente della carta (38.20). Il costo si registra alla data della spesa, con la sua fattura.',
+       prepara: function () { var r = [['54.40', 'DARE', 180, '', 'hotel per la fiera.'], ['54.60', 'DARE', 40, '', 'materiali di consumo.'], ['14', 'DARE', 26.80, '', 'IVA delle due fatture (18 + 8,80).'], ['38.20', 'AVERE', 246.80, '', 'debito verso la carta fino all’addebito in banca.']];
+         aggiorna(this, '2027-10-20', 'estratto carta aziendale 4417 ottobre 2027: hotel Fiera Bologna e materiali', 'CC-4417-2027-10', r, function (hh) { return pn(hh, '2027-10-20', r); }, [['Data documento e di registrazione', '20/10/2027'], ['Riferimento', 'CC-4417-2027-10']]); },
+       diagnosi: diagPN('2027-10-20', function () { return [['54.40', 'DARE', 180], ['54.60', 'DARE', 40], ['14', 'DARE', 26.80], ['38.20', 'AVERE', 246.80]]; }, 'L’Avere non è la banca (10): i soldi usciranno solo il 15/11. Oggi il debito è verso la carta (38.20).'),
+       fatto: function (h) { return pn(h, '2027-10-20', [['54.40', 'DARE', 180], ['54.60', 'DARE', 40], ['14', 'DARE', 26.80], ['38.20', 'AVERE', 246.80]]); }},
+      {g: '18 · Il 2027 dell’ufficio amministrativo: settembre–dicembre', data: '15/11/2027', titolo: 'La banca addebita l’estratto della carta: riconcilia', contabile: true, dove: {ep: Ffi + 'prima_nota'}, percorso: 'FI → Contabilità → Prima nota libera (F0718 / FB50)',
+       grande: 'Il 15/11 in estratto conto bancario trovi l’addebito di 246,80: chiudi il debito verso la carta e controlli che il conto 38.20 torni a zero.',
+       campi: [['Documento', 'Estratto conto bancario del 15/11/2027: «addebito saldo carta **** 4417 ottobre 2027 — 246,80»'], ['Controllo', 'dopo la scrittura il conto 38.20 deve essere a zero: ogni spesa dell’estratto della carta è stata registrata una volta sola']],
+       attesa: 'D 38.20 246,80 / A 10 Banca 246,80. Saldo del conto 38.20: 0,00.',
+       prepara: function () { var r = [['38.20', 'DARE', 246.80, '', 'il debito verso la carta si chiude.'], ['10', 'AVERE', 246.80, '', 'l’addebito in banca.']];
+         aggiorna(this, '2027-11-15', 'addebito in conto dell’estratto carta 4417 di ottobre', 'CC-4417-2027-10', r, function (hh) { return pn(hh, '2027-11-15', r); }, [['Data documento e di registrazione', '15/11/2027'], ['Riferimento', 'CC-4417-2027-10']]); },
+       diagnosi: function (h) { var s = saldoAl(h, '38.20'); return [[pn(h, '2027-11-15', [['38.20', 'DARE', 246.80], ['10', 'AVERE', 246.80]]), 'Addebito del 15/11/2027 (D 38.20 / A 10 246,80).'], [Math.abs(s) < 0.005, 'Saldo del conto 38.20: ' + eu(s) + ' (deve essere 0: se non lo è, una spesa dell’estratto manca o è registrata due volte).']]; },
+       fatto: function (h) { return pn(h, '2027-11-15', [['38.20', 'DARE', 246.80], ['10', 'AVERE', 246.80]]) && Math.abs(saldoAl(h, '38.20')) < 0.005; }},
+      {g: '18 · Il 2027 dell’ufficio amministrativo: settembre–dicembre', data: '30/11/2027', titolo: 'F24 del 30 novembre: secondo acconto IRES e acconto IRAP 2027', contabile: true, dove: {ep: Ffi + 'prima_nota'}, percorso: 'FI → Contabilità → Prima nota libera (F0718 / FB50)',
+       grande: 'Il 30/11 scade la seconda (o unica) rata degli acconti 2027 di IRES e IRAP.',
+       campi: [['Documento', 'F24 telematico del 30/11/2027: 2002 seconda rata acconto IRES 2027 · 3813 acconto IRAP 2027 (seconda rata o unica soluzione)']],
+       attesa: 'D 17.10 Erario c/acconti IRES + D 17.20 Erario c/acconti IRAP / A 10 Banca.',
+       perche: 'Seconda rata IRES: l’altro 50% del 100% dell’IRES 2026. IRAP: se l’IRAP 2026 non supera 257,52 € l’acconto (100%) si versa tutto adesso in unica soluzione (codice 3813). Sono crediti verso l’Erario: a fine anno si scalano dalle imposte 2027.',
+       prepara: function (h) { var r = f24novembre(h); this.attesa = r.length ? scrittura(r) + ' (codici 2002 e 3813).' : 'Nessun acconto: le imposte 2026 non superano 20,66 €.';
+         aggiorna(this, '2027-11-30', 'F24 30/11/2027 secondo acconto IRES e acconto IRAP 2027', 'F24-2027-11-30', r.map(function (x) { return x.concat(['', {'17.10': 'acconto IRES: credito verso l’Erario.', '17.20': 'acconto IRAP: credito verso l’Erario.', '10': 'il pagamento esce dalla banca.'}[x[0]]]); }), function (hh) { return pn(hh, '2027-11-30', f24novembre(hh)); }, [['Data documento e di registrazione', '30/11/2027'], ['Riferimento', 'F24-2027-11-30']]); },
+       diagnosi: diagPN('2027-11-30', function (h) { return f24novembre(h); }, 'Gli importi vengono dalle tue imposte 2026 (metodo storico): la seconda metà dell’IRES e tutta l’IRAP.'),
+       fatto: function (h) { var r = f24novembre(h); return !r.length || pn(h, '2027-11-30', r); }},
+      {g: '18 · Il 2027 dell’ufficio amministrativo: settembre–dicembre', data: '16/12/2027', titolo: 'TFR: come funziona il fondo e perché il 16 dicembre non c’è acconto dell’imposta sostitutiva', dove: {ep: Ffi + 'mastro'}, percorso: 'FI → Contabilità → Mastro → conti 82 e 31',
+       grande: 'Il TFR lo calcolano le paghe a ogni cedolino. Leggi nel mastro che cosa è già registrato; il 31/12 farai la rivalutazione e a febbraio verserai l’imposta sostitutiva.',
+       campi: [['Conto 82 Trattamento di fine rapporto', 'quota di ogni mese: retribuzione ÷ 13,5 (art. 2120 c.c.), registrata con ogni cedolino'], ['Conto 31 Fondo TFR', 'la quota meno lo 0,50% che va all’INPS (D 82 / A 31 + A 28)'], ['Rivalutazione al 31/12', 'il fondo dell’anno prima cresce dell’1,5% fisso + 75% dell’aumento dei prezzi ISTAT (FOI) da dicembre a dicembre'], ['Imposta sostitutiva 17%', 'sulla rivalutazione; è del dipendente e si toglie dal fondo. Acconto il 16/12 (codice 1712: 90% della rivalutazione dell’anno prima, metodo storico), saldo il 16/02 (codice 1713)']],
+       attesa: 'Nessuna scrittura oggi. Il fondo è nato a dicembre 2026: nel 2026 non c’era niente da rivalutare, quindi l’acconto del 16/12/2027 col metodo storico è zero (i sostituti d’imposta che nell’anno prima non avevano fondo non versano acconto). Tutta l’imposta del 2027 si verserà a saldo il 16/02/2028.',
+       prepara: function (h) { this.vedi = ['Fondo TFR al 31/12/2026 nel tuo lavoro: ' + eu(tfr(h).F) + ' €. Su questo importo si calcola la rivalutazione del 2027.']; },
+       nota: 'Spunta a mano dopo aver letto i conti 82 e 31 nel mastro. Le quote mensili da febbraio a dicembre 2027 non sono nel caso: il percorso registra le paghe solo fino a gennaio.'},
+      {g: '18 · Il 2027 dell’ufficio amministrativo: settembre–dicembre', data: '27/12/2027', titolo: 'Acconto IVA di dicembre 2027: scegli il metodo e scopri perché non si versa', dove: {ep: 'erp_chiusura.iva'}, percorso: 'FI → IVA, imposte, chiusura → Liquidazione IVA',
+       grande: 'Entro il 27 dicembre chi liquida l’IVA ogni mese versa l’acconto dell’ultimo mese. Leggi le liquidazioni e scegli il metodo.',
+       campi: [['Metodo storico', '88% di quanto versato per dicembre dell’anno prima (codice 6013 per i mensili, 6035 per i trimestrali)'], ['Metodo previsionale', '88% dell’IVA che prevedi di versare per dicembre'], ['Metodo analitico', '100% dell’IVA delle operazioni dal 1° al 20 dicembre'], ['Il nostro dicembre 2026', 'liquidazione a CREDITO (vedi la riga 2026-12): con il metodo storico la base è zero']],
+       attesa: 'Nessun versamento: nel 2026 Ferro & Transenne era esonerata perché ha iniziato l’attività nel corso dell’anno; nel 2027 lo è perché l’ultima liquidazione del 2026 era a credito. Se ci fosse da versare: F24 con il codice 6013; l’acconto pagato dalla banca va sul conto Erario c/IVA e a fine dicembre si scala dal debito della liquidazione.',
+       nota: 'Spunta a mano dopo aver letto la liquidazione di dicembre 2026. Il termine del 27/12 slitta al primo giorno lavorativo se cade di sabato o domenica (nel 2026 è stato lunedì 28/12).'},
+      {g: '18 · Il 2027 dell’ufficio amministrativo: settembre–dicembre', data: '31/12/2027', titolo: 'TFR al 31 dicembre: rivalutazione del fondo e imposta sostitutiva del 17%', contabile: true, dove: {ep: Ffi + 'prima_nota'}, percorso: 'FI → Contabilità → Prima nota libera (F0718 / FB50)',
+       grande: 'A fine anno il fondo TFR al 31/12/2026 si rivaluta. L’imposta sostitutiva del 17% è dei dipendenti: la trattieni dal fondo e la devi all’Erario.',
+       campi: [['Documento', 'Prospetto TFR al 31/12/2027 dello studio paghe: fondo al 31/12/2026 × coefficiente di rivalutazione 2,311148% (ultimo coefficiente ufficiale ISTAT disponibile, dicembre 2025: quello di dicembre 2027 esce a gennaio 2028) · imposta sostitutiva 17%']],
+       attesa: 'D 82 TFR (rivalutazione) / A 31 Fondo TFR (rivalutazione netta) + A 29.20 Erario c/imposta sostitutiva TFR.',
+       perche: 'La rivalutazione (art. 2120 c. 4 c.c.) è un costo del personale come la quota dell’anno. L’imposta sostitutiva del 17% (D.Lgs. 47/2000) la paga il dipendente: la società la trattiene dal fondo (che quindi cresce solo della rivalutazione netta) e la versa come sostituto d’imposta.',
+       prepara: function (h) { var c = tfr(h);
+         this.vedi = ['Fondo al 31/12/2026 ' + eu(c.F) + ' × 2,311148% = rivalutazione ' + eu(c.riv) + ' · imposta sostitutiva 17% = ' + eu(c.imp) + ' · al fondo ' + eu(c.riv - c.imp) + '.'];
+         this.attesa = scrittura(c.righe) + '. ' + this.vedi[0];
+         aggiorna(this, '2027-12-31', 'rivalutazione TFR 2027 e imposta sostitutiva 17%', 'TFR-RIV-2027', c.righe.map(function (x) { return x.concat(['', {'82': 'rivalutazione: costo del personale.', '31': 'il fondo cresce della rivalutazione meno l’imposta.', '29.20': 'imposta trattenuta, da versare entro il 16/02/2028.'}[x[0]]]); }),
+           function (hh) { return pn(hh, '2027-12-31', tfr(hh).righe); }, [['Data documento e di registrazione', '31/12/2027'], ['Riferimento', 'TFR-RIV-2027']]); },
+       diagnosi: diagPN('2027-12-31', function (h) { return tfr(h).righe; }, 'L’imposta non è un costo della società: si toglie dal fondo (Avere 31 più basso) e diventa debito verso l’Erario (29.20).'),
+       fatto: function (h) { var c = tfr(h); return c.riv <= 0 || pn(h, '2027-12-31', c.righe); }},
+      {g: '18 · Il 2027 dell’ufficio amministrativo: settembre–dicembre', data: '31/12/2027', titolo: 'Accantona il fondo garanzia sulle transenne vendute nel 2027', contabile: true, dove: {ep: Ffi + 'prima_nota'}, percorso: 'FI → Contabilità → Prima nota libera (F0718 / FB50)',
+       grande: 'Sulle transenne vendute nel 2027 dai una garanzia di 24 mesi. L’esperienza dice che le riparazioni costano circa il 2% del venduto: lo stanzi adesso, nell’anno delle vendite.',
+       campi: [['Documento', 'Prospetto di calcolo del 31/12/2027 approvato dall’amministratore: 2% dei ricavi 2027 di vendita delle transenne (conto 40)']],
+       attesa: 'D 89.20 Accantonamento garanzia prodotti / A 39.50 Fondo garanzia prodotti.',
+       perche: 'Il costo delle riparazioni future nasce con la vendita: per la competenza va nell’anno delle vendite, stimato (fondo oneri, OIC 31, voce B13 del conto economico). Per il fisco l’accantonamento non è deducibile (art. 107 c. 4 TUIR): si riprende in aumento e si dedurrà quando la riparazione sarà sostenuta (imposte anticipate).',
+       prepara: function (h) { var g = garanzia(h), r = [['89.20', 'DARE', g.quota, '', 'costo stimato delle riparazioni future.'], ['39.50', 'AVERE', g.quota, '', 'fondo oneri: passività stimata.']];
+         this.vedi = ['Ricavi di vendita transenne 2027 (conto 40) nel tuo lavoro: ' + eu(g.ricavi) + ' € × 2% = ' + eu(g.quota) + ' €.']; this.attesa = scrittura(r) + '. ' + this.vedi[0];
+         aggiorna(this, '2027-12-31', 'accantonamento fondo garanzia prodotti 2% sulle vendite 2027', 'GAR-2027', r, function (hh) { var q = garanzia(hh).quota; return pn(hh, '2027-12-31', [['89.20', 'DARE', q], ['39.50', 'AVERE', q]]); }, [['Data documento e di registrazione', '31/12/2027'], ['Riferimento', 'GAR-2027']]); },
+       diagnosi: diagPN('2027-12-31', function (h) { var q = garanzia(h).quota; return [['89.20', 'DARE', q], ['39.50', 'AVERE', q]]; }, 'La base è il venduto 2027 del conto 40, non tutto il fatturato (i noleggi del conto 44 non hanno garanzia).'),
+       fatto: function (h) { var q = garanzia(h).quota; return q > 0 && pn(h, '2027-12-31', [['89.20', 'DARE', q], ['39.50', 'AVERE', q]]); }},
+      // ════ 19 · febbraio 2028 ════
+      {g: '19 · Il 2027 dell’ufficio amministrativo: febbraio 2028 e consegna', data: '15/02/2028', titolo: 'Riparazione in garanzia: la paghi con il fondo', contabile: true, dove: {ep: Ffi + 'prima_nota'}, percorso: 'FI → Contabilità → Prima nota libera (F0718 / FB50)',
+       grande: 'Bau Alpen segnala due transenne con una saldatura ceduta: l’Officina Meccanica Tosi le ripara in garanzia e ti fattura il lavoro.',
+       campi: [['Documento', 'Fattura n. 27/2028 del 15/02/2028 di Officina Meccanica Tosi Snc: «riparazione in garanzia di 2 transenne TR-STD, risaldatura piedi» 80 + IVA 22% 17,60 = 97,60']],
+       attesa: 'D 39.50 Fondo garanzia prodotti 80 + D 14 IVA 17,60 / A 20 Officina Tosi 97,60. Nessun costo nel 2028: era già stato stanziato nel 2027.',
+       perche: 'La riparazione era prevista: si usa il fondo invece di un nuovo costo. Se il fondo non bastasse, la differenza sarebbe costo del 2028; se avanzasse a garanzia scaduta, si rilascerebbe tra gli altri ricavi.',
+       prepara: function () { var r = [['39.50', 'DARE', 80, '', 'usi il fondo stanziato nel 2027.'], ['14', 'DARE', 17.60, '', 'l’IVA della fattura dell’officina è detraibile.'], ['20', 'AVERE', 97.60, 'F498', 'debito verso l’officina.']];
+         aggiorna(this, '2028-02-15', 'riparazione in garanzia 2 transenne Bau Alpen - fattura 27/2028 Officina Tosi', '27/2028', r, function (hh) { return pn(hh, '2028-02-15', r); }, [['Data documento e di registrazione', '15/02/2028'], ['Riferimento', '27/2028']]); },
+       diagnosi: diagPN('2028-02-15', function () { return [['39.50', 'DARE', 80], ['14', 'DARE', 17.60], ['20', 'AVERE', 97.60, 'F498']]; }, 'In Dare va il fondo (39.50), non un costo di manutenzione: la spesa era già stata messa a costo nel 2027. Sulla riga 20 scegli il fornitore F498.'),
+       fatto: function (h) { return pn(h, '2028-02-15', [['39.50', 'DARE', 80], ['14', 'DARE', 17.60], ['20', 'AVERE', 97.60, 'F498']]); }},
+      {g: '19 · Il 2027 dell’ufficio amministrativo: febbraio 2028 e consegna', data: '16/02/2028', titolo: 'F24 del 16 febbraio: saldo dell’imposta sostitutiva sul TFR', contabile: true, dove: {ep: Ffi + 'prima_nota'}, percorso: 'FI → Contabilità → Prima nota libera (F0718 / FB50)',
+       grande: 'Entro il 16/02/2028 versi il saldo dell’imposta sostitutiva 2027 (qui tutta, perché l’acconto di dicembre era zero).',
+       campi: [['Documento', 'F24 del 16/02/2028, sezione Erario: 1713 saldo imposta sostitutiva sulla rivalutazione del TFR, anno 2027']],
+       attesa: 'D 29.20 / A 10 Banca: il debito verso l’Erario per l’imposta sostitutiva si chiude.',
+       prepara: function (h) { var c = tfr(h), r = [['29.20', 'DARE', c.imp, '', 'si chiude il debito per l’imposta sostitutiva.'], ['10', 'AVERE', c.imp, '', 'il pagamento esce dalla banca.']];
+         this.attesa = scrittura(r) + ' (codice 1713).';
+         aggiorna(this, '2028-02-16', 'F24 16/02/2028 saldo imposta sostitutiva TFR 2027 (1713)', 'F24-2028-02-16', r, function (hh) { var q = tfr(hh).imp; return pn(hh, '2028-02-16', [['29.20', 'DARE', q], ['10', 'AVERE', q]]); }, [['Data documento e di registrazione', '16/02/2028'], ['Riferimento', 'F24-2028-02-16']]); },
+       diagnosi: diagPN('2028-02-16', function (h) { var q = tfr(h).imp; return [['29.20', 'DARE', q], ['10', 'AVERE', q]]; }, 'L’importo è l’imposta trattenuta il 31/12/2027 sul conto 29.20.'),
+       fatto: function (h) { var q = tfr(h).imp; return q <= 0 || pn(h, '2028-02-16', [['29.20', 'DARE', q], ['10', 'AVERE', q]]); }},
+      {g: '19 · Il 2027 dell’ufficio amministrativo: febbraio 2028 e consegna', titolo: 'Consegna al docente il 2027 dell’ufficio amministrativo', dove: {ep: 'allievo.consegna'}, percorso: 'La mia area → Consegna il lavoro',
+       campi: [['Lavoro', 'Sistema integrato'], ['Esercizio', 'Dicembre: dalla costituzione alla riapertura'], ['Nota', 'Spiega la differenza tra versamento in conto capitale e finanziamento soci, perché l’insoluto della Ri.Ba. non chiude il credito e perché l’acconto delle imposte è un credito e non un costo']],
+       nota: 'Il bilancio 2026 consegnato prima resta identico: queste operazioni sono tutte del 2027 e del 2028.'}
+    ];
+    nuovi.forEach(function (p) { Object.keys(base).forEach(function (k) { p[k] = base[k]; }); passi.push(p); });
+  })();
   window.MSA_ESERCIZIO = {annuncio:'😈 🚧 <b>UNDER CONSTRUCTION: STIAMO LAVORANDO PER VOI</b> (abbiamo appena introdotto argomenti nuovi: amministratore e scontrini, servizi con l’estero e ORA anche le merci vendute in Germania e negli USA con il magazzino). Se il tutor ti riporta indietro su un passo 🆕 è per la tua preparazione, non per un errore… muahahah 😈',codice:'dicembre-wms',titolo:'Dicembre: dalla costituzione alla riapertura',versione:'erp-ft',pannelloAutomatico:true,verificaRagioneria:true,passi:passi};
 })();
