@@ -61,6 +61,10 @@ def simulatore(versione, nome):
     u = _autorizzato()
     s = SIMULATORI[nome]
     html = (CARTELLA / s["file"]).read_text(encoding="utf-8")
+    # Compatibilità dei vecchi test: KEY mantiene il suffisso account, ma
+    # salva()/carica() nei sei HTML non usano più alcuna memoria locale.
+    utente = "".join(ch for ch in str(getattr(u, "username", "")) if ch.isalnum() or ch in "._-")[:60]
+    html = html.replace(f"KEY='{s['chiave']}'", f"KEY='{s['chiave']}_{utente}'", 1)
     # Nessun salvataggio browser: anche sui PC condivisi non rimangono dati personali.
     from ...accesso import csrf_token
     cfg = {"nome": nome, "csrf": csrf_token()}
