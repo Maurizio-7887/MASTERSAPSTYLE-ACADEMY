@@ -34,4 +34,10 @@ impatto visivo.
   duplicati nella home; il riepilogo WIP è verificato nella lezione.
 - Aggiornato lo script Chromium: 6 screenshot a due dimensioni, controlli
   disponibilità delle immagini, navigazione distinta, vecchi frammenti,
-  nessun overflow e nessun errore JS. Esito da verificare su Actions.
+  nessun overflow e nessun errore JS. Collaudo remoto superato.
+
+## Verifica remota
+- GitHub Actions: [run 50675527920](https://github.com/Maurizio-7887/MASTERSAPSTYLE-ACADEMY/actions/runs/50675527920), conclusione **success**, commit `a8e0074a8642f05079fc604f8f64a1e091bd6c36`.
+- Chromium reale: PC 1366×768 e mobile 390×844, navigazione e immagini verificate. Artifact con sei screenshot: `magazzino-4-tappe-pc.png`, `magazzino-4-tappe-mobile.png`, `magazzino-laboratori-pc.png`, `magazzino-laboratori-mobile.png`, `magazzino-avanzato-pc.png`, `magazzino-avanzato-mobile.png`.
+- Anteprima HTML autonoma fornita a Maurizio, solo dimostrativa della grafica, senza accesso ai dati o esecuzione dei gestionali. Non sostituisce il sito.
+- Claude deve verificare ed eventualmente integrare e pubblicare; nessun deploy eseguito da ChatGPT.
