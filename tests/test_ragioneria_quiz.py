@@ -271,7 +271,8 @@ class Percorso(unittest.TestCase):
         self.assertIn("SIMULAZIONE DIDATTICA", csvt)
         self.assertIn("Test d'ingresso", csvt)
         self.assertEqual(d.get(f"/ragioneria-quiz/tentativo/{tid}/risultato").status_code, 200)
-        self.assertIn("ragioneria-quiz", d.get("/").get_data(as_text=True))
+        self.assertIn("/vuoto/amministrazione-5-0", d.get("/").get_data(as_text=True))
+        self.assertIn("/ragioneria-quiz/", d.get("/vuoto/amministrazione-5-0").get_data(as_text=True))
 
     def test_annullamento_motivato(self):
         c = nuovo_allievo("rq_luca")

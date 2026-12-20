@@ -1,8 +1,9 @@
 {% extends "academy/base.html" %}
 {% block testa %}<link rel="stylesheet" href="{{ url_for('ragioneria_quiz.static', filename='quiz.css') }}">{% endblock %}
 {% block contenuto %}
-<div class="rq-banner">AMBIENTE FORMATIVO — DATI SIMULATI · Firenze · Amministrazione · Ragioneria: teoria e quiz</div>
+<div class="rq-banner">AMBIENTE FORMATIVO — DATI SIMULATI · Amministrazione 5.0 · Prima tappa: Ragioneria, teoria e quiz</div>
 <nav class="msa-pagine rq-menu" aria-label="Ragioneria">
+  <a data-ritorno-amministrazione="1" href="{{ url_for('portale.amministrazione_5', versione='vuoto') }}">← Amministrazione 5.0</a>
   <a href="{{ url_for('ragioneria_quiz.indice') }}" class="{{ 'attivo' if request.endpoint in ('ragioneria_quiz.indice','ragioneria_quiz.unita') }}">📚 I 20 blocchi</a>
   <a href="{{ url_for('ragioneria_quiz.manuale') }}" class="{{ 'attivo' if request.endpoint == 'ragioneria_quiz.manuale' }}">📘 Manuale</a>
   <a href="{{ url_for('ragioneria_quiz.prima_nota') }}" class="{{ 'attivo' if request.endpoint.startswith('ragioneria_quiz.prima_nota') }}">✍️ Prima nota</a>

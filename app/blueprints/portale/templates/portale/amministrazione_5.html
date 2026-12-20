@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Amministrazione 5.0 · MASTERSAPSTYLE Academy</title>
+  <meta name="description" content="Ragioneria, ERP e gestione digitale d'impresa: il percorso in quattro tappe.">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/fiori.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/amministrazione5-ingresso.css') }}">
+</head>
+<body class="am5-futuro">
+{% include "simulatore/_shell.html" %}
+<main class="am5-main" id="am5-corso">
+  <header class="am5-intro">
+    <h1>Amministrazione 5.0</h1>
+    <p class="am5-sottotitolo">Ragioneria, ERP e gestione digitale d'impresa</p>
+    <p>Un unico percorso: dalla partita doppia alla gestione di un'azienda industriale, dai casi di un'azienda di servizi fino alla contabilità delle multinazionali.</p>
+    <p><strong>Il percorso ha quattro tappe in ordine:</strong> studia la ragioneria, lavora nel simulatore ERP, affronta i quattro casi di servizi e specializzati nella contabilità internazionale OIC e IFRS. Puoi riprendere il lavoro già svolto in ciascuna tappa.</p>
+  </header>
+  <nav class="am5-portali" aria-label="Le quattro tappe di Amministrazione 5.0">
+    <a id="am5-tappa-1" data-tappa-amministrazione="1" class="am5-portale am5-studio" href="{{ url_for('ragioneria_quiz.indice') }}">
+      <img class="am5-arte" src="{{ url_for('static', filename='img/amministrazione5/studio.webp') }}" alt="">
+      <span class="am5-contenuto"><span class="am5-numero">01</span><strong>Ragioneria: teoria e pratica</strong><span class="am5-dettaglio">Manuale, 20 unità, prima nota, quiz e verifiche.</span><span class="am5-azione">Studia le fondamenta <span aria-hidden="true">→</span></span></span>
+    </a>
+    <a id="am5-tappa-2" data-tappa-amministrazione="2" class="am5-portale am5-erp" href="{{ url_for('erp_dati.avvio', versione=versione, esercizio_guida='dicembre-wms') }}">
+      <img class="am5-arte" src="{{ url_for('static', filename='img/amministrazione5/erp.webp') }}" alt="">
+      <span class="am5-contenuto"><span class="am5-numero">02</span><strong>Simulatore ERP industriale</strong><span class="am5-dettaglio">Ferro &amp; Transenne: dalla costituzione al bilancio e alle attività del 2027.</span><span class="am5-azione">Entra nell'azienda <span aria-hidden="true">→</span></span></span>
+    </a>
+    <a id="am5-tappa-3" data-tappa-amministrazione="3" class="am5-portale am5-servizi" href="{{ url_for('servizi.casi', versione=versione) }}">
+      <img class="am5-arte" src="{{ url_for('static', filename='img/amministrazione5/servizi.webp') }}" alt="">
+      <span class="am5-contenuto"><span class="am5-numero">03</span><strong>Simulatori specialistici</strong><span class="am5-dettaglio">4 casi aziendali: SAL, ratei e risconti, parcelle e noleggio con split payment.</span><span class="am5-azione">Esplora i casi pratici <span aria-hidden="true">→</span></span></span>
+    </a>
+    <a id="am5-tappa-4" data-tappa-amministrazione="4" class="am5-portale am5-internazionale" href="{{ url_for('ragioneria_internazionale.indice') }}">
+      <img class="am5-arte" src="{{ url_for('static', filename='img/amministrazione5/internazionale.webp') }}" alt="">
+      <span class="am5-contenuto"><span class="am5-numero">04</span><strong>Amministrazione internazionale</strong><span class="am5-dettaglio">12 moduli OIC e IFRS: bilancio, multinazionali, laboratori ed esame finale.</span><span class="am5-azione">Entra nel mondo IFRS <span aria-hidden="true">→</span></span></span>
+    </a>
+  </nav>
+  <p class="am5-nota">Ambiente didattico, dati simulati: non è un gestionale commerciale e non sostituisce la consulenza professionale.</p>
+</main>
+{% if utente_corrente() %}{% include "sincronia/_battito.html" %}{% endif %}
+</body>
+</html>

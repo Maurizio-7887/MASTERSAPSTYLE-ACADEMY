@@ -57,6 +57,18 @@ def ingresso(versione):
     return _lp(versione, template="portale/launchpad.html", modulo_attivo=None, endpoint_corrente="portale.ingresso")
 
 
+@bp.route("/<versione>/amministrazione-5-0")
+def amministrazione_5(versione):
+    """Ingresso in sola lettura: non sceglie una guida né inizializza un'azienda."""
+    if versione not in VERSIONI:
+        abort(404)
+    corsi = corsi_assegnati(utente_corrente())
+    if corsi is not None and "ragioneria" not in corsi:
+        abort(403, "Corso non autorizzato dal docente.")
+    return render_template("portale/amministrazione_5.html", versione=versione,
+                           navigazione_corso_amministrazione=True)
+
+
 @bp.route("/<versione>/m/<codice>")
 def modulo_lp(versione, codice):
     """Secondo livello: le app (transazioni) del modulo scelto, a mattonelle compatte."""

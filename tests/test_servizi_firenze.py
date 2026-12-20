@@ -11,11 +11,15 @@ with app.app_context():
     db.session.commit()
 
 d = docente()
-assert "/vuoto/servizi/" in d.get("/vuoto/").get_data(as_text=True), "tessera dei casi pratici nel Launchpad"
+assert "/vuoto/amministrazione-5-0" in d.get("/vuoto/").get_data(as_text=True), "ingresso unico di Amministrazione 5.0"
+assert "/vuoto/servizi/" in d.get("/vuoto/amministrazione-5-0").get_data(as_text=True), "terza tappa dei casi pratici"
 
 a = entra("srv.ragioneria", "password-test-locale")
 lp = a.get("/vuoto/").get_data(as_text=True)
-assert "AZIENDE DI SERVIZI: QUATTRO CASI PRATICI" in lp and "/vuoto/servizi/" in lp
+assert "/vuoto/amministrazione-5-0" in lp and "/vuoto/servizi/" not in lp
+corso = a.get("/vuoto/amministrazione-5-0").get_data(as_text=True)
+assert "4 casi aziendali" in corso and "/vuoto/servizi/" in corso
+assert 'data-tappa-amministrazione="3"' in corso
 for url in ("/vuoto/servizi/", "/vuoto/servizi/giornale"):
     r = a.get(url)
     assert r.status_code == 200, (url, r.status_code)
@@ -30,6 +34,7 @@ assert "cosa-successo.js" in h and "cronologia.js" in h, "ERP integrato: riquadr
 
 m = entra("srv.magazzino", "password-test-locale")
 assert "/vuoto/servizi/" not in m.get("/vuoto/").get_data(as_text=True), "la tessera è solo del corso di amministrazione"
+assert m.get("/vuoto/amministrazione-5-0").status_code == 403
 h = m.get("/vuoto/servizi/").get_data(as_text=True)
 assert "servizi-amministrazione.js" not in h, "senza il corso di amministrazione la guida dei casi non parte"
 # dal 19/12/2026 le migliorie valgono anche per il magazzino: casi pratici, riquadro, cronologia e Virgilio tra le fasi

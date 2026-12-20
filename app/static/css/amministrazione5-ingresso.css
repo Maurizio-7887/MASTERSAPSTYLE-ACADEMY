@@ -1,0 +1,38 @@
+/* Ingresso Amministrazione 5.0: nessuna regola sui moduli operativi. */
+body.am5-futuro { min-height:100vh; margin:0; background:radial-gradient(ellipse at 9% 0%,#173c59 0%,transparent 46%),radial-gradient(ellipse at 100% 80%,#241d4f 0%,transparent 45%),#070f1e; color:#f3f8ff; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
+.am5-futuro .msa-shell { background:#080f1c; border-bottom:1px solid #2b4562; }
+.am5-futuro .msa-shell .msa-riga { flex-wrap:wrap; }
+.am5-futuro .msa-shell .msa-dx { flex-wrap:wrap; min-width:0; }
+.am5-main { box-sizing:border-box; max-width:1260px; margin:auto; padding:26px clamp(15px,4vw,36px) 25px; }
+.am5-intro { max-width:1060px; padding-bottom:18px; }
+.am5-intro h1 { margin:0 0 6px; font-size:clamp(2.4rem,5vw,3.8rem); line-height:1.06; letter-spacing:-.045em; color:#f7fbff; font-weight:850; text-shadow:0 0 36px #60b7ff38; overflow-wrap:anywhere; }
+.am5-intro p { margin:8px 0; font-size:clamp(.94rem,1.2vw,1.03rem); line-height:1.5; color:#d3e2f2; }
+.am5-intro .am5-sottotitolo { color:#a4dfff; font-size:clamp(1.05rem,2vw,1.32rem); font-weight:650; margin:0 0 13px; }
+.am5-intro strong { color:#b6e8ff; }
+.am5-portali { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+.am5-portale { --accent:#83dcff; --aura:#2694ff; position:relative; isolation:isolate; overflow:hidden; display:flex; min-width:0; min-height:216px; padding:19px 22px; box-sizing:border-box; border:1px solid var(--accent); border-radius:20px; background:#101f35; text-decoration:none; color:white; box-shadow:0 10px 24px #0005,0 0 24px color-mix(in srgb,var(--aura) 25%,transparent); transition:transform .2s,box-shadow .2s; }
+.am5-erp { --accent:#ffd18a; --aura:#e8a336; }
+.am5-servizi { --accent:#9dece4; --aura:#29c7b9; }
+.am5-internazionale { --accent:#d8b8ff; --aura:#8d68e5; }
+.am5-arte { position:absolute; z-index:-2; inset:0 0 0 auto; width:73%; height:100%; object-fit:cover; object-position:right center; transition:transform .3s; }
+.am5-portale::after { content:""; position:absolute; z-index:-1; inset:0; background:linear-gradient(90deg,#0b182c 0%,#0b182cf5 31%,#0b182cb9 59%,#0b182c22 100%),linear-gradient(0deg,#07111fe0,transparent 65%); box-shadow:inset 0 0 40px color-mix(in srgb,var(--aura) 14%,transparent); }
+.am5-portale:hover { transform:translateY(-3px); box-shadow:0 14px 36px #0008,0 0 28px color-mix(in srgb,var(--aura) 40%,transparent); color:#fff; text-decoration:none; }
+.am5-portale:hover .am5-arte { transform:scale(1.045); }
+.am5-portale:focus-visible { outline:3px solid #fff; outline-offset:4px; }
+.am5-contenuto { min-width:0; width:76%; display:flex; flex-direction:column; align-items:flex-start; gap:6px; }
+.am5-numero { color:var(--accent); font-size:2rem; font-weight:850; font-variant-numeric:tabular-nums; line-height:1; letter-spacing:.04em; border-bottom:2px solid var(--accent); padding-bottom:7px; text-shadow:0 0 22px var(--aura); }
+.am5-portale strong { color:#fff; font-size:clamp(1.35rem,2.1vw,1.73rem); line-height:1.12; letter-spacing:-.025em; overflow-wrap:anywhere; }
+.am5-dettaglio { color:#e5eef7; font-size:.94rem; line-height:1.4; }
+.am5-azione { color:var(--accent); display:inline-flex; gap:9px; align-items:center; margin-top:auto; padding-top:8px; font-size:.9rem; font-weight:800; }
+.am5-azione [aria-hidden] { width:30px; height:30px; flex:none; display:grid; place-items:center; border:1px solid var(--accent); border-radius:50%; }
+.am5-nota { font-size:.8rem; color:#b7c8db; line-height:1.45; margin:18px 0 0; }
+@media (max-width:760px) {
+  .am5-main { padding-top:21px; }
+  .am5-portali { grid-template-columns:1fr; gap:16px; }
+  .am5-portale { min-height:215px; padding:19px; border-radius:17px; }
+  .am5-contenuto { width:87%; }
+  .am5-arte { width:85%; }
+  .am5-portale::after { background:linear-gradient(90deg,#0b182c 0%,#0b182cf5 35%,#0b182cbf 74%,#0b182c44 100%),linear-gradient(0deg,#07111fee,transparent 75%); }
+  .am5-futuro .msa-shell .msa-titolo { overflow-wrap:anywhere; white-space:normal; }
+}
+@media (prefers-reduced-motion:reduce) { .am5-portale,.am5-arte { transition:none; } .am5-portale:hover,.am5-portale:hover .am5-arte { transform:none; } }
