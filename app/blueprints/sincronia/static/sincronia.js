@@ -137,7 +137,7 @@
                                 headers: {'Content-Type': 'text/plain;charset=UTF-8', 'X-CSRF': C.csrf}, body: corpo})
         .then(function (r) {
           diario('salvataggio', r.ok ? 'salvato sul server' : (r.status === 409 ? 'RIFIUTATO dal server (409): il lavoro sul server è stato tenuto, quello del browser messo da parte nella copia locale' : 'NON salvato: risposta ' + r.status));
-          if (r.ok) { if (get(C.chiave) === dati) { rem(SPORCO); if (azz) rem(AZZ); } return r.json().then(function (j) { if (j && j.rev) set(REV, String(j.rev)); }, function () {}); }
+          if (r.ok) { accessoScaduto = false; if (get(C.chiave) === dati) { rem(SPORCO); pendenteDa = 0; togliFermo(); if (azz) rem(AZZ); } return r.json().then(function (j) { if (j && j.rev) set(REV, String(j.rev)); }, function () {}); }
           if (r.status === 409) {        // il server ha protetto un lavoro più completo: ci riallineiamo senza perdere la copia locale
             return r.json().then(function (j) {
               if (j && typeof j.stato === 'string') {
@@ -146,13 +146,40 @@
               }
             }, function () {});
           }
-          if (r.status === 401) avviso('Accesso scaduto: il lavoro resta in questo browser. Rientra per salvarlo sul server.');
+          if (r.status === 401) { accessoScaduto = true; avviso('Accesso scaduto: il lavoro resta in questo browser. Rientra per salvarlo sul server.'); }
         })
         .catch(function () { diario('salvataggio', 'NON salvato: rete assente'); })
         .then(function () { inVolo = false; if (ancora) { ancora = false; programma(); } });
     };
     var programma = function () { clearTimeout(timer); timer = setTimeout(function () { invia(false); }, 1500); };
-    var toccato = function (k) { if (k === C.chiave) { set(SPORCO, '1'); programma(); } };
+    var toccato = function (k) { if (k === C.chiave) { if (!get(SPORCO)) pendenteDa = Date.now(); set(SPORCO, '1'); programma(); } };
+    // ── SOLO ONLINE (20/12/2026): il browser tiene il lavoro solo finché il server non lo conferma. Se una modifica
+    // resta senza conferma per più di 20 secondi (rete caduta, server irraggiungibile, accesso scaduto) la pagina si
+    // ferma: l'allieva non può accumulare lavoro che il docente non vede. La modifica NON si perde: resta in attesa,
+    // si riprova da sola ogni 10 secondi e alla pagina seguente viene caricata sul server prima di tutto il resto.
+    var pendenteDa = get(SPORCO) ? Date.now() : 0, fermo = null, ultimoTentativo = 0, ATTESA = +C.soloOnlineMs || 20000;
+    var mostraFermo = function (accesso) {
+      if (!document.body) return;
+      if (!fermo) {
+        fermo = document.createElement('div'); fermo.id = 'msa-solo-online';
+        fermo.setAttribute('role', 'alertdialog');
+        fermo.setAttribute('style', 'position:fixed;inset:0;z-index:2147483646;background:rgba(28,43,61,.94);color:#fff;display:grid;place-items:center;text-align:center;font:17px/1.5 system-ui,sans-serif');
+        document.body.appendChild(fermo);
+      }
+      fermo.innerHTML = '<div style="max-width:540px;padding:28px"><h2 style="margin:0 0 10px">Il lavoro non è ancora arrivato al server</h2>' +
+        (accesso ? '<p>L’accesso è scaduto. La tua ultima modifica è al sicuro e verrà salvata appena rientri.</p><p><a href="/accesso?prossima=' + encodeURIComponent(location.pathname + location.search) + '" style="display:inline-block;background:#fff;color:#1c2b3d;font-weight:700;padding:10px 18px;border-radius:6px;text-decoration:none">Rientra</a></p>'
+                 : '<p>Questo programma si usa solo online: finché il server non conferma, non andare avanti. La tua ultima modifica non è persa: riprovo da solo ogni 10 secondi.</p><p><button type="button" style="font:inherit;font-weight:700;padding:10px 18px;border-radius:6px;border:0;cursor:pointer">Riprova adesso</button></p>') + '</div>';
+      var b = fermo.querySelector('button'); if (b) b.onclick = function () { ultimoTentativo = Date.now(); invia(false); };
+    };
+    var togliFermo = function () { if (fermo) { fermo.remove(); fermo = null; } };
+    var accessoScaduto = false;
+    if (rete && C.soloOnline !== false) setInterval(function () {
+      if (!get(SPORCO)) { pendenteDa = 0; togliFermo(); return; }
+      if (!pendenteDa) pendenteDa = Date.now();
+      if (Date.now() - pendenteDa < ATTESA) return;
+      mostraFermo(accessoScaduto);
+      if (!accessoScaduto && Date.now() - ultimoTentativo > ATTESA / 2) { ultimoTentativo = Date.now(); invia(false); }
+    }, Math.min(2000, ATTESA / 4));
     Storage.prototype.setItem = function (k, v) {
       var r = origSet.apply(this, arguments);
       if (this === ls) toccato(k);

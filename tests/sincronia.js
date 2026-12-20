@@ -94,6 +94,32 @@ function pagina(sync, rispostaStato = 200) {
   ok(p.w.localStorage.getItem('msa-sporco-vuoto') === null, '409: nessun nuovo tentativo di invio');
   ok(p.w.document.body.textContent.includes('ripristinato'), '409: avviso all\'allievo');
   p.chiudi();
+  // 5b. SOLO ONLINE: il server non risponde → dopo l'attesa la pagina si ferma, la modifica resta in attesa (non persa),
+  //     si riprova da sola; quando il server conferma il blocco sparisce e il segnale si toglie.
+  store = {}; let giu = true;
+  p = pagina({stato: '{"n":10}', rev: revServer, soloOnlineMs: 800});
+  const fetchVero = p.w.fetch;
+  p.w.fetch = (url, o) => giu && url.includes('/api/stato') ? Promise.reject(new Error('rete')) : fetchVero(url, o);
+  p.w.localStorage.setItem(K, '{"n":11}');
+  await attesa(500);
+  ok(!p.w.document.getElementById('msa-solo-online'), 'solo online: nessun blocco prima dell\'attesa');
+  await attesa(1800);
+  ok(!!p.w.document.getElementById('msa-solo-online'), 'solo online: modifica non confermata → la pagina si ferma');
+  ok(p.w.localStorage.getItem(K) === '{"n":11}' && p.w.localStorage.getItem('msa-sporco-vuoto') === '1', 'solo online: la modifica non si perde e resta da inviare');
+  giu = false;
+  await attesa(1500);
+  ok(!p.w.document.getElementById('msa-solo-online'), 'solo online: il server conferma → il blocco sparisce');
+  ok(p.w.localStorage.getItem('msa-sporco-vuoto') === null, 'solo online: confermato, segnale tolto');
+  p.chiudi();
+  // 5c. accesso scaduto (401): blocco con «Rientra», nessun tentativo a vuoto
+  store = {};
+  p = pagina({stato: '{"n":20}', rev: revServer, soloOnlineMs: 800}, 401);
+  p.w.localStorage.setItem(K, '{"n":21}');
+  await attesa(2600);
+  const f = p.w.document.getElementById('msa-solo-online');
+  ok(!!f && /Rientra/.test(f.textContent), 'solo online: accesso scaduto → blocco con «Rientra»');
+  ok(p.w.localStorage.getItem(K) === '{"n":21}', 'solo online: con l\'accesso scaduto il lavoro resta in attesa');
+  p.chiudi();
   // 6. senza fetch (vecchi browser, test jsdom del simulatore) non si rompe nulla
   const dom = new JSDOM('<!doctype html><body></body>', {runScripts: 'outside-only', url: 'https://sim.local/'});
   dom.window.MSA_SYNC = {versione: 'vuoto', chiave: K, utente: 1, csrf: 'T', stato: '{"z":1}'};
