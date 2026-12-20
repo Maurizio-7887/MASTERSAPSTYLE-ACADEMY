@@ -1,4 +1,4 @@
-/* Esercizio guidato «Aziende di servizi» (corso Amministrazione, Firenze): tre casi pratici sul laboratorio servizi (slot lab-srv).
+/* Esercizio guidato «Aziende di servizi» (corso Amministrazione, Firenze): quattro casi pratici sul laboratorio servizi (slot lab-srv).
    Ogni passo ha i tre blocchi del suggeritore: 1 sei qui e farai questo (grande + reale + percorso) · 2 compila questi punti con
    questi dati (punti) · 3 il tuo risultato sarà (attesa + vedi). I numeri vengono da window.SRV.CASI (srv-logica.js), la stessa
    fonte del programma: se un dato della guida fosse sbagliato, il programma rifiuterebbe la registrazione (tests/servizi.js). */
@@ -11,11 +11,12 @@
   var it = function (n) { return (Number(n) || 0).toLocaleString('it-IT', {minimumFractionDigits: 2, maximumFractionDigits: 2}); };
   var passi = [];
 
-  passi.push({g: 'Prima di cominciare', data: '', titolo: 'Che cosa farai nei tre casi di Studio Delta',
+  // id = vecchio titolo: le spunte già salvate di questo passo restano valide
+  passi.push({g: 'Prima di cominciare', data: '', id: 'Che cosa farai nei tre casi di Studio Delta', titolo: 'Che cosa farai nei quattro casi di Studio Delta',
     dove: {ep: EP}, percorso: 'Aziende di servizi → Casi pratici',
-    grande: 'Sei nell\'amministrazione di Studio Delta Servizi S.r.l., una società di consulenza di Firenze. Registrerai tre situazioni che in un\'azienda di servizi capitano ogni mese: un lavoro pagato con acconto e saldo, un canone che va diviso tra due anni, la parcella di un professionista con la ritenuta d\'acconto.',
+    grande: 'Sei nell\'amministrazione di Studio Delta Servizi S.r.l., una società di consulenza di Firenze. Registrerai quattro situazioni che in un\'azienda di servizi capitano ogni mese: un lavoro pagato con acconto e saldo, un canone che va diviso tra due anni, la parcella di un professionista con la ritenuta d\'acconto e il noleggio di transenne per eventi, con un Comune in split payment.',
     reale: 'Esempio concreto: un cliente ti paga il 30% alla firma. Quei soldi non sono ancora un ricavo (il lavoro non è fatto): sono un debito verso il cliente finché non consegni. È la differenza tra «incassare» e «guadagnare».',
-    campi: [['Caso 1', 'consulenza 12.000 € con acconto 30% e saldo in due rate'], ['Caso 2', 'canone annuo pagato in anticipo (risconto) e canone posticipato (rateo)'], ['Caso 3', 'parcella con cassa 4%, IVA, ritenuta 20%, netto e F24 1040'],
+    campi: [['Caso 1', 'consulenza 12.000 € con acconto 30% e saldo in due rate'], ['Caso 2', 'canone annuo pagato in anticipo (risconto) e canone posticipato (rateo)'], ['Caso 3', 'parcella con cassa 4%, IVA, ritenuta 20%, netto e F24 1040'], ['Caso 4', 'noleggio e posa di transenne: cespite, costi di commessa, penale e sollecito, split payment, risconto passivo, ammortamento'],
             ['Come si lavora', 'calcoli tu gli importi; se sbagli il programma ti dice che cosa scrivere e perché, e non registra nulla']],
     attesa: 'Dopo ogni registrazione compare il riquadro «Cosa è successo nel sistema?»: saldi prima → dopo, stato del documento, scrittura e spiegazione.',
     nota: 'Questo passo lo spunti tu quando hai letto.'});
@@ -56,5 +57,5 @@
       fatto: verificato});
   });
 
-  window.MSA_ESERCIZIO = {codice: 'servizi-amministrazione', titolo: 'Aziende di servizi — tre casi pratici (SAL, risconti e ratei, parcella con ritenuta)', versione: 'lab-srv', passi: passi};
+  window.MSA_ESERCIZIO = {codice: 'servizi-amministrazione', titolo: 'Aziende di servizi — quattro casi pratici (SAL, risconti e ratei, parcella con ritenuta, noleggio di transenne)', versione: 'lab-srv', passi: passi};
 })();

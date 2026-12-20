@@ -15,7 +15,7 @@ assert "/vuoto/servizi/" in d.get("/vuoto/").get_data(as_text=True), "tessera de
 
 a = entra("srv.ragioneria", "password-test-locale")
 lp = a.get("/vuoto/").get_data(as_text=True)
-assert "AZIENDE DI SERVIZI: TRE CASI PRATICI" in lp and "/vuoto/servizi/" in lp
+assert "AZIENDE DI SERVIZI: QUATTRO CASI PRATICI" in lp and "/vuoto/servizi/" in lp
 for url in ("/vuoto/servizi/", "/vuoto/servizi/giornale"):
     r = a.get(url)
     assert r.status_code == 200, (url, r.status_code)
