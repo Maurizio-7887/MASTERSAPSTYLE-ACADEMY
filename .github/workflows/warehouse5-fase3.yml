@@ -48,24 +48,49 @@ jobs:
           node tests/casi-magazzino.js
           python3 tests/componi_tutte.py
           node tests/guida-completa.js
-      - name: Legacy access regression (S4 fixture dependency)
+      - name: S4 pre-existing legacy test (required for access fixtures)
+        id: legacy_s4
+        continue-on-error: true
+        run: node tests/s4.js
+      - name: Legacy access test
+        id: legacy_access
+        if: always()
+        continue-on-error: true
         env:
           PYTHONPATH: .
-        run: |
-          node tests/s4.js
-          python3 tests/test_accessi.py
-      - name: Legacy complete guide and integrated simulator
+        run: PYTHONPATH=. python3 tests/test_accessi.py
+      - name: Legacy complete guide
+        if: always()
         env:
           PYTHONPATH: .
-        run: |
-          python3 tests/test_guida_completa.py
-          python3 tests/test_solo_integrato.py
+        run: PYTHONPATH=. python3 tests/test_guida_completa.py
+      - name: Legacy integrated simulator
+        id: legacy_integrated
+        if: always()
+        continue-on-error: true
+        env:
+          PYTHONPATH: .
+        run: PYTHONPATH=. python3 tests/test_solo_integrato.py
       - name: December scenario
+        if: always()
         env:
           PYTHONPATH: .
         run: node tests/esercizio-dicembre-magazzino.js
       - name: No JSON exports/imports in six HTML files
+        if: always()
         run: node tests/warehouse5-fase3-html.test.js
+      - name: Show legacy test blockers without hiding them
+        if: always()
+        env:
+          S4: ${{ steps.legacy_s4.outcome }}
+          ACCESS: ${{ steps.legacy_access.outcome }}
+          INTEGRATED: ${{ steps.legacy_integrated.outcome }}
+        run: |
+          echo "Historic S4: $S4; access: $ACCESS; integrated: $INTEGRATED"
+          if [ "$S4" != success ] || [ "$ACCESS" != success ] || [ "$INTEGRATED" != success ]; then
+            echo "::error::Existing S4 and dependent tests remain failing; not concealed."
+            exit 1
+          fi
       - name: Restore test fixture
         if: always()
         run: |
