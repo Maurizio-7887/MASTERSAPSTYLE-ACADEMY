@@ -161,3 +161,26 @@ Commit locali, trasferiti come commit GitHub equivalenti per tree esattamente ve
 Un ulteriore commit QA distingue il briefing di lettura dai campi con selettori, dopo il fallimento CI reale.
 
 Il branch remoto è pronto per revisione, **non** per un merge automatico. Il requisito prioritario S4 1a–1b è completato. La parte 1c, 2b e 2c è parzialmente completata; la parte 2a è stata analizzata e le attività fattibili sono state affrontate senza inventare la traccia mancante.
+
+## 7. Verifica e completamento di Claude (20/12/2026)
+
+- **Chromium (Actions run 50670097916): verde.** I due rossi di ChatGPT erano un difetto vero del telefono: barra in alto
+  che non andava a capo (pagina larga 476 px su 390) e pannello con le parti fisse che schiacciavano il passo a 77 px,
+  per cui «✓ Fatto» restava coperto. Ora sul telefono il pannello scorre tutto, la barra va a capo, la pagina lascia
+  spazio sotto il pannello e il «🎯 ORA TOCCA A TE» sale in cima al foglio.
+- **Nuvoletta ragioneria:** la regola «non coprire testi» la nascondeva quasi sempre (sulle schermate fitte non c'era
+  mai un posto libero). Ora non copre mai la casella, i messaggi del tutor/esiti e il testo della scheda su cui si
+  lavora; può coprire schede chiuse o già fatte. Il test browser ora pretende la nuvoletta (PC) o il riquadro in cima
+  al pannello (telefono).
+- **Audit guida luminosa** (`npm run test:audit-luce`, nuovo): S4 173 passi, Dicembre WMS 214, Ragioneria WMS 67
+  (+ chiusura), sulle schermate vere fotografate durante i collaudi. Errori trovati e corretti: ~60 (ruolo nella
+  barra mai illuminato; «Ore» finiva in «Ore di attrezzaggio»; testi descrittivi suggeriti in caselle data;
+  «Rottama/Sblocca», CK24, OB08, MIGO, nota di credito G2, paghe dic. senza casella). Rimangono contati a parte i
+  pulsanti della pistola RF che compaiono solo dopo una lettura. **Non ancora auditati:** guidato-dic-2026,
+  completo-formas, riconciliazione-mastrini.
+- **Solo online:** una modifica non confermata dal server per 20 s ferma la pagina; non si perde, si riprova da sola;
+  con accesso scaduto chiede di rientrare. La copia locale resta solo come cache di transito (nessuna chiave
+  cancellata, i dati in sospeso vengono caricati per primi alla pagina seguente).
+- **Report S4 storici:** i lavori di maggio salvati con lo slotting a 3 trasferimenti si confrontano con i numeri di
+  allora (3 · 22 m · 34 m), quelli nuovi con 1 · 52 m · 64 m.
+- Restano dal §5: piano Firenze originale (serve la traccia), tempo per singolo caso di Firenze.
