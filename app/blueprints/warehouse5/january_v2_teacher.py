@@ -5,7 +5,7 @@ from flask import abort, jsonify, redirect, render_template, request, url_for
 
 from ...accesso import csrf_token, csrf_valido
 from ...db import (Impostazione, StatoLavoro, Utente, W5GennaioBase,
-                   W5GennaioRiapertura, db)
+                   W5GennaioRiapertura, W5ConsulenzaRisultato, db)
 from ...pagine import VERSIONI
 from ...report import report_w5_gennaio
 from . import bp, _autorizzato
@@ -47,8 +47,12 @@ def january_v2_docente(versione):
         u = db.session.get(Utente, uid)
         if u is not None:
             allieve.append({"u": u, "risultati": report_w5_gennaio(uid)})
+    consulenze = (db.session.query(W5ConsulenzaRisultato, Utente)
+                 .join(Utente, Utente.id == W5ConsulenzaRisultato.utente_id)
+                 .order_by(W5ConsulenzaRisultato.creato.desc(),
+                           W5ConsulenzaRisultato.id.desc()).limit(200).all())
     return render_template("warehouse5/gennaio_docente.html", versione=versione,
-                           allieve=allieve, csrf=csrf_token())
+                           allieve=allieve, consulenze=consulenze, csrf=csrf_token())
 
 
 @bp.post("/api/warehouse5/january-v2/riapri/<int:uid>")

@@ -1,5 +1,17 @@
 {% extends "academy/base.html" %}
-{% block titolo %}Master Campus — Magazzino 5.0 Gennaio V2 docente{% endblock %}
+{% block titolo %}Master Campus — Magazzino 5.0 Gennaio V2 docente<h2>Consulenze del mese di Gennaio</h2>
+<p>Queste sono indicazioni consultive salvate online: non attestano un movimento ERP già eseguito.</p>
+{% if consulenze %}
+<div class="msa-scroll"><table class="msa-tab">
+<tr><th>Allieva o docente</th><th>Consulente</th><th>Giornata</th><th>Registrato</th><th>Esito</th></tr>
+{% for consulenza, persona in consulenze %}
+<tr><td>{{ persona.nome }} ({{ persona.username }})</td>
+<td>{{ consulenza.simulatore }}</td><td>{{ consulenza.data_operativa }}</td>
+<td>{{ ora_italiana(consulenza.creato) }}</td><td>{{ consulenza.esito }}</td></tr>
+{% endfor %}
+</table></div>
+{% else %}<p>Nessun consiglio registrato per il momento.</p>{% endif %}
+{% endblock %}
 {% block contenuto %}
 <h1>Magazzino 5.0 — controllo docente di Gennaio V2</h1>
 <p>Solo allieve assegnate al nuovo percorso. Le registrazioni ERP e le fotografie iniziali restano immutate.</p>
