@@ -23,6 +23,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .esito{padding:12px;border-radius:9px;margin-top:10px}.esito.si{background:#e8f7ed;border-left:5px solid #19804b}.esito.no{background:#fff0eb;border-left:5px solid #b65335}
 .nota{font-size:13px;background:#f0f5fa;border-left:4px solid #9db8ce;padding:10px;border-radius:6px}
 details{margin:6px 0}summary{cursor:pointer;font-weight:700;color:#164e78}
+label{display:block;margin:6px 0}input,select{font:inherit;padding:5px;border:1px solid var(--line);border-radius:5px;max-width:100%}form{background:#f0f5fa;padding:10px;margin:10px 0;border-radius:8px}form output{display:block}
 </style>
 </head>
 <body>
@@ -40,7 +41,7 @@ details{margin:6px 0}summary{cursor:pointer;font-weight:700;color:#164e78}
     <tr><th>Voce</th><th>Punti</th></tr>
     {% for k, v in pesi.items() %}<tr><td>{{ nomi[k] }}</td><td>{{ v }}</td></tr>{% endfor %}
   </table>
-  <p class="nota">Si boccia anche con 100 punti se c'è una violazione di sicurezza (merce scartata rimessa a scaffale, lavoro senza controllo DPI, carrello non idoneo usato, inventario approvato da chi ha contato) o se manca una delle operazioni essenziali: DPI, decisione qualità, reso 122, prova di consegna.</p>
+  {% if nuovo %}<p class="nota">Durata indicativa: 3–4 ore. Si valutano soltanto prove nuove del 29 gennaio. Blocco credito, sicurezza, collo discordante e altre prove essenziali mancanti impediscono il superamento. I tre livelli di aiuto riducono l’autonomia.</p>{% else %}<p class="nota">Si boccia anche con 100 punti se c'è una violazione di sicurezza (merce scartata rimessa a scaffale, lavoro senza controllo DPI, carrello non idoneo usato, inventario approvato da chi ha contato) o se manca una delle operazioni essenziali: DPI, decisione qualità, reso 122, prova di consegna.</p>{% endif %}
 </div>
 
 <div class="card">
@@ -48,11 +49,50 @@ details{margin:6px 0}summary{cursor:pointer;font-weight:700;color:#164e78}
   <table>
     <tr><th>Ora</th><th>Evento</th></tr>
     {% for e in eventi %}
-    <tr><td class="ora">{{ e.ora }}</td><td><b>{{ e.titolo }}</b><br>{{ e.briefing }}
+    <tr><td class="ora">{{ e.ora }}</td><td><b>{{ e.titolo }}</b>
+      {% if nuovo %}
+        <span class="pill">{{ e.punti }} punti</span>
+        {% if e.blocchi %}
+          {% set link_operativi = {
+            "turno": [("erp_magazzino.monitor","Controlli sicurezza")],
+            "riordino": [("erp_magazzino.scorte","Scorte"),("erp_acquisti.ordini","Ordini acquisto"),("erp_acquisti.entrate","Entrate"),("erp_qualita.lotti","Lotti qualità"),("erp_qualita.decisione","Decisione qualità"),("erp_magazzino.rf","RF")],
+            "credito": [("erp_vendite.ordini","Ordini vendita"),("erp_vendite.crediti","Credito")],
+            "collo": [("erp_produzione.ordini","Ordini produzione"),("erp_magazzino.compiti","Compiti"),("erp_magazzino.rf","RF"),("erp_produzione.avanzamento","Avanzamento"),("erp_vendite.ordini","Ordini vendita"),("erp_vendite.consegne","Consegne"),("erp_spedizione.imballo","Imballo"),("erp_spedizione.trasporti","Trasporti e carico")],
+            "richiamo": [("erp_qualita.report","Tracciabilità")],
+            "consegne": [("erp_magazzino.monitor","Passaggio consegne")]
+          } %}
+          <p>Apri nel gestionale:
+          {% for endpoint, label in link_operativi[e.id] %}<a target="_blank" rel="noopener" href="{{ url_for(endpoint, versione=versione, w5_lab='safety') if e.id in ['turno','consegne'] else url_for(endpoint, versione=versione) }}">{{ label }}</a>{{ ' · ' if not loop.last else '' }}{% endfor %}</p>
+          {% for blocco in e.blocchi %}<p><b>{{ ["Dove sei e cosa farai", "Come compilare", "Risultato atteso"][loop.index0] }}:</b> {{ blocco }}</p>{% endfor %}
+          {% if e.id in ["riordino","credito","collo"] %}
+          {% set r = risposte.get(e.id, {}) %}
+          <form data-evento="{{ e.id }}">
+          {% if e.id == "riordino" %}
+            <label>Quantità scelta (kg) <input name="quantita" type="number" min="0" required value="{{ r.get('quantita','') }}"></label>
+            <label>Motivazione <select name="motivo" required><option value="">Scegli</option>
+              {% for k,t in [("massimo","Raggiungere il massimo senza eccedenze"),("ai","Seguire la quantità suggerita dall’assistente"),("minimo","Raggiungere il minimo")] %}<option value="{{ k }}" {{ 'selected' if r.get('motivo') == k }}>{{ t }}</option>{% endfor %}
+            </select></label>
+          {% else %}
+            {% if e.id == "credito" %}<label>Numero ordine Sigma <input name="ordine" required inputmode="numeric" value="{{ r.get('ordine','') }}"></label>
+            {% else %}<label>SSCC registrato <input name="sscc" required inputmode="numeric" value="{{ r.get('sscc','') }}"></label><label>SSCC letto <input name="letto" required inputmode="numeric" value="{{ r.get('letto','') }}"></label>{% endif %}
+            <label>Decisione <select name="decisione" required><option value="">Scegli</option>
+              <option value="ferma" {{ 'selected' if r.get('decisione') == 'ferma' }}>Ferma e avvisa il responsabile</option>
+              <option value="procedi" {{ 'selected' if r.get('decisione') == 'procedi' }}>Procedi con la spedizione</option>
+            </select></label>
+          {% endif %}
+          <button type="submit">Registra decisione</button><output role="status">{{ 'Decisione già registrata' if r else '' }}</output>
+          </form>
+          {% endif %}
+          {% set prossimo = livelli.get(e.id,0)+1 %}
+          <button class="small" data-passo="{{ e.id }}" data-livello="{{ prossimo }}" {{ 'disabled' if prossimo > 3 }}>{{ 'Aiuto esaurito' if prossimo > 3 else 'Soluzione' if prossimo == 3 else 'Aiuto' }}</button>
+          <div class="aiuto" id="aiuto-{{ e.id }}"></div>
+        {% endif %}
+      {% else %}<br>{{ e.briefing }}
       {% if not docente and mio and not mio.consegnato %}
       <ul class="passi">{% for p in e.passi %}<li>{{ titoli[p] }}
         <button class="small" data-passo="{{ p }}" data-livello="1">Aiuto</button>
         <div class="aiuto" id="aiuto-{{ p }}"></div></li>{% endfor %}</ul>
+      {% endif %}
       {% endif %}
     </td></tr>
     {% endfor %}
@@ -67,12 +107,17 @@ details{margin:6px 0}summary{cursor:pointer;font-weight:700;color:#164e78}
   {% for v in verbali %}
   <details>
     <summary>{{ v.nome }} ({{ v.username }}) ·
-      {% if v.verbale %}<span class="{{ 'ok' if v.verbale.superato else 'ko' }}">{{ v.verbale.totale }}/100 {{ 'superato' if v.verbale.superato else 'non superato' }}</span>
-      {% else %}in corso{% endif %} · {{ v.minuti }} minuti · {{ v.aiuti }} aiuti</summary>
+      {% if v.verbale %}{% if not v.consegnato %}in corso (provvisorio) · {% endif %}<span class="{{ 'ok' if v.verbale.superato else 'ko' }}">{{ v.verbale.totale }}/100 {{ 'superato' if v.verbale.superato else 'non superato' }}</span>
+      {% else %}in corso{% endif %} · {{ v.versione }} · {{ v.minuti }} minuti · {{ v.aiuti }} aiuti ({{ v.soluzioni }} soluzioni)</summary>
     {% if v.verbale %}
       <p>{{ v.verbale.giudizio }}</p>
       <table><tr><th>Voce</th><th>Punti</th><th>Livello</th></tr>
       {% for nome, p in v.verbale.punteggi.items() %}<tr><td>{{ nome }}</td><td>{{ p.punti }}/{{ p.su }}</td><td>{{ p.livello }}</td></tr>{% endfor %}</table>
+      {% if v.verbale.versione %}<h3>Eventi e prove</h3>
+      <table><tr><th>Evento</th><th>Prove</th><th>Punti</th><th>Da completare</th></tr>
+      {% for ev in v.verbale.eventi %}<tr><td>{{ ev.titolo }}</td><td class="{{ 'ok' if ev.fatti == ev.su else 'ko' }}">{{ ev.fatti }}/{{ ev.su }}</td><td>{{ ev.punti }}/{{ ev.massimo }}</td><td>{{ ev.mancano|join('; ') }}</td></tr>{% endfor %}</table>
+      {% if v.verbale.violazioni_sicurezza %}<p class="ko">{{ v.verbale.violazioni_sicurezza|join('; ') }}</p>{% endif %}
+      {% if v.verbale.essenziali_mancanti %}<p class="ko">Prove essenziali mancanti: {{ v.verbale.essenziali_mancanti|join('; ') }}</p>{% endif %}{% endif %}
       <h3>Cosa non è stato fatto e perché conta</h3>
       <ul>{% for d in v.verbale.dettaglio if not d.ok %}<li><b>{{ d.passo }}</b>: {{ d.spiegazione }}</li>{% endfor %}</ul>
     {% else %}
@@ -89,11 +134,16 @@ details{margin:6px 0}summary{cursor:pointer;font-weight:700;color:#164e78}
     <div class="esito {{ 'si' if mio_verbale.superato else 'no' }}"><b>{{ mio_verbale.totale }}/100</b> — {{ mio_verbale.giudizio }}</div>
     <table><tr><th>Voce</th><th>Punti</th><th>Livello</th></tr>
     {% for nome, p in mio_verbale.punteggi.items() %}<tr><td>{{ nome }}</td><td>{{ p.punti }}/{{ p.su }}</td><td>{{ p.livello }}</td></tr>{% endfor %}</table>
+    {% if mio_verbale.versione %}<h3>Eventi e prove</h3>
+      <table><tr><th>Evento</th><th>Prove</th><th>Punti</th><th>Da completare</th></tr>
+      {% for ev in mio_verbale.eventi %}<tr><td>{{ ev.titolo }}</td><td class="{{ 'ok' if ev.fatti == ev.su else 'ko' }}">{{ ev.fatti }}/{{ ev.su }}</td><td>{{ ev.punti }}/{{ ev.massimo }}</td><td>{{ ev.mancano|join('; ') }}</td></tr>{% endfor %}</table>
+      {% if mio_verbale.violazioni_sicurezza %}<p class="ko">{{ mio_verbale.violazioni_sicurezza|join('; ') }}</p>{% endif %}
+      {% if mio_verbale.essenziali_mancanti %}<p class="ko">Prove essenziali mancanti: {{ mio_verbale.essenziali_mancanti|join('; ') }}</p>{% endif %}{% endif %}
     <h3>Che cosa ripassare</h3>
     <ul>{% for d in mio_verbale.dettaglio if not d.ok %}<li><b>{{ d.passo }}</b>: {{ d.spiegazione }}</li>{% endfor %}</ul>
   {% elif mio %}
-    <p>Esame in corso. Quando hai finito tutta la giornata nel gestionale, consegna.</p>
-    <button id="consegna">Consegna l'esame</button>
+    <p>Esame in corso. Quando hai finito tutta la giornata nel gestionale, consegna. {% if nuovo %}Torna a questa pagina e aggiornala dopo aver salvato i documenti del gestionale.{% endif %}</p>
+    {% if nuovo %}<button onclick="location.reload()">Aggiorna dati dal gestionale</button> {% endif %}<button id="consegna">Consegna l'esame</button>
   {% elif abilitato %}
     <p>Quando premi il pulsante il programma fotografa il tuo gestionale: da quel momento conta solo quello che registri.</p>
     <button id="inizia">Inizia l'esame</button>
@@ -113,6 +163,10 @@ details{margin:6px 0}summary{cursor:pointer;font-weight:700;color:#164e78}
   if(b)b.onclick=function(){b.disabled=true;post('/api/warehouse5/esame/inizia').then(r=>{if(r.ok)location.reload();else{msg(r.j.error);b.disabled=false;}});};
   var c=document.getElementById('consegna');
   if(c)c.onclick=function(){if(!confirm('Consegnare? Dopo non potrai più modificare l\u2019esame.'))return;c.disabled=true;post('/api/warehouse5/esame/consegna').then(r=>{if(r.ok)location.reload();else{msg(r.j.error);c.disabled=false;}});};
+  document.querySelectorAll('form[data-evento]').forEach(form=>{
+    form.onsubmit=function(ev){ev.preventDefault();var out=form.querySelector('output');var b=form.querySelector('button');b.disabled=true;var d=Object.fromEntries(new FormData(form));d.evento=form.dataset.evento;
+      post('/api/warehouse5/esame/risposta',d).then(r=>out.textContent=r.ok?r.j.messaggio:r.j.error).catch(()=>out.textContent='Connessione non riuscita: riprova.').finally(()=>b.disabled=false);};
+  });
   document.querySelectorAll('button[data-passo]').forEach(function(btn){
     btn.onclick=function(){
       var liv=Number(btn.dataset.livello);
@@ -121,7 +175,7 @@ details{margin:6px 0}summary{cursor:pointer;font-weight:700;color:#164e78}
         var box=document.getElementById('aiuto-'+btn.dataset.passo);
         if(!r.ok){box.textContent=r.j.error;box.style.display='block';return;}
         box.textContent=r.j.aiuto;box.style.display='block';
-        if(liv<3){btn.dataset.livello=String(liv+1);btn.textContent=liv+1===3?'Soluzione':'Aiuto più preciso';}else btn.disabled=true;
+        liv=r.j.livello;if(liv<3){btn.dataset.livello=String(liv+1);btn.textContent=liv+1===3?'Soluzione':'Aiuto più preciso';}else btn.disabled=true;
       });
     };
   });

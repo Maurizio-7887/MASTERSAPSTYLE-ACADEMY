@@ -213,6 +213,17 @@ class W5EsamePratico(db.Model):
     esito = db.Column(db.Text, default="")                   # json del verbale
 
 
+class W5EsameRisposta(db.Model):
+    """Registro aggiuntivo, append-only, di decisioni e aiuti dell'esame nuovo."""
+    __tablename__ = "w5_esame_risposta"
+    id = db.Column(db.Integer, primary_key=True)
+    esame_id = db.Column(db.Integer, db.ForeignKey("w5_esame_pratico.id", ondelete="CASCADE"), nullable=False, index=True)
+    evento = db.Column(db.String(30), nullable=False)
+    tipo = db.Column(db.String(15), nullable=False)
+    dati = db.Column(db.Text, nullable=False)
+    creato = db.Column(db.DateTime, default=adesso, nullable=False)
+
+
 class ArchivioLavoro(db.Model):
     """Copia di sicurezza del lavoro di un utente, salvata prima che il docente lo sostituisca."""
     id = db.Column(db.Integer, primary_key=True)

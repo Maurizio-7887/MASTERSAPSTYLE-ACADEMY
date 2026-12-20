@@ -106,11 +106,14 @@ class RotteTest(unittest.TestCase):
         with app.app_context():
             self.assertIsNone(W5EsamePratico.query.filter_by(utente_id=uid).first())
 
-    def test_giro_completo_inizio_aiuto_consegna(self):
+    def test_esame_precedente_gia_iniziato_aiuto_consegna(self):
         uid, c = allieva("esame-completo")
         with patch.dict(os.environ, {"MASTER_WAREHOUSE_JAN_V2_ENABLE": "1"}):
             t = token(c)
-            self.assertEqual(c.post("/api/warehouse5/esame/inizia", headers={"X-CSRF": t}).status_code, 200)
+            # Una riga già iniziata prima della Fase 4 conserva il formato originale.
+            with app.app_context():
+                db.session.add(W5EsamePratico(utente_id=uid, base=json.dumps(dicembre())))
+                db.session.commit()
             self.assertEqual(c.post("/api/warehouse5/esame/inizia", headers={"X-CSRF": t}).status_code, 409)
             r = c.post("/api/warehouse5/esame/aiuto", headers={"X-CSRF": t}, json={"passo": "w5-ret-04", "livello": 1})
             self.assertEqual(r.status_code, 200)
