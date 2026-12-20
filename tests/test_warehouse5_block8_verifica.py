@@ -27,7 +27,7 @@ class VerificaTappa2Test(unittest.TestCase):
                 if db.session.get(W5GennaioBase, uid) is None:
                     db.session.add(W5GennaioBase(utente_id=uid, base=json.dumps(dicembre())))
             db.session.commit()
-        token=re.search(r'name="csrf" value="([^"]+)"',
+        token=re.search(r'var csrf="([^"]+)"',
                         client.get("/vuoto/magazzino-5-0/esame").get_data(as_text=True))
         self.assertIsNotNone(token)
         return uid,client,token.group(1)
