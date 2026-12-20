@@ -335,7 +335,7 @@
   // gestionale produce davvero (collaudo tests/esercizio-gennaio-v2-scenario.js, controllo «dice»).
   root.MSA_W5V2_DATI = {
     // ── 04/01 · sicurezza del turno ──
-    'w5v2-safe01': {data: '04/01/2027', campi: [['Pagina', 'WMS → Monitor del magazzino · Sicurezza operativa 5.0'], ['Tipo', 'DPI'], ['Turno', '1'], ['Zona', 'corsie 01-03'], ['Operatore', 'il tuo nome'], ['Controlli osservati', 'scarpe S3, guanti, gilet ad alta visibilità'], ['Esito', 'idoneo'], ['Data', '04/01/2027']],
+    'w5v2-safe01': {data: '04/01/2027', campi: [['Tipo', 'DPI'], ['Turno', '1'], ['Zona', 'corsie 01-03'], ['Operatore', 'il tuo nome'], ['Controlli osservati', 'scarpe S3, guanti, gilet ad alta visibilità'], ['Esito', 'idoneo'], ['Data', '04/01/2027']],
       attesa: 'Checklist DPI del 04/01 registrata come idonea: è la prima cosa del turno, prima di salire su un carrello.'},
     'w5v2-safe02': {data: '04/01/2027', campi: [['Tipo', 'Carrello'], ['Carrello', 'C01'], ['Controlli osservati', 'forche, catene, freni, clacson, luci, batteria all’80%'], ['Esito', 'idoneo'], ['Data', '04/01/2027']],
       attesa: 'Preuso del carrello C01 registrato idoneo. Se un controllo fallisce l’esito è «non idoneo» e il carrello resta fermo.'},
@@ -344,17 +344,17 @@
     'w5v2-safe05': {data: '04/01/2027', campi: [['Tipo', 'Pedoni'], ['Zona', 'corsia pedonale parete est'], ['Controlli osservati', 'strisce gialle integre, specchio all’incrocio'], ['Esito', 'idoneo'], ['Data', '04/01/2027']],
       attesa: 'Ispezione dei percorsi pedonali registrata: pedoni e carrelli restano separati.'},
     // ── 05/01–08/01 · qualità e reso al fornitore ──
-    'w5v2-qm01': {data: '05/01/2027', campi: [['Pagina', 'QM → Piani di controllo · Controllo qualità operativo'], ['Materiale con piano', 'FERRO · origine 01'], ['Controllo automatico', 'Attiva'], ['Campionamento', 'numero fisso: 5 prelievi, Ac 0'], ['Giorni per il controllo', '2'], ['Data', '05/01/2027 (prima che arrivi il camion)']],
+    'w5v2-qm01': {data: '05/01/2027', campi: [['Materiale con piano', 'FERRO · origine 01'], ['Controllo automatico', 'Attiva'], ['Campionamento', 'numero fisso: 5 prelievi, Ac 0'], ['Giorni per il controllo', '2'], ['Data', '05/01/2027 (prima che arrivi il camion)']],
       attesa: 'Da ora ogni entrata 101 di ferro finisce in Q-ZONE con un lotto di controllo: nessun chilo va a scaffale senza decisione.'},
-    'w5v2-qm02': {data: '07/01/2027', campi: [['Pagina', 'MM → Entrate merci (MIGO 101)'], ['Ordine', 'quello dei 3.000 kg di Gennaio'], ['Quantità contata', 'vuoto = 3.000 come sul DDT'], ['Numero DDT', 'DDT-AU-0107'], ['Lotto (colata dal certificato)', 'COL-0107'], ['Visibilmente danneggiati', '100 · tubi piegati nel trasporto'], ['Data', '07/01/2027']],
+    'w5v2-qm02': {data: '07/01/2027', campi: [['Ordine', 'quello dei 3.000 kg di Gennaio'], ['Quantità contata', 'vuoto = 3.000 come sul DDT'], ['Numero DDT', 'DDT-AU-0107'], ['Lotto (colata dal certificato)', 'COL-0107'], ['Visibilmente danneggiati', '100 · tubi piegati nel trasporto'], ['Data', '07/01/2027']],
       attesa: 'Entrata 101 registrata e lotto QM aperto: i 3.000 kg sono in magazzino ma bloccati in Q-ZONE fino alla decisione.'},
-    'w5v2-qm03': {data: '07/01/2027', campi: [['Pagina', 'QM → Lotti di controllo e risultati'], ['Lotto', 'quello appena creato dalla MIGO'], ['Diametro (5 misure)', '20;20,1;19,9;20;20'], ['Spessore (5 misure)', '2;2;2,1;2;2'], ['Certificato 3.1', 'si;si;si;si;si'], ['Nessuna piega', 'si;si;si;no;si'], ['Addetto', 'il tuo nome'], ['Data', '07/01/2027']],
+    'w5v2-qm03': {data: '07/01/2027', campi: [['Lotto', 'quello appena creato dalla MIGO'], ['Diametro (5 misure)', '20;20,1;19,9;20;20'], ['Spessore (5 misure)', '2;2;2,1;2;2'], ['Certificato 3.1', 'si;si;si;si;si'], ['Nessuna piega', 'si;si;si;no;si'], ['Addetto', 'il tuo nome'], ['Data', '07/01/2027']],
       attesa: '1 osservazione difettosa su 5 con Ac 0: il lotto non si può accettare così com’è.'},
-    'w5v2-qm04': {data: '07/01/2027', campi: [['Pagina', 'QM → Decisione d’impiego (QA11)'], ['Codice', 'RP · rifiuto parziale'], ['Quantità rifiutata', '100'], ['Motivo', 'tubi piegati nel trasporto'], ['Verbale della cernita', 'cernita integrale dei fasci: 100 kg piegati, resto conforme'], ['Data', '07/01/2027']],
+    'w5v2-qm04': {data: '07/01/2027', campi: [['Codice', 'RP · rifiuto parziale'], ['Quantità rifiutata', '100'], ['Motivo', 'tubi piegati nel trasporto'], ['Verbale della cernita', 'cernita integrale dei fasci: 100 kg piegati, resto conforme'], ['Data', '07/01/2027']],
       attesa: '2.900 kg accettati con 3 missioni RF verso F-01 e F-03; 100 kg restano isolati in Q-ZONE e nasce l’avviso Q2 al fornitore.'},
     'w5v2-qm05': {data: '07/01/2027', campi: [['Pistola RF', 'conferma i 3 PUTAWAY del ferro accettato (verso F-01, F-01, F-03)'], ['Merce bloccata', 'controlla che i 100 kg rifiutati siano ancora in Q-ZONE']],
       attesa: 'Ferro libero §FERRO§ + 2.900 kg; i 100 kg rifiutati non sono prelevabili.'},
-    'w5v2-ret01': {data: '08/01/2027', campi: [['Pagina', 'QM → Decisione d’impiego · Supplier Quality'], ['Lotto QM rifiutato', 'quello del ferro di Gennaio'], ['Quantità da rendere', '100'], ['Movimento', '122 · reso sul ricevimento'], ['Accordo', 'rimborso · RMA AU-0107'], ['Scadenza', '15/01/2027'], ['Data', '08/01/2027']],
+    'w5v2-ret01': {data: '08/01/2027', campi: [['Lotto QM rifiutato', 'quello del ferro di Gennaio'], ['Quantità da rendere', '100'], ['Movimento', '122 · reso sul ricevimento'], ['Accordo', 'rimborso · RMA AU-0107'], ['Scadenza', '15/01/2027'], ['Data', '08/01/2027']],
       attesa: 'Pratica di reso aperta collegata alla MIGO originale e un compito RF da Q-ZONE a GI-ZONE.'},
     'w5v2-ret02': {data: '08/01/2027', campi: [['Data di lavoro', '08/01/2027'], ['Pistola RF', 'conferma il compito RESO da Q-ZONE a GI-ZONE: 100 kg, colata COL-0107']],
       attesa: 'I 100 kg sono in zona spedizione, pronti per il DDT di reso.'},
@@ -367,46 +367,46 @@
         ['Poi: MM → Conto lavoro · 1', 'terzista F498 Officina Meccanica Tosi, cosa deve produrre TR-STD, quantità 19, prezzo della sola lavorazione 9,50, data 11/01/2027, consegna prevista 21/01/2027']],
       attesa: 'Ordine di conto lavoro a Tosi: 19 × 9,50 € = 180,50 € di sola lavorazione. Il sistema calcola i componenti da mandargli: 152 kg di FERRO (8 kg per transenna).',
       nota: 'Perché un terzista: la linea è occupata fino al 13/01 con le 280 TR-STD e le 100 TR-ALTA, e Bau Alpen vuole la merce il 22/01.'},
-    'w5v2-sub02': {data: '11/01/2027', campi: [['Pagina', 'MM → Conto lavoro · 2 · Invia i componenti'], ['Ordine', 'quello di Tosi'], ['Quantità da mandare', 'vuota = quanto serve (152 kg)'], ['Data', '11/01/2027']],
+    'w5v2-sub02': {data: '11/01/2027', campi: [['Ordine', 'quello di Tosi'], ['Quantità da mandare', 'vuota = quanto serve (152 kg)'], ['Data', '11/01/2027']],
       attesa: 'MIGO 541: 152 kg escono dalla catasta F-03 verso Tosi. Nessuna scrittura contabile: il ferro resta nostro, cambia solo il luogo.'},
-    'w5v2-sub03': {data: '11/01/2027', campi: [['Pagina', 'MM → Conto lavoro · Stock presso i terzisti'], ['Leggi', 'Officina Tosi · FERRO · 152 kg · valore a costo standard'], ['Confronta', 'la giacenza di ferro dell’azienda: §DOPO_PROD§ kg, di cui 152 fuori dallo stabilimento']],
+    'w5v2-sub03': {data: '11/01/2027', campi: [['Leggi', 'Officina Tosi · FERRO · 152 kg · valore a costo standard'], ['Confronta', 'la giacenza di ferro dell’azienda: §DOPO_PROD§ kg, di cui 152 fuori dallo stabilimento']],
       attesa: 'In azienda risultano ancora §DOPO_PROD§ kg di ferro, ma prelevabili dalle cataste sono §DOPO_TERZISTA§ kg: 152 kg sono da Tosi.'},
     // ── 13/01 · il carrello urta un pallet; il posto di picking ──
-    'w5v2-safe04': {data: '13/01/2027', campi: [['Pagina', 'WMS → Monitor del magazzino · Sicurezza operativa 5.0'], ['Tipo', 'Carrello'], ['Carrello', 'C01'], ['Controlli osservati', 'controllo dopo l’urto contro il pallet di TR-ALTA'], ['Difetto', 'punta della forca sinistra piegata'], ['Esito', 'non idoneo'], ['Data', '13/01/2027']],
+    'w5v2-safe04': {data: '13/01/2027', campi: [['Tipo', 'Carrello'], ['Carrello', 'C01'], ['Controlli osservati', 'controllo dopo l’urto contro il pallet di TR-ALTA'], ['Difetto', 'punta della forca sinistra piegata'], ['Esito', 'non idoneo'], ['Data', '13/01/2027']],
       attesa: 'C01 non idoneo e bloccante: da ora si lavora con C02 finché la manutenzione non lo ripara.'},
-    'w5v2-safe06': {data: '13/01/2027', campi: [['Pagina', 'WMS → Monitor del magazzino · Passaggio consegne'], ['Autore', 'il tuo nome'], ['Ricevente', 'il responsabile del turno 2 (nome diverso dal tuo)'], ['Note', 'carrello C01 fermo (forca piegata), usare C02; pallet di TR-ALTA in quarantena in attesa del controllo'], ['Data', '13/01/2027']],
+    'w5v2-safe06': {data: '13/01/2027', campi: [['Autore', 'il tuo nome'], ['Ricevente', 'il responsabile del turno 2 (nome diverso dal tuo)'], ['Note', 'carrello C01 fermo (forca piegata), usare C02; pallet di TR-ALTA in quarantena in attesa del controllo'], ['Data', '13/01/2027']],
       attesa: 'Passaggio di consegne scritto: chi arriva sa del carrello fermo e del pallet bloccato senza doverlo scoprire.'},
-    'w5v2-rep01': {data: '13/01/2027', campi: [['Pagina', 'WMS → Monitor del magazzino · Reintegro picking'], ['Ubicazione', '01-04-1 (la più vicina alla baia)'], ['Materiale riservato', 'TR-STD'], ['Minimo', '0'], ['Massimo', '50']],
+    'w5v2-rep01': {data: '13/01/2027', campi: [['Ubicazione', '01-04-1'], ['Perché questa', 'è la più vicina alla baia di spedizione'], ['Materiale riservato', 'TR-STD'], ['Minimo', '0'], ['Massimo', '50']],
       attesa: 'Regola salvata: 01-04-1 è riservata alle TR-STD. Oggi è vuota, quindi è già al minimo e il sistema propone un pallet intero da 50.'},
     'w5v2-rep02': {data: '13/01/2027', campi: [['Ubicazione da reintegrare', '01-04-1'], ['Data operativa', '13/01/2027'], ['Pulsante', 'Crea compiti di reintegro']],
       attesa: 'Un compito di trasferimento: il pallet da 50 TR-STD più vecchio dalla riserva a 01-04-1.'},
     'w5v2-rep03': {data: '13/01/2027', campi: [['Data di lavoro', '13/01/2027'], ['Pistola RF', 'conferma il compito di reintegro verso 01-04-1']],
       attesa: 'TR-STD sempre 280: cambia solo l’ubicazione di un pallet. Domani le ondate preleveranno anche dal posto di picking.'},
     // ── 15/01 · il viaggio di Beta e Delta ──
-    'w5v2-pod01': {data: '15/01/2027', campi: [['Pagina', 'WMS → Monitor del magazzino · Transportation Management'], ['Trasporto', 'quello di Beta e Delta (V10, motrice AB123CD)'], ['Partenza prevista', '15/01/2027 ore 14:30'], ['Sequenza delle fermate', 'C100 Beta, poi C200 Delta'], ['Km delle tratte', '38; 52; 61 (magazzino → Beta → Delta → rientro)'], ['Pulsanti', 'Calcola il giro, poi Salva']],
+    'w5v2-pod01': {data: '15/01/2027', campi: [['Trasporto', 'quello di Beta e Delta (V10, motrice AB123CD)'], ['Data partenza prevista', '15/01/2027'], ['Ora partenza', '14:30'], ['Sequenza delle fermate', 'C100, C200'], ['Ordine del giro', 'prima Beta (C100), poi Delta (C200)'], ['Km delle tratte', '38; 52; 61 (magazzino → Beta → Delta → rientro)'], ['Pulsanti', 'Calcola il giro, poi Salva']],
       attesa: 'Giro salvato prima del carico: fermate in ordine di consegna, orari previsti e preventivo del vettore. Dopo il primo collo caricato il giro non si cambia più.'},
-    'w5v2-pod02': {data: '15/01/2027', campi: [['Pagina', 'WMS → Monitor del magazzino · Transportation Management'], ['Evento', 'Arrivo'], ['Fermata', 'C100 Beta'], ['Data e ora', '15/01/2027 ore 16:30']],
+    'w5v2-pod02': {data: '15/01/2027', campi: [['Evento', 'Arrivo'], ['Fermata', 'C100 Beta'], ['Data', '15/01/2027'], ['Ora', '16:30']],
       attesa: 'Arrivo effettivo registrato: la puntualità si misura su questo orario, non su quello promesso.'},
     'w5v2-pod03': {data: '15/01/2027', campi: [['POD di Beta', 'consegnata, 200, ricevente «Paolo, capocantiere Beta», riferimento «DDT firmato», nota «firmato con riserva: 10 transenne con saldatura da verificare», ore 16:50'],
         ['Poi', 'ripartenza da Beta 17:00, arrivo da Delta 18:10, POD di Delta consegnata 100 ore 18:30, ripartenza 18:40'], ['Rientro', 'ore 19:50, 151 km']],
       attesa: 'Due prove di consegna collegate ai DDT. La riserva scritta da Beta è la prova che servirà al reclamo.'},
-    'w5v2-epal01': {data: '15/01/2027', campi: [['Pagina', 'Spedizioni → Imballi, regole e veicoli · Interscambio bancali EPAL'], ['Prima riga', 'uscita, V10, il trasporto di Beta e Delta, DDT di Beta, 4 EPAL, riferimento EPAL-BETA-0115'], ['Seconda riga', 'uscita, V10, stesso trasporto, DDT di Delta, 2 EPAL, riferimento EPAL-DELTA-0115'], ['Data', '15/01/2027']],
+    'w5v2-epal01': {data: '15/01/2027', campi: [['Prima riga', 'uscita, V10, il trasporto di Beta e Delta, DDT di Beta, 4 EPAL, riferimento EPAL-BETA-0115'], ['Seconda riga', 'uscita, V10, stesso trasporto, DDT di Delta, 2 EPAL, riferimento EPAL-DELTA-0115'], ['Data', '15/01/2027']],
       attesa: '6 EPAL in uscita con V10, uno per collo: da ora il vettore ce li deve restituire.'},
     // ── 18/01 · il reclamo di Beta ──
-    'w5v2-pod04': {data: '18/01/2027', campi: [['Pagina', 'WMS → Monitor del magazzino · Transportation Management'], ['Leggi', 'la fermata di Beta del 15/01: ricevente, DDT firmato e la riserva sulle 10 transenne'], ['Confronta', 'il reso di Beta appena aperto: stessa fattura, stessa consegna, 10 TR-STD']],
+    'w5v2-pod04': {data: '18/01/2027', campi: [['Leggi', 'la fermata di Beta del 15/01: ricevente, DDT firmato e la riserva sulle 10 transenne'], ['Confronta', 'il reso di Beta appena aperto: stessa fattura, stessa consegna, 10 TR-STD']],
       attesa: 'Il reso di Beta è collegato a una consegna con prova firmata e riserva scritta: il reclamo è documentato.'},
-    'w5v2-pod05': {data: '18/01/2027', campi: [['Pagina', 'WMS → Monitor del magazzino · Transportation Management'], ['Trasporto', 'quello del 15/01'], ['Vettore', '380'], ['Carburante', '0 (lo paga il vettore)'], ['Pedaggi', '24,60'], ['Accessori', '0'], ['Data e ora', '18/01/2027 ore 09:00']],
+    'w5v2-pod05': {data: '18/01/2027', campi: [['Trasporto', 'quello del 15/01'], ['Vettore', '380'], ['Carburante', '0'], ['Pedaggi', '24,60'], ['Accessori', '0'], ['Data', '18/01/2027'], ['Ora', '09:00']],
       attesa: 'Consuntivo di 404,60 €: il monitor confronta il costo con il preventivo e la puntualità con gli orari previsti. Viaggio chiuso.'},
     // ── 21/01 · inventario a rotazione, Tosi, cross-docking ──
-    'w5v2-cyc01': {data: '21/01/2027', campi: [['Pagina', 'Inventario → Documenti d’inventario · Inventario ciclico 5.0'], ['Classe', 'C'], ['Addetto alla pianificazione', 'Responsabile magazzino'], ['Tolleranza', '10'], ['Data', '21/01/2027']],
+    'w5v2-cyc01': {data: '21/01/2027', campi: [['Classe', 'C'], ['Addetto alla pianificazione', 'Responsabile magazzino'], ['Tolleranza', '10'], ['Data', '21/01/2027']],
       attesa: 'Documento di classe C con una riga: §KIT_W100§ kit SL-TAGLIO in §UBIC_KIT§ (le transenne di classe C sono già tutte spedite).'},
     'w5v2-cyc02': {data: '21/01/2027', campi: [['Attiva', 'operatore Responsabile magazzino, 21/01/2027'], ['Prima conta', 'il tuo nome: §KIT_DEP§ kit'], ['Riconta', 'un collega (nome diverso dal tuo): §KIT_DEP§ kit']],
       attesa: 'Libro §KIT_W100§, contati §KIT_DEP§: la differenza fa scattare la riconta e un secondo operatore la conferma.'},
     'w5v2-cyc03': {data: '21/01/2027', campi: [['Approvazione', 'approvatore Capo reparto (né chi ha pianificato né chi ha contato), motivo «kit usato a Dicembre per riparare una transenna senza registrare il prelievo»'], ['Chiusura LI20', 'operatore Responsabile magazzino'], ['Registrazione LI21', 'stessa data 21/01/2027']],
       attesa: 'Movimento 711 di 1 kit × 14,60 € = 14,60 € di differenza inventariale: SL-TAGLIO da §KIT_TOT§ a §KIT_TOT_CICLICO§. Al deposito D200 ne andranno §KIT_DEP§.'},
-    'w5v2-sub04': {data: '21/01/2027', campi: [['Pagina', 'MM → Conto lavoro · 3 · Ricevi il prodotto'], ['Ordine', 'quello di Tosi'], ['Pezzi arrivati', 'vuoto = tutti i 19'], ['Data', '21/01/2027']],
+    'w5v2-sub04': {data: '21/01/2027', campi: [['Ordine', 'quello di Tosi'], ['Pezzi arrivati', 'vuoto = tutti i 19'], ['Data', '21/01/2027']],
       attesa: '19 TR-STD entrano a costo standard nella zona ricevimento; nello stesso documento il 543 consuma i 152 kg presso Tosi.'},
-    'w5v2-sub05': {data: '21/01/2027', campi: [['Pagina', 'MM → Conto lavoro · Ordini di conto lavoro'], ['Leggi', 'mandato 152 kg · consumato 152 kg · ricevuti 19'], ['Stock presso i terzisti', 'nessun materiale']],
+    'w5v2-sub05': {data: '21/01/2027', campi: [['Leggi', 'mandato 152 kg · consumato 152 kg · ricevuti 19'], ['Stock presso i terzisti', 'nessun materiale']],
       attesa: 'Ferro dell’azienda: §DOPO_PROD§ → §DOPO_TERZISTA§ kg. In contabilità il ferro presso Tosi è diventato valore delle transenne.'},
     'w5v2-cross01': {data: '21/01/2027', campi: [['Innovazione → Prelievo a ondate e cross-docking', 'prelievo a ondate no, cross-docking sì, Salva'], ['Poi Vendite → Consegne (VL01N)', 'ordine BAU-ALPEN-GEN, data 21/01/2027']],
       attesa: 'Un solo compito PICK da GR-ZONE a GI-ZONE per le 19 transenne di Tosi: nessuna messa a scaffale.'},
@@ -415,17 +415,17 @@
     // ── 22/01 · il camion per l'Austria, il richiamo, gli EPAL ──
     'w5v2-cross03': {data: '22/01/2027', campi: [['Imballo', 'consegna di Bau Alpen, pallet EUR, 50 per collo → 1 collo (21/01)'], ['Trasporto', 'V20, targa EF789GH, autista Karl Beispiel, porto franco, 22/01/2027'], ['Carico', 'il collo di Bau Alpen da scrivania, 22/01'], ['Partenza', '22/01/2027']],
       attesa: 'Uscita merci 601 e DDT della consegna di Bau Alpen: TR-STD di nuovo a zero.'},
-    'w5v2-int01': {data: '22/01/2027', campi: [['Pagina', 'Spedizioni → Documento di trasporto (DDT) · CMR e ADR'], ['Numero CMR', 'CMR-2027-001'], ['Trasporto e DDT', 'quelli di Bau Alpen'], ['Mittente', 'Ferro & Transenne Srl'], ['Destinatario', 'Bau Alpen GmbH, Innsbruck'], ['Vettore', 'V20'], ['Paesi', 'IT → AT'], ['Colli e massa', '1 collo, 253 kg (19 × 12 kg + 25 kg di pallet)'], ['Merce', '19 transenne standard in acciaio su 1 pallet EUR'], ['Data', '22/01/2027']],
+    'w5v2-int01': {data: '22/01/2027', campi: [['Numero CMR', 'CMR-2027-001'], ['Trasporto e DDT', 'quelli di Bau Alpen'], ['Mittente', 'Ferro & Transenne Srl'], ['Destinatario', 'Bau Alpen GmbH, Innsbruck'], ['Vettore', 'V20'], ['Paesi', 'IT → AT'], ['Colli e massa', '1 collo, 253 kg (19 × 12 kg + 25 kg di pallet)'], ['Merce', '19 transenne standard in acciaio su 1 pallet EUR'], ['Data', '22/01/2027']],
       attesa: 'CMR in bozza collegata al DDT: la firmano mittente, vettore e destinatario. Il programma la rifiuta se il DDT non è di quel trasporto o se i paesi coincidono.'},
     'w5v2-int02': {data: '22/01/2027', campi: [['Trasporto', 'quello di Bau Alpen'], ['Responsabile', 'il tuo nome'], ['Esito', 'non applicabile'], ['Classificazione', 'merce ordinaria'], ['Motivo', 'solo transenne in acciaio verniciato: nessuna merce pericolosa nel carico'], ['Data', '22/01/2027']],
       attesa: 'Verifica ADR scritta. Se nel carico ci fosse merce pericolosa l’esito sarebbe «richiede specialista»: non la autorizza il magazzino.'},
-    'w5v2-fefo01': {data: '22/01/2027', campi: [['Pagina', 'QM → Cruscotto e fornitori · Tracciabilità e richiami'], ['Materiale e lotto', 'FERRO · §COLATA§'], ['Prima', 'Analizza tracciabilità: la colata è nelle TR-STD di Beta e del Comune di Gamma'], ['Data', '22/01/2027'], ['Motivo', 'avviso del fornitore F100: certificato 3.1 della colata con carbonio fuori tolleranza'], ['Poi', 'Apri richiamo e blocca lotti']],
+    'w5v2-fefo01': {data: '22/01/2027', campi: [['Materiale e lotto', 'FERRO · §COLATA§'], ['Prima', 'Analizza tracciabilità: la colata è nelle TR-STD di Beta e del Comune di Gamma'], ['Data', '22/01/2027'], ['Motivo', 'avviso del fornitore F100: certificato 3.1 della colata con carbonio fuori tolleranza'], ['Poi', 'Apri richiamo e blocca lotti']],
       attesa: 'Richiamo aperto sulla colata §COLATA§ e su tutti i lotti a valle: nessuna giacenza da bloccare in magazzino, due clienti da avvisare.'},
     'w5v2-fefo02': {data: '22/01/2027', campi: [['Pratica', 'il richiamo appena aperto'], ['Consegna', 'quella di Beta (200 TR-STD)'], ['Esito', 'contattato'], ['Nota', 'telefonato a Paolo (Beta): transenne in uso in un cantiere stradale, le segnano'], ['Data', '22/01/2027']],
       attesa: 'Riscontro di Beta registrato nella pratica.'},
     'w5v2-fefo03': {data: '22/01/2027', campi: [['Consegna', 'quella del Comune di Gamma (80 TR-STD)'], ['Esito', 'contattato'], ['Nota', 'mail all’ufficio tecnico del Comune di Gamma'], ['Data', '22/01/2027']],
       attesa: 'Tutti i clienti della tracciabilità hanno un riscontro.'},
-    'w5v2-epal02': {data: '22/01/2027', campi: [['Pagina', 'Spedizioni → Imballi, regole e veicoli · Interscambio bancali EPAL'], ['Movimento', 'rientro'], ['Vettore', 'V10'], ['Numero EPAL', '4'], ['Riferimento', 'BUONO-V10-0122'], ['Data', '22/01/2027']],
+    'w5v2-epal02': {data: '22/01/2027', campi: [['Movimento', 'rientro'], ['Vettore', 'V10'], ['Numero EPAL', '4'], ['Riferimento', 'BUONO-V10-0122'], ['Data', '22/01/2027']],
       attesa: 'Rientro registrato: V10 ha restituito 4 pallet su 6.'},
     'w5v2-epal03': {data: '22/01/2027', campi: [['Vettore', 'V10'], ['Calcolo', '6 usciti − 4 rientrati = 2 da rientrare'], ['Verificato da', 'il tuo nome'], ['Data', '22/01/2027']],
       attesa: 'Saldo del vettore confermato: 2 EPAL ancora da recuperare.'},
@@ -433,12 +433,50 @@
     'w5v2-fefo04': {data: '25/01/2027', campi: [['Beta', 'esito confermato, nota «Beta conferma per scritto: 190 transenne isolate in cantiere in attesa del ritiro»'], ['Comune di Gamma', 'esito confermato, nota «il Comune conferma: 80 transenne in deposito comunale, non usate»'], ['Data', '25/01/2027']],
       attesa: 'Conferme scritte registrate. Il richiamo resta aperto: si chiude solo quando le transenne rientrano con un reso autorizzato.'},
     // ── 28/01 · i pallet mancanti ──
-    'w5v2-epal04': {data: '28/01/2027', campi: [['Pagina', 'Spedizioni → Imballi, regole e veicoli · Contesta una differenza'], ['Vettore', 'V10'], ['EPAL contestati', '2'], ['Numero pratica', 'EPAL-DIFF-V10-01'], ['Motivo', 'EPAL usciti il 15/01 e non rientrati dopo il saldo del 22/01'], ['Data', '28/01/2027']],
+    'w5v2-epal04': {data: '28/01/2027', campi: [['Vettore', 'V10'], ['EPAL contestati', '2'], ['Numero pratica', 'EPAL-DIFF-V10-01'], ['Motivo', 'EPAL usciti il 15/01 e non rientrati dopo il saldo del 22/01'], ['Data', '28/01/2027']],
       attesa: 'Contestazione aperta: i 2 pallet si recuperano o si addebitano al vettore.'}
   };
   ['titolo', 'campi', 'attesa', 'nota', 'percorso'].forEach(function (k) {
     E.passi.forEach(function (p) { if (p[k] != null) p[k] = riempi(p[k]); });
     Object.keys(root.MSA_W5V2_DATI).forEach(function (id) { var d = root.MSA_W5V2_DATI[id]; if (d[k] != null) d[k] = riempi(d[k]); });
   });
+  // Rifinitura (Claude, 20/12/2026): le indicazioni della guida luminosa (nuvoletta e valore da scrivere) arrivano dal
+  // vecchio Gennaio e parlavano di 3.000 kg, 2.850 kg, 438 kg, 29/01, ordini 10000001… mentre i testi di Gennaio V2 dicono
+  // altro, e in alcuni passi indicavano caselle di un'operazione diversa.
+  var NUM = /\d[\d.,:\/]*\d|\d/g;
+  function nn(x) { x = String(x).replace(/[.,:\/]$/, ''); var d = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(x); if (d) return d[3] + '-' + d[2] + '-' + d[1];
+    if (/^\d{4}-\d{2}-\d{2}$/.test(x)) return x; if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(x) || /^\d+,\d+$/.test(x)) x = x.replace(/\./g, '').replace(',', '.');
+    return isNaN(+x) ? x : String(+x); }
+  function numeriDi(t) { return (String(t).match(NUM) || []).map(nn); }
+  function testoV2(p) { return [p.titolo, p.attesa, p.nota, p.percorso].concat((p.campi || []).map(function (r) { return r.join(' '); })).join(' '); }
+  // Un passo storico tiene le sue indicazioni scritte a mano SOLO se sono tutte vere anche in V2: ogni numero, data,
+  // codice (TR-ALTA, F-02, 01-05-1, COL-…, numeri di documento) e ogni coppia «casella → valore» deve comparire nel
+  // testo V2 del passo. Altrimenti le indicazioni del passo si tolgono e luce-automatica.js le rigenera dai campi V2
+  // (stesse caselle illuminate per etichetta, valori di Gennaio V2 dell'allieva).
+  var COD = /\b(?:[A-Z]{1,5}-[A-Z0-9]+(?:-[A-Z0-9]+)*|\d{2}-\d{2}-\d|\d{6,})\b/g;
+  function norm(t) { return String(t == null ? '' : t).toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function codiciDi(t) { return String(t || '').match(COD) || []; }
+  function vero(p, d) {
+    var tv = testoV2(p), ammessi = {}, tl = norm(tv);
+    numeriDi(tv).forEach(function (n) { ammessi[n] = 1; });
+    var v = d.valore === undefined ? '' : String(d.valore).replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3/$2/$1');
+    var testo = [d.nome, d.serve, v, d.mostra, d.testo].join(' ');
+    if (numeriDi(testo).some(function (n) { return !ammessi[n]; })) return false;
+    if (codiciDi(testo).some(function (c) { return tl.indexOf(c.toLowerCase()) < 0; })) return false;
+    var gen = /^(\d+) · (.*)$/.exec(d.nome || '');   // indicazione generata dai campi del vecchio Gennaio
+    if (gen && d.t === 'leggi' && /VALORE \/ OPERAZIONE: /.test(d.serve || '')) {
+      var val = /VALORE \/ OPERAZIONE: (.*?)\. COME:/.exec(d.serve || ''), r = (p.campi || [])[+gen[1] - 1];
+      if (!r || norm(r[0]) !== norm(gen[2]) || (val && norm(r[1]) !== norm(val[1]))) return false;
+    }
+    if (d.nome === 'Attenzione / perché lo fai' && norm(d.serve) !== norm(p.nota)) return false;
+    if (d.nome === 'Verifica il risultato' && d.serve && norm(d.serve).indexOf(norm(p.attesa)) < 0) return false;
+    return true;
+  }
+  var rigenerati = [];
+  E.passi.forEach(function (p, i) {
+    if (!Array.isArray(p.punti) || /^w5v2-/.test(p.id || '')) return;
+    if (!p.punti.every(function (d) { return vero(p, d); })) { delete p.punti; rigenerati.push(i); }
+  });
+  E.gennaioV2Luce = {rigenerati: rigenerati};
   E.gennaioV2 = {partenza: 'saldi reali di fine Dicembre', ordini: ['BETA-GEN', 'DELTA-GEN', 'GAMMA-GEN'], ferro: 3000, reso122: 100, fineFerro: PR.conta, profilo: PR};
 })(typeof window === 'undefined' ? globalThis : window);

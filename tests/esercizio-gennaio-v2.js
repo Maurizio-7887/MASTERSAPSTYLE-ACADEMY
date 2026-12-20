@@ -45,8 +45,9 @@ function apri(bp, pagina, query) {
 const lab = () => w.document.getElementById('lab');
 const S = () => w.MSA_STATO_CORRENTE ? w.MSA_STATO_CORRENTE() : w.SD4.N.S;
 const salva = () => { memoria = w.localStorage.getItem(CHIAVE) || memoria; };
+const SCRITTI = [];   // valori davvero inseriti nei moduli: servono a controllare le indicazioni della guida luminosa
 function fai(pref, valori, azione) {
-  Object.entries(valori).forEach(([k, v]) => {
+  Object.entries(valori).forEach(([k, v]) => { SCRITTI.push({sel: '#' + pref + '-' + k, valore: String(v), pagina: w.LAB_PAGINA.pagina});
     const el = lab().querySelector('#' + pref + '-' + k);
     if (!el) throw Error('campo assente #' + pref + '-' + k + ' in ' + w.LAB_PAGINA.pagina);
     if (el.type === 'checkbox') el.checked = !!v; else el.value = String(v);
@@ -88,5 +89,5 @@ function fino(pezzo) {
   const p = P[k];
   if (p.fatto && !p.versioneVerifica) ok(p.fatto({S: S()}), 'guida spuntata: ' + p.titolo);
 }
-module.exports = {PROFILO, VARIANTE, apri, fai, bene, male, motore, rfTutti, fino, ok, S, lab, passi, salva, w: () => w, fine: () => ({controlli, errori})};
+module.exports = {SCRITTI,PROFILO, VARIANTE, apri, fai, bene, male, motore, rfTutti, fino, ok, S, lab, passi, salva, w: () => w, fine: () => ({controlli, errori})};
 if (require.main === module) require('./esercizio-gennaio-v2-scenario.js');

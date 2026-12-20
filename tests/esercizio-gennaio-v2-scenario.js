@@ -12,9 +12,10 @@ function foto(nome,data) { consulenze.push({nome,data,stato:JSON.parse(JSON.stri
 ok(T.PROFILO.r.length === 0, 'variante ' + T.VARIANTE + ' ammessa a Gennaio V2: ' + T.PROFILO.r.join(' | '));
 const W = () => T.w();
 // Fase 2: l'ordine in cui il collaudo spunta i passi deve essere l'ordine della guida (calendario): si registra e si controlla alla fine
-const sequenza = [];
-const fatto = (id, m) => { const ps = T.passi(), i = ps.findIndex(x => x.id === id || x.titolo.indexOf(id) >= 0), p = ps[i]; ok(!!p, 'passo «' + id + '»'); if (p) sequenza.push(i); if (p && p.fatto) ok(p.fatto({S: S()}), 'guida spuntata: ' + (m || p.titolo)); };
-const nonAncora = (id) => { const p = T.passi().find(x => x.id === id || x.titolo.indexOf(id) >= 0); if (p && p.fatto) ok(!p.fatto({S: S()}), 'non ancora spuntato: ' + p.titolo); };
+const sequenza = [], scrittiPerPasso = {};
+const fatto = (id, m) => { const ps = T.passi(), i = ps.findIndex(x => x.id === id || x.titolo.indexOf(id) >= 0), p = ps[i]; ok(!!p, 'passo «' + id + '»'); if (p) { sequenza.push(i); (scrittiPerPasso[i] = scrittiPerPasso[i] || []).push(...T.SCRITTI.splice(0)); } if (p && p.fatto) ok(p.fatto({S: S()}), 'guida spuntata: ' + (m || p.titolo)); };
+// MSA_FOTO_DIR: fotografia dello stato ERP subito prima di un passo nuovo (per la prova nel browser vero)
+const nonAncora = (id) => { if (process.env.MSA_FOTO_DIR && /^w5v2-/.test(id)) fs.writeFileSync(path.join(process.env.MSA_FOTO_DIR, id + '.json'), JSON.stringify(S())); const p = T.passi().find(x => x.id === id || x.titolo.indexOf(id) >= 0); if (p && p.fatto) ok(!p.fatto({S: S()}), 'non ancora spuntato: ' + p.titolo); };
 const invio = (id, v) => { const el = lab().querySelector('#' + id); el.value = v; el.dispatchEvent(new (W().KeyboardEvent)('keydown', {key: 'Enter', bubbles: true})); };
 const vc = c => { let t = 0; S().registrazioni.forEach(r => r.righe.forEach(x => { if (x.conto === c) t += x.dareAvere === 'DARE' ? x.importo : -x.importo; })); return Math.round(t * 100) / 100; };
 
@@ -306,6 +307,26 @@ if (out) fs.writeFileSync(out, JSON.stringify({prima, dopo: S()}));
 const verify = require('child_process').spawnSync(process.env.PYTHON || 'python3', ['-m','tests.w5_consulente_scenario'], {input:JSON.stringify(consulenze),encoding:'utf8',maxBuffer:10*1024*1024});
 ok(verify.status===0, 'consulenti sulle fotografie reali: ' + verify.stdout + verify.stderr);
 if(verify.status===0)console.log(verify.stdout.trim());
+// Guida luminosa: ogni casella che la guida dice di compilare con un valore deve avere il valore che il gestionale
+// accetta in Gennaio V2 (quello usato qui sopra). Le indicazioni ereditate dal vecchio Gennaio non devono contraddire i testi.
+{ const norm = v => { v = String(v).trim().replace(/\s/g, ''); const d = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v); if (d) return d[3] + '-' + d[2] + '-' + d[1];
+    return /^-?[\d.]+,\d+$/.test(v) ? v.replace(/\./g, '').replace(',', '.') : /^-?\d{1,3}(\.\d{3})+$/.test(v) ? v.replace(/\./g, '') : v.toLowerCase(); };
+  const num = v => isNaN(+norm(v)) ? norm(v) : String(+norm(v));
+  const diverse = [];
+  T.passi().forEach((p, i) => { const sc = scrittiPerPasso[i]; if (!sc || !Array.isArray(p.punti)) return;
+    p.punti.filter(d => (d.t === 'campo' || d.t === 'scelta') && d.sel && d.valore !== undefined && !d.descrittivo).forEach(d => {
+      const usati = sc.filter(x => x.sel === d.sel); if (!usati.length) return;
+      const primo = String(d.valore).trim().split(/\s+/)[0];   // nei menu la guida accetta il codice seguito dal nome (C100 Beta)
+      if (!usati.some(x => num(x.valore) === num(d.valore) || (/[A-Za-z]/.test(primo) && /\d/.test(primo) && x.valore === primo))) diverse.push(i + ' «' + p.titolo + '» ' + d.sel + ': guida «' + d.valore + '», gestionale «' + usati.map(x => x.valore).join(' / ') + '»'); }); });
+  // e nessuna nuvoletta dei passi storici cita un numero che il testo V2 del passo non contiene
+  const numeri = t => (String(t).match(/\d[\d.,:\/]*\d|\d/g) || []).map(x => num(x.replace(/[.,:\/]$/, '')));
+  T.passi().forEach((p, i) => { if (!Array.isArray(p.punti) || /^w5v2-/.test(p.id || '')) return;
+    const ammessi = new Set(numeri([p.titolo, p.attesa, p.nota, p.percorso].concat((p.campi || []).map(r => r.join(' '))).join(' ')));
+    p.punti.forEach(d => { const fuori = numeri((d.serve || '') + ' ' + (d.valore === undefined ? '' : String(d.valore).replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3/$2/$1'))).filter(n => !ammessi.has(n));
+      if (fuori.length) diverse.push(i + ' «' + p.titolo + '» nuvoletta con numeri del vecchio Gennaio: ' + fuori.join(', ')); }); });
+  if (process.env.MSA_AUDIT_PUNTI) console.log(diverse.join('\n'));
+  ok(!diverse.length, 'la guida luminosa indica valori diversi da quelli di Gennaio V2 in ' + diverse.length + ' caselle:\n' + diverse.slice(0, 40).join('\n'));
+}
 const {controlli, errori} = T.fine();
 console.log((errori ? '✗ ' : '✓ ') + 'Gennaio V2 dai saldi reali di Dicembre [' + T.VARIANTE + ']: ' + controlli + ' controlli, ' + errori + ' errori');
 process.exit(errori ? 1 : 0);

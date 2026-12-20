@@ -1363,6 +1363,8 @@
     else if (r.right + gap + bw <= limite) { verso = 'destra'; left = r.right + gap; top = dentroV(r.top + r.height / 2 - bh / 2); }
     else if (r.left - gap - bw >= 8) { verso = 'sinistra'; left = r.left - gap - bw; top = dentroV(r.top + r.height / 2 - bh / 2); }
     else { verso = ''; left = Math.max(8, Math.min(r.left, limite - bw)); top = dentroV(H - bh - 8); }
+    // Sul cellulare la casella può essere fuori dallo schermo (sotto il pannello): la nuvoletta resta comunque tutta visibile.
+    top = dentroV(top); left = Math.max(8, Math.min(left, W - bw - 8));
     bolla.style.top = top + 'px'; bolla.style.left = left + 'px';
     ['sopra', 'sotto', 'destra', 'sinistra'].forEach(function (v) { bolla.classList.toggle(v, v === verso); });   // non toccare «velata»
     bolla.style.setProperty('--freccia', Math.max(14, Math.min(bw - 24, r.left + r.width / 2 - left)) + 'px');

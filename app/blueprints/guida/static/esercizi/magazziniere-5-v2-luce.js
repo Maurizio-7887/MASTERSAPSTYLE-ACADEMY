@@ -31,12 +31,12 @@
  collega('cyc03',{w5_lab:'cycle'},{Approvazione:form('approve','approvatore'),'Chiusura LI20':form('close','operatore'),'Registrazione LI21':form('post','operatore')},form('post'));
  collega('rep01',{vista:'reintegro'},{Ubicazione:lab('wpr','ubic'),'Materiale riservato':lab('wpr','mat'),Minimo:lab('wpr','minimo'),Massimo:lab('wpr','massimo')},btn('wpr'));
  collega('rep02',{vista:'reintegro'},{'Ubicazione da reintegrare':lab('wpc','ubic'),'Data operativa':lab('wpc','data')},btn('wpc'));
- collega('pod01',{vista:'tms'},{Trasporto:lab('tpl','vettore'),'Partenza prevista':lab('tpl','data'),'Sequenza delle fermate':lab('tpl','sequenza'),'Km delle tratte':lab('tpl','kmTratte'),Pulsanti:btn('tpl','sim')},btn('tpl','save'));
- collega('pod02',{vista:'tms'},{Evento:lab('tevt','tipo'),Fermata:lab('tevt','fermata'),'Data e ora':lab('tevt','data')},btn('tevt','add'));
+ collega('pod01',{vista:'tms'},{Trasporto:lab('tpl','vettore'),'Data partenza prevista':lab('tpl','data'),'Ora partenza':lab('tpl','ora'),'Sequenza delle fermate':lab('tpl','sequenza'),'Km delle tratte':lab('tpl','kmTratte'),Pulsanti:btn('tpl','sim')},btn('tpl','save'));
+ collega('pod02',{vista:'tms'},{Evento:lab('tevt','tipo'),Fermata:lab('tevt','fermata'),Data:lab('tevt','data'),Ora:lab('tevt','ora')},btn('tevt','add'));
  collega('pod03',{vista:'tms'},{'POD di Beta':lab('tpod','consegna'),Poi:lab('tevt','tipo'),Rientro:lab('tevt','km')},btn('tpod','pod'));
  // Consultazione di una prova già registrata: non indicare un pulsante di scrittura.
  const pod04=byId('pod04');pod04.dove=Object.assign({},pod04.dove,{query:{vista:'tms'}});
- collega('pod05',{vista:'tms'},{Trasporto:lab('tcost','trasporto'),Vettore:lab('tcost','vettore'),Carburante:lab('tcost','carburante'),Pedaggi:lab('tcost','pedaggi'),Accessori:lab('tcost','accessori'),'Data e ora':lab('tcost','data')},btn('tcost','close'));
+ collega('pod05',{vista:'tms'},{Trasporto:lab('tcost','trasporto'),Vettore:lab('tcost','vettore'),Carburante:lab('tcost','carburante'),Pedaggi:lab('tcost','pedaggi'),Accessori:lab('tcost','accessori'),Data:lab('tcost','data'),Ora:lab('tcost','ora')},btn('tcost','close'));
  // I primi due passi sono verifiche di continuità, non ripetizioni dei preset V1.
  E.passi.slice(0,2).forEach(p=>{p.punti=p.campi.map(c=>({auto:true,t:'leggi',nome:c[0]+': '+c[1],serve:c[1]}));});
 })(window);

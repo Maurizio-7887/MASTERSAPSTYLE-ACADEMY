@@ -176,3 +176,16 @@ class GiocatoSuiMotoriVeriTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class TitoliIdenticiAllaGuidaTest(unittest.TestCase):
+    """Il server accetta il progresso solo se i titoli dei 44 passi coincidono carattere per carattere con la guida
+    (anche l'apostrofo): con un titolo diverso il salvataggio della posizione veniva rifiutato per tutte le allieve."""
+
+    def test_titoli_python_uguali_ai_titoli_js(self):
+        import json, subprocess
+        out = subprocess.check_output(["node", "-e", "require('./app/blueprints/guida/static/esercizi/magazziniere-5-v2-operazioni.js');"
+                                       "console.log(JSON.stringify(globalThis.MSA_WAREHOUSE_JAN_V2.steps.map(s=>[s.id,s.titolo])))"],
+                                      cwd=str(Path(__file__).resolve().parent.parent), text=True)
+        js = dict(json.loads(out))
+        self.assertEqual({p.id: p.titolo for p in PASSI}, js)

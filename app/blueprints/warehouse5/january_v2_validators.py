@@ -556,7 +556,7 @@ PASSI: List[Passo] = [
        "salva il giro con le due fermate nell'ordine di consegna: il sistema calcola orari previsti e "
        "preventivo del vettore.",
        "Non trovo un nuovo viaggio pianificato con vettore e fermate.", p_pod01),
-    _p("pod02", "Trasporti", "Registra l'arrivo da Beta", "WMS → Monitor del magazzino · Transportation Management",
+    _p("pod02", "Trasporti", "Registra l’arrivo da Beta", "WMS → Monitor del magazzino · Transportation Management",
        "Le ore effettive servono per misurare la puntualità.",
        "evento Arrivo, fermata Beta, 15/01 ore 16:30.",
        "segna l'arrivo effettivo alla prima fermata: senza ore reali il servizio non si misura.",
@@ -634,7 +634,7 @@ PASSI: List[Passo] = [
        "conferma con la pistola RF il passaggio diretto dalla zona ricevimento alla zona spedizione: nessuna "
        "messa a scaffale e nessun secondo prelievo.",
        "Non trovo una missione cross-dock GR-ZONE→GI-ZONE confermata.", p_cross02),
-    _p("cross03", "Cross docking", "Imballa, carica e fai partire il camion per l'Austria", "Spedizioni → Imballo e Trasporti",
+    _p("cross03", "Cross docking", "Imballa, carica e fai partire il camion per l’Austria", "Spedizioni → Imballo e Trasporti",
        "La merce passata in cross-dock esce con il suo DDT e il 601.",
        "1 collo EUR; trasporto con V20 il 22/01; carico del collo; partenza.",
        "imballa le 19 transenne, crea il trasporto, carica e registra la partenza: uscita merci 601 e DDT della "

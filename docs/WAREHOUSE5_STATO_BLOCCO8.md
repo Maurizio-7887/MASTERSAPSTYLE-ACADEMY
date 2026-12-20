@@ -199,3 +199,33 @@ Corretto da Claude:
   chiamavano direttamente il motore, ed è così che i due moduli rotti non erano emersi.
 
 Restano: prova a mano in un browser vero (PC e cellulare) con un'allieva di prova; durata reale dell'esame. Interruttore V2 spento.
+
+## Rifinitura — lavoro di ChatGPT verificato e completato da Claude, 20/12/2026 (ramo `feature/warehouse-5-rifinitura-claude`)
+
+Base: `feature/warehouse-5-rifinitura-chatgpt` (72d11bb), relazione `docs/WAREHOUSE5_RIFINITURA_chatgpt.md`.
+Verificato: correzioni A (test vecchi, non difetti del sito), audit dei moduli B (un id doppio nello slotting), viste
+speciali C; `test_accessi` e `test_solo_integrato` verdi nel mio ambiente.
+
+Corretto e aggiunto da Claude:
+- **Indicazioni della guida luminosa ereditate dal vecchio Gennaio** (nuvolette con 3.000 kg, 2.850 kg, 438 kg, 29/01,
+  ordini 10000001, «Cerca TR-ALTA» nel passo del ferro, caselle di un'operazione diversa): un passo storico tiene le sue
+  indicazioni scritte a mano solo se ogni numero, data, codice e coppia casella→valore compare nel testo V2 del passo;
+  altrimenti si rigenerano da luce-automatica.js sui campi V2 (77 passi su 80). Il collaudo controlla sia questo sia che
+  ogni valore indicato sia quello davvero accettato dal gestionale.
+- Campi della guida con data e ora insieme («15/01/2027 ore 16:30») o con spiegazioni tra parentesi nel valore: la
+  casella non poteva mai risultare compilata. Separati in righe distinte.
+- Tolte le righe «Pagina» dai 44 passi nuovi: il percorso c'è già nel riquadro 📍, e la prima indicazione ora è la casella vera.
+- **Prova in Chrome vero** (`tests/browser_gennaio_v2.py`, Playwright, database temporaneo): 10 passi nuovi in 10
+  giornate, PC 1366×768 e cellulare 390×844. Ha trovato un difetto bloccante: due titoli con l'apostrofo diverso fra
+  guida e server → il server rifiutava (400) il salvataggio della posizione per TUTTE le allieve di Gennaio V2.
+  Corretto, con test che confronta i 44 titoli carattere per carattere.
+- Nuvoletta della guida (tutti i corsi): resta sempre dentro lo schermo anche sul cellulare.
+- Simulatori liberi in Chrome: il lavoro resta dopo la ricarica, niente nel browser (6/6).
+- Esame: data mostrata come 29/01/2027.
+
+Esito browser: 20 schermate, nessun errore nella console, casella illuminata e visibile, nuvoletta che non copre la
+casella né i messaggi. Unico limite: sul cellulare, quando la casella è sotto il pannello della guida, l'allieva deve
+scorrere (passo cross-docking).
+
+Restano: prova con una persona vera per la durata dell'esame (stima ChatGPT 2h30–3h45); S4 di ragioneria (diagnosi di
+ChatGPT, fuori dal corso di magazzino). Interruttore V2 spento.
