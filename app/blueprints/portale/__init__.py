@@ -105,6 +105,9 @@ def lezioni_magazzino(versione, percorso):
     teoria = {**TEORIA_PROFESSIONALE, **TEORIA_5}
     u = utente_corrente()
     area_studio = bool(request.args.get("lezione"))
+    tappa = request.args.get("tappa", "")
+    if tappa not in ("", "3", "4") or (tappa and area_studio):
+        abort(404)
     slug = request.args.get("lezione") or PROGRAMMA_UNICO["ordine"][0]
     if slug not in PROGRAMMA_UNICO["ordine"]:
         abort(404)
@@ -115,7 +118,7 @@ def lezioni_magazzino(versione, percorso):
     if richiesto and richiesto not in disponibili:
         abort(403)
     if percorso != "unico":
-        parametri = {"lezione": slug} if area_studio else {}
+        parametri = {"lezione": slug} if area_studio else ({"tappa": tappa} if tappa else {})
         return redirect(url_for("portale.lezioni_magazzino", versione=versione, **parametri))
     if not disponibili:
         abort(403)
@@ -125,7 +128,7 @@ def lezioni_magazzino(versione, percorso):
     guida_corrente = session.get("guida_integrata")
     if guida_corrente not in ("magazziniere-5", "magazziniere-5-v2") or not guida_autorizzata(u, guida_corrente):
         session["guida_integrata"] = programma["esercizio"]
-    avanzato = _accesso_magazzino_avanzato(u) if not area_studio else None
+    avanzato = _accesso_magazzino_avanzato(u) if tappa == "4" else None
     idx = programma["ordine"].index(slug)
     return render_template("portale/lezioni_magazzino.html",
                            versione=versione, moduli=MODULI, modulo_attivo=None,
@@ -133,7 +136,7 @@ def lezioni_magazzino(versione, percorso):
                            approfondimenti=PISTOIA_APPROFONDIMENTI.get(slug, []),
                            professionale=teoria[slug], sezioni_professionali=teoria[slug]["sections"],
                            profilo=profilo, pratiche=disponibili,
-                           indice=idx, totale=len(programma["ordine"]), area_studio=area_studio,
+                           indice=idx, totale=len(programma["ordine"]), area_studio=area_studio, tappa=tappa, navigazione_corso_magazzino=True,
                            avanzato=avanzato, csrf=csrf_token() if avanzato and avanzato["stato"] == "attivabile" else None)
 
 
