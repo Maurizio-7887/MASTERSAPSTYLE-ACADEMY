@@ -1634,6 +1634,14 @@
         bolla.hidden = Date.now() < mostraDopo;
         if (!bolla.hidden) posizionaBolla(vaiEl);
       } else bolla.hidden = true;
+      // Telefono: il pulsante che brilla nel pannello («✓ Fatto», «Apri ➜») può stare più in basso nel foglio della guida:
+      // a ogni nuovo punto lo si porta in vista dentro il pannello (la pagina sotto non si muove).
+      var nelPannello = manoEl || regEl || fattoEl || vaiEl;
+      if (chiave !== ultimoPunto && window.innerWidth <= 700 && nelPannello && radice.contains(nelPannello)) {
+        var rp = nelPannello.getBoundingClientRect(), rpa = pannello.getBoundingClientRect(), tp = pannello.querySelector('header');
+        var alto = rpa.top + (tp ? tp.offsetHeight : 0) + 4, basso = Math.min(rpa.bottom, window.innerHeight) - 60;
+        if (rp.top < alto || rp.bottom > basso) pannello.scrollTop += rp.top - alto - 40;
+      }
       ultimoPunto = chiave;
     }
     tickPunti.el = ora && ora.el; tickPunti.k = ora ? ora.k : -1;
