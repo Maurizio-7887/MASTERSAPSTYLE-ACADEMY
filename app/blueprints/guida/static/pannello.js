@@ -1344,6 +1344,33 @@
   }
   // Posizione della nuvoletta: sotto la casella, altrimenti sopra, altrimenti a destra o a sinistra: MAI sopra la casella che brilla
   // e mai sotto il pannello della guida. Se proprio non c'è spazio va in basso nello schermo.
+  // Ragioneria/Firenze: la nuvoletta è una copia del suggerimento laterale.
+  // Se non c'è spazio senza coprire un testo o un esito, resta il bordo luminoso
+  // e il suggerimento nel pannello. Non cambia la guida dei corsi di magazzino.
+  function evitaTestoBolla(el) {
+    if (!/^(dicembre-wms|ragioneria-wms|ragioneria-wms-chiusura|guidato-dic-2026|s4-integrato|completo-formas|riconciliazione-mastrini|servizi-amministrazione)$/.test(E.codice)) return;
+    var b = bolla.getBoundingClientRect(), r = el.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
+    if (!b.width || !b.height) return;
+    var ostacoli = [r];
+    [].forEach.call(document.querySelectorAll('#lab p, #lab h1, #lab h2, #lab h3, #lab label, #lab table, .lab-esito, .msa-cs-box, .msa-g-esito, .msa-g-corpo'), function (x) {
+      if (!x.textContent.trim() || !visibileP(x) && !radice.contains(x)) return;
+      var q = x.getBoundingClientRect();
+      if (q.width && q.height && q.right > 0 && q.bottom > 0 && q.left < W && q.top < H) ostacoli.push(q);
+    });
+    function libero(x, y) {
+      return x >= 8 && y >= 8 && x + b.width <= W - 8 && y + b.height <= H - 8 &&
+        !ostacoli.some(function (q) { return x < q.right && x + b.width > q.left && y < q.bottom && y + b.height > q.top; });
+    }
+    if (libero(b.left, b.top)) return;
+    var x = Math.max(8, Math.min(r.left, W - b.width - 8)), y = Math.max(8, Math.min(r.top, H - b.height - 8));
+    var p = [[x,r.top-b.height-12,'sopra'], [x,r.bottom+12,'sotto'], [r.right+12,y,'destra'], [r.left-b.width-12,y,'sinistra']]
+      .find(function (a) { return libero(a[0], a[1]); });
+    if (!p) { bolla.hidden = true; return; }
+    bolla.style.left = p[0] + 'px'; bolla.style.top = p[1] + 'px';
+    ['sopra','sotto','destra','sinistra'].forEach(function (v) { bolla.classList.toggle(v, v === p[2]); });
+    bolla.style.setProperty('--freccia', Math.max(14, Math.min(b.width - 24, r.left + r.width / 2 - p[0])) + 'px');
+    bolla.style.setProperty('--frecciaY', Math.max(12, Math.min(b.height - 24, r.top + r.height / 2 - p[1] - 8)) + 'px');
+  }
   function posizionaBolla(el) {
     if (!el || !document.body.contains(el) || bolla.hidden) return;
     var W = window.innerWidth, H = window.innerHeight, limite = W - (pannello.hidden ? 8 : 400);
@@ -1356,6 +1383,7 @@
       bolla.style.top = top + 'px'; bolla.style.left = left + 'px';
       ['sopra', 'sotto', 'destra', 'sinistra'].forEach(function (v) { bolla.classList.toggle(v, v === verso); });
       bolla.style.setProperty('--frecciaY', Math.max(12, Math.min(bh - 24, r.top + r.height / 2 - top - 8)) + 'px');
+      evitaTestoBolla(el);
       return;
     }
     if (r.bottom + gap + bh <= H - 8) { verso = 'sotto'; top = r.bottom + gap; left = Math.max(8, Math.min(r.left, limite - bw)); }
@@ -1369,6 +1397,7 @@
     ['sopra', 'sotto', 'destra', 'sinistra'].forEach(function (v) { bolla.classList.toggle(v, v === verso); });   // non toccare «velata»
     bolla.style.setProperty('--freccia', Math.max(14, Math.min(bw - 24, r.left + r.width / 2 - left)) + 'px');
     bolla.style.setProperty('--frecciaY', Math.max(12, Math.min(bh - 24, r.top + r.height / 2 - top - 8)) + 'px');
+    evitaTestoBolla(el);
   }
   function segnaGruppiSalvati(elenco) {
     var salvatoDopo = false;
