@@ -50,7 +50,7 @@
     casi: function () {
       var c = X.caso(S().corrente || 1);
       radice.innerHTML =
-        L.scheda('🏢', e(X.AZIENDA), 'Tre casi pratici', '<p>Tre situazioni tipiche di un\'azienda di servizi. Per ogni operazione <b>calcoli tu</b> gli importi: il programma controlla, ti spiega che cosa scrivere e perché, e solo se è giusto registra la scrittura nel libro giornale.</p>' + schedeCasi()) +
+        L.scheda('🏢', e(X.AZIENDA), 'Quattro casi pratici', '<p>Quattro situazioni tipiche di un\'azienda di servizi. Per ogni operazione <b>calcoli tu</b> gli importi: il programma controlla, ti spiega che cosa scrivere e perché, e solo se è giusto registra la scrittura nel libro giornale.</p>' + schedeCasi()) +
         L.scheda(c.icona, 'Caso ' + c.n + ' · ' + e(c.titolo), e(c.cliente),
           '<p><b>Briefing.</b> ' + e(c.briefing) + '</p>' +
           '<h3>Dati di partenza</h3>' + L.tabella(['Dato', 'Valore'], c.partenza.map(function (d) { return [e(d[0]), e(d[1])]; })) +

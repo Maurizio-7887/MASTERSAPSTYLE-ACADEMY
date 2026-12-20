@@ -1,9 +1,11 @@
 /* Laboratorio «Aziende di servizi» (corso Amministrazione, Firenze) — logica senza interfaccia (provata da tests/servizi.js).
    Azienda didattica: Studio Delta Servizi S.r.l., Firenze — consulenza organizzativa e assistenza gestionale.
-   Tre casi pratici, ognuno con briefing, dati di partenza, operazioni in ordine e controllo finale automatico:
+   Quattro casi pratici, ognuno con briefing, dati di partenza, operazioni in ordine e controllo finale automatico:
      1. consulenza con acconto e saldo (SAL): fattura d'acconto, fattura finale che chiude l'acconto, incasso parziale e saldo;
      2. canone periodico: fattura passiva anticipata con RISCONTO attivo, canone posticipato con RATEO attivo;
-     3. parcella di un professionista: cassa previdenziale, ritenuta d'acconto, pagamento del netto, F24 codice 1040.
+     3. parcella di un professionista: cassa previdenziale, ritenuta d'acconto, pagamento del netto, F24 codice 1040;
+     4. noleggio e posa di transenne (cespite, non magazzino): acconto, costi di commessa, penale e sollecito, eliminazione del cespite,
+        ente pubblico in scissione dei pagamenti, risconto passivo, ammortamento. Scelte fiscali didattiche, da validare.
    Ogni operazione chiede all'allievo di CALCOLARE gli importi: se sbaglia, la correzione dice che cosa scrivere e perché
    (correzione formativa) e non registra nulla. Ogni scrittura porta: caso, operazione, documento e stato del documento
    prima → dopo, che il pannello «Cosa è successo nel sistema?» mostra dopo il salvataggio.
@@ -19,9 +21,14 @@ window.SRV = (function () {
     ['19', 'Acconti da clienti', 'PASSIVO'], ['20', 'Debiti verso fornitori', 'PASSIVO'], ['21', 'IVA a debito', 'PASSIVO'],
     ['29.10', 'Erario c/ritenute lavoro autonomo (cod. 1040)', 'PASSIVO'],
     ['44', 'Ricavi per servizi', 'RICAVO'], ['54', 'Consulenze e servizi professionali', 'COSTO'],
-    ['54.70', 'Canoni software e assistenza', 'COSTO']
+    ['54.70', 'Canoni software e assistenza', 'COSTO'],
+    // caso 4 (noleggio e posa di transenne): conti aggiunti il 20/12/2026, inseriti anche negli stati già salvati (vedi avvia)
+    ['01.50', 'Attrezzature per noleggio (transenne)', 'ATTIVO'], ['02.50', 'Fondo ammortamento attrezzature per noleggio', 'ATTIVO'],
+    ['34', 'Risconti passivi', 'PASSIVO'], ['44.20', 'Ricavi da noleggio e posa', 'RICAVO'], ['44.30', 'Penali e risarcimenti da clienti', 'RICAVO'],
+    ['46', 'Minusvalenze ed eliminazione cespiti', 'COSTO'], ['50', 'Ammortamenti', 'COSTO'],
+    ['57.20', 'Trasporti da terzi', 'COSTO'], ['57.30', 'Servizi di posa da terzi', 'COSTO']
   ];
-  var AZIENDA = 'Studio Delta Servizi S.r.l. — Firenze (consulenza organizzativa e assistenza gestionale)';
+  var AZIENDA = 'Studio Delta Servizi S.r.l. — Firenze (consulenza organizzativa, assistenza gestionale e, dal 2027, noleggio di transenne per eventi)';
 
   // campo da calcolare: [id, etichetta, valore atteso, perché (spiegazione mostrata se sbaglia)]
   // dato: informazione già nota (non si scrive): [etichetta, valore]
@@ -156,16 +163,155 @@ window.SRV = (function () {
                  ['14', 'DARE', 457.6, 'IVA a credito', '22% su onorario + cassa.'],
                  ['20', null, 0, 'Debito verso Avv. Bianchi', 'Chiuso per intero al pagamento, compresa la ritenuta.'],
                  ['29.10', null, 0, 'Erario c/ritenute', 'La ritenuta è stata versata con F24.'],
-                 ['10', 'AVERE', 2537.6, 'Banca: uscite del caso', '2.137,60 all\'avvocata + 400 all\'Erario = 2.537,60, il totale della parcella.']]}
+                 ['10', 'AVERE', 2537.6, 'Banca: uscite del caso', '2.137,60 all\'avvocata + 400 all\'Erario = 2.537,60, il totale della parcella.']]},
+    {n: 4, codice: 'noleggio', titolo: 'Noleggio e posa di transenne per eventi (con un ente pubblico in split payment)', icona: '🚧',
+     cliente: 'Arezzo Fiere S.r.l. e Comune di Gamma (clienti) · Ferro & Transenne S.r.l., Trasporti Toscani, Coop Montaggi Valdarno (fornitori)',
+     briefing: 'Studio Delta apre un ramo «Eventi»: compra 100 transenne da Ferro & Transenne S.r.l. (la stessa azienda del corso ERP) e invece di rivenderle le NOLEGGIA, con posa e ritiro, a fiere e Comuni. ' +
+       'Le transenne restano di Studio Delta e servono per anni: sono un cespite da ammortizzare, non merce di magazzino. Per questo le fatture di noleggio sono fatture di servizi e non muovono nessun magazzino. ' +
+       'La prima commessa è la fiera di Arezzo Fiere (acconto, costi di trasporto e di posa, fattura finale); il cliente perde 2 transenne e paga la penale solo dopo un sollecito. ' +
+       'Poi lavori per il Comune di Gamma, un ente pubblico: con la scissione dei pagamenti (split payment, art. 17-ter DPR 633/72) il Comune paga solo l\'imponibile e versa lui l\'IVA all\'Erario. ' +
+       'In autunno Arezzo Fiere paga in anticipo un canone annuo di disponibilità: al 31/12 la parte del 2028 si rinvia con un RISCONTO passivo. Infine calcoli l\'ammortamento delle transenne. ' +
+       '⚠ Le scelte fiscali di questo caso (penale fuori campo IVA, scissione dei pagamenti, aliquota di ammortamento 15%) sono didattiche: in azienda vanno validate da un professionista.',
+     partenza: [['Acquisto delle transenne', '100 TR-STD da Ferro & Transenne a 60,00 € l\'una + IVA 22%, il 01/03/2027'],
+                ['Commessa Arezzo Fiere', '80 transenne × 3 giorni × 2,50 € = 600,00 € + posa e ritiro 400,00 € = 1.000,00 € + IVA 22%, acconto 30% alla firma'],
+                ['Costi della commessa', 'trasporto 250,00 € + IVA (Trasporti Toscani) · squadra di posa 2 persone × 6 ore × 25,00 € + IVA (Coop Montaggi Valdarno)'],
+                ['Transenne non restituite', '2 pezzi: penale da contratto 75,00 € l\'una, senza IVA (risarcimento)'],
+                ['Commessa Comune di Gamma', '60 transenne × 2 giorni × 2,50 € = 300,00 € + posa 200,00 € = 500,00 € + IVA 22% in scissione dei pagamenti'],
+                ['Canone di disponibilità Arezzo Fiere', '1.200,00 € + IVA per il periodo 01/10/2027 – 30/09/2028, fatturato il 15/10/2027'],
+                ['Ammortamento delle transenne', '15% all\'anno, dal mese di acquisto: 10 mesi su 12 nel 2027']],
+     documento: 'Commesse eventi',
+     operazioni: [
+       {id: 'nol-acquisto', data: '2027-03-01', titolo: 'Registra l\'acquisto delle 100 transenne come cespite', tcode: 'FB60 · acquisto di un cespite',
+        cosa: 'Le transenne non si rivendono: si noleggiano per anni. Per questo vanno tra le immobilizzazioni (conto 01.50 Attrezzature per noleggio), non tra i costi e non in magazzino. L\'IVA va a credito (14) e nasce il debito verso Ferro & Transenne (20).',
+        campi: [['imponibile', 'Costo delle 100 transenne (100 × 60,00)', 6000, '100 × 60,00 = 6.000,00: è il valore del cespite che entra nel patrimonio.'],
+                ['iva', 'IVA 22%', 1320, '6.000 × 22% = 1.320,00: IVA detraibile, va a credito.'],
+                ['totale', 'Totale della fattura', 7320, '6.000 + 1.320 = 7.320,00: è il debito verso Ferro & Transenne.']],
+        righe: function (v) { return [['01.50', 'DARE', v.imponibile, '100 transenne TR-STD per il noleggio'], ['14', 'DARE', v.iva, 'IVA 22% a credito'], ['20', 'AVERE', v.totale, 'debito verso Ferro & Transenne']]; },
+        doc: 'Fattura Ferro & Transenne 31/2027', stato: ['—', 'Ricevuta (da pagare)']},
+       {id: 'nol-acconto', data: '2027-03-15', titolo: 'Emetti la fattura d\'acconto n. 15/2027 ad Arezzo Fiere (30%)', tcode: 'FB70 · fattura d\'acconto',
+        cosa: 'Come nel caso 1: il servizio non è ancora reso, quindi l\'acconto non è un ricavo ma un debito verso il cliente (19). Il cliente ti deve il totale della fattura (11) e l\'IVA è già dovuta (21).',
+        campi: [['corrispettivo', 'Corrispettivo della commessa (noleggio + posa)', 1000, '80 × 3 × 2,50 = 600,00 di noleggio + 400,00 di posa e ritiro = 1.000,00.'],
+                ['imponibile', 'Imponibile dell\'acconto (30%)', 300, '1.000 × 30% = 300,00.'],
+                ['iva', 'IVA 22% sull\'acconto', 66, '300 × 22% = 66,00: la fattura d\'acconto è una fattura vera, con IVA.'],
+                ['totale', 'Totale della fattura', 366, '300 + 66 = 366,00.']],
+        controlla: function (v) { if (r2(v.corrispettivo * 0.3) !== r2(v.imponibile)) throw Error('L\'acconto deve essere il 30% del corrispettivo.'); },
+        righe: function (v) { return [['11', 'DARE', v.totale, 'credito verso Arezzo Fiere'], ['19', 'AVERE', v.imponibile, 'acconto: servizio ancora da rendere'], ['21', 'AVERE', v.iva, 'IVA 22% a debito']]; },
+        doc: 'Fattura d\'acconto 15/2027', stato: ['—', 'Emessa (da incassare)']},
+       {id: 'nol-incasso-acconto', data: '2027-03-25', titolo: 'Registra l\'incasso dell\'acconto', tcode: 'F-28 · incasso',
+        cosa: 'Entra il bonifico (10 in Dare) e il credito verso il cliente si chiude (11 in Avere).',
+        campi: [['importo', 'Importo del bonifico ricevuto', 366, 'Il cliente paga il totale della fattura d\'acconto, IVA compresa: 366,00.']],
+        righe: function (v) { return [['10', 'DARE', v.importo, 'bonifico Arezzo Fiere'], ['11', 'AVERE', v.importo, 'incasso fattura 15/2027']]; },
+        doc: 'Fattura d\'acconto 15/2027', stato: ['Emessa (da incassare)', 'Saldata']},
+       {id: 'nol-trasporto', data: '2027-04-09', titolo: 'Registra la fattura del trasporto delle transenne alla fiera', tcode: 'FB60 · servizio passivo',
+        cosa: 'Il trasporto lo fa un subfornitore: è un costo diretto della commessa (57.20), con IVA a credito (14) e debito verso il trasportatore (20).',
+        dati: [['Imponibile in fattura', '250,00 €']],
+        campi: [['iva', 'IVA 22%', 55, '250 × 22% = 55,00.'],
+                ['totale', 'Totale della fattura', 305, '250 + 55 = 305,00: è il debito verso Trasporti Toscani.']],
+        righe: function (v) { return [['57.20', 'DARE', 250, 'trasporto transenne fiera di Arezzo'], ['14', 'DARE', v.iva, 'IVA 22% a credito'], ['20', 'AVERE', v.totale, 'debito verso Trasporti Toscani']]; },
+        doc: 'Fattura Trasporti Toscani 88/2027', stato: ['—', 'Ricevuta (da pagare)']},
+       {id: 'nol-posa', data: '2027-04-12', titolo: 'Registra la fattura della squadra di posa', tcode: 'FB60 · servizio passivo',
+        cosa: 'La posa la fa una cooperativa a ore: è il secondo costo diretto della commessa (57.30). Sommando i costi diretti saprai quanto ha reso davvero la fiera.',
+        campi: [['imponibile', 'Costo della posa (2 persone × 6 ore × 25,00)', 300, '2 × 6 × 25,00 = 300,00.'],
+                ['iva', 'IVA 22%', 66, '300 × 22% = 66,00.'],
+                ['totale', 'Totale della fattura', 366, '300 + 66 = 366,00.']],
+        righe: function (v) { return [['57.30', 'DARE', v.imponibile, 'posa e ritiro transenne fiera di Arezzo'], ['14', 'DARE', v.iva, 'IVA 22% a credito'], ['20', 'AVERE', v.totale, 'debito verso Coop Montaggi Valdarno']]; },
+        doc: 'Fattura Coop Montaggi 41/2027', stato: ['—', 'Ricevuta (da pagare)']},
+       {id: 'nol-fattura-finale', data: '2027-04-12', titolo: 'Emetti la fattura finale n. 22/2027 ad Arezzo Fiere', tcode: 'FB70 · fattura di servizi',
+        cosa: 'La fiera è finita: nasce tutto il ricavo del noleggio e della posa (44.20). È una fattura di SERVIZI: le transenne tornano a Studio Delta, quindi nessuna uscita di magazzino. Si fattura solo ciò che manca dopo l\'acconto, che si chiude in Dare al conto 19.',
+        campi: [['acconto', 'Acconto già fatturato da chiudere', 300, 'A marzo hai fatturato 300,00 di acconto: ora diventa ricavo e si toglie dal conto 19.'],
+                ['imponibile', 'Imponibile della fattura finale', 700, '1.000 − 300 = 700,00.'],
+                ['iva', 'IVA 22%', 154, '700 × 22% = 154,00.'],
+                ['totale', 'Totale della fattura', 854, '700 + 154 = 854,00.']],
+        controlla: function (v) { if (r2(1000 - v.acconto) !== r2(v.imponibile)) throw Error('Corrispettivo − acconto deve dare l\'imponibile.'); },
+        righe: function (v) { return [['11', 'DARE', v.totale, 'credito fattura 22/2027'], ['19', 'DARE', v.acconto, 'chiusura acconto fatturato a marzo'], ['44.20', 'AVERE', 1000, 'noleggio e posa fiera di Arezzo'], ['21', 'AVERE', v.iva, 'IVA 22% a debito']]; },
+        doc: 'Fattura finale 22/2027', stato: ['—', 'Emessa (da incassare: 854,00)']},
+       {id: 'nol-danni', data: '2027-04-20', titolo: 'Addebita la penale per le 2 transenne non restituite', tcode: 'FB70 · nota di addebito senza IVA',
+        cosa: 'Il contratto prevede una penale per ogni transenna persa. È un risarcimento, non il prezzo di un servizio: qui lo trattiamo fuori campo IVA (art. 15 DPR 633/72) e lo registriamo come ricavo a parte (44.30). Scelta fiscale da validare con un professionista.',
+        campi: [['importo', 'Penale da addebitare (2 × 75,00)', 150, '2 × 75,00 = 150,00. Nessuna IVA: il risarcimento di un danno non è il corrispettivo di un servizio.']],
+        righe: function (v) { return [['11', 'DARE', v.importo, 'penale 2 transenne non restituite'], ['44.30', 'AVERE', v.importo, 'risarcimento danni da Arezzo Fiere (fuori campo IVA)']]; },
+        doc: 'Nota di addebito 3/2027', stato: ['—', 'Emessa (da incassare)']},
+       {id: 'nol-eliminazione', data: '2027-04-20', titolo: 'Elimina dal registro dei cespiti le 2 transenne perse', tcode: 'ABAVN · eliminazione di un cespite',
+        cosa: 'Le 2 transenne non ci sono più: escono dal patrimonio (Avere 01.50). Sono state comprate a marzo e non sono ancora ammortizzate, quindi tutto il loro costo diventa una perdita (46). La penale di 150,00 la copre e ne avanza.',
+        campi: [['costo', 'Costo storico delle 2 transenne (2 × 60,00)', 120, '2 × 60,00 = 120,00: senza ammortamenti, il valore da eliminare è tutto il costo d\'acquisto.']],
+        righe: function (v) { return [['46', 'DARE', v.costo, 'eliminazione 2 transenne perse dal cliente'], ['01.50', 'AVERE', v.costo, 'uscita dal registro dei cespiti']]; },
+        doc: 'Registro cespiti: transenne', stato: ['100 transenne in uso', '98 transenne in uso']},
+       {id: 'nol-incasso-finale', data: '2027-05-10', titolo: 'Registra l\'incasso della fattura finale (la penale resta aperta)', tcode: 'F-28 · incasso',
+        cosa: 'Arezzo Fiere paga la fattura finale ma contesta la penale: il credito della fattura 22/2027 si chiude, quello della nota di addebito resta aperto e parte un sollecito.',
+        campi: [['importo', 'Importo incassato', 854, 'Il cliente paga la fattura 22/2027: 854,00.'],
+                ['aperto', 'Credito che resta aperto verso Arezzo Fiere', 150, 'Resta da incassare la penale di 150,00: è il motivo del sollecito.']],
+        righe: function (v) { return [['10', 'DARE', v.importo, 'bonifico Arezzo Fiere fattura 22/2027'], ['11', 'AVERE', v.importo, 'incasso fattura 22/2027']]; },
+        doc: 'Fattura finale 22/2027', stato: ['Emessa (da incassare: 854,00)', 'Saldata']},
+       {id: 'nol-incasso-danni', data: '2027-06-15', titolo: 'Dopo il sollecito del 25/05 incassa la penale', tcode: 'F-28 · incasso dopo sollecito',
+        cosa: 'Il sollecito ha funzionato: entra la penale e il conto del cliente per la fiera è finalmente a zero.',
+        campi: [['importo', 'Importo incassato', 150, 'È la penale rimasta aperta: 150,00.']],
+        righe: function (v) { return [['10', 'DARE', v.importo, 'bonifico Arezzo Fiere penale'], ['11', 'AVERE', v.importo, 'incasso nota di addebito 3/2027']]; },
+        doc: 'Nota di addebito 3/2027', stato: ['Emessa (sollecitata il 25/05)', 'Saldata']},
+       {id: 'nol-comune', data: '2027-09-08', titolo: 'Emetti la fattura n. 41/2027 al Comune di Gamma in scissione dei pagamenti', tcode: 'FB70 · fattura alla PA (split payment)',
+        cosa: 'Al Comune fatturi noleggio e posa con l\'IVA esposta e la dicitura «scissione dei pagamenti – art. 17-ter DPR 633/72». In un primo momento registri la fattura come sempre: credito per il totale, ricavo e IVA.',
+        campi: [['corrispettivo', 'Corrispettivo (noleggio + posa)', 500, '60 × 2 × 2,50 = 300,00 di noleggio + 200,00 di posa = 500,00.'],
+                ['iva', 'IVA 22% esposta in fattura', 110, '500 × 22% = 110,00.'],
+                ['totale', 'Totale della fattura', 610, '500 + 110 = 610,00.']],
+        righe: function (v) { return [['11', 'DARE', v.totale, 'credito verso Comune di Gamma'], ['44.20', 'AVERE', v.corrispettivo, 'noleggio e posa festa patronale'], ['21', 'AVERE', v.iva, 'IVA 22% in scissione dei pagamenti']]; },
+        doc: 'Fattura 41/2027 Comune di Gamma', stato: ['—', 'Emessa (totale 610,00)']},
+       {id: 'nol-split', data: '2027-09-08', titolo: 'Giroconto dell\'IVA in scissione dei pagamenti', tcode: 'giroconto · split payment',
+        cosa: 'L\'IVA di questa fattura la versa il Comune direttamente all\'Erario: Studio Delta non la incassa e non la versa. Si chiude il debito IVA (Dare 21) contro il credito verso il Comune (Avere 11): dal Comune arriverà solo l\'imponibile. Trattamento da validare con un professionista.',
+        campi: [['iva', 'IVA che versa il Comune', 110, 'È l\'IVA della fattura 41/2027: 110,00. Non è più un tuo debito verso l\'Erario né un credito verso il Comune.'],
+                ['incassare', 'Importo che il Comune ti pagherà', 500, '610 − 110 = 500,00: il Comune paga solo l\'imponibile.']],
+        controlla: function (v) { if (r2(610 - v.iva) !== r2(v.incassare)) throw Error('Totale fattura − IVA deve dare l\'importo da incassare.'); },
+        righe: function (v) { return [['21', 'DARE', v.iva, 'IVA versata dal Comune (art. 17-ter)'], ['11', 'AVERE', v.iva, 'parte IVA non incassabile dal Comune']]; },
+        doc: 'Fattura 41/2027 Comune di Gamma', stato: ['Emessa (totale 610,00)', 'Da incassare 500,00 (IVA a carico del Comune)']},
+       {id: 'nol-incasso-comune', data: '2027-10-08', titolo: 'Registra il pagamento del Comune di Gamma', tcode: 'F-28 · incasso',
+        cosa: 'Il Comune paga a 30 giorni solo l\'imponibile: il credito si chiude.',
+        campi: [['importo', 'Importo incassato', 500, 'In scissione dei pagamenti il Comune paga l\'imponibile: 500,00.']],
+        righe: function (v) { return [['10', 'DARE', v.importo, 'mandato di pagamento Comune di Gamma'], ['11', 'AVERE', v.importo, 'incasso fattura 41/2027']]; },
+        doc: 'Fattura 41/2027 Comune di Gamma', stato: ['Da incassare 500,00 (IVA a carico del Comune)', 'Saldata']},
+       {id: 'nol-canone', data: '2027-10-15', titolo: 'Emetti la fattura del canone annuo di disponibilità ad Arezzo Fiere', tcode: 'FB70 · canone anticipato',
+        cosa: 'Arezzo Fiere si assicura le transenne per un anno, dal 01/10/2027 al 30/09/2028, e paga in anticipo. Ora registri tutto il canone a ricavo (44.20): a fine anno toglierai la parte del 2028.',
+        dati: [['Imponibile in fattura', '1.200,00 €']],
+        campi: [['iva', 'IVA 22%', 264, '1.200 × 22% = 264,00.'],
+                ['totale', 'Totale della fattura', 1464, '1.200 + 264 = 1.464,00.']],
+        righe: function (v) { return [['11', 'DARE', v.totale, 'credito canone disponibilità 2027-2028'], ['44.20', 'AVERE', 1200, 'canone annuo 01/10/2027 – 30/09/2028'], ['21', 'AVERE', v.iva, 'IVA 22% a debito']]; },
+        doc: 'Fattura canone 48/2027', stato: ['—', 'Emessa (da incassare)']},
+       {id: 'nol-risconto', data: '2027-12-31', titolo: 'Rileva il risconto passivo del canone al 31/12/2027', tcode: 'assestamento · risconto passivo',
+        cosa: 'Hai registrato a ricavo tutto il canone annuo, ma 9 mesi su 12 sono del 2028. Togli quella parte dai ricavi 2027 (Dare 44.20) e la sposti tra le passività (Avere 34 Risconti passivi): è un ricavo sospeso, che tornerà a conto economico nel 2028. È il caso opposto del risconto attivo del caso 2.',
+        campi: [['mesi', 'Mesi di competenza del 2028 (gen–set)', 9, 'Da gennaio a settembre 2028 sono 9 mesi.'],
+                ['quota', 'Quota del risconto (1.200 × mesi / 12)', 900, '1.200 × 9 / 12 = 900,00. Si calcola sull\'imponibile: l\'IVA non è un ricavo.']],
+        controlla: function (v) { if (r2(1200 * v.mesi / 12) !== r2(v.quota)) throw Error('La quota deve essere 1.200 × mesi / 12.'); },
+        righe: function (v) { return [['44.20', 'DARE', v.quota, 'rinvio al 2028 di ' + v.mesi + '/12 del canone'], ['34', 'AVERE', v.quota, 'risconto passivo: quota 2028 del canone']]; },
+        doc: 'Canone Arezzo Fiere (competenza)', stato: ['12/12 a ricavo nel 2027', '3/12 a ricavo nel 2027 · 9/12 rinviati al 2028']},
+       {id: 'nol-ammortamento', data: '2027-12-31', titolo: 'Calcola e registra l\'ammortamento delle transenne', tcode: 'AFAB · ammortamento',
+        cosa: 'Le transenne si consumano con l\'uso: ogni anno una quota del loro costo diventa costo dell\'esercizio (50 Ammortamenti) e si accumula nel fondo (02.50), che riduce il valore del cespite. Si ammortizzano solo le 98 rimaste, dal mese di acquisto.',
+        campi: [['base', 'Costo delle transenne ancora in uso (98 × 60,00)', 5880, '100 − 2 eliminate = 98 transenne × 60,00 = 5.880,00.'],
+                ['quota', 'Quota di ammortamento 2027 (15% × 10/12)', 735, '5.880 × 15% = 882,00 all\'anno; da marzo a dicembre sono 10 mesi: 882 × 10/12 = 735,00.']],
+        controlla: function (v) { if (r2(v.base * 0.15 * 10 / 12) !== r2(v.quota)) throw Error('La quota deve essere costo × 15% × 10/12.'); },
+        righe: function (v) { return [['50', 'DARE', v.quota, 'ammortamento transenne 2027 (15% × 10/12)'], ['02.50', 'AVERE', v.quota, 'fondo ammortamento attrezzature per noleggio']]; },
+        doc: 'Registro cespiti: transenne', stato: ['98 transenne in uso', '98 transenne · fondo ammortamento 735,00']}
+     ],
+     verifiche: [['44.20', 'AVERE', 1800, 'Ricavi da noleggio e posa di competenza 2027', '1.000 Arezzo Fiere + 500 Comune + 300 del canone (3/12 di 1.200) = 1.800.'],
+                 ['44.30', 'AVERE', 150, 'Penali per danni', 'Il risarcimento delle 2 transenne perse (fuori campo IVA, da validare).'],
+                 ['01.50', 'DARE', 5880, 'Attrezzature per noleggio', '100 transenne − 2 eliminate = 98 × 60,00.'],
+                 ['02.50', 'AVERE', 735, 'Fondo ammortamento delle transenne', '5.880 × 15% × 10/12.'],
+                 ['34', 'AVERE', 900, 'Risconti passivi', '9/12 del canone fatturato in anticipo appartengono al 2028.'],
+                 ['19', null, 0, 'Acconti da clienti', 'L\'acconto si chiude con la fattura finale.'],
+                 ['11', 'DARE', 1464, 'Crediti verso clienti', 'Fiera e Comune sono incassati: resta aperto solo il canone.'],
+                 ['21', 'AVERE', 484, 'IVA a debito del caso', '66 + 154 + 264 = 484: l\'IVA della fattura al Comune la versa il Comune (split payment).'],
+                 ['10', 'DARE', 1870, 'Banca: incassi del caso', '366 + 854 + 150 + 500 = 1.870.']]}
+
   ];
 
   function nuovo(S) {
     S.pianoDeiConti = CONTI.map(function (c) { return {codice: c[0], nome: c[1], tipo: c[2]}; });
     S.srv = {corrente: 1, fatte: {}, verificati: {}};
   }
-  function avvia(chiave) { M = L.crea({chiave: chiave, tipo: 'srv', nuovo: nuovo}); if (!M.S.srv) nuovo(M.S); return M; }
+  function avvia(chiave) {
+    M = L.crea({chiave: chiave, tipo: 'srv', nuovo: nuovo}); if (!M.S.srv) nuovo(M.S);
+    // stati salvati prima del caso 4: si AGGIUNGONO solo i conti mancanti, nulla viene tolto o cambiato
+    var piano = M.S.pianoDeiConti = M.S.pianoDeiConti || [];
+    CONTI.forEach(function (c) { if (!piano.some(function (x) { return x.codice === c[0]; })) piano.push({codice: c[0], nome: c[1], tipo: c[2]}); });
+    return M;
+  }
   var X = function () { return M.S.srv; };
-  var caso = function (n) { var c = CASI.filter(function (x) { return x.n === Number(n); })[0]; if (!c) throw Error('Scegli uno dei tre casi.'); return c; };
+  var caso = function (n) { var c = CASI.filter(function (x) { return x.n === Number(n); })[0]; if (!c) throw Error('Scegli uno dei quattro casi.'); return c; };
   var nomeConto = function (cod) { var c = CONTI.filter(function (x) { return x[0] === cod; })[0]; return c ? c[1] : cod; };
 
   // numero all'italiana o testo esatto (codice tributo, mese)

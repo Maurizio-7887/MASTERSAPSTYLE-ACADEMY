@@ -162,7 +162,10 @@ class Lavoro:
                          "srv_caso2": "sì" if ver.get("2") or ver.get(2) else "no", "srv_risconto": sc_caso(2, "06"),
                          "srv_rateo": sc_caso(2, "05"), "srv_costo_canone": sc_caso(2, "54.70"),
                          "srv_caso3": "sì" if ver.get("3") or ver.get(3) else "no", "srv_ritenute": -sc_caso(3, "29.10"),
-                         "srv_uscite_parcella": -sc_caso(3, "10")})
+                         "srv_uscite_parcella": -sc_caso(3, "10"),
+                         "srv_caso4": "sì" if ver.get("4") or ver.get(4) else "no", "srv_ricavi_noleggio": -sc_caso(4, "44.20"),
+                         "srv_risconto_passivo": -sc_caso(4, "34"), "srv_fondo_amm": -sc_caso(4, "02.50"),
+                         "srv_iva_noleggio": -sc_caso(4, "21")})
         elif lab == "erp":
             gen = "2027-01-31"   # gennaio: vendite e redditività · febbraio: costi del prodotto e Material Ledger
             cp = s.get("copa") or []

@@ -111,8 +111,8 @@
   function collegaSQ(){
     var sl=radice.querySelector('#sqap-lotto');if(sl)sl.onchange=function(){radice.dataset.sqLotto=this.value;rendi();};
     var sp=radice.querySelector('#sqsel-pratica');if(sp)sp.onchange=function(){radice.dataset.sqPratica=this.value;rendi();};
-    // Il campo «esito» avrebbe lo stesso id del riquadro del messaggio (sqap-esito): il gestionale non lo leggeva
-    // e la pratica di reso dal modulo veniva rifiutata. Il campo si chiama «accordo» e si passa al motore come esito.
+    // Il campo «esito» aveva lo stesso id del riquadro del messaggio (sqap-esito): il gestionale non lo leggeva e
+    // la pratica di reso dal modulo veniva sempre rifiutata. Il campo si chiama «accordo» e si passa al motore come esito.
     [['sqap','ap',i=>QM.sqApri({...i,esito:i.accordo})],['sqan','an',QM.sqAnnulla],['sqdd','dd',QM.sqDDT],['sqsp','sp',QM.sqSpedisci],['sqnc','nc',QM.sqCredito],['sqri','ri',QM.sqRicevi],['sqco','co',QM.sqCosti],['sqch','ch',QM.sqChiudi]].forEach(x=>{var a={};a[x[1]]=x[2];L.collega(radice,x[0],conEsito(x[0],a),rendi);});
   }
   function sqReport(q){

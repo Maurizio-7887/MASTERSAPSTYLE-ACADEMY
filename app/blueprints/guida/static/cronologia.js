@@ -71,6 +71,33 @@
     if (p.campi && p.campi.length) return p.campi.slice(0, 2).map(function (c) { return testo(c[0]) + ': ' + testo(c[1]); }).join(' · ');
     return testo(p.attesa || p.percorso || '').slice(0, 140);
   }
+  // ── fasi (gruppi) e mini-mappa del ciclo: Dicembre si raggruppa per numero di fase, gli altri esercizi per titolo di fase ──
+  var MACRO_DIC = [[3, 'Costituzione e preparazione'], [9, 'Ciclo operativo: ordini, acquisti, produzione, consegna'], [13, 'Fatture, finanza e personale'],
+    [15, 'Assestamenti, controlli e chiusura'], [99, 'Riapertura e gennaio']];
+  function fase(p) {
+    var g = testo(p.g || ''), n = g.match(/^\s*(\d+)/);
+    if (n && /^dicembre-wms|^completo-formas/.test(E.codice || '')) { var k = Number(n[1]); for (var j = 0; j < MACRO_DIC.length; j++) if (k <= MACRO_DIC[j][0]) return MACRO_DIC[j][1]; }
+    return g || 'Senza fase';
+  }
+  function fasi() { var out = []; PASSI.forEach(function (p) { var f = fase(p); if (out.indexOf(f) < 0) out.push(f); }); return out; }
+  var filtri = {fase: '', conto: '', tipo: ''};
+  function contiETipi() {
+    var S = stato(), m = mappa(S, false), conti = {}, tipi = {};
+    ((S && S.registrazioni) || []).forEach(function (r) { if (m[r.id] == null) return; if (r.tipo) tipi[r.tipo] = 1; (r.righe || []).forEach(function (x) { conti[x.conto] = 1; }); });
+    return {conti: Object.keys(conti).sort(function (a, b) { return a.localeCompare(b, 'it', {numeric: true}); }), tipi: Object.keys(tipi).sort()};
+  }
+  function passaFiltri(i) {
+    if (filtri.fase && fase(PASSI[i]) !== filtri.fase) return false;
+    if (!filtri.conto && !filtri.tipo) return true;
+    return scrittureDel(i).some(function (r) { return (!filtri.tipo || r.tipo === filtri.tipo) && (!filtri.conto || (r.righe || []).some(function (x) { return String(x.conto) === filtri.conto; })); });
+  }
+  function miniMappa(st, pos) {
+    return '<ol class="msa-cr-mappa" aria-label="Dove sei nella storia dell\'azienda">' + fasi().map(function (f) {
+      var idx = []; PASSI.forEach(function (p, i) { if (fase(p) === f) idx.push(i); });
+      var tutte = idx.every(function (i) { return st[i]; }), qui = idx.indexOf(pos) >= 0;
+      return '<li class="' + (qui ? 'qui' : tutte ? 'fatta' : '') + '">' + (tutte ? '✅ ' : qui ? '📍 ' : '') + esc(f) + '</li>';
+    }).join('') + '</ol>';
+  }
   var etichetta = function (i, st, pos) { return st[i] ? ['fatto', '✅ Completato'] : i === pos ? ['corso', '▶ In corso'] : ['dafare', '○ Da fare']; };
 
   // ── interfaccia ──
@@ -85,6 +112,8 @@
     '.msa-cr-st{font-size:.82rem;font-weight:700;padding:2px 8px;border-radius:10px;white-space:nowrap}.msa-cr-st.fatto{background:#e3f4e8;color:#17643a}.msa-cr-st.corso{background:#fff3c8;color:#6b4a00}.msa-cr-st.dafare{background:#eef0f3;color:#56616c}' +
     '.msa-cr-sola{background:#fff8e1;border:1px solid #e0c46c;border-radius:8px;padding:8px 10px;margin:8px 0}' +
     '.msa-cr-tab{border-collapse:collapse;width:100%;margin:6px 0}.msa-cr-tab th,.msa-cr-tab td{border:1px solid #d6dde4;padding:5px 7px;text-align:left}.msa-cr-tab .n{text-align:right;white-space:nowrap}.msa-cr-tab th{background:#eef3f8}' +
+    '.msa-cr-mappa{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:6px 0 8px;padding:0;font-size:.82rem}.msa-cr-mappa li{padding:3px 8px;border-radius:12px;background:#eef0f3;color:#56616c}.msa-cr-mappa li.fatta{background:#e3f4e8;color:#17643a}.msa-cr-mappa li.qui{background:#fff3c8;color:#6b4a00;font-weight:700}' +
+    '.msa-cr-filtri{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px;font-size:.9rem}.msa-cr-filtri select{max-width:260px}.msa-cr-fase{margin:12px 0 2px;font-size:1rem;color:#3b2a63;border-bottom:2px solid #d9d0ec}' +
     '.msa-cr-btn{padding:8px 12px;border-radius:6px;border:1px solid #2d6a9f;background:#2d6a9f;color:#fff;font-weight:700;cursor:pointer}.msa-cr-btn.sec{background:#fff;color:#2d6a9f}';
   function stile() { if (document.getElementById('msa-cr-stile')) return; var s = document.createElement('style'); s.id = 'msa-cr-stile'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s); }
 
@@ -104,15 +133,27 @@
     modale.querySelector('.msa-cr-testa').innerHTML = '<h2>🕘 Cronologia passaggi <small>(' + fatti + ' completati su ' + PASSI.length + ')</small></h2>' +
       '<label><input type="checkbox" class="msa-cr-solo"' + (solo ? ' checked' : '') + '> Mostra solo i passaggi completati</label>' +
       '<button type="button" class="msa-cr-btn sec msa-cr-x">✕ Chiudi</button>';
+    var ct = contiETipi(), opz = function (val, lista, nome) { return lista.map(function (x) { var v = typeof x === 'string' ? x : x[0], t = typeof x === 'string' ? x : x[1]; return '<option value="' + esc(v) + '"' + (val === v ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join(''); };
+    var S0 = stato(), nomeC = function (c) { var x = S0 && (S0.pianoDeiConti || []).filter(function (y) { return y.codice === c; })[0]; return [c, c + (x ? ' ' + x.nome : '')]; };
+    var testaFiltri = miniMappa(st, pos) + '<div class="msa-cr-filtri"><label>Fase <select class="msa-cr-f-fase"><option value="">tutte</option>' + opz(filtri.fase, fasi()) + '</select></label>' +
+      '<label>Conto toccato <select class="msa-cr-f-conto"><option value="">tutti</option>' + opz(filtri.conto, ct.conti.map(nomeC)) + '</select></label>' +
+      '<label>Tipo di documento <select class="msa-cr-f-tipo"><option value="">tutti</option>' + opz(filtri.tipo, ct.tipi) + '</select></label></div>';
+    var ultimaFase = null;
     var voci = PASSI.map(function (p, i) {
       if (solo && !st[i]) return '';
+      if (!passaFiltri(i)) return '';
+      var f = fase(p), testaF = '';
+      if (f !== ultimaFase) { testaF = (ultimaFase === null ? '' : '</ul>') + '<h3 class="msa-cr-fase">' + esc(f) + '</h3><ul class="msa-cr-lista">'; ultimaFase = f; }
       var et = etichetta(i, st, pos), clic = st[i] || i === pos;
-      return '<li data-i="' + i + '"' + (clic ? ' class="cliccabile" tabindex="0" role="button" aria-label="Apri il passaggio ' + (i + 1) + '"' : '') + '>' +
+      return testaF + '<li data-i="' + i + '"' + (clic ? ' class="cliccabile" tabindex="0" role="button" aria-label="Apri il passaggio ' + (i + 1) + '"' : '') + '>' +
         '<span class="msa-cr-n">' + (i + 1) + '.</span><span class="msa-cr-t"><b>' + esc(testo(p.titolo)) + '</b><small>' + esc(testo(p.g || '')) + (p.data ? ' · ' + esc(p.data) : '') + '</small>' +
         '<small>' + esc(riepilogo(i, p)) + '</small></span><span class="msa-cr-st ' + et[0] + '">' + et[1] + '</span></li>';
     }).join('');
-    modale.querySelector('.msa-cr-corpo').innerHTML = '<p>Clicca un passaggio <b>completato</b> per rivederlo in sola lettura: i dati non si modificano e il passo corrente resta quello di prima.</p>' +
-      '<ul class="msa-cr-lista">' + (voci || '<li><span></span><span>Nessun passaggio completato finora.</span><span></span></li>') + '</ul>';
+    modale.querySelector('.msa-cr-corpo').innerHTML = '<p>Clicca un passaggio <b>completato</b> per rivederlo in sola lettura: i dati non si modificano e il passo corrente resta quello di prima.</p>' + testaFiltri +
+      (voci ? voci + '</ul>' : '<ul class="msa-cr-lista"><li><span></span><span>' + (filtri.fase || filtri.conto || filtri.tipo ? 'Nessun passaggio con questi filtri.' : 'Nessun passaggio completato finora.') + '</span><span></span></li></ul>');
+    [['fase', '.msa-cr-f-fase'], ['conto', '.msa-cr-f-conto'], ['tipo', '.msa-cr-f-tipo']].forEach(function (x) {
+      modale.querySelector(x[1]).addEventListener('change', function (ev) { filtri[x[0]] = ev.target.value; elenco(); });
+    });
     modale.querySelector('.msa-cr-x').addEventListener('click', chiudi);
     modale.querySelector('.msa-cr-solo').addEventListener('change', function (ev) { ls(SOLO, ev.target.checked ? 'si' : 'no'); elenco(); });
     modale.querySelectorAll('li.cliccabile').forEach(function (li) {
@@ -128,7 +169,10 @@
       '<p><b>' + esc(testo(p.g || '')) + '</b>' + (p.data ? ' · ' + esc(p.data) : '') + (p.percorso ? ' · 📍 ' + esc(testo(p.percorso)) : '') + '</p>';
     if (p.grande) h += '<p><b>Che cosa hai fatto:</b> ' + esc(testo(p.grande)) + '</p>';
     if (p.campi && p.campi.length) h += '<table class="msa-cr-tab"><tr><th>Dato</th><th>Valore</th></tr>' + p.campi.map(function (c) { return '<tr><td>' + esc(testo(c[0])) + '</td><td>' + esc(testo(c[1])) + '</td></tr>'; }).join('') + '</table>';
-    if (regs.length) h += regs.map(function (r) {
+    var schedaPercorso = '';
+    try { if (window.MSA_PERCORSO_API && (regs.length || stati()[i])) schedaPercorso = window.MSA_PERCORSO_API.scheda(i); } catch (e) { schedaPercorso = ''; }
+    if (schedaPercorso) h += schedaPercorso;
+    else if (regs.length) h += regs.map(function (r) {
       return '<p><b>Scrittura n. ' + esc(r.id) + '</b> del ' + esc(String(r.data || '').split('-').reverse().join('/')) + ' — ' + esc(r.descrizione || '') + '</p><table class="msa-cr-tab"><tr><th>Conto</th><th class="n">Dare</th><th class="n">Avere</th></tr>' +
         (r.righe || []).map(function (x) { return '<tr><td>' + esc(x.conto) + ' ' + esc(nomeConto(x.conto)) + '</td><td class="n">' + (x.dareAvere === 'DARE' ? eur(x.importo) : '') + '</td><td class="n">' + (x.dareAvere === 'AVERE' ? eur(x.importo) : '') + '</td></tr>'; }).join('') + '</table>';
     }).join('');

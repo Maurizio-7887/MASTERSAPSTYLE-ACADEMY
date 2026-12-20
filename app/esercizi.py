@@ -225,7 +225,7 @@ ESERCIZI = {
         ],
     },
     "servizi-amministrazione": {
-        "titolo": "Aziende di servizi — acconto e saldo (SAL), canone con risconti e ratei, parcella con ritenuta e F24",
+        "titolo": "Aziende di servizi — acconto e saldo (SAL), canone con risconti e ratei, parcella con ritenuta e F24, noleggio di transenne con split payment",
         "versione": "lab-srv",
         "attesi": [
             ("srv_caso1", "Caso 1 · SAL: controllo finale superato", "sì", None),
@@ -239,6 +239,11 @@ ESERCIZI = {
             ("srv_caso3", "Caso 3 · Parcella: controllo finale superato", "sì", None),
             ("srv_ritenute", "Caso 3 · Erario c/ritenute dopo l'F24", 0.00, 0.005),
             ("srv_uscite_parcella", "Caso 3 · Uscite di banca (netto + F24)", 2537.60, 0.005),
+            ("srv_caso4", "Caso 4 · Noleggio: controllo finale superato", "sì", None),
+            ("srv_ricavi_noleggio", "Caso 4 · Ricavi da noleggio e posa di competenza 2027", 1800.00, 0.005),
+            ("srv_risconto_passivo", "Caso 4 · Risconto passivo del canone al 31/12/2027", 900.00, 0.005),
+            ("srv_fondo_amm", "Caso 4 · Fondo ammortamento delle transenne", 735.00, 0.005),
+            ("srv_iva_noleggio", "Caso 4 · IVA a debito (senza l'IVA in split payment)", 484.00, 0.005),
         ],
     },
     "riconciliazione-mastrini": {

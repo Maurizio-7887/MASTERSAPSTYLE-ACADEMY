@@ -444,7 +444,7 @@
     var w = window.open('', '_blank');
     if (!w) { alert('Consenti le finestre popup per stampare la relazione.'); return; }
     var S = stato() || {};
-    var html = '<!doctype html><html lang="it"><meta charset="utf-8"><title>Relazione professionale</title><style>body{font:15px Arial;max-width:900px;margin:32px auto;color:#18324b}section{border-bottom:1px solid #ccc;padding:12px 0;break-inside:avoid}h2{font-size:18px}p{margin:6px 0}@media print{button{display:none}}</style><h1>MASTER Academy — Relazione professionale</h1><p>Ferro &amp; Transenne · '+esc(E.codice)+' · '+stati.filter(Boolean).length+'/'+N+' passi con spunta</p><p>Fotografia del lavoro nel simulatore. I dati della consegna didattica sono distinti dai riscontri automatici e dalle conferme manuali.</p><button onclick="window.print()">Stampa / Salva PDF</button>';
+    var html = '<!doctype html><html lang="it"><meta charset="utf-8"><title>Relazione professionale</title><style>body{font:15px Arial;max-width:900px;margin:32px auto;color:#18324b}section{border-bottom:1px solid #ccc;padding:12px 0;break-inside:avoid}h2{font-size:18px}p{margin:6px 0}table{border-collapse:collapse;width:100%;margin:4px 0}th,td{border:1px solid #bbb;padding:3px 6px;text-align:left;vertical-align:top}.n{text-align:right;white-space:nowrap}h5{margin:8px 0 3px;font-size:15px}details>summary{display:none}@page{size:A4;margin:16mm}@media print{button{display:none}a{color:inherit;text-decoration:none}}</style><h1>MASTER Academy — Relazione professionale</h1><p>Ferro &amp; Transenne · '+esc(E.codice)+' · '+stati.filter(Boolean).length+'/'+N+' passi con spunta</p><p>Fotografia del lavoro nel simulatore. I dati della consegna didattica sono distinti dai riscontri automatici e dalle conferme manuali.</p><button onclick="window.print()">Stampa / Salva PDF</button>';
     PASSI.forEach(function(p,i){
       var s=stati[i], verificato=false;
       try { verificato=typeof p.fatto==='function' && !!p.fatto(S); } catch(e){}
@@ -452,6 +452,8 @@
       if(p.grande||p.nota) html+='<p><b>Finalità e significato aziendale:</b> '+esc(p.grande||p.nota)+'</p>';
       if(p.campi && p.campi.length) html+='<p><b>Dati previsti dalla consegna (non valori consuntivi):</b></p><ul>'+p.campi.map(function(c){return '<li>'+esc(Array.isArray(c)?c.join(': '):String(c))+'</li>';}).join('')+'</ul>';
       if(p.vedi && p.vedi.length) html+='<p><b>Risultato atteso:</b> '+esc(p.vedi.join(' · '))+'</p>';
+      // percorso.js: la scrittura EFFETTIVAMENTE registrata in questo passo, con le frasi «che cosa è successo» (solo lettura)
+      if(window.MSA_PERCORSO_API && s){ try { html+=window.MSA_PERCORSO_API.relazione(i); } catch(e){} }
       html+='</section>';
     });
     html+='<h2>Giacenze effettive nello stato corrente</h2><ul>'+Object.keys(S.giacenze||{}).map(function(k){return '<li>'+esc(k)+': '+esc(String(S.giacenze[k]))+'</li>';}).join('')+'</ul></html>';

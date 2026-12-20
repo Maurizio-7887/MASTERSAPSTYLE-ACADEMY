@@ -34,7 +34,7 @@ w.eval(R(G + 'esercizi/servizi-amministrazione.js'));
 const E = w.MSA_ESERCIZIO;
 const nOp = X.CASI.reduce((t, c) => t + c.operazioni.length, 0);
 ok(E && E.codice === 'servizi-amministrazione' && E.versione === 'lab-srv', 'esercizio registrato');
-ok(E.passi.length === 1 + nOp + 3, 'passi: ' + E.passi.length + ' (intro + ' + nOp + ' operazioni + 3 controlli finali)');
+ok(E.passi.length === 1 + nOp + X.CASI.length, 'passi: ' + E.passi.length + ' (intro + ' + nOp + ' operazioni + ' + X.CASI.length + ' controlli finali)');
 E.passi.forEach((p, i) => {
   const n = 'passo ' + (i + 1) + ' «' + p.titolo + '»';
   ok(p.grande && p.grande.length > 60, n + ': 1 · sei qui e farai questo');
@@ -76,12 +76,16 @@ E.passi.forEach((p, i) => {
 });
 ok(riquadri === nOp, 'un riquadro per ogni salvataggio (' + riquadri + '/' + nOp + ')');
 const S = stato();
-ok([1, 2, 3].every(n => S.srv.verificati[n]), 'tre casi superati seguendo solo la guida');
+ok([1, 2, 3, 4].every(n => S.srv.verificati[n]), 'quattro casi superati seguendo solo la guida');
 // i numeri dei casi
 const sc = (n, c) => X.saldoCaso(n, c);
 ok(sc(1, '44') === -12000 && sc(1, '19') === 0 && sc(1, '11') === 0 && sc(1, '21') === -2640 && sc(1, '10') === 14640, 'caso 1: ricavi 12.000, acconti 0, crediti 0, IVA 2.640, banca 14.640');
 ok(sc(2, '54.70') === 600 && sc(2, '06') === 1800 && sc(2, '05') === 1000 && sc(2, '44') === -1000 && sc(2, '20') === 0, 'caso 2: costo 600, risconto 1.800, rateo 1.000');
 ok(sc(3, '54') === 2080 && sc(3, '14') === 457.6 && sc(3, '20') === 0 && sc(3, '29.10') === 0 && sc(3, '10') === -2537.6, 'caso 3: costo 2.080, IVA 457,60, ritenute versate, banca −2.537,60');
+ok(sc(4, '44.20') === -1800 && sc(4, '44.30') === -150 && sc(4, '01.50') === 5880 && sc(4, '02.50') === -735 && sc(4, '34') === -900 && sc(4, '19') === 0 && sc(4, '11') === 1464 && sc(4, '21') === -484 && sc(4, '10') === 1870,
+   'caso 4: ricavi 1.800, penale 150, cespite 5.880, fondo 735, risconto passivo 900, crediti 1.464, IVA 484 (split payment escluso), banca 1.870');
+ok(!S.movimenti || !S.movimenti.length, 'caso 4: le fatture di noleggio non muovono nessun magazzino');
+ok(-(sc(4, '44.20') + sc(4, '44.30') + sc(4, '57.20') + sc(4, '57.30') + sc(4, '46') + sc(4, '50')) === 545, 'caso 4: risultato del ramo eventi 2027 = 1.950 di ricavi − 1.405 di costi = 545');
 // stati del documento: emessa → incasso parziale → saldata
 const reg = S.registrazioni.filter(r => r.operazione === 'sal-incasso-parziale')[0];
 ok(reg && /Incasso parziale/.test(reg.statoDoc.dopo), 'stato documento: incasso parziale');
@@ -133,6 +137,6 @@ w.localStorage.setItem('msa-cr-solo-completati', 'no');
 
 const fin = stato(); delete fin.msaCronologia;
 fs.writeFileSync(path.join(__dirname, 'lab-srv-finale.json'), JSON.stringify(fin));
-console.log(errori ? '❌ ' + errori + ' errori' : '✅ Aziende di servizi: 3 casi superati seguendo la guida (' + E.passi.length + ' passi), correzione formativa, «Cosa è successo nel sistema?» dopo ogni salvataggio, cronologia in sola lettura');
+console.log(errori ? '❌ ' + errori + ' errori' : '✅ Aziende di servizi: 4 casi superati seguendo la guida (' + E.passi.length + ' passi), correzione formativa, «Cosa è successo nel sistema?» dopo ogni salvataggio, cronologia in sola lettura');
 process.exit(errori ? 1 : 0);
 })();
