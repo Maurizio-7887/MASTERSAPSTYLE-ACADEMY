@@ -49,7 +49,8 @@ class ProfiloPersonaleTest(unittest.TestCase):
     """Fase 1: i numeri della guida vengono dai saldi della singola allieva."""
     def test_profilo_della_fixture(self):
         p = profilo_gennaio(dicembre())
-        self.assertEqual((p["ferro"], p["dopoReso"], p["dopoProd"], p["conta"], p["proposta"]), (728, 3628, 388, 376, 2624))
+        self.assertEqual((p["ferro"], p["dopoReso"], p["dopoProd"], p["conta"], p["proposta"]), (728, 3628, 388, 224, 2776))
+        self.assertEqual((p["dopoTerzista"], p["kitDep"]), (236, 8))
         self.assertEqual([l["lotto"] for l in p["lotti"]], ["COL-1204", "COL-1206"])
         self.assertEqual((p["kitW100"], p["kitD200"], p["ubicKit"], p["ubic"]), (9, 10, "03-05-2", "F-02"))
         self.assertEqual(requisiti_gennaio(dicembre()), [])
@@ -59,7 +60,7 @@ class ProfiloPersonaleTest(unittest.TestCase):
         next(q for q in s["wm"]["quant"] if q.get("lotto") == "COL-1206")["qta"] = 360
         s["giacenze"]["FERRO"] = 600
         p = profilo_gennaio(s)
-        self.assertEqual((p["ferro"], p["dopoProd"], p["conta"], p["proposta"]), (600, 260, 248, 2752))
+        self.assertEqual((p["ferro"], p["dopoProd"], p["conta"], p["proposta"]), (600, 260, 96, 2904))
         self.assertEqual(requisiti_gennaio(s), [])
 
     def _motivi(self, cambia):
@@ -87,7 +88,8 @@ class ValidatoriTest(unittest.TestCase):
     def test_44_passi_con_id_guida_e_manifest(self):
         self.assertEqual(len(PASSI), 44)
         ids = [s["id"] for s in json.loads(MANIFEST.read_text())["steps"]]
-        self.assertEqual([p.id_manifest for p in PASSI], ids)
+        # Fase 2: PASSI è in ordine di calendario, il manifest nell'ordine storico delle aree
+        self.assertEqual(sorted(p.id_manifest for p in PASSI), sorted(ids))
         for i in ids:
             self.assertIsNotNone(passo(i))
             self.assertIsNotNone(passo(i.replace("w5-", "w5v2-").replace("-", "", 2).replace("w5v2", "w5v2-")))
@@ -137,7 +139,7 @@ class ValidatoriTest(unittest.TestCase):
         fatti = {r["id"] for r in st["passi"] if r["superato"]}
         for pid in ["w5v2-safe01", "w5v2-safe02", "w5v2-safe04", "w5v2-safe05", "w5v2-safe06",
                     "w5v2-qm02", "w5v2-qm03", "w5v2-qm04", "w5v2-qm05", "w5v2-ret01", "w5v2-ret02",
-                    "w5v2-ret03", "w5v2-ret04", "w5v2-fefo02", "w5v2-fefo03", "w5v2-cross01",
+                    "w5v2-ret03", "w5v2-ret04", "w5v2-fefo01", "w5v2-fefo02", "w5v2-fefo03", "w5v2-fefo04", "w5v2-cross01",
                     "w5v2-cross02", "w5v2-cross03", "w5v2-rep02", "w5v2-rep03", "w5v2-cyc01",
                     "w5v2-cyc02", "w5v2-cyc03", "w5v2-pod01", "w5v2-pod02", "w5v2-pod03", "w5v2-pod04",
                     "w5v2-pod05", "w5v2-epal01", "w5v2-epal03", "w5v2-int01"]:
@@ -147,9 +149,11 @@ class ValidatoriTest(unittest.TestCase):
 class GiocatoSuiMotoriVeriTest(unittest.TestCase):
     """Gennaio V2 giocato dalle pagine vere (node) sullo stato reale di Dicembre:
     i controlli del server devono riconoscere qualità e reso 122 fatti davvero."""
-    def test_qualita_e_reso_riconosciuti_dal_server_su_tre_finali_di_dicembre(self):
+    def test_tutti_i_44_passi_riconosciuti_dal_server_su_tre_finali_di_dicembre(self):
+        # Fase 2: tutto il mese (sicurezza, qualità, conto lavoro, reintegro, TMS, EPAL, inventario a rotazione,
+        # cross-docking, CMR/ADR, richiamo) è giocato sui motori veri: il server deve riconoscere ogni passo.
         import os, subprocess, tempfile
-        for variante, ferro_finale in (("fixture", 376), ("ferro600", 248), ("kit18", 376)):
+        for variante, ferro_finale in (("fixture", 224), ("ferro600", 96), ("kit18", 224)):
             with self.subTest(variante=variante):
                 out = os.path.join(tempfile.mkdtemp(), "g2.json")
                 r = subprocess.run(["node", "tests/esercizio-gennaio-v2.js"], cwd=Path(__file__).resolve().parent.parent,
@@ -157,10 +161,10 @@ class GiocatoSuiMotoriVeriTest(unittest.TestCase):
                                    capture_output=True, text=True, timeout=900)
                 self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-2000:])
                 d = json.loads(Path(out).read_text())
-                fatti = {x["id"] for x in stato_gennaio(d["prima"], d["dopo"])["passi"] if x["superato"]}
-                for pid in ["w5v2-qm01", "w5v2-qm02", "w5v2-qm03", "w5v2-qm04", "w5v2-qm05",
-                            "w5v2-ret01", "w5v2-ret02", "w5v2-ret03", "w5v2-ret04"]:
-                    self.assertIn(pid, fatti, pid)
+                quadro = stato_gennaio(d["prima"], d["dopo"])
+                mancano = [x["id"] for x in quadro["passi"] if not x["superato"]]
+                self.assertEqual(mancano, [], "passi non riconosciuti dal server")
+                self.assertEqual(quadro["superati"], 44)
                 self.assertEqual(d["dopo"]["giacenze"]["FERRO"], ferro_finale)
 
     def test_pannello_carica_il_gennaio_riscritto_prima_del_compositore(self):

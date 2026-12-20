@@ -43,128 +43,117 @@
       fatto:function(h){return anyStep(h,verify);}
     };
   }
-  var M='erp_magazzino.',A='erp_acquisti.',Q='erp_qualita.',X='erp_spedizione.',I='erp_inventario.';
+  var M='erp_magazzino.',A='erp_acquisti.',Q='erp_qualita.',X='erp_spedizione.',I='erp_inventario.',Z='erp_innovazione.';
+  var GEN='2027-01-01',gen=function(d){return String(d||'')>=GEN;};
+  function checks(s,tipo,esito){return arr((wm(s).sicurezza||{}).checklist).filter(x=>x&&x.tipo===tipo&&x.esito===esito&&gen(x.data));}
+  function recalls(s){return arr(tr(s).richiami).filter(c=>c&&c.id&&gen(c.data));}
+  function risposte(c){return Object.values(c.risposte||{});}
+  function epal(s,tipo){return arr((s.sped||{}).scambioPallet).filter(x=>x&&x.tipo===tipo&&num(x.qta)>0&&x.vettore&&gen(x.data));}
+  // Fase 2 (20/12/2026): la trama di Gennaio giorno per giorno. Ogni controllo legge solo documenti di Gennaio;
+  // il server (january_v2_validators.py) confronta inoltre con la fotografia di inizio mese.
+  // Gli ID fefo01–04 restano per compatibilità: oggi sono il richiamo della colata di Dicembre.
   var steps=[
-    // I sei safety checkpoints leggono SOLO una registrazione di checklist se
-    // il gestionale ne possiede una; l'assenza del motore resta esplicita.
-    define('safe01','Sicurezza','DPI del turno prima del prelievo',M+'rf','WMS → Pistola RF',
-      'Il controllo DPI deve precedere una missione RF.',s=>arr((wm(s).sicurezza||{}).checklist).some(x=>x.tipo==='DPI'&&x.esito==='idoneo'),['Verifica DPI realmente disponibili','Registra checklist turno idonea']),
-    define('safe02','Sicurezza','Controllo preuso carrello',M+'rf','WMS → RF / risorse',
-      'La check di sicurezza deve essere registrata, non solamente letta.',s=>arr((wm(s).sicurezza||{}).checklist).some(x=>x.tipo==='CARRELLO'&&x.esito==='idoneo'),['Seleziona carrello e controlla anomalie','Registra esito di preuso']),
-    define('safe03','Sicurezza','Verifica portata scaffale',M+'mappa','WMS → Mappa ubicazioni',
-      'Una cella sovraccarica va esclusa.',s=>arr((wm(s).sicurezza||{}).checklist).some(x=>x.tipo==='PORTATA'&&x.esito==='idoneo'),['Controlla ubicazione e carico','Registra verifica portata']),
-    define('safe04','Sicurezza','Isola il pallet danneggiato',M+'bloccato','WMS → Merce bloccata',
-      'Un pallet non conforme deve essere isolato e motivato.',s=>tasks(s,'BLOCCO').some(x=>x.stato==='confermato'&&x.motivo),['Crea un blocco con motivo','Conferma la missione RF']),
-    define('safe05','Sicurezza','Verifica percorso pedonale e carrello',M+'monitor','WMS → Monitor',
-      'La gestione dei rischi viene prima della produttività.',s=>arr((wm(s).sicurezza||{}).checklist).some(x=>x.tipo==='PEDONI'&&x.esito==='idoneo'),['Controlla segregazione percorsi','Registra ispezione']),
-    define('safe06','Sicurezza','Consegna anomalie aperte al responsabile',M+'monitor','WMS → Monitor',
-      'Il passaggio di consegne richiede evidenza.',s=>arr((wm(s).sicurezza||{}).handover).some(x=>x.ricevente&&x.note),['Registra anomalie','Assegna destinatario']),
+    define('safe01','Sicurezza','Controlla i DPI prima della prima missione',M+'monitor','WMS → Monitor · Controlli sicurezza',
+      'Il controllo DPI viene prima di qualsiasi missione RF.',s=>checks(s,'DPI','idoneo').length>0,['Tipo DPI, zona e controlli','Esito idoneo']),
+    define('safe02','Sicurezza','Controllo preuso del carrello C01',M+'monitor','WMS → Monitor · Controlli sicurezza',
+      'Il carrello si controlla prima di usarlo e il controllo si registra.',s=>checks(s,'CARRELLO','idoneo').length>0,['Carrello C01 e controlli','Esito idoneo']),
+    define('safe03','Sicurezza','Verifica la portata della cella dei kit',M+'monitor','WMS → Monitor · Controlli sicurezza',
+      'Una cella sovraccarica non può essere idonea.',s=>checks(s,'PORTATA','idoneo').length>0,['Cella, carico e portata','Esito idoneo']),
+    define('safe04','Sicurezza','Ferma il carrello che ha urtato il pallet',M+'monitor','WMS → Monitor · Controlli sicurezza',
+      'Con un difetto il carrello è non idoneo e resta fermo.',s=>arr((wm(s).sicurezza||{}).checklist).some(x=>x&&x.esito==='non_idoneo'&&arr(x.difetti).length>0&&gen(x.data)),['Carrello C01 dopo l’urto','Esito non idoneo con il difetto']),
+    define('safe05','Sicurezza','Verifica i percorsi pedonali',M+'monitor','WMS → Monitor · Controlli sicurezza',
+      'Pedoni e carrelli separati prima della produttività.',s=>checks(s,'PEDONI','idoneo').length>0,['Corsia pedonale','Esito idoneo']),
+    define('safe06','Sicurezza','Passa le consegne al turno 2',M+'monitor','WMS → Monitor · Passaggio consegne',
+      'Le anomalie aperte passano per iscritto a chi arriva.',s=>arr((wm(s).sicurezza||{}).handover).some(x=>x&&x.ricevente&&x.note&&gen(x.data)),['Ricevente diverso da te','Anomalie aperte']),
 
-    // Ricevimento con controllo qualità: campi realmente presenti in S.qm.lotti.
     define('qm01','Qualità','Attiva il piano qualità all’accettazione',Q+'piani','QM → Piani di controllo',
-      'Solo i ricevimento successivi all’attivazione generano il lotto QM.',s=>Object.values(qm(s).operativi||{}).some(p=>p&&p.origine==='01'),['Materiale ricevimento e data','Premi attiva controllo operativo']),
+      'Solo i ricevimenti successivi all’attivazione generano il lotto QM.',s=>Object.values(qm(s).operativi||{}).some(p=>p&&p.origine==='01'),['Materiale e data','Attiva il controllo operativo']),
     define('qm02','Qualità','Registra ricevimento 101 e lotto QM',A+'entrate','MM → Entrate merci',
-      'Il lotto deve essere collegato all’entrata, non creato a mano.',s=>lots(s).some(l=>l.doc&&l.numero&&movement(s,'101',m=>m.qm===l.numero)),['Registra MIGO 101 per materiale con piano attivo','Controlla il lotto QM associato']),
+      'Il lotto nasce dall’entrata, non si crea a mano.',s=>lots(s).some(l=>l.doc&&l.numero&&movement(s,'101',m=>m.qm===l.numero)),['MIGO 101 con piano attivo','Lotto QM collegato']),
     define('qm03','Qualità','Inserisci risultati del campionamento',Q+'lotti','QM → Risultati controllo',
-      'La decisione è valida solo dopo misure documentate.',s=>lots(s).some(l=>l.risultati&&arr(l.risultati.valori).length>0),['Apri lotto appena creato','Immetti osservazioni e addetto']),
+      'La decisione vale solo dopo misure documentate.',s=>lots(s).some(l=>l.risultati&&arr(l.risultati.valori).length>0),['Lotto appena creato','Osservazioni e addetto']),
     define('qm04','Qualità','Decidi impiego o rifiuto QA11',Q+'decisione','QM → Decisione impiego',
-      'Accettare o rifiutare non significa rottamare automaticamente.',s=>lots(s).some(l=>l.risultati&&l.decisione&&l.decisione.codice),['Seleziona codice QA11','Motiva il rifiuto o la decisione']),
-    define('qm05','Qualità','Verifica quarantena e rilascio WMS',M+'bloccato','WMS → Bloccato / RF',
-      'Merce isolata non deve diventare disponibile senza decisione.',s=>lots(s).some(l=>l.decisione&&(l.decisione.rifiutata>0?
-          arr(wm(s).quant).some(q=>q.qm===l.numero&&q.ubic==='Q-ZONE'&&q.qta>0):
-          arr(l.missioni).length>0&&arr(l.missioni).every(m=>tasks(s).some(t=>t.numero===m.compito&&t.stato==='confermato')))),['Verifica giacenze libere e bloccate','Conferma compiti RF rilasciati']),
-
-    // Il 122 deve passare per picking RF e DDT e uscita effettiva.
-    define('ret01','Reso fornitore','Apri pratica di reso da entrata originale',A+'entrate','MM → Reso fornitore',
-      'Non puoi rendere una quantità non ricevuta.',s=>returns(s).some(r=>r.ordine&&r.documento&&r.lotto&&r.motivo),['Indica ordine e 101 di origine','Prepara reso con quantità e motivo']),
+      'Rifiutare non significa rottamare.',s=>lots(s).some(l=>l.risultati&&l.decisione&&l.decisione.codice),['Codice QA11','Motivo e cernita']),
+    define('qm05','Qualità','Verifica quarantena e rilascio WMS',M+'rf','WMS → Pistola RF / Merce bloccata',
+      'La merce isolata non diventa disponibile senza decisione.',s=>lots(s).some(l=>l.decisione&&(l.decisione.rifiutata>0?
+          arr(wm(s).quant).some(q=>q.qm===l.numero&&q.ubic==='Q-ZONE'&&q.qta>0)||returns(s).some(r=>r.lotto===l.lotto||r.qm===l.numero):
+          arr(l.missioni).length>0&&arr(l.missioni).every(m=>tasks(s).some(t=>t.numero===m.compito&&t.stato==='confermato')))),['Compiti RF del ferro accettato','Rifiutati in Q-ZONE']),
+    define('ret01','Reso fornitore','Apri pratica di reso da entrata originale',Q+'decisione','QM → Decisione d’impiego · Supplier Quality',
+      'Non puoi rendere una quantità non ricevuta.',s=>returns(s).some(r=>r.ordine&&r.documento&&r.lotto&&r.motivo),['Lotto rifiutato e 122','Quantità e motivo']),
     define('ret02','Reso fornitore','Conferma RF del materiale da restituire',M+'rf','WMS → Pistola RF',
-      'Il picking del reso deve risultare completato.',s=>returns(s).some(r=>arr(r.compiti).length>0&&r.compiti.every(id=>tasks(s).some(t=>match(t.numero,id)&&t.stato==='confermato'))),['Apri tutti i compiti di reso','Conferma da ubicazione a zona spedizione']),
-    define('ret03','Reso fornitore','Emetti DDT di reso al fornitore',A+'entrate','MM → Reso fornitore · DDT',
-      'Il DDT documenta la merce resa senza simulare l’uscita.',s=>returns(s).some(r=>r.ddt&&['ddt','spedito'].includes(r.stato)),['Indica numero DDT univoco','Verifica riga e riferimento 101']),
-    define('ret04','Reso fornitore','Registra movimento 122 e quadratura',A+'entrate','MM → Uscita reso fornitore',
-      'Il 122 scarica la giacenza solo una volta.',s=>returns(s).some(r=>r.stato==='spedito'&&r.docUscita&&movement(s,'122',m=>match(m.rif,r.riferimento))),['Registra uscita 122','Controlla saldo e numero documento']),
+      'Il prelievo del reso deve risultare completato.',s=>returns(s).some(r=>arr(r.compiti).length>0&&r.compiti.every(id=>tasks(s).some(t=>match(t.numero,id)&&t.stato==='confermato'))),['Compito RESO','Conferma RF']),
+    define('ret03','Reso fornitore','Emetti DDT di reso al fornitore',Q+'decisione','QM → Supplier Quality · DDT',
+      'Il DDT documenta la merce resa senza scaricarla.',s=>returns(s).some(r=>r.ddt&&['ddt','spedito'].includes(r.stato)),['Numero DDT','Data']),
+    define('ret04','Reso fornitore','Registra movimento 122 e quadratura',Q+'decisione','QM → Supplier Quality · Uscita 122',
+      'Il 122 scarica la giacenza una sola volta.',s=>returns(s).some(r=>r.stato==='spedito'&&r.docUscita&&movement(s,'122',m=>match(m.rif,r.riferimento))),['Uscita 122','Saldo del ferro']),
 
-    // FEFO: la policy è salvata nella tracciabilità e il WMS ne segue i lotti.
-    define('fefo01','FEFO','Registra scadenze su due lotti reali',M+'lotti','WMS → Lotti / tracciabilità',
-      'FEFO richiede scadenze documentate su lotti effettivi.',s=>{
-        var groups={};Object.keys(tr(s).scadenze||{}).forEach(k=>{var rec=tr(s).scadenze[k];if(rec&&rec.scadenza){var mat=k.split('|')[0];(groups[mat]=groups[mat]||new Set()).add(k);}});
-        return Object.keys(groups).some(k=>groups[k].size>=2);
-      },['Identifica due lotti del medesimo materiale','Registra scadenze con fonte']),
-    define('fefo02','FEFO','Attiva la politica FEFO del materiale',M+'lotti','WMS → Lotti e FEFO',
-      'Non basta guardare la data: devi salvare la regola.',s=>Object.values(tr(s).fefo||{}).some(r=>r&&r.attivo===true),['Scegli materiale','Conferma FEFO e data']),
-    define('fefo03','FEFO','Esegui picking con priorità di scadenza',M+'rf','WMS → Pistola RF / Prelievo',
-      'Il controllo combina FEFO attivo e compito PICK realmente confermato.',s=>Object.entries(tr(s).fefo||{}).some(([mat,r])=>r&&r.attivo&&doneTask(s,t=>t.tipo==='PICK'&&t.mat===mat&&!!t.lotto)),['Crea prelievo','Conferma RF sul lotto proposto']),
-    define('fefo04','FEFO','Blocca il lotto scaduto',M+'lotti','WMS → Lotti e richiami',
-      'La data scaduta non autorizza un prelievo.',s=>arr(tr(s).richiami).some(x=>x&&x.stato==='attivo')||arr(wm(s).quant).some(x=>x&&x.qta>0&&x.ubic==='Q-ZONE'&&x.scadenza),['Individua lotto scaduto','Registra blocco o richiamo']),
+    define('sub01','Conto lavoro','Bau Alpen ordina 19 TR-STD: ordine di conto lavoro a Tosi',A+'contolavoro','Vendite → Ordini · poi MM → Conto lavoro',
+      'L’ordine al terzista paga la lavorazione, il ferro resta nostro.',s=>batch(s).some(o=>o.numero&&o.fornitore&&o.materiale&&gen(o.data)),['Ordine cliente Bau Alpen','Ordine di conto lavoro a Tosi']),
+    define('sub02','Conto lavoro','Manda a Tosi il ferro con il 541',A+'contolavoro','MM → Conto lavoro · Invia i componenti',
+      'Il ferro va dal terzista ma resta nostro.',s=>batch(s).some(o=>gen(o.data)&&movement(s,'541',m=>match(m.rif,o.numero))),['Ordine di Tosi','541 di 152 kg']),
+    define('sub03','Conto lavoro','Controlla il ferro presso Tosi',A+'contolavoro','MM → Conto lavoro · Stock presso i terzisti',
+      'Lo stock presso il terzista non è disponibile per i prelievi.',s=>batch(s).some(o=>gen(o.data)&&num(o.inviato)>0),['Stock presso Tosi','152 kg ancora nostri']),
+    define('sub04','Conto lavoro','Tosi consegna le 19 transenne (101)',A+'contolavoro','MM → Conto lavoro · Ricevi il prodotto',
+      'Il lavorato rientra sullo stesso ordine.',s=>batch(s).some(o=>gen(o.data)&&arr(o.entrate).some(e=>e&&e.doc)&&movement(s,'101',m=>match(m.rif,o.numero))),['Entrata 101','Tutti i 19 pezzi']),
+    define('sub05','Conto lavoro','Verifica il consumo 543 del ferro presso Tosi',A+'contolavoro','MM → Conto lavoro · Ordini di conto lavoro',
+      'Il 543 consuma i componenti presso il terzista.',s=>batch(s).some(o=>gen(o.data)&&movement(s,'543',m=>match(m.rif,o.numero))),['Mandato = consumato','Stock presso Tosi a zero']),
 
-    // Conto lavoro: verifica ordinativo L + conto presso terzista + 541 + 543.
-    define('sub01','Conto lavoro','Crea ordine tipo L al terzista',A+'contolavoro','MM → Conto lavoro',
-      'L’ordine al terzista è distinto da un ordine di materiale normale.',s=>batch(s).some(o=>o.numero&&o.fornitore&&o.materiale),['Crea ordine tipo L','Indica terzista, materiale e prezzo lavorazione']),
-    define('sub02','Conto lavoro','Invia componenti con movimento 541',A+'contolavoro','MM → Conto lavoro · MIGO 541',
-      'Il materiale passa presso il terzista ma resta di proprietà aziendale.',s=>batch(s).some(o=>movement(s,'541',m=>match(m.rif,o.numero))),['Seleziona ordine L','Conferma invio componenti 541']),
-    define('sub03','Conto lavoro','Verifica stock presso fornitore',A+'contolavoro','MM → Stock presso terzista',
-      'Lo stock presso fornitore è distinto da quello disponibile in magazzino.',s=>Object.values(subs(s).stock||{}).some(v=>typeof v==='number'?v>0:!!v&&Object.values(v).some(n=>num(n)>0)),['Apri stock conto lavoro','Controlla quantità non consumata']),
-    define('sub04','Conto lavoro','Ricevi prodotto lavorato con 101',A+'contolavoro','MM → Conto lavoro · Entrata',
-      'Il lavorato deve essere collegato al medesimo ordine L.',s=>batch(s).some(o=>arr(o.entrate).some(e=>e&&e.doc)&&movement(s,'101',m=>match(m.rif,o.numero))),['Registra 101 del lavorato','Verifica documento e ordine']),
-    define('sub05','Conto lavoro','Riconcilia consumo automatico 543',A+'contolavoro','MM → Conto lavoro · Consumo 543',
-      'Il 543 consuma componenti dal conto del terzista.',s=>batch(s).some(o=>movement(s,'543',m=>match(m.rif,o.numero))),['Controlla documento 543','Verifica componente e quantità consumata']),
+    define('rep01','Reintegro picking','Rendi 01-04-1 posto di picking delle TR-STD',M+'monitor','WMS → Monitor · Reintegro picking',
+      'La regola si salva prima che l’ubicazione resti vuota.',s=>Object.keys(wm(s).regolePicking||{}).length>0||Object.keys(wm(s).regoleReintegro||{}).length>0,['Ubicazione e materiale','Minimo e massimo']),
+    define('rep02','Reintegro picking','Crea la missione di reintegro',M+'monitor','WMS → Monitor · Reintegro picking',
+      'La missione ha origine, destinazione e quantità.',s=>tasks(s).some(t=>t.reintegro&&t.stato!=='annullato'&&gen(t.creato)),['Ubicazione da reintegrare','Crea compiti']),
+    define('rep03','Reintegro picking','RF: porta il pallet al posto di picking',M+'rf','WMS → Pistola RF',
+      'Lo spostamento interno non cambia la giacenza.',s=>doneTask(s,t=>!!t.reintegro&&gen(t.creato)),['Compito di reintegro','Conferma RF']),
 
-    // Reintegri: compiti WMS, non fittizie scritture stock.
-    define('rep01','Reintegro picking','Configura minimo/massimo picking',M+'scorte','WMS → Scorte e prelievo',
-      'La regola deve essere salvata prima del task.',s=>Object.keys(wm(s).regolePicking||{}).length>0||Object.keys(wm(s).regoleReintegro||{}).length>0,['Scegli ubicazione picking','Salva minimo/massimo']),
-    define('rep02','Reintegro picking','Genera missione di reintegro',M+'compiti','WMS → Compiti operativi',
-      'La missione deve avere origine, destinazione e quantità.',s=>tasks(s).some(t=>t.reintegro&&t.stato!=='annullato'),['Genera dalla riserva','Verifica destinazione picking']),
-    define('rep03','Reintegro picking','Completa reintegro RF',M+'rf','WMS → Pistola RF',
-      'La giacenza globale non deve cambiare con uno spostamento interno.',s=>doneTask(s,t=>!!t.reintegro),['Conferma compito REINTEGRO','Verifica quanti e ubicazioni']),
+    define('pod01','Trasporti','TMS: pianifica il giro del camion di Beta e Delta',X+'trasporti','Spedizione → Trasporti · Giro TMS',
+      'Il giro si pianifica prima del carico.',s=>shipment(s).some(t=>t.vettore&&arr(t.tms.fermate).length>0&&gen(t.data)),['Partenza e sequenza','Salva il giro']),
+    define('pod02','Trasporti','Registra l’arrivo da Beta',X+'trasporti','Spedizione → Trasporti · Monitor viaggio',
+      'Le ore effettive misurano la puntualità.',s=>shipment(s).some(t=>gen(t.data)&&arr(t.tms.fermate).some(f=>!!f.arrivoEff)),['Evento Arrivo','Fermata Beta']),
+    define('pod03','Trasporti','Registra le prove di consegna (POD)',X+'trasporti','Spedizione → Trasporti · Monitor viaggio',
+      'La prova si riferisce al DDT corretto.',s=>pods(s).some(p=>p.ddt&&p.esito&&p.consegna&&gen(p.ts)),['POD di Beta con la riserva','POD di Delta e rientro']),
+    define('pod04','Trasporti','Collega il reso di Beta alla sua prova di consegna',X+'trasporti','Spedizione → Trasporti · Monitor viaggio',
+      'Il reclamo parte da una consegna con prova firmata.',s=>{var con=new Set(pods(s).map(p=>String(p.consegna)));
+        return arr(s.ordini).some(o=>o&&o.tipo==='RE'&&gen(o.data)&&arr(s.fatture).some(f=>match(f.numero,o.fattura)&&con.has(String(f.consegna))));},['Reso di Beta','POD con riserva']),
+    define('pod05','Trasporti','Chiudi il viaggio a consuntivo',X+'trasporti','Spedizione → Trasporti · Consuntivo',
+      'Costo e puntualità si misurano a viaggio rientrato.',s=>shipment(s).some(t=>gen(t.data)&&t.tms.consuntivo)&&pods(s).length>0,['Costi del viaggio','Scostamento dal preventivo']),
 
-    // L'inventario ciclico richiede verifica distinta dal fine anno.
-    define('cyc01','Inventario ciclico','Pianifica e crea conta a rotazione ABC',I+'documenti','Inventario → Documenti · Inventario ciclico 5.0',
-      'Il documento di classe A, B o C deve esistere nel vero WMS.',s=>arr(wm(s).inventari).some(i=>i.tipo==='rotazione'&&i.numero&&i.w5Cycle&&i.w5Cycle.planner),
-      ['Seleziona classe ABC e pianificatore','Crea il documento di inventario a rotazione']),
-    define('cyc02','Inventario ciclico','Esegui conta cieca e riconta indipendente',I+'documenti','Inventario → Documenti · Inventario ciclico 5.0',
-      'La prima conta e la riconta differiscono per operatore.',s=>arr(wm(s).inventari).some(i=>i.tipo==='rotazione'&&i.w5Cycle&&['contato','chiuso'].includes(i.stato)&&
-         arr(i.righe).some(r=>r.riconta&&r.conta2!=null&&r.contatore2&&r.contatore2!==r.contatore1)&&i.contatore2&&i.contatore2!==i.contatore),
-      ['Registra conta cieca e scostamento','Fai ricontare a un secondo operatore']),
-    define('cyc03','Inventario ciclico','Autorizza rettifica e registra 711/712',I+'documenti','Inventario → Documenti · Inventario ciclico 5.0',
-      'LI20 e LI21 devono seguire l’approvazione indipendente.',s=>arr(wm(s).inventari).some(i=>i.tipo==='rotazione'&&i.stato==='chiuso'&&i.w5Cycle&&i.w5Cycle.approved&&
-         i.w5Cycle.posted&&arr(i.w5Cycle.posted.documenti).length>0),
-      ['Approvatore diverso dai contatori','Chiudi LI20 e contabilizza LI21']),
+    define('epal01','EPAL','Registra i 6 EPAL usciti con V10',X+'imballi','Spedizioni → Imballi · Interscambio pallet',
+      'I pallet a rendere non coincidono con la merce venduta.',s=>epal(s,'uscita').some(x=>x.ddt),['Una riga per DDT','Beta 4 e Delta 2']),
+    define('epal02','EPAL','Registra i 4 EPAL rientrati',X+'imballi','Spedizioni → Imballi · Interscambio pallet',
+      'Solo il rientro documentato riduce il credito.',s=>epal(s,'rientro').length>0,['Vettore V10','4 EPAL']),
+    define('epal03','EPAL','Conferma il saldo pallet di V10',X+'imballi','Spedizioni → Imballi · Saldo pallet',
+      'Uscite e rientri devono quadrare per vettore.',s=>arr((s.sped||{}).saldoPallet).some(x=>x&&x.confermato&&x.vettore&&gen(x.data)),['6 − 4 = 2','Verificato da te']),
+    define('epal04','EPAL','Contesta i 2 EPAL mancanti',X+'imballi','Spedizioni → Imballi · Contestazioni',
+      'Una differenza richiede pratica e interlocutore.',s=>arr((s.sped||{}).contestazioniPallet).some(x=>x&&x.vettore&&x.rif&&gen(x.data)),['2 EPAL','Numero pratica e motivo']),
 
-    // Viaggi e reclami su strutture reali.
-    define('pod01','Trasporti','Crea piano di viaggio con vettore',X+'trasporti','Spedizione → Trasporti TMS',
-      'Il viaggio deve essere collegato a una consegna esistente.',s=>shipment(s).some(t=>t.vettore&&arr(t.tms.fermate).length>0),['Seleziona vettore e mezzo','Genera piano e fermate']),
-    define('pod02','Trasporti','Registra partenza e arrivo del viaggio',X+'trasporti','Spedizione → TMS / Eventi',
-      'Le date effettive devono essere registrate.',s=>shipment(s).some(t=>arr(t.tms.fermate).some(f=>!!f.arrivoEff)),['Segna partenza','Segna arrivo fermata']),
-    define('pod03','Trasporti','Registra prova di consegna POD',X+'trasporti','Spedizione → Trasporti / POD',
-      'La firma/esito deve riferirsi al DDT corretto.',s=>pods(s).some(p=>p.ddt&&p.esito&&p.consegna),['Seleziona fermata','Inserisci esito e riferimento POD']),
-    define('pod04','Trasporti','Apri reclamo della consegna contestata',X+'trasporti','Spedizione → Reclami',
-      'Il reclamo si riferisce a POD anomalo e DDT specifico.',s=>arr(wm(s).resiCliente||s.resiCliente||[]).some(x=>x.origine==='POD'&&x.pod),['Seleziona POD non conforme','Crea pratica di reso/reclamo']),
-    define('pod05','Trasporti','Analizza prestazioni OTIF del viaggio',X+'trasporti','Spedizione → Monitor TMS',
-      'La prestazione deve derivare da consegne registrate.',s=>shipment(s).some(t=>t.tms.consuntivo&&pods(s).length),['Chiudi viaggio e consuntivo','Verifica OTIF e costi']),
+    define('cyc01','Inventario ciclico','Inventario a rotazione: pianifica la classe C',I+'documenti','Inventario → Documenti · Inventario ciclico 5.0',
+      'Il documento di classe deve esistere nel vero WMS.',s=>arr(wm(s).inventari).some(i=>i.tipo==='rotazione'&&i.numero&&i.w5Cycle&&i.w5Cycle.planner&&gen(i.data)),['Classe C','Addetto e data']),
+    define('cyc02','Inventario ciclico','Conta cieca dei kit e riconta di un collega',I+'documenti','Inventario → Documenti · Inventario ciclico 5.0',
+      'Prima conta e riconta da due persone diverse.',s=>arr(wm(s).inventari).some(i=>i.tipo==='rotazione'&&i.w5Cycle&&gen(i.data)&&['contato','chiuso'].includes(i.stato)&&
+         arr(i.righe).some(r=>r.riconta&&r.conta2!=null&&r.contatore1&&r.contatore2&&r.contatore2!==r.contatore1)),['Conta cieca','Riconta di un collega']),
+    define('cyc03','Inventario ciclico','Fai approvare e registra la differenza (711)',I+'documenti','Inventario → Documenti · Inventario ciclico 5.0',
+      'LI20 e LI21 seguono l’approvazione indipendente.',s=>arr(wm(s).inventari).some(i=>i.tipo==='rotazione'&&i.stato==='chiuso'&&i.w5Cycle&&i.w5Cycle.approved&&gen(i.data)&&
+         i.w5Cycle.posted&&arr(i.w5Cycle.posted.documenti).length>0),['Approvatore diverso','LI20 e LI21']),
 
-    // Pallet scambiati: servono saldi reali, non inferenza dai colli.
-    define('epal01','EPAL','Registra EPAL usciti con vettore',X+'imballi','Spedizioni → Interscambio pallet',
-      'I pallet a rendere non coincidono con la merce venduta.',s=>arr((s.sped||{}).scambioPallet).some(x=>x.tipo==='uscita'&&num(x.qta)>0&&x.vettore),['Inserisci vettore e DDT','Registra EPAL consegnati']),
-    define('epal02','EPAL','Registra EPAL rientrati',X+'imballi','Spedizioni → Interscambio pallet',
-      'Solo il rientro documentato riduce il debito pallet.',s=>arr((s.sped||{}).scambioPallet).some(x=>x.tipo==='rientro'&&num(x.qta)>0&&x.vettore),['Seleziona vettore','Registra EPAL ricevuti']),
-    define('epal03','EPAL','Riconcilia saldo vettore',X+'imballi','Spedizioni → Saldo pallet',
-      'Uscite e rientri devono quadrare per vettore.',s=>arr((s.sped||{}).saldoPallet).some(x=>x.confermato&&x.vettore),['Calcola usciti meno rientrati','Salva verifica del saldo']),
-    define('epal04','EPAL','Apri contestazione pallet',X+'imballi','Spedizioni → Contestazioni EPAL',
-      'Una differenza richiede documento e interlocutore.',s=>arr((s.sped||{}).contestazioniPallet).some(x=>x.vettore&&x.rif),['Indica differenza e vettore','Apri pratica contestazione']),
+    define('cross01','Cross docking','Cross-docking: consegna per Bau Alpen dalla zona ricevimento',Z+'ondate','Innovazione → Ondate · poi Vendite → Consegne',
+      'La merce già venduta non passa dallo scaffale.',s=>tasks(s,'PICK').some(t=>t.crossDock===true&&gen(t.creato)),['Cross-docking sì','Consegna di Bau Alpen']),
+    define('cross02','Cross docking','RF: dalla GR-ZONE alla GI-ZONE',M+'rf','WMS → Pistola RF',
+      'La conferma RF prova lo spostamento fisico.',s=>doneTask(s,t=>t.crossDock===true&&t.da==='GR-ZONE'&&t.a==='GI-ZONE'&&gen(t.creato)),['Compito cross-dock','Conferma RF']),
+    define('cross03','Cross docking','Imballa, carica e fai partire il camion per l’Austria',X+'trasporti','Spedizioni → Imballo e Trasporti',
+      'La merce esce con il suo DDT e il 601.',s=>doneTask(s,t=>t.crossDock===true&&gen(t.creato)&&arr(s.consegne).some(c=>match(c.numero,t.consegna)&&c.ddt&&c.pgi)),['Imballo e trasporto','Carico e partenza']),
+    define('int01','Estero','Compila la lettera di vettura CMR',X+'ddt','Spedizioni → Monitor DDT · Documenti estero',
+      'La CMR richiede mittente, vettore, destinatario, colli e DDT.',s=>arr((s.sped||{}).cmr).some(x=>x.mittente&&x.vettore&&x.destinatario&&x.ddt&&gen(x.data)),['Trasporto e DDT','Dati CMR']),
+    define('int02','Estero','Verifica ADR del carico',X+'ddt','Spedizioni → Monitor DDT · Documenti estero',
+      'Riconoscere un obbligo ADR non abilita al trasporto.',s=>arr((s.sped||{}).adrVerifiche).some(x=>x.rif&&x.responsabile&&x.esito&&gen(x.data)),['Classificazione del carico','Esito e motivo']),
 
-    // Cross-docking ha il campo esplicito crossDock e conferma RF.
-    define('cross01','Cross docking','Alloca direttamente da ricevimento',M+'compiti','WMS → Compiti',
-      'La merce può uscire senza una messa a scaffale.',s=>tasks(s,'PICK').some(t=>t.crossDock===true),['Ricevi merce con consegna esistente','Genera PICK da GR-ZONE']),
-    define('cross02','Cross docking','Conferma missione GR-ZONE→GI-ZONE',M+'rf','WMS → RF · Cross dock',
-      'Il sistema deve registrare la conferma RF.',s=>doneTask(s,t=>t.crossDock===true&&t.da==='GR-ZONE'&&t.a==='GI-ZONE'),['Seleziona PICK cross docking','Conferma GR-ZONE → GI-ZONE']),
-    define('cross03','Cross docking','Spedisci dopo cross-docking',X+'ddt','Spedizioni → Uscita e DDT',
-      'Serve un documento di uscita correlato alla missione.',s=>doneTask(s,t=>t.crossDock===true&&arr(s.consegne).some(c=>match(c.numero,t.consegna)&&c.ddt&&c.pgi)),['Completa imballo','Registra uscita 601 e DDT']),
-
-    // CMR/ADR: non confondere indicazione documentale con una certificazione.
-    define('int01','Estero','Compila e conserva lettera di vettura CMR',X+'ddt','Spedizioni → Documenti estero',
-      'CMR richiede mittente, vettore, destinatario, colli e riferimenti.',s=>arr((s.sped||{}).cmr).some(x=>x.mittente&&x.vettore&&x.destinatario&&x.ddt),['Apri spedizione internazionale','Registra dati CMR']),
-    define('int02','Estero','Verifica regole ADR per merce speciale',X+'trasporti','Spedizione → Controlli trasporto',
-      'Riconoscere un obbligo ADR non abilita al trasporto di merci pericolose.',s=>arr((s.sped||{}).adrVerifiche).some(x=>x.rif&&x.responsabile&&x.esito),['Valuta classificazione della merce','Escalation a responsabile qualificato'])
+    define('fefo01','Richiamo lotto','Apri il richiamo della colata di Dicembre',Q+'report','QM → Cruscotto qualità · Tracciabilità e richiami',
+      'Prima la tracciabilità, poi il richiamo.',s=>recalls(s).some(c=>c.motivo&&arr(c.radici).length>0),['Analizza la colata','Apri il richiamo']),
+    define('fefo02','Richiamo lotto','Avvisa Beta del richiamo',Q+'report','QM → Cruscotto qualità · Tracciabilità e richiami',
+      'Ogni avviso va scritto nella pratica.',s=>recalls(s).some(c=>risposte(c).length>=1),['Consegna di Beta','Esito contattato']),
+    define('fefo03','Richiamo lotto','Avvisa il Comune di Gamma',Q+'report','QM → Cruscotto qualità · Tracciabilità e richiami',
+      'Tutti i clienti della tracciabilità devono avere un riscontro.',s=>recalls(s).some(c=>risposte(c).length>=2),['Consegna del Comune','Esito contattato']),
+    define('fefo04','Richiamo lotto','Registra le conferme scritte dei clienti',Q+'report','QM → Cruscotto qualità · Tracciabilità e richiami',
+      'Il cliente conferma per scritto di avere isolato la merce.',s=>recalls(s).some(c=>risposte(c).length>=2&&risposte(c).every(r=>r.esito==='confermato')),['Conferma di Beta','Conferma del Comune'])
   ];
   // 20/12/2026: i motori di sicurezza, EPAL e CMR/ADR (blocco 3) sono collegati e i controlli lato server
   // (january_v2_validators.py) verificano tutti i 44 passi: nessun passo resta «bloccato».

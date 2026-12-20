@@ -9,7 +9,9 @@ require('../app/blueprints/guida/static/esercizi/magazziniere-5.js');
 const original=globalThis.MSA_ESERCIZIO;
 assert.equal(original.codice,'magazziniere-5');
 assert.equal(original.passi.length,82,'historical 82-step guide contract changed');
-const titles=original.passi.map(p=>p.titolo);
+// come in _pannello.html: Gennaio riscritto e dati concreti dei 44 passi prima del compositore
+require('../app/blueprints/guida/static/esercizi/magazziniere-5-v2-gennaio.js');
+const titles=original.passi.map(p=>p.titolo); // il compositore non deve toccare la guida che riceve
 require('../app/blueprints/guida/static/esercizi/magazziniere-5-v2-operazioni.js');
 assert.equal(globalThis.MSA_WAREHOUSE_JAN_V2.steps.length,44);
 require('../app/blueprints/guida/static/esercizi/magazziniere-5-v2.js');
@@ -36,7 +38,9 @@ assert.equal(added.length,44);
 const seq=added.map(p=>p.g.replace(/^GENNAIO V2 · /,''));
 assert.ok(seq.indexOf('Sicurezza')<seq.indexOf('Qualità'));
 assert.ok(seq.indexOf('Qualità')<seq.indexOf('Inventario ciclico'));
-assert.ok(seq.indexOf('Estero')<seq.indexOf('Inventario ciclico'),'Inventory stage follows shipping');
+// Fase 2: la guida è in ordine di calendario
+const iso=d=>d.split('/').reverse().join('-');
+data.passi.slice(2).forEach((p,i,a)=>{if(i)assert.ok(iso(a[i-1].data)<=iso(p.data),'ordine di calendario: '+a[i-1].titolo+' → '+p.titolo);});
 // In every new step the UI validator is preserved and cannot be replaced by a manual checkbox.
 assert.ok(added.every(p=>p.cpmVerificato===true&&typeof p.fatto==='function'));
 assert.ok(!added.some(p=>p.integrazioneMancante||/BLOCCATO/.test(p.attesa||'')),'nessun passo nuovo mostra «bloccato» alle allieve');

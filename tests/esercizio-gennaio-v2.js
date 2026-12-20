@@ -12,7 +12,7 @@ const file = f => path.join(root, f[0] === 'static' ? 'app/static' : 'app/bluepr
 const R = p => fs.readFileSync(path.join(root, p), 'utf8');
 const CHIAVE = 'ferro-transenne-fi-2026-erp-ft-civilistico';
 const EXTRA = ['app/blueprints/erp_magazzino/static/w5-safety-logica.js', 'app/blueprints/erp_spedizione/static/epal-logica.js',
-  'app/blueprints/erp_spedizione/static/w5-international-logica.js'].filter(f => fs.existsSync(path.join(root, f)));
+  'app/blueprints/erp_spedizione/static/w5-international-logica.js', 'app/blueprints/erp_inventario/static/w5-cycle-governance.js'].filter(f => fs.existsSync(path.join(root, f)));
 const GUIDA = ['magazziniere-5.js', 'magazziniere-5-v2-gennaio.js', 'magazziniere-5-v2-operazioni.js', 'magazziniere-5-v2.js']
   .map(f => 'app/blueprints/guida/static/esercizi/' + f).filter(f => fs.existsSync(path.join(root, f)));
 // Fase 1: lo stesso mese si gioca su finali di Dicembre diversi (MSA_DICEMBRE_VARIANTE)

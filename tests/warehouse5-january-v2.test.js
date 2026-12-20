@@ -29,22 +29,35 @@ const rf={ordine:'4500',documento:'5001',lotto:'L-1',motivo:'Danneggiato',stato:
 const returns={resiFornitore:[rf],movimenti:[{tipo:'122',rif:'RF-1'}],wm:{compiti:[{numero:'T1',stato:'confermato'}]}};
 ['ret01','ret02','ret03','ret04'].forEach(id=>good(id,returns));
 bad('ret04',{...returns,movimenti:[]});
-good('fefo02',{tracciabilita:{fefo:{FERRO:{attivo:true}}}});
-bad('fefo02',{tracciabilita:{fefo:{FERRO:{attivo:false}}}});
-good('sub01',{acquisti:[{categoria:'L',numero:'4500',fornitore:'F001',materiale:'HALB'}]});
-good('sub02',{acquisti:[{categoria:'L',numero:'4500',fornitore:'F001',materiale:'HALB'}],
+// Fase 2: fefo01–04 = richiamo della colata di Dicembre
+const rec={id:'REC-0001',data:'2027-01-22',stato:'aperto',motivo:'certificato errato',radici:[{mat:'FERRO',lotto:'COL-1206'}],risposte:{}};
+good('fefo01',{tracciabilita:{richiami:[rec]}});
+bad('fefo01',{tracciabilita:{richiami:[{...rec,data:'2026-12-20'}]}});
+bad('fefo02',{tracciabilita:{richiami:[rec]}});
+const r1={...rec,risposte:{'8001':{esito:'contattato'}}},r2={...rec,risposte:{'8001':{esito:'contattato'},'8002':{esito:'confermato'}}};
+good('fefo02',{tracciabilita:{richiami:[r1]}});bad('fefo03',{tracciabilita:{richiami:[r1]}});
+good('fefo03',{tracciabilita:{richiami:[r2]}});bad('fefo04',{tracciabilita:{richiami:[r2]}});
+good('fefo04',{tracciabilita:{richiami:[{...rec,risposte:{'8001':{esito:'confermato'},'8002':{esito:'confermato'}}}]}});
+good('safe04',{wm:{sicurezza:{checklist:[{tipo:'CARRELLO',data:'2027-01-13',esito:'non_idoneo',difetti:['forca piegata']}]}}});
+bad('safe04',{wm:{sicurezza:{checklist:[{tipo:'CARRELLO',data:'2027-01-13',esito:'idoneo',difetti:[]}]}}});
+const podS={sped:{trasporti:[{data:'2027-01-15',tms:{fermate:[{pod:[{ddt:'1',esito:'consegnata',consegna:'8001',ts:'2027-01-15T16:50'}]}]}}]},
+  fatture:[{numero:'9001',consegna:'8001'}]};
+good('pod04',{...podS,ordini:[{tipo:'RE',data:'2027-01-18',fattura:'9001'}]});
+bad('pod04',{...podS,ordini:[{tipo:'RE',data:'2027-01-18',fattura:'9999'}]});
+good('sub01',{acquisti:[{categoria:'L',numero:'4500',fornitore:'F001',materiale:'HALB',data:'2027-01-11'}]});
+good('sub02',{acquisti:[{categoria:'L',numero:'4500',fornitore:'F001',materiale:'HALB',data:'2027-01-11'}],
               movimenti:[{tipo:'541',rif:'4500'}]});
 bad('sub02',{acquisti:[{categoria:'L',numero:'4500',fornitore:'F001',materiale:'HALB'}],movimenti:[]});
-good('pod03',{sped:{trasporti:[{tms:{fermate:[{pod:[{ddt:'DDT-1',esito:'consegnata',consegna:'8001'}]}]}}]}});
+good('pod03',{sped:{trasporti:[{tms:{fermate:[{pod:[{ddt:'DDT-1',esito:'consegnata',consegna:'8001',ts:'2027-01-15T16:50'}]}]}}]}});
 bad('pod03',{sped:{trasporti:[{tms:{fermate:[{pod:[]} ]}}]}});
-good('cross02',{wm:{compiti:[{tipo:'PICK',stato:'confermato',crossDock:true,da:'GR-ZONE',a:'GI-ZONE'}]}});
+good('cross02',{wm:{compiti:[{tipo:'PICK',stato:'confermato',crossDock:true,da:'GR-ZONE',a:'GI-ZONE',creato:'2027-01-21'}]}});
 bad('cross02',{wm:{compiti:[{tipo:'PICK',stato:'aperto',crossDock:true,da:'GR-ZONE',a:'GI-ZONE'}]}});
 const unsupported=api.steps.filter(s=>s.integrazioneMancante);
 unsupported.forEach(s=>{
   assert.equal(s.fatto(e({sped:{scambioPallet:[{tipo:'uscita',qta:20,vettore:'V1'}]}})),false,
                s.id+' must be locked pending integrated adapter');
 });
-const c={numero:'INV-001',tipo:'rotazione',selezione:'A',stato:'creato',
+const c={numero:'INV-001',tipo:'rotazione',selezione:'A',stato:'creato',data:'2027-01-21',
   w5Cycle:{planner:'Marco',approved:null,posted:null},
   righe:[{riconta:false,conta1:null,conta2:null,libro:50}]};
 good('cyc01',{wm:{inventari:[c]}});

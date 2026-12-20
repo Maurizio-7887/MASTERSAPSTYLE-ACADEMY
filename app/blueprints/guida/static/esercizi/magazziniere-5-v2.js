@@ -58,64 +58,60 @@
     versioneVerifica:'w5-january-v2-bridge',
     fatto:function(h){return false;} // Server controls this, never browser checks.
   });
-  // Each added step is inserted in the matching operational area, not dumped
-  // after the exam. The original relative order remains unchanged.
-  var groups={
-    'Sicurezza':'UF 10 · 0 · Avvio',
-    'Qualità':'UF 8 · 2 · Acquisto e ricevimento',
-    'Reso fornitore':'UF 8 · 2 · Acquisto e ricevimento',
-    'FEFO':'UF 10 · 6 · Spedizione a ondate',
-    'Conto lavoro':'UF 10 · 3 · Produzione',
-    'Reintegro picking':'UF 10 · 4 · Movimenti interni',
-    'Inventario ciclico':'UF 9 · 9 · Inventario',
-    'Trasporti':'UF 10 · 8 · Spedizione standard',
-    'EPAL':'UF 10 · 6 · Spedizione a ondate',
-    'Cross docking':'UF 10 · 6 · Spedizione a ondate',
-    'Estero':'UF 10 · 8 · Spedizione standard'
+  // Fase 2: ogni passo nuovo si inserisce dopo un passo storico preciso (ancora = inizio del titolo) e poi tutta la
+  // guida si ordina per data, stabile: l'allieva lavora giorno per giorno dal 04/01 al 28/01. A parità di data vale
+  // l'ordine delle ancore. Le date e i testi concreti arrivano da MSA_W5V2_DATI (magazziniere-5-v2-gennaio.js).
+  var dopo={
+    safe01:'Leggi la mappa',safe02:'Leggi la mappa',safe03:'Leggi la mappa',safe05:'Leggi la mappa',
+    qm01:'ME21N: ordina',qm02:'ME21N: ordina',qm03:'ME21N: ordina',qm04:'ME21N: ordina',qm05:'ME21N: ordina',
+    ret01:'ME21N: ordina',ret02:'ME21N: ordina',ret03:'ME21N: ordina',ret04:'ME21N: ordina',
+    sub01:'CO11N: conferma la fase Taglio',sub02:'CO11N: conferma la fase Taglio',sub03:'CO11N: conferma la fase Taglio',
+    safe04:'RF: porta il pallet in quarantena',safe06:'RF: porta il pallet in quarantena',
+    rep01:'RF: conferma i trasferimenti dello slotting',rep02:'RF: conferma i trasferimenti dello slotting',rep03:'RF: conferma i trasferimenti dello slotting',
+    pod01:'Piano di carico',
+    pod02:'Partenza: uscita merci',pod03:'Partenza: uscita merci',epal01:'Partenza: uscita merci',
+    pod04:'Beta rende 10 transenne',pod05:'Beta rende 10 transenne',
+    cyc01:'Classificazione ABC',cyc02:'Classificazione ABC',cyc03:'Classificazione ABC',
+    sub04:'Classificazione ABC',sub05:'Classificazione ABC',cross01:'Classificazione ABC',cross02:'Classificazione ABC',
+    cross03:'Classificazione ABC',int01:'Classificazione ABC',int02:'Classificazione ABC',
+    fefo01:'Classificazione ABC',fefo02:'Classificazione ABC',fefo03:'Classificazione ABC',epal02:'Classificazione ABC',epal03:'Classificazione ABC',
+    fefo04:'Classificazione ABC',
+    epal04:'Monitor: quadratura'
   };
-  // Alcune aree hanno senso solo dopo un fatto preciso del mese: si inseriscono dopo quel passo storico.
-  var ancore={'EPAL':'Partenza: uscita merci','Trasporti':'Partenza: uscita merci'};
-  original.forEach(function(p){Object.keys(ancore).forEach(function(a){if(p.titolo.indexOf(ancore[a])===0)groups[a]='@'+p.titolo;});});
-  var planned=new Map(),num=0;
+  var DATI=root.MSA_W5V2_DATI||{},planned=new Map(),num=0;
   extra.steps.forEach(function(s){
-    var area=(s.g||'').replace(/^GENNAIO V2 · /,'');
-    var target=groups[area];
-    if(!target)throw Error('Area v2 non assegnata: '+area);
-    if(!planned.has(target))planned.set(target,[]);
+    var k=s.id.replace(/^w5v2-/,''),a=dopo[k],d=DATI[s.id]||{};
+    if(!a)throw Error('Passo v2 senza ancora: '+s.id);
     var item=clone(s);
-    item.g='GENNAIO V2 · '+area;
     item.pannelloAutomatico=true;
-    item.data=target.includes('0 ·')?'04/01/2027':
-              area==='Qualità'||area==='Reso fornitore'?'07/01/2027':
-              area==='Conto lavoro'?'11/01/2027':
-              area==='Reintegro picking'?'13/01/2027':
-              area==='FEFO'||area==='Cross docking'?'14/01/2027':
-              area==='Trasporti'||area==='EPAL'?'15/01/2027':
-              area==='Estero'?'21/01/2027':
-              area==='Inventario ciclico'?'27/01/2027':'14/01/2027';
+    // dati concreti del mese, mai il controllo
+    ['titolo','percorso','campi','attesa','data','nota'].forEach(function(x){if(d[x])item[x]=d[x];});
+    if(d.ep)item.dove={ep:d.ep};
+    if(!/^\d\d\/01\/2027$/.test(item.data||''))throw Error('Passo v2 senza data di Gennaio: '+s.id);
     item.fatto=s.fatto;
-    // dati concreti del mese (magazziniere-5-v2-gennaio.js), mai il controllo
-    var dati=(root.MSA_W5V2_DATI||{})[s.id];
-    if(dati){['campi','attesa','data'].forEach(function(k){if(dati[k])item[k]=dati[k];});}
-    item.nota=(s.nota||'')+' La verifica richiede l’operazione realmente registrata: non basta leggere o premere Avanti.';
-    planned.get(target).push(item);num++;
+    item.nota=(item.nota?item.nota+' ':'')+'La verifica richiede l’operazione realmente registrata: non basta leggere o premere Avanti.';
+    if(!planned.has(a))planned.set(a,[]);
+    planned.get(a).push(item);num++;
   });
   if(num!==44)throw Error('Passi aggiuntivi non quadrati');
-  // Insert at first encounter of area, except introduction (after bridge).
+  // a parità di ancora vale l'ordine delle chiavi di «dopo» (la trama), non quello del manifest
+  var ordine=Object.keys(dopo);
+  planned.forEach(function(items){items.sort(function(x,y){return ordine.indexOf(x.id.replace(/^w5v2-/,''))-ordine.indexOf(y.id.replace(/^w5v2-/,''));});});
   var inserted=new Set(),merged=[];
-  original.forEach(function(p,i){
+  original.forEach(function(p){
     merged.push(p);
-    for(const [key,items] of planned){
-      if(inserted.has(key)||(key.charAt(0)==='@'?p.titolo!==key.slice(1):p.g!==key))continue;
-      if(key==='UF 10 · 0 · Avvio'&&i<1)continue;
-      // Original stage's first step exists before the additions, to preserve
-      // narrative continuity and all internal references.
-      merged.push.apply(merged,items);
-      inserted.add(key);
+    for(const [a,items] of planned){
+      if(inserted.has(a)||String(p.titolo).indexOf(a)!==0)continue;
+      merged.push.apply(merged,items);inserted.add(a);
     }
   });
   if(inserted.size!==planned.size||merged.length!==126)
-    throw Error('Composizione Gennaio V2 incompleta: '+merged.length+'/126');
+    throw Error('Composizione Gennaio V2 incompleta: '+merged.length+'/126 · ancore non trovate: '+
+      Array.from(planned.keys()).filter(function(a){return !inserted.has(a);}).join(', '));
+  var iso=function(d){var x=String(d||'').split('/');return x.length===3?x[2]+'-'+x[1]+'-'+x[0]:'';};
+  var testa=merged.slice(0,2),corpo=merged.slice(2).map(function(p,i){return {p:p,i:i,d:iso(p.data)};});
+  corpo.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:a.i-b.i;});
+  merged=testa.concat(corpo.map(function(x){return x.p;}));
   var ids=new Set();
   merged.forEach(function(p,i){
     var id=p.id||'original-'+i;

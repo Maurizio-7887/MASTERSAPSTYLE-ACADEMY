@@ -216,7 +216,7 @@ def piano_continuita(raw, config=None):
 # ---------------------------------------------------------------------------
 
 ZONE_TRANSITO = ("GR-ZONE", "GI-ZONE", "Q-ZONE", "PSA-L1", "DIFF")
-FERRO_MIN_KG, FERRO_MAX_KG = 353, 851   # sotto: la conta finale non regge; sopra: a fine mese il ferro non scende sotto 500 kg
+FERRO_MIN_KG, FERRO_MAX_KG = 505, 1003   # sotto: la conta finale non regge; sopra: a fine mese il ferro non scende sotto 500 kg
 
 
 def profilo_gennaio(raw, config=None):
@@ -237,17 +237,21 @@ def profilo_gennaio(raw, config=None):
     acq, reso = config.ACQUISTO_FERRO["qta"], config.RESO_QUALITA["qta"]
     consumo = sum(o["qta"] * config.DISTINTA_FERRO_KG[o["materiale"]] for o in config.ORDINI_CLIENTI)
     dopo_prod = ferro + acq - reso - consumo
-    conta = dopo_prod - 12
+    dopo_terzista = dopo_prod - config.CONTO_LAVORO["kg"]
+    conta = dopo_terzista - config.DIFFERENZA_FERRO_KG
+    kit = int(round(sum(_num(q.get("qta")) for q in kit_w100)))
     return {
         "ferro": ferro,
         "ubic": (ferro_q[0].get("ubic") if ferro_q else "F-02"),
         "lotti": [{"lotto": l, "qta": int(round(lotti[l]))} for l in ordine],
-        "kitW100": int(round(sum(_num(q.get("qta")) for q in kit_w100))),
+        "kitW100": kit,
+        "kitDep": kit + config.INVENTARIO_CICLICO["differenza_kit"],
         "ubicKit": (kit_w100[0].get("ubic") if kit_w100 else "03-05-2"),
         "kitD200": int(round(sum(_num(q.get("qta")) for q in quant if q.get("mat") == "SL-TAGLIO" and q.get("ubic") == "D200"))),
         "dopoEntrata": ferro + acq,
         "dopoReso": ferro + acq - reso,
         "dopoProd": dopo_prod,
+        "dopoTerzista": dopo_terzista,
         "conta": conta,
         "proposta": config.SCORTA_RIORDINO_FERRO["max"] - conta,
     }
@@ -287,8 +291,9 @@ def requisiti_gennaio(raw):
     if abs(_num(g.get("FERRO")) - ferro) > 1e-6:
         out.append("Contabilità e ubicazioni del ferro non quadrano: chiarire prima di Gennaio.")
     kit = [q for q in quant if q.get("mat") == "SL-TAGLIO" and q.get("ubic") != "D200"]
-    if not kit:
-        out.append("Non ci sono kit SL-TAGLIO a magazzino: il trasferimento al deposito esterno non avrebbe merce.")
+    if sum(_num(q.get("qta")) for q in kit) < 2:
+        out.append("A magazzino ci sono meno di 2 kit SL-TAGLIO: dopo l'inventario a rotazione (−1 kit) il "
+                   "trasferimento al deposito esterno non avrebbe merce.")
     elif len({q.get("ubic") for q in kit}) > 1:
         out.append("I kit SL-TAGLIO sono su più ubicazioni: a fine Dicembre devono stare in un'unica ubicazione.")
     return out

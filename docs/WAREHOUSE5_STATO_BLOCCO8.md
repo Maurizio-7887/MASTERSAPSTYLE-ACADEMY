@@ -114,3 +114,38 @@ Prossime fasi: 1 continuità vera (numeri calcolati dai saldi della singola alli
   (segnaposto §…§) e i controlli (conta finale) con i numeri dell'allieva; senza profilo vale la fixture.
 - Collaudo su tre finali di Dicembre (`MSA_DICEMBRE_VARIANTE` = fixture, ferro600, kit18): 777 controlli, 0 errori ciascuno;
   il profilo usato dal collaudo è calcolato dal codice Python del server.
+
+## Fase 2 completata — 20/12/2026 (ramo `feature/warehouse-5-fase2-claude`)
+
+Trama di Gennaio giorno per giorno, tutti i 126 passi in ordine di calendario e **tutti i 44 passi nuovi giocati sui
+motori veri** (prima ne erano collaudati 9 su 44; gli altri 35 solo su stati costruiti a mano).
+
+- 04/01 sicurezza (DPI, preuso C01, portata della cella dei kit, pedoni). 13/01 il carrello C01 urta il pallet di TR-ALTA:
+  controllo «non idoneo» con il difetto (safe04) e passaggio di consegne al turno 2 (safe06).
+- 11/01 Bau Alpen (C510) ordina 19 TR-STD per il 22/01. La linea è piena: le fa l'Officina Tosi (F498) in conto lavoro
+  con il nostro ferro (ordine L 9,50 €/pz, 541 di 152 kg). 21/01 entrata 101 + 543; differenza PRD −271,70 € nel conto 63.
+  **Cambia la decisione sui kit della Fase 0**: il gestionale non ha SL-PIEGA né distinte modificabili, quindi i kit
+  restano a scorta e Tosi lavora il ferro (unico conto lavoro possibile senza cambiare le anagrafiche).
+- 13/01 reintegro: 01-04-1 posto di picking delle TR-STD (min 0 / max 50), missione e conferma RF.
+- 15/01 TMS prima del carico (giro Beta → Delta), arrivo, POD di Beta con riserva sulle 10 saldature, POD di Delta,
+  rientro; EPAL: 6 usciti con V10. 18/01 il reso di Beta è collegato alla consegna con POD (pod04) e consuntivo 404,60 €.
+- 21/01 inventario a rotazione della classe C (W5_CYCLE): manca 1 kit, riconta di un collega, approvazione di un terzo,
+  LI20/LI21 (711 di 14,60 €). Al deposito D200 vanno i kit rimasti (profilo `kitDep`).
+- 21/01 cross-docking: le 19 transenne di Tosi vanno da GR-ZONE a GI-ZONE senza scaffale; 22/01 imballo, trasporto V20,
+  partenza, CMR-2027-001 (253 kg, IT → AT) e verifica ADR «non applicabile».
+- 22/01 il fornitore richiama la colata di Dicembre più recente (al posto del FEFO, che con il ferro non ha senso):
+  tracciabilità → Beta e Comune di Gamma, richiamo aperto, due riscontri; 25/01 conferme scritte; il richiamo resta
+  aperto. Gli ID restano `fefo01–04` per pannello docente ed esame, l'allieva non li vede.
+- 22/01 rientro di 4 EPAL e saldo 2; 28/01 contestazione dei 2 EPAL.
+- Numeri personali: ferro finale = ferro di Dicembre − 504 kg (fixture 728 → 224), riordino 3.000 − conta (2.776).
+  Requisito ferro di fine Dicembre ora 505–1003 kg; almeno 2 kit in W100.
+- Compositore: ogni passo nuovo ha un'ancora (passo storico) e una data; poi tutta la guida si ordina per data.
+- Validatori server riscritti per safe04, fefo01–04 (richiamo), pod04 (reso + POD), sub03 (documento d'invio, resta
+  dopo il 543), cyc02 (contatori letti sulle righe); testi e aiuti dei 44 passi con i dati della trama.
+- Esame (provvisorio, da rifare in Fase 4): l'evento «carrello che urta» al posto del pallet rotto, nuovo evento «avviso
+  del fornitore su una colata» (fefo01).
+- Collaudo: `tests/esercizio-gennaio-v2.js` gioca tutto il mese, controlla che l'ordine delle operazioni sia quello della
+  guida e che i numeri nei testi siano quelli del gestionale: 1033 controlli, 0 errori su fixture, ferro600, kit18.
+  Il test Python verifica che il server riconosca **tutti e 44** i passi sui tre finali di Dicembre.
+
+Restano: Fase 3 (simulatori come consulenti), Fase 4 (esame nuovo). Interruttore V2 spento.

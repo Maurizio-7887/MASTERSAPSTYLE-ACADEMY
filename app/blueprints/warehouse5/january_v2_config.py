@@ -41,9 +41,26 @@ DISTINTA_FERRO_KG = {"TR-STD": 8, "TR-ALTA": 10, "TR-PED": 9}
 # restano a scorta e a fine mese vanno tutti nel deposito esterno D200.
 SEMILAVORATI = {}
 
+# Ordine estero dell'11/01: la linea è piena, le 19 transenne le fa l'Officina Tosi in conto lavoro
+# con il nostro ferro (8 kg × 19 = 152 kg mandati con il 541) e il 21/01 vanno dritte in spedizione (cross-docking).
+ORDINE_ESTERO = {"rif": "BAU-ALPEN-GEN", "cliente": "C510", "nome": "Bau Alpen GmbH", "materiale": "TR-STD",
+                 "qta": 19, "ordine": "2027-01-11", "consegna": "2027-01-22", "resa": "DAP Innsbruck",
+                 "vettore": "V20", "cmr": "CMR-2027-001"}
+CONTO_LAVORO = {"fornitore": "F498", "nome": "Officina Meccanica Tosi Snc", "materiale": "TR-STD", "qta": 19,
+                "prezzo_lavorazione": 9.5, "componente": "FERRO", "kg": 19 * DISTINTA_FERRO_KG["TR-STD"],
+                "invio": "2027-01-11", "rientro": "2027-01-21"}
+# Inventario a rotazione della classe C (kit SL-TAGLIO) del 21/01: ne manca 1
+INVENTARIO_CICLICO = {"classe": "C", "data": "2027-01-21", "differenza_kit": -1}
+# Richiamo del fornitore sulla colata di Dicembre più recente (22/01): le transenne sono da Beta e Gamma
+RICHIAMO = {"materiale": "FERRO", "data": "2027-01-22", "clienti": ["C100", "C300"]}
+# Interscambio EPAL con il vettore V10 del 15/01: 6 usciti, 4 rientrati il 22/01, 2 contestati il 28/01
+EPAL = {"vettore": "V10", "usciti": 6, "rientrati": 4, "contestati": 2}
+# Differenza dell'inventario di fine mese sul ferro (27/01)
+DIFFERENZA_FERRO_KG = 12
+
 # Soglia minima di ferro che deve restare a fine mese (scorta di sicurezza didattica)
 SCORTA_MINIMA_FERRO = 0
-# A fine Gennaio, con l'inventario (−12 kg), restano 376 kg: sotto la nuova minima di 500 kg
+# A fine Gennaio, dopo il conto lavoro (−152 kg) e l'inventario (−12 kg), il ferro è sotto la minima di 500 kg
 SCORTA_RIORDINO_FERRO = {"min": 500, "max": 3000}
 
 # Testi di Virgilio all'inizio di ogni macro-fase di Gennaio V2
@@ -57,21 +74,22 @@ FASI_VIRGILIO = {
     "Reso fornitore": ("Il controllo qualità ha scartato i tubi piegati. Quella merce è ancora nostra "
                        "a magazzino ma non è utilizzabile: si preleva, si prepara il DDT di reso e si "
                        "registra il 122, che la scarica e riduce il debito verso il fornitore."),
-    "FEFO": ("Con la merce buona a scaffale imposti come uscire: i lotti con scadenza o più vecchi "
-             "escono per primi. Non basta saperlo, la regola va salvata nel gestionale."),
-    "Conto lavoro": ("Una parte della lavorazione la fa un terzista. Il ferro esce con il 541 ma resta "
-                     "nostro: lo vedi nello stock presso il fornitore finché il lavorato non rientra "
-                     "con il 101 e il consumo 543."),
-    "Reintegro picking": ("Gli ordini di Beta, Delta e Gamma svuotano le ubicazioni di picking: prima "
-                          "che restino vuote le riempi dalla riserva con una missione di reintegro."),
-    "Inventario ciclico": ("A metà mese non si chiude il magazzino: si contano a rotazione le "
-                           "ubicazioni importanti, con riconta di un secondo operatore e approvazione."),
+    "Richiamo lotto": ("Il fornitore avvisa che una colata di Dicembre ha il certificato sbagliato. Il ferro è "
+                       "già diventato transenne e le transenne sono dai clienti: la tracciabilità ti dice "
+                       "dove sono finite, il richiamo le blocca e tu avvisi i clienti uno per uno."),
+    "Conto lavoro": ("Bau Alpen, in Austria, ordina 19 transenne ma la linea è piena fino al 13. Le fa "
+                     "l'Officina Tosi con il nostro ferro: il ferro esce con il 541 ma resta nostro, lo vedi "
+                     "nello stock presso il fornitore finché le transenne non rientrano con il 101 e il 543."),
+    "Reintegro picking": ("Le transenne sono a scaffale. Domani partono le ondate: prepari vicino alla baia "
+                          "un posto di picking che il sistema riempie dalla riserva quando scende al minimo."),
+    "Inventario ciclico": ("A metà mese non si chiude il magazzino: si conta a rotazione una classe ABC, "
+                           "con riconta di un secondo operatore e approvazione di un terzo."),
     "Trasporti": ("La merce è pronta: pianifichi il viaggio con il vettore, registri partenza, arrivo "
                   "e la prova di consegna firmata. Se il cliente contesta, il reclamo parte dal POD."),
     "EPAL": ("Con la merce escono anche i bancali EPAL a rendere: sono soldi. Registri quanti escono e "
              "quanti rientrano per vettore e riconcili il saldo."),
-    "Cross docking": ("Una consegna urgente: la merce appena ricevuta va direttamente in spedizione, "
-                      "dalla zona ricevimento alla zona uscita, senza passare dallo scaffale."),
-    "Estero": ("Ultima spedizione verso l'estero: servono la lettera di vettura CMR e la verifica "
-               "delle regole ADR, che si riconoscono e si segnalano al responsabile."),
+    "Cross docking": ("Le 19 transenne di Tosi sono già vendute a Bau Alpen: dalla zona ricevimento vanno "
+                      "direttamente alla zona spedizione, senza passare dallo scaffale."),
+    "Estero": ("Il camion per l'Austria parte: servono la lettera di vettura CMR e la verifica ADR del "
+               "carico, che si fa e si scrive anche quando la merce non è pericolosa."),
 }
