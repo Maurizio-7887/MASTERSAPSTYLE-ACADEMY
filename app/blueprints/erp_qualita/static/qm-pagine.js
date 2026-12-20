@@ -52,7 +52,7 @@
         L.tabella(['Consegna','Riscontro simulato','Nota'],c.report.clienti.map(x=>[e(x.consegna),e(c.risposte[x.consegna]?.esito||'da contattare'),e(c.risposte[x.consegna]?.nota||'—')]),'Nessun cliente identificato.')+
         (c.stato==='aperto'?'<p>Usa Reverse Logistics per il rientro 651 autorizzato; il richiamo non registra un reso fittizio.</p>':'')+'</details>').join(''):'<p>Nessun richiamo aperto.</p>')+
       (t.richiami.some(c=>c.stato==='aperto')?
-      L.modulo('trcontact',[['pratica','Fascicolo aperto','select',t.richiami.find(c=>c.stato==='aperto').id,t.richiami.filter(c=>c.stato==='aperto').map(c=>[c.id,c.id])],['consegna','Numero di consegna LF','text',''],['esito','Esito','select','contattato',[['contattato','Contattato (simulazione)'],['confermato','Confermato dal cliente (simulazione)']]],['nota','Evidenza / nota','text',''],['data','Data','date',d]],[['contact','Registra riscontro']])+
+      L.modulo('trcontact',[['pratica','Fascicolo aperto','select',t.richiami.find(c=>c.stato==='aperto').id,t.richiami.filter(c=>c.stato==='aperto').map(c=>[c.id,c.id])],['consegna','Numero di consegna LF','text',''],['riscontro','Esito','select','contattato',[['contattato','Contattato (simulazione)'],['confermato','Confermato dal cliente (simulazione)']]],['nota','Evidenza / nota','text',''],['data','Data','date',d]],[['contact','Registra riscontro']])+
       L.modulo('trclose',[['pratica','Fascicolo aperto','select',t.richiami.find(c=>c.stato==='aperto').id,t.richiami.filter(c=>c.stato==='aperto').map(c=>[c.id,c.id])],['data','Data','date',d],['nota','Verbale di riconciliazione','text','']],[['close','Chiudi fascicolo (senza sbloccare)']]):''));
     return out;
   }
@@ -60,7 +60,8 @@
     L.collega(radice,'trp',{prev:i=>'<!--info-->'+trDettaglio(QM.trPreview(i)),open:conEsito('trp',{open:QM.trOpen}).open},rendi);
     L.collega(radice,'trcfg',conEsito('trcfg',{cfg:QM.trConfig}),rendi);
     L.collega(radice,'trexp',conEsito('trexp',{exp:QM.trSetExpiry}),rendi);
-    L.collega(radice,'trcontact',conEsito('trcontact',{contact:QM.trContact}),rendi);
+    // Il suffisso -esito è riservato al messaggio: il campo usa riscontro.
+    L.collega(radice,'trcontact',conEsito('trcontact',{contact:i=>QM.trContact({...i,esito:i.riscontro})}),rendi);
     L.collega(radice,'trclose',conEsito('trclose',{close:QM.trClose}),rendi);
   }
   function configurazioni(){
