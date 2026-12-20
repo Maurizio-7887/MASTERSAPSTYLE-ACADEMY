@@ -13,11 +13,12 @@ let memoria = null, ultima = null;   // il localStorage passa da una pagina all'
 function apri(bp, pagina) {
   if (ultima) memoria = ultima.localStorage.getItem(CHIAVE) || memoria;
   if (ultima) ultima.close();
-  const w = new JSDOM('<!doctype html><body><div id="lab"></div></body>', {url: 'https://sim.local/vuoto/s4/', runScripts: 'outside-only'}).window;
+  const w = new JSDOM('<!doctype html><body><div id="lab"></div></body>', {url: 'https://sim.local/vuoto/s4/?esercizio_guida=magazziniere-5', runScripts: 'outside-only'}).window;
   ultima = w;
   if (memoria) w.localStorage.setItem(CHIAVE, memoria);
   w.confirm = () => true;
   w.LAB_PAGINA = {chiave: CHIAVE, pagina: pagina, slot: 'erp-ft'};
+  w.MSA_CORSO_GUIDA = 'magazziniere-5'; // configurazione del server, prima dei moduli ERP
   LOGICA.concat(['app/blueprints/' + bp + '/static/' + PAGINE[bp]]).forEach(f => w.eval(R(f)));
   w.MSA_GUIDA = {esercizio:'magazziniere-5', chiave:CHIAVE, versione:'vuoto', url:{}};
   if (fs.existsSync(path.join(__dirname,'..','app/blueprints/guida/static/esercizi/magazziniere-5.js'))) w.eval(R('app/blueprints/guida/static/esercizi/magazziniere-5.js'));
@@ -106,9 +107,11 @@ const scheda=(pp,s)=>{pp.lab.querySelector('.rf-schede button[data-s="'+s+'"]').
 const ordineDi = mat => p.S().produzione.find(o => o.materiale === mat).numero;
 
 const vicinoC = (conto, atteso, m) => { let t = 0; p.S().registrazioni.forEach(r => r.righe.forEach(x => { if (x.conto === conto) t += x.dareAvere === 'DARE' ? x.importo : -x.importo; })); vicino(Math.round(t * 100) / 100, atteso, m + ' (conto ' + conto + ')'); };
-const QUIZ = process.argv[2] === 'senza-quiz' ? 'no' : 'si';
+// Il corso Magazziniere è solo operativo (verificaRagioneria:false).
+// Conserva l'argomento storico «senza-quiz» usato da npm, ma anche senza argomenti simula il corso reale.
+const QUIZ = 'no';
 // ── UF 10 · avvio ──
-p = apri('erp_dati','avvio'); p.fai('lg',{data:'2027-01-04',quiz:QUIZ}); ok(/Percorso logistico avviato/.test(p.testo()),'percorso logistico avviato'); fino('Avvia il percorso logistico');
+p = apri('erp_dati','avvio'); p.fai('lg',{data:'2027-01-04',quiz:QUIZ}); ok(/Percorso magazzino già avviato/.test(p.testo()) && p.S().percorso==='logistica','percorso logistico avviato'); fino('Avvia il percorso logistico');
 ok(p.S().quizContabile === (QUIZ === 'no' ? false : undefined), 'ricostruzione delle scritture ' + QUIZ);
 vicinoC('13',22785,'prodotti finiti in apertura');
 p = apri('erp_magazzino','struttura'); p.fai('at',{data:'2027-01-04'}); fino('Attiva il magazzino'); ok(p.S().wm.quant.length===14,'14 UdC create');
