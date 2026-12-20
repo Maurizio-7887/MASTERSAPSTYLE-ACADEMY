@@ -186,6 +186,19 @@ class W5GennaioTentativo(db.Model):
     data = db.Column(db.DateTime, default=adesso, nullable=False)
 
 
+class W5ConsulenzaRisultato(db.Model):
+    """Solo consigli didattici; nessuna modifica alle scritture ERP degli allievi."""
+    __tablename__ = "w5_consulenza_risultato"
+    id = db.Column(db.Integer, primary_key=True)
+    utente_id = db.Column(db.Integer, db.ForeignKey("utente.id", ondelete="CASCADE"), nullable=False, index=True)
+    simulatore = db.Column(db.String(30), nullable=False, index=True)
+    data_operativa = db.Column(db.String(10), nullable=False)
+    contesto = db.Column(db.Text, nullable=False)
+    risultato = db.Column(db.Text, nullable=False)
+    esito = db.Column(db.String(30), nullable=False)
+    creato = db.Column(db.DateTime, nullable=False, default=adesso)
+
+
 class W5EsamePratico(db.Model):
     """Esame pratico finale Magazziniere 5.0: fotografia ERP all'inizio, esito alla consegna.
     Tabella nuova e separata: non tocca StatoLavoro né l'avanzamento delle guide."""
