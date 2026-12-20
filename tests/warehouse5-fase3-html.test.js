@@ -11,7 +11,7 @@ for(const name of ['robot_wms','asrs','smart_picking','yard_management','vision_
  assert.doesNotMatch(html,/<input[^>]*type=["']file/i,name);
  assert.match(html,/function carica\(\)\{return null;\}/,name);
  assert.match(html,/function salva\(/,name);
- const scripts=[...html.matchAll(/<script(?:[^>]*)>([\\s\\S]*?)<\\/script>/g)];
+ const scripts=[...html.matchAll(/<script(?:[^>]*)>([\s\S]*?)<\/script>/g)];
  assert.ok(scripts.length>0,name+' deve contenere il motore');
  for (const script of scripts) new vm.Script(script[1],{filename:name+'.html'});
 
