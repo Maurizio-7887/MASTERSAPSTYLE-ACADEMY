@@ -52,6 +52,41 @@ def registra_progresso(esercizio):
     dati = payload.get("passi")
     if not isinstance(dati, list) or len(dati) != totale:
         return jsonify(errore="lista passi non valida"), 400
+    if esercizio == "magazziniere-5-v2":
+        from ..warehouse5.january_v2_validators import PASSI as W5_PASSI
+        from ...db import W5GennaioBase
+        # Deriva l'identità dal dizionario di 44 passi esistenti sul SERVER,
+        # non dall'ID inviato dal browser. Niente spunte falsificate.
+        if totale != 126:
+            return jsonify(errore="Il percorso Gennaio V2 deve avere 126 passi"), 400
+        v2_attesi = {p.id_manifest: p for p in W5_PASSI}
+        v2_titoli = {p.titolo for p in W5_PASSI}
+        v2_ricevuti = []
+        for s in dati:
+            pid = str(s.get("id") or "")
+            title = str(s.get("titolo") or "")
+            if pid in v2_attesi:
+                if title != v2_attesi[pid].titolo:
+                    return jsonify(errore="Il titolo della prova non coincide col percorso"), 400
+                v2_ricevuti.append(pid)
+            elif title in v2_titoli or pid.startswith("w5v2-") and pid not in (
+                    "w5v2-continuita-dicembre", "w5v2-wms-invariato"):
+                return jsonify(errore="Identità del passo Gennaio V2 non valida"), 400
+        if set(v2_ricevuti) != set(v2_attesi) or len(v2_ricevuti) != 44:
+            return jsonify(errore="Il percorso dei 44 passi non è completo"), 400
+        baseline_v2 = db.session.get(W5GennaioBase, u.id)
+        now_v2 = StatoLavoro.query.filter_by(utente_id=u.id, versione="erp-ft").first()
+        if baseline_v2 is None or now_v2 is None:
+            return jsonify(errore="Fotografia Gennaio o stato ERP assenti"), 409
+        import json
+        try:
+            before_v2 = json.loads(baseline_v2.base)
+            after_v2 = json.loads(now_v2.dati)
+            from ..warehouse5.continuity_audit import piano_continuita
+            bridge_ok = bool(piano_continuita(before_v2).get("fattibile")
+                             and (before_v2.get("wm") or {}).get("attivo"))
+        except (ValueError, TypeError, KeyError):
+            return jsonify(errore="Raccordo Dicembre non verificabile"), 409
     row = _avanzamento(u, esercizio, versione)
     approvati = (row.osservazioni or {}) if row else {}
     cleaned = {}
@@ -65,25 +100,20 @@ def registra_progresso(esercizio):
             return jsonify(errore="verifica docente non presente"), 403
         # Il browser non può attribuire la spunta operativa del Gennaio V2:
         # la prova del passo deve essere valida sullo stato ERP salvato.
-        if esercizio == "magazziniere-5-v2" and str(step.get("id") or "").startswith("w5v2-"):
-            from ..warehouse5.january_v2_validators import passo as w5_passo
-            from ..warehouse5.january_v2_step_routes import _riferimento_passo
-            from ...db import W5GennaioBase
-            p = w5_passo(str(step.get("id")))
-            if p is not None:
-                if status in ("auto", "mano", "docente"):
-                    base_v2 = db.session.get(W5GennaioBase, u.id)
-                    row_v2 = StatoLavoro.query.filter_by(utente_id=u.id, versione="erp-ft").first()
-                    if base_v2 is None or row_v2 is None:
-                        return jsonify(errore="Manca una fotografia o uno stato ERP per il passo"), 409
-                    import json
-                    try:
-                        before = _riferimento_passo(u.id, p.id, json.loads(base_v2.base))
-                        after = json.loads(row_v2.dati)
-                        if not set(p.prova(after)) - set(p.prova(before)):
-                            return jsonify(errore="Il passo non è ancora verificato sul server."), 409
-                    except (ValueError, TypeError, KeyError):
-                        return jsonify(errore="Controllo ERP non leggibile."), 409
+        if esercizio == "magazziniere-5-v2":
+            step_id = str(step.get("id") or "")
+            if step_id in ("w5v2-continuita-dicembre", "w5v2-wms-invariato"):
+                if status in ("auto", "mano", "docente") and not bridge_ok:
+                    return jsonify(errore="Non è ancora verificata la continuità con Dicembre"), 409
+            elif step_id in v2_attesi and status in ("auto", "mano", "docente"):
+                from ..warehouse5.january_v2_step_routes import _riferimento_passo
+                p = v2_attesi[step_id]
+                try:
+                    before = _riferimento_passo(u.id, p.id, before_v2)
+                    if not set(p.prova(after_v2)) - set(p.prova(before)):
+                        return jsonify(errore="Il passo non è ancora verificato sul server."), 409
+                except (ValueError, TypeError, KeyError):
+                    return jsonify(errore="Controllo ERP non leggibile."), 409
         cleaned[str(i)] = {
             "titolo": str(step.get("titolo") or "")[:220],
             "gruppo": str(step.get("gruppo") or "")[:90],

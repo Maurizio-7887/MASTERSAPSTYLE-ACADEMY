@@ -74,6 +74,23 @@ class ActivationTest(unittest.TestCase):
         with app.app_context():
             self.assertIsNone(db.session.get(W5GennaioBase,uid))
 
+    def test_progress_api_cannot_forge_new_step_by_omitting_id(self):
+        uid,c=allieva("w5-block8-progress-guard")
+        completed_december(uid)
+        with patch.dict(os.environ,{FLAG:"1"}):
+            self.assertEqual(c.post("/api/warehouse5/january-v2/activate",
+                 headers={"X-CSRF":token(c)}).status_code,200)
+        # 44 operational titles come from the server; deliberately omitting
+        # every ID must be rejected even if a browser claims 'auto'.
+        from app.blueprints.warehouse5.january_v2_validators import PASSI
+        items=[{"id":"","titolo":p.titolo,"gruppo":p.fase,"stato":"auto"} for p in PASSI]
+        items += [{"id":"legacy-"+str(i),"titolo":"Legacy "+str(i),"gruppo":"test","stato":""}
+                  for i in range(82)]
+        r=c.post("/api/guida/progresso/magazziniere-5-v2",
+                 json={"versione":"erp-ft","posizione":0,"totale":126,"passi":items},
+                 headers={"X-CSRF":token(c)})
+        self.assertEqual(r.status_code,400, r.get_data(as_text=True))
+
 
 if __name__=="__main__":
     unittest.main(verbosity=2)
