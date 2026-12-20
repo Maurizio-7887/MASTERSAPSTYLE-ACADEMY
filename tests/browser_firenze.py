@@ -111,7 +111,7 @@ def caso_browser(browser, base, nome, vp, risultati):
         pg.wait_for_load_state("networkidle")
         apri_guida(pg)
         meta = pg.evaluate("""() => ({
-            passi: MSA_ESERCIZIO.passi.map(p=>({titolo:p.titolo,g:p.g,punti:p.punti?.map(d=>({t:d.t,sel:d.sel,valore:d.valore})) || []})),
+            passi: MSA_ESERCIZIO.passi.map(p=>({titolo:p.titolo,g:p.g,automatico:!!p.fatto,punti:p.punti?.map(d=>({t:d.t,sel:d.sel,valore:d.valore})) || []})),
             blocchi: MSA_FASI_VIRGILIO_API.blocchi.map(b=>b.inizio)
         })""")
         assert len(meta["passi"]) == 33 and len(meta["blocchi"]) == 5
@@ -122,8 +122,14 @@ def caso_browser(browser, base, nome, vp, risultati):
                 pg.locator(".msa-fv-modale").wait_for(state="visible")
                 pg.screenshot(path=str(OUT / f"{nome}-{i:02d}-virgilio.png"))
                 pg.locator(".msa-fv-ok").click()
-            if not p["punti"]:
+            if not p["automatico"]:
+                # luce-automatica aggiunge anche punti di sola lettura
+                # all'introduzione: non hanno un selettore DOM da compilare.
+                assert all(d["t"] == "leggi" for d in p["punti"]), p["titolo"]
                 pg.locator(".msa-g-mano").first.click()
+                pg.wait_for_function("(i) => !!MSA_GUIDA_API.stati()[i]", arg=i)
+                continue
+            assert p["punti"], p["titolo"]
             for k, d in enumerate(p["punti"]):
                 el = pg.locator(d["sel"])
                 assert el.count() == 1, (p["titolo"], d["sel"], el.count())
@@ -152,7 +158,7 @@ def caso_browser(browser, base, nome, vp, risultati):
                 pg.screenshot(path=str(OUT / f"{nome}-{i:02d}-esito.png"))
         assert pg.evaluate("MSA_GUIDA_API.stati().every(Boolean)")
         n = pg.evaluate("MSA_STATO_CORRENTE().registrazioni.length")
-        assert n == sum(bool(p["punti"]) and not p["titolo"].startswith("Controllo finale") for p in meta["passi"])
+        assert n == sum(p["automatico"] and not p["titolo"].startswith("Controllo finale") for p in meta["passi"])
         pg.evaluate("async () => { await MSA_SALVA(); }")
         dati = attendi_server(uid, n)
         assert len(dati["msaFasi"]["servizi-amministrazione"]) == 5
