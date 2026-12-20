@@ -1,10 +1,13 @@
 name: Magazzino 5.0 - navigazione e anteprima
 on:
   push:
-    branches: [feature/warehouse-5-navigazione-chatgpt]
+    branches: [feature/warehouse-5-navigazione-chatgpt, feature/warehouse-5-ingresso-futuro-chatgpt]
     paths:
       - 'app/blueprints/portale/**'
       - 'app/blueprints/warehouse5/templates/**'
+      - 'app/static/css/warehouse5-ingresso.css'
+      - 'app/templates/simulatore/_shell.html'
+      - 'tests/test_magazzino_ingresso_futuro.py'
       - 'tests/test_magazzino_navigazione.py'
       - 'tests/browser_magazzino_navigazione.py'
       - '.github/workflows/warehouse5-navigazione.yml'
@@ -24,9 +27,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt pytest playwright
-      - run: python -m pytest -q tests/test_magazzino_navigazione.py tests/test_warehouse5_block8_activate.py
+      - run: python -m pytest -q tests/test_magazzino_ingresso_futuro.py tests/test_magazzino_navigazione.py tests/test_warehouse5_block8_activate.py
       - run: python tests/test_magazzino_lezioni.py
       - run: python tests/test_warehouse5.py
+      - run: python tests/test_tre_accessi_corsi.py
       - run: python -m playwright install --with-deps chromium
       - run: python tests/browser_magazzino_navigazione.py
       - uses: actions/upload-artifact@v4
