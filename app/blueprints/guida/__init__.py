@@ -59,7 +59,7 @@ def registra_progresso(esercizio):
         # non dall'ID inviato dal browser. Niente spunte falsificate.
         if totale != 126:
             return jsonify(errore="Il percorso Gennaio V2 deve avere 126 passi"), 400
-        v2_attesi = {p.id_manifest: p for p in W5_PASSI}
+        v2_attesi = {p.id: p for p in W5_PASSI}
         v2_titoli = {p.titolo for p in W5_PASSI}
         v2_ricevuti = []
         for s in dati:
