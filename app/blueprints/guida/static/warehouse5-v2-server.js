@@ -47,7 +47,7 @@
       var res=await fetch(endpoint+'stato',{credentials:'same-origin',cache:'no-store'});
       if(!res.ok)return;
       var d=await res.json();
-      (d.passi||[]).forEach(function(p){passed[p.id_manifest]=!!p.superato;});
+      (d.passi||[]).forEach(function(p){passed[p.id]=!!p.superato;});
       if(d.bridge_verificato===true){
         passed['w5v2-continuita-dicembre']=true;
         passed['w5v2-wms-invariato']=true;
