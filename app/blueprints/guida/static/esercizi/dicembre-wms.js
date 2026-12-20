@@ -1214,7 +1214,7 @@
        prepara: function (h) { var r = f24novembre(h); this.attesa = r.length ? scrittura(r) + ' (codici 2002 e 3813).' : 'Nessun acconto: le imposte 2026 non superano 20,66 €.';
          aggiorna(this, '2027-11-30', 'F24 30/11/2027 secondo acconto IRES e acconto IRAP 2027', 'F24-2027-11-30', r.map(function (x) { return x.concat(['', {'17.10': 'acconto IRES: credito verso l’Erario.', '17.20': 'acconto IRAP: credito verso l’Erario.', '10': 'il pagamento esce dalla banca.'}[x[0]]]); }), function (hh) { return pn(hh, '2027-11-30', f24novembre(hh)); }, [['Data documento e di registrazione', '30/11/2027'], ['Riferimento', 'F24-2027-11-30']]); },
        diagnosi: diagPN('2027-11-30', function (h) { return f24novembre(h); }, 'Gli importi vengono dalle tue imposte 2026 (metodo storico): la seconda metà dell’IRES e tutta l’IRAP.'),
-       fatto: function (h) { var r = f24novembre(h); return !r.length || pn(h, '2027-11-30', r); }},
+       fatto: function (h) { var r = f24novembre(h); return r.length > 0 && pn(h, '2027-11-30', r); }},
       {g: '18 · Il 2027 dell’ufficio amministrativo: settembre–dicembre', data: '16/12/2027', titolo: 'TFR: come funziona il fondo e perché il 16 dicembre non c’è acconto dell’imposta sostitutiva', dove: {ep: Ffi + 'mastro'}, percorso: 'FI → Contabilità → Mastro → conti 82 e 31',
        grande: 'Il TFR lo calcolano le paghe a ogni cedolino. Leggi nel mastro che cosa è già registrato; il 31/12 farai la rivalutazione e a febbraio verserai l’imposta sostitutiva.',
        campi: [['Conto 82 Trattamento di fine rapporto', 'quota di ogni mese: retribuzione ÷ 13,5 (art. 2120 c.c.), registrata con ogni cedolino'], ['Conto 31 Fondo TFR', 'la quota meno lo 0,50% che va all’INPS (D 82 / A 31 + A 28)'], ['Rivalutazione al 31/12', 'il fondo dell’anno prima cresce dell’1,5% fisso + 75% dell’aumento dei prezzi ISTAT (FOI) da dicembre a dicembre'], ['Imposta sostitutiva 17%', 'sulla rivalutazione; è del dipendente e si toglie dal fondo. Acconto il 16/12 (codice 1712: 90% della rivalutazione dell’anno prima, metodo storico), saldo il 16/02 (codice 1713)']],
@@ -1237,7 +1237,7 @@
          aggiorna(this, '2027-12-31', 'rivalutazione TFR 2027 e imposta sostitutiva 17%', 'TFR-RIV-2027', c.righe.map(function (x) { return x.concat(['', {'82': 'rivalutazione: costo del personale.', '31': 'il fondo cresce della rivalutazione meno l’imposta.', '29.20': 'imposta trattenuta, da versare entro il 16/02/2028.'}[x[0]]]); }),
            function (hh) { return pn(hh, '2027-12-31', tfr(hh).righe); }, [['Data documento e di registrazione', '31/12/2027'], ['Riferimento', 'TFR-RIV-2027']]); },
        diagnosi: diagPN('2027-12-31', function (h) { return tfr(h).righe; }, 'L’imposta non è un costo della società: si toglie dal fondo (Avere 31 più basso) e diventa debito verso l’Erario (29.20).'),
-       fatto: function (h) { var c = tfr(h); return c.riv <= 0 || pn(h, '2027-12-31', c.righe); }},
+       fatto: function (h) { var c = tfr(h); return c.riv > 0 && pn(h, '2027-12-31', c.righe); }},
       {g: '18 · Il 2027 dell’ufficio amministrativo: settembre–dicembre', data: '31/12/2027', titolo: 'Accantona il fondo garanzia sulle transenne vendute nel 2027', contabile: true, dove: {ep: Ffi + 'prima_nota'}, percorso: 'FI → Contabilità → Prima nota libera (F0718 / FB50)',
        grande: 'Sulle transenne vendute nel 2027 dai una garanzia di 24 mesi. L’esperienza dice che le riparazioni costano circa il 2% del venduto: lo stanzi adesso, nell’anno delle vendite.',
        campi: [['Documento', 'Prospetto di calcolo del 31/12/2027 approvato dall’amministratore: 2% dei ricavi 2027 di vendita delle transenne (conto 40)']],
@@ -1266,7 +1266,7 @@
          this.attesa = scrittura(r) + ' (codice 1713).';
          aggiorna(this, '2028-02-16', 'F24 16/02/2028 saldo imposta sostitutiva TFR 2027 (1713)', 'F24-2028-02-16', r, function (hh) { var q = tfr(hh).imp; return pn(hh, '2028-02-16', [['29.20', 'DARE', q], ['10', 'AVERE', q]]); }, [['Data documento e di registrazione', '16/02/2028'], ['Riferimento', 'F24-2028-02-16']]); },
        diagnosi: diagPN('2028-02-16', function (h) { var q = tfr(h).imp; return [['29.20', 'DARE', q], ['10', 'AVERE', q]]; }, 'L’importo è l’imposta trattenuta il 31/12/2027 sul conto 29.20.'),
-       fatto: function (h) { var q = tfr(h).imp; return q <= 0 || pn(h, '2028-02-16', [['29.20', 'DARE', q], ['10', 'AVERE', q]]); }},
+       fatto: function (h) { var q = tfr(h).imp; return q > 0 && pn(h, '2028-02-16', [['29.20', 'DARE', q], ['10', 'AVERE', q]]); }},
       {g: '19 · Il 2027 dell’ufficio amministrativo: febbraio 2028 e consegna', titolo: 'Consegna al docente il 2027 dell’ufficio amministrativo', dove: {ep: 'allievo.consegna'}, percorso: 'La mia area → Consegna il lavoro',
        campi: [['Lavoro', 'Sistema integrato'], ['Esercizio', 'Dicembre: dalla costituzione alla riapertura'], ['Nota', 'Spiega la differenza tra versamento in conto capitale e finanziamento soci, perché l’insoluto della Ri.Ba. non chiude il credito e perché l’acconto delle imposte è un credito e non un costo']],
        nota: 'Il bilancio 2026 consegnato prima resta identico: queste operazioni sono tutte del 2027 e del 2028.'}
