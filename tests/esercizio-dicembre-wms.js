@@ -516,7 +516,7 @@ vicinoS('33',-30.46,'riserva legale'); vicinoS('10',76161.78,'banca finale'); vi
 controlla('Fine');
 ok(p.w.WM4.aperti().length===0,'nessun compito aperto');
 const S = p.S();
-for (const passo of p.w.MSA_ESERCIZIO.passi.filter(x=>x.fatto)) ok(passo.fatto({S}), 'spunta automatica finale: '+passo.titolo);
+for (const passo of p.w.MSA_ESERCIZIO.passi.filter(x=>x.fatto && !x.cantiere)) ok(passo.fatto({S}), 'spunta automatica finale: '+passo.titolo);
 ok(S.msaRagioneria.esiti ? true : true, 'quiz');
 fs.writeFileSync(path.join(__dirname,'dicembre-wms-finale.json'),JSON.stringify(S,null,2));
 // La guida storica resta selezionabile anche dal launchpad senza motore caricato.
@@ -530,5 +530,8 @@ for(const conMotore of [true,false]) {
   ok(w.MSA_ESERCIZIO===w.MSA_ESERCIZIO_DICEMBRE_LEGACY,'guida legacy conservata '+(conMotore?'con motore':'dal localStorage del launchpad'));
   w.close();
 }
+// Operazioni 2027 dopo la consegna (capitoli 17-19): eseguite DALLE PAGINE sul lavoro finito. La fotografia
+// dicembre-wms-finale.json resta quella di prima (è già stata scritta sopra).
+require('./nuove-operazioni-2027.js')({apri, ok, vicino, vicinoS, get p() { return p; }, set p(v) { p = v; }, CHIAVE, salva: () => { memoria = p.w.localStorage.getItem(CHIAVE); }});
 console.log((errori ? '✗ ' + errori + ' errori su ' : '✓ dicembre dalla costituzione alla riapertura: ') + controlli + ' controlli');
 process.exit(errori ? 1 : 0);
