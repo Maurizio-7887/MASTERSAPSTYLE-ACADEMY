@@ -1,5 +1,51 @@
 # WAREHOUSE 5.0 — FASE 3 · RELAZIONE DI CHATGPT
 
+## Aggiornamento operativo del 20 dicembre 2026 (successivo a ddb6eb5)
+
+**Stato:** consulenza interattiva sui documenti ERP, ancora isolata sul ramo Fase 3. Questa sezione sostituisce le limitazioni e i risultati di collaudo precedenti dove incompatibili.
+
+### Interventi
+
+- `warehouse5/__init__.py` e nuovo `templates/warehouse5/consulente.html`: la modalità contestuale autenticata ha una pagina propria, responsive; il motore dimostrativo non viene nemmeno caricato. Le lezioni libere continuano a usare i sei HTML originali. Nessun dato dimostrativo viene scambiato per reale.
+- `consulente_routes.py`: proiezioni firmate di sola lettura dei dati ERP, ordinamento PICK secondo la sequenza del motore, peso UdC secondo WM4, esclusione dei mezzi con controllo non idoneo del giorno (C01 nel caso reale), riutilizzo degli effettivi trasferimenti di slotting; prima della generazione delle missioni AS/RS, posti liberi distinti e più vicini alla porta come **verifica preliminare**, non come calcolo economico ERP. Yard distingue baia e orari TMS: preferisce la prenotazione esistente, propone una finestra compatibile secondo le regole SP4 06:00–22:00 e durata didattica 10 min + 3 min/collo, rispettando prenotazioni/targa/visite note; se mancano dati, chiede di completarli. Vision esclude colli caricati; Drone usa inventari attivi o in riconta, tutte le posizioni del documento del ferro, incluse le vuote, senza restituire quantità a libro.
+- Nuovo `consulente_piano.py`: verifica individuale dei riferimenti, sequenza, quantità e destinazioni, oltre ai totali; Vision confronta SSCC e peso osservati dichiarati dall'allieva e obbliga a fermare il collo se discordante. Il registro conserva l'esito e le decisioni, senza creare movimenti.
+- `guida/static/warehouse5-consulente.js`: form operativo per ogni missione/collo/posizione, dati ERP e stato di avanzamento, verifica online esplicita, correzione in italiano. **Il browser non invia più automaticamente la proposta precalcolata**.
+- `magazziniere-5-v2-consulenti.js`: abbinamenti mirati sui passi reali, non più per parole del gruppo generico. Vision è nel passo Bau Alpen del 22/01 ma apre il contesto dell'imballo del 21/01 (come previsto dai motori); non compare più nel conteggio dei kit. Yard compare prima del carico, Drone durante conta/riconta e Robot prima della conferma RF.
+- `tests/esercizio-gennaio-v2-scenario.js` + nuovo `tests/w5_consulente_scenario.py`: otto fotografie dei motori reali nell'esatto punto operativo; non cambia nessuna operazione o verifica precedente. Il test extra valida anche che Robot escluda C01 e suggerisca C02, AS/RS usi i compiti veri, Picking legga 6 compiti/300 pz, Vision 253 kg, Yard 2 consegne e partenza TMS 14:30, Drone tutte le tre righe del 27/01 senza dati a libro.
+- `tests/test_warehouse5_fase3.py`: aggiunti errori per destinazione errata con totale corretto, firma non ASCII, decisione Vision incoerente e registrazione coerente del blocco.
+- `tests/warehouse5-fase3-html.test.js`: verifica collegamenti su tutti i 126 passi reali e assenza di mutazioni. Nuovo `tests/warehouse5-fase3-interazione.test.js`: test jsdom che compila la prima missione e verifica l'invio esplicito dei dati digitati, senza copiare la proposta.
+
+### Collaudi dell'aggiornamento
+
+| Comando | Esito |
+|---|---|
+| `node tests/esercizio-gennaio-v2.js` | ✓ Gennaio V2 dai saldi reali di Dicembre [fixture]: 1034 controlli, 0 errori |
+| `MSA_DICEMBRE_VARIANTE=ferro600 node tests/esercizio-gennaio-v2.js` | ✓ Gennaio V2 dai saldi reali di Dicembre [ferro600]: 1034 controlli, 0 errori |
+| `MSA_DICEMBRE_VARIANTE=kit18 node tests/esercizio-gennaio-v2.js` | ✓ Gennaio V2 dai saldi reali di Dicembre [kit18]: 1034 controlli, 0 errori |
+| Tutti i `tests/warehouse5-*.test.js` | Verdi; PASS warehouse safety: safe/unsafe, portata, deduplication, handover, no stock movements. |
+| Nuovo test interazione jsdom | OK: compilazione reale, invio esplicito, esito server; nessuna risposta automatica |
+| `python3 -m pytest -q tests/test_warehouse5*.py` | 82 passed, 10 subtests passed; ricontrollo mirato successivo verde |
+| `python3 -m pytest -q tests/test_warehouse5_fase3.py` | 5 passed, 7 subtests passed dopo l'ultimo affinamento |
+| `PYTHONPATH=. python3 tests/test_rotte.py` | ✅ 429 rotte verificate |
+| `PYTHONPATH=. python3 tests/test_guida_completa.py` | OK: 239 controlli rotte, guide, materiali e isolamento della selezione. |
+| `node tests/esercizio-dicembre-magazzino.js` | ✓ dicembre-magazzino (senza ragioneria): 2486 controlli, 94 passi |
+| `node tests/s4.js` (baseline identico allo ZIP, prima delle correzioni) | TypeError: Cannot read properties of undefined (reading 'da') in tests/s4.js:367; precedenti errori RF SSCC e partenza. |
+| `PYTHONPATH=. python3 tests/test_accessi.py` | FileNotFoundError: tests/lab-erp-finale.json |
+| `PYTHONPATH=. python3 tests/test_solo_integrato.py` | FileNotFoundError: tests/lab-erp-finale.json |
+
+I due test legacy sono rimasti rossi anche dopo la rigenerazione dei file ausiliari disponibili. Non si falsificano fixture né si disattivano verifiche. La causa storica S4 richiede un lavoro separato sul percorso integrato.
+
+### Limiti ancora aperti e decisioni
+
+- I sei simulatori liberi storici **non sono stati trasformati integralmente in digital twin**: in modalità contestuale si usa un nuovo motore consultivo interattivo sui dati ERP per i compiti del giorno. Non si inventano batterie, sensori, portate AS/RS o una nuova flotta robot; si usano i mezzi WM4 registrati e si richiede verifica preuso. Le decisioni Vision sono simulazioni di letture, non certificazioni fisiche. Il drone prepara le visite, il conteggio effettivo si registra in ERP.
+- Le disponibilità AS/RS preliminari e le finestre Yard proposte sono suggerimenti da verificare nei motori esistenti, non prenotazioni o trasferimenti effettuati. La trama non richiede una prenotazione Yard preventiva per il viaggio V20; senza veicolo o altri dati il consulente indica cosa manca invece di inventare valori.
+- Non è stato eseguito il collaudo manuale su browser PC/cellulare né su PostgreSQL di staging; verifica automatica su jsdom e DB di test. Non attivare V2 in produzione.
+- Non modificati i file protetti, i validatori dei 126 passi, il vecchio Gennaio, i motori ERP, le tabelle o i dati esistenti. Nessuna modifica a Railway, nessun merge, nessuna PR a main.
+
+---
+
+## Relazione originale al commit ddb6eb5
+
 **Progetto:** `Maurizio-7887/MASTERSAPSTYLE-ACADEMY` (Flask, WMS/ERP didattico, Node/jsdom).  
 **Base richiesta e verificata:** ramo `feature/warehouse-5-fase2-claude`, commit `5f176b62897fe669ba242fe41c2cb6ae09a740c7`.  
 **Ramo esclusivo sviluppato e pubblicato:** `feature/warehouse-5-fase3-chatgpt`.  
