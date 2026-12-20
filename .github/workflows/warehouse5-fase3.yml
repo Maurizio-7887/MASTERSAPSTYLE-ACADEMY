@@ -1,0 +1,73 @@
+name: Warehouse 5.0 Phase 3 — requested regressions
+on:
+  push:
+    branches: [feature/warehouse-5-fase3-chatgpt]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install pytest
+          npm ci --no-audit --no-fund
+      - name: Three full January scenarios
+        env:
+          PYTHONPATH: .
+        run: |
+          node tests/esercizio-gennaio-v2.js
+          MSA_DICEMBRE_VARIANTE=ferro600 node tests/esercizio-gennaio-v2.js
+          MSA_DICEMBRE_VARIANTE=kit18 node tests/esercizio-gennaio-v2.js
+      - name: All Warehouse 5 JavaScript regressions
+        run: |
+          set -e
+          for f in tests/warehouse5-*.test.js; do node "$f"; done
+      - name: Warehouse 5 Python and Phase 3
+        env:
+          PYTHONPATH: .
+        run: python3 -m pytest -q tests/test_warehouse5*.py
+      - name: Legacy route checks
+        env:
+          PYTHONPATH: .
+        run: python3 tests/test_rotte.py
+      - name: Prepare historic generated files
+        env:
+          PYTHONPATH: .
+        run: |
+          npm run test:file-unico
+          npm run test:laboratori
+          node tests/servizi.js
+          node tests/casi-magazzino.js
+          python3 tests/componi_tutte.py
+          node tests/guida-completa.js
+      - name: Legacy access regression (S4 fixture dependency)
+        env:
+          PYTHONPATH: .
+        run: |
+          node tests/s4.js
+          python3 tests/test_accessi.py
+      - name: Legacy complete guide and integrated simulator
+        env:
+          PYTHONPATH: .
+        run: |
+          python3 tests/test_guida_completa.py
+          python3 tests/test_solo_integrato.py
+      - name: December scenario
+        env:
+          PYTHONPATH: .
+        run: node tests/esercizio-dicembre-magazzino.js
+      - name: No JSON exports/imports in six HTML files
+        run: node tests/warehouse5-fase3-html.test.js
+      - name: Restore test fixture
+        if: always()
+        run: |
+          git restore -- tests/fixtures/dicembre-magazzino-finale.json || true
+          git status --short tests/fixtures/dicembre-magazzino-finale.json
