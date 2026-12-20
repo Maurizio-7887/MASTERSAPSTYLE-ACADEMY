@@ -319,10 +319,10 @@ ESERCIZI = {
         "titolo": "Sistema integrato — innovazione del magazzino: slotting, ondate, RFID (maggio, UF 11)",
         "versione": "erp-ft",
         "attesi": [
-            ("slotting", "Trasferimenti di slotting confermati", 3, 0),
+            ("slotting", "Trasferimenti di slotting confermati (orizzonte 90 giorni)", 1, 0),
             ("ondata_compiti", "Compiti dell'ondata", 4, 0),
-            ("ondata_metri", "Metri del giro a ondata", 22, 0.005),
-            ("ondata_metri_ordine", "Metri con un giro per consegna", 34, 0.005),
+            ("ondata_metri", "Metri teorici del giro a ondata", 52, 0.005),
+            ("ondata_metri_ordine", "Metri teorici con un giro per consegna", 64, 0.005),
             ("rfid_letture", "Colli letti dal varco RFID", 4, 0),
             ("colli_maggio", "Colli imballati a maggio", 4, 0),
             ("consegne_maggio", "Consegne di maggio uscite", 2, 0),

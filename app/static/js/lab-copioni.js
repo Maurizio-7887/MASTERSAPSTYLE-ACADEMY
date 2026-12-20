@@ -155,8 +155,8 @@
     ['Monitor VL06O', null], ['Consegna il lavoro di aprile', null],
     // maggio — innovazione (UF 11)
     ['Maggio:', null], ['KPI di maggio', null],
-    ['Slotting', function () { window.IN4.applicaSlotting({data: '2027-05-03'}); }],
-    ['RF: conferma i 3 trasferimenti', function () { window.WM4.aperti().filter(function (t) { return t.tipo === 'TRASF'; }).forEach(function (t) { window.WM4.conferma({compito: t.numero, da: t.da, udc: t.udc, a: t.a, risorsa: 'MAG01 Marco', data: '2027-05-03'}); }); }],
+    ['Slotting', function () { window.IN4.applicaSlotting({data: '2027-05-03', osservazione:30, orizzonte:90}); }],
+    ['RF: conferma i trasferimenti', function () { window.WM4.aperti().filter(function (t) { return t.tipo === 'TRASF'; }).forEach(function (t) { window.WM4.conferma({compito: t.numero, da: t.da, udc: t.udc, a: t.a, risorsa: 'MAG01 Marco', data: '2027-05-03'}); }); }],
     ['Attiva il prelievo a ondate', function () { window.IN4.impostazioni({ondate: 'si', crossDock: 'no'}); }],
     ['Maggio — VA01: Beta', function (X) { X.ordine({cliente: 'C100', materiale: 'TR-PED', qta: 120, rif: 'BETA-MAG', data: '2027-05-05'}); }],
     ['Maggio — VA01: Delta', function (X) { X.ordine({cliente: 'C200', materiale: 'TR-ALTA', qta: 20, rif: 'DELTA-MAG', data: '2027-05-05'}); }],

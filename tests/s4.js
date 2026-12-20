@@ -366,11 +366,46 @@ p = apri('erp_spedizione', 'monitor'); ok(/Nessuna consegna aperta/.test(p.testo
   const fl = p.w.SD4.flusso(cAp('C300').ordine).map(x => x.tipo).join('|'); ok(/Compito di magazzino PICK/.test(fl), 'flusso documenti con i compiti di magazzino');
 }
 // ═══ MAGGIO — innovazione (UF 11) ═══
-p = apri('erp_innovazione', 'kpi'); ok(/66,67/.test(p.testo()) && /19,25/.test(p.testo()), 'KPI di partenza: accuratezza 66,67 · 19,25 m');
-p = apri('erp_innovazione', 'slotting'); ok(/01-01-1/.test(p.testo()) && /TR-PED/.test(p.testo()), 'proposta di slotting');
-bene(p.fai('sl', {data: '2027-05-03'}), 'slotting applicato');
-for (let k = 0; k < 3; k++) { p = apri('erp_magazzino', 'rf'); dataRF(p, '2027-05-03'); const t = p.S().wm.compiti.find(x => x.stato === 'aperto'); rfInvio(p, '#rf-da', t.da); rfInvio(p, '#rf-udc', t.udc); rfInvio(p, '#rf-a', t.a); }
-ok(p.S().wm.compiti.filter(t => t.tipo === 'TRASF' && t.stato === 'confermato').length === 3, 'RF: 3 trasferimenti di slotting');
+p = apri('erp_innovazione', 'kpi');
+{
+  const kpi = p.w.IN4.kpi();
+  const pick = p.S().wm.compiti.filter(t => t.tipo === 'PICK' && t.stato === 'confermato');
+  const metri = pick.map(t => 2 * p.w.WM4.tragitto('GI-ZONE', t.da).metri);
+  vicino(kpi.distanzaMedia, metri.reduce((a,b) => a+b, 0) / pick.length, 'KPI metri per riga');
+  ok(/66,67/.test(p.testo()) && p.testo().includes(kpi.distanzaMedia.toLocaleString('it-IT')), 'KPI visibile');
+  console.log('KPI maggio:', JSON.stringify(kpi), 'metri per riga:',metri);
+}
+p = apri('erp_innovazione', 'slotting');
+const slotParam = {data: '2027-05-03', osservazione: 30, orizzonte: 90};
+const corto = p.w.IN4.propostaSlotting({...slotParam, orizzonte:30});
+ok(corto.length === 0, '30 giorni: nessun investimento conveniente');
+const proposta = p.w.IN4.propostaSlotting(slotParam);
+ok(proposta.length > 0 && proposta.every(x=>x.netto>0 && x.prima>x.dopo && x.giorniPayback <= slotParam.orizzonte), '90 giorni: trasferimenti convenienti');
+console.log('Slotting 90 giorni:', JSON.stringify(proposta));
+p.lab.querySelector('#sl-filtro-data').value = slotParam.data;
+p.lab.querySelector('#sl-oss').value = String(slotParam.osservazione);
+p.lab.querySelector('#sl-ori').value = String(slotParam.orizzonte);
+p.lab.querySelector('#sl-simula').click();
+p.w.eval(R('app/blueprints/guida/static/esercizi/s4-integrato.js'));
+const guidaSlot = p.w.MSA_ESERCIZIO.passi.find(x=>x.titolo.startsWith('Slotting:'));
+for (const d of guidaSlot.punti) {
+  const el = p.lab.querySelector(d.sel);
+  ok(!!el, 'luce slotting: '+d.nome+' esiste nella pagina operativa');
+  if (d.t==='campo') ok(el && String(el.value)===String(d.valore), 'luce slotting: '+d.nome+' accetta '+d.valore);
+}
+const fmt2 = n=>n.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});
+ok(proposta.length===1 && [proposta[0].da,proposta[0].a,fmt2(proposta[0].risparmioEuro),fmt2(proposta[0].costoTrasferimento),fmt2(proposta[0].netto)].every(v=>guidaSlot.attesa.includes(v)), 'testo guida: ubicazioni e convenienza misurate nel gestionale');
+ok(proposta.every(x=>p.testo().includes(x.da+' → '+x.a)), 'proposta di slotting visibile');
+bene(p.fai('sl', slotParam), 'slotting applicato');
+const compitiSlot = p.S().wm.compiti.filter(t=>t.tipo==='TRASF' && /slotting/.test(t.motivo));
+ok(compitiSlot.length === proposta.length && proposta.every(x=>compitiSlot.some(t=>t.udc===x.udc && t.da===x.da && t.a===x.a)), 'creati esattamente i trasferimenti proposti');
+for (const c of compitiSlot) {
+  p = apri('erp_magazzino', 'rf'); dataRF(p, '2027-05-03');
+  const t = p.w.WM4.aperti()[0]; if (!t) throw Error('trasferimento slotting assente');
+  ok(t.numero === c.numero, 'RF: compito di slotting atteso');
+  rfInvio(p, '#rf-da', t.da); rfInvio(p, '#rf-udc', t.udc); rfInvio(p, '#rf-a', t.a);
+}
+ok(p.S().wm.compiti.filter(t => t.tipo === 'TRASF' && /slotting/.test(t.motivo) && t.stato === 'confermato').length === proposta.length, 'RF: tutti i trasferimenti di slotting confermati');
 p = apri('erp_innovazione', 'ondate'); bene(p.fai('mo', {ondate: 'si', crossDock: 'no'}), 'prelievo a ondate attivo');
 p = apri('erp_vendite', 'ordini');
 bene(p.fai('va', {cliente: 'C100', materiale: 'TR-PED', qta: '120', rif: 'BETA-MAG', data: '2027-05-05'}), 'VA01 Beta maggio');
@@ -378,7 +413,19 @@ bene(p.fai('va', {cliente: 'C200', materiale: 'TR-ALTA', qta: '20', rif: 'DELTA-
 for (let i = 0; i < 2; i++) { p = apri('erp_vendite', 'consegne'); bene(p.fai('vl', {ordine: x => x, data: '2027-05-06'}), 'VL01N maggio ' + (i + 1)); }
 ok(p.S().consegne.filter(c => c.ondata === 'in attesa').length === 2 && !p.S().wm.compiti.some(t => t.stato === 'aperto'), 'consegne in attesa d\'ondata, nessun compito');
 p = apri('erp_innovazione', 'ondate'); bene(p.fai('on', {data: '2027-05-06'}), 'ondata rilasciata');
-{ const o = p.S().wm.ondateRilasciate[0]; ok(o.metriOnda === 22 && o.metriOrdine === 34 && o.compiti.length === 4, 'ondata: 22 m invece di 34 m, 4 compiti'); }
+{ const o = p.S().wm.ondateRilasciate[0]; console.log('Ondata maggio:',JSON.stringify(o),JSON.stringify(p.S().wm.compiti.filter(t=>o.compiti.includes(t.numero)).map(t=>[t.da,t.mat,t.qta])));
+  const compiti = p.S().wm.compiti.filter(t=>o.compiti.includes(t.numero));
+  const giro = ts => { let da='GI-ZONE', metri=0; for(const t of ts){metri+=p.w.WM4.tragitto(da,t.da).metri;da=t.da;} return metri+p.w.WM4.tragitto(da,'GI-ZONE').metri; };
+  vicino(o.metriOnda,giro(compiti.slice().sort((a,b)=>a.seq-b.seq)), 'metri teorici giro consolidato');
+  vicino(o.metriOrdine,o.consegne.reduce((m,c)=>m+giro(compiti.filter(t=>t.consegna===c).sort((a,b)=>a.seq-b.seq)),0),'metri teorici giri separati');
+  ok(o.metriOnda<=o.metriOrdine && o.compiti.length===4,'ondata: 4 compiti, giro consolidato non più lungo');
+  p.w.eval(R('app/blueprints/guida/static/esercizi/s4-integrato.js'));
+  const passi=p.w.MSA_ESERCIZIO.passi;
+  const guidaOnda=passi.find(x=>x.titolo.startsWith('Rilascia l\'ondata'));
+  ok([o.metriOnda+' m',o.metriOrdine+' m',fmt2((1-o.metriOnda/o.metriOrdine)*100)+' %'].every(v=>guidaOnda.attesa.includes(v)), 'testo guida: metri e risparmio teorici calcolati');
+  const ordine=compiti.slice().sort((a,b)=>a.seq-b.seq).map(t=>t.da).join(' → ');
+  ok(passi.find(x=>x.titolo.startsWith('RF: preleva l\'ondata')).campi.some(c=>c[1].includes(ordine)), 'testo guida: sequenza operativa effettiva');
+}
 for (let k = 0; k < 4; k++) { p = apri('erp_magazzino', 'rf'); dataRF(p, '2027-05-07'); const t = p.w.WM4.aperti()[0];
   ok(t.seq === k + 1, 'RF: la coda segue il percorso (seq ' + t.seq + ')'); rfInvio(p, '#rf-da', t.da); rfInvio(p, '#rf-udc', t.udc); rfInvio(p, '#rf-a', t.a); }
 const mag = () => p.S().consegne.filter(c => c.wm && c.data >= '2027-05-01');
