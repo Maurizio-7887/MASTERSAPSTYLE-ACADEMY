@@ -196,7 +196,7 @@ ok("pannello.js" in a.get("/completo/m/sd").get_data(as_text=True), "finestra an
 
 # ── laboratori: lavoro salvato nel proprio slot, consegna e report ──
 for slot, es, file, attesi in [("lab-hmlv", "hmlv-disaccoppiamento", "lab-hmlv-finale.json", 8), ("lab-rem", "rem-trattore", "lab-rem-finale.json", 8), ("lab-ric", "riconciliazione-mastrini", "lab-ric-finale.json", 7),
-                                ("lab-srv", "servizi-amministrazione", "lab-srv-finale.json", 11),
+                                ("lab-srv", "servizi-amministrazione", "lab-srv-finale.json", 16),
                                 ("lab-mag", "casi-magazzino", "lab-mag-finale.json", 9),
                                 ("erp-ft", "s4-vendite-copa", "lab-erp-finale.json", 8), ("erp-ft", "s4-costi-ml", "lab-erp-finale.json", 8),
                                 ("erp-ft", "s4-magazzino", "lab-erp-finale.json", 8),
