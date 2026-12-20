@@ -88,7 +88,13 @@ def january_v2_stato():
             "superato": bool(item.superato),
             "livello_aiuto": item.livello_aiuto
         }
-    return jsonify(ok=True, **quadro, ultimi=ultimi)
+    from .continuity_audit import piano_continuita
+    try:
+        plan = piano_continuita(prima)
+        bridge = bool(plan.get("fattibile") and (prima.get("wm") or {}).get("attivo"))
+    except (ValueError, TypeError, KeyError):
+        bridge = False
+    return jsonify(ok=True, **quadro, ultimi=ultimi, bridge_verificato=bridge)
 
 
 @bp.post("/api/warehouse5/january-v2/verifica")

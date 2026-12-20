@@ -1,11 +1,11 @@
 # WAREHOUSE 5.0 — STATO BLOCCO 8
 
 - **Ramo esclusivo**: `feature/warehouse-5-block8-chatgpt`.
-- **Tappa in corso**: 5 — report e riaperture docente, controlli CI.
-- **Tappe completate**: 1 baseline `4cda8d1`; 2 verifica API `8bb5552`; 3 guida server `582152a`; 4 Virgilio tra le 11 fasi `98e3edc` (CI verde).
-- **File nuovi/toccati**: `app/db.py` (W5GennaioRiapertura), `app/report.py` (report_w5_gennaio), `app/blueprints/warehouse5/january_v2_teacher.py`, `app/blueprints/warehouse5/january_v2_step_routes.py`, `app/blueprints/warehouse5/__init__.py`, `app/blueprints/warehouse5/templates/warehouse5/gennaio_docente.html`, `app/blueprints/docente/templates/docente/pannello.html`, `tests/test_warehouse5_block8_teacher.py`, workflow e stato.
-- **Realizzato**: report V2 per ciascuna allieva, 44 stati, aiuti, tentativi e tempo di collegamento complessivo, link piano/esame; docente può riaprire un passo senza cancellare movimenti o esiti storici: il nuovo controllo richiede una prova successiva alla riapertura.
-- **Test**: stage 4 CI verde; stage 5 in verifica.
-- **Problemi aperti**: logica di assegnazione V2 ancora chiusa; report deve essere collaudato con più utenti su PostgreSQL; approvazioni e progressi non equivalgono a certificazione professionale.
-- **Prossima azione**: verificare CI; poi tappa 6: attivare soltanto V2 nuovi iscritti con flag, piano fattibile e assegnazione atomica+foto iniziale immutabile.
-- **Sicurezza**: nessun merge, nessun deploy, nessun dato esistente alterato.
+- **Tappa in corso**: 6 — attivazione controllata soltanto per nuove allieve, collaudo CI.
+- **Tappe completate**: 1 baseline `4cda8d1`; 2 POST verifica `8bb5552`; 3 guida server `582152a`; 4 Virgilio fasi `98e3edc`; 5 report e riaperture `d6e201c`, tutti con CI verde.
+- **File di questa tappa**: `app/blueprints/warehouse5/january_v2_activation.py`, `app/accesso.py`, `app/blueprints/guida/__init__.py`, `app/blueprints/guida/static/pannello.js`, `app/blueprints/guida/static/esercizi/magazziniere-5-v2.js`, `app/blueprints/guida/static/warehouse5-v2-server.js`, `app/blueprints/warehouse5/january_v2_step_routes.py`, test e workflow.
+- **Realizzato**: flag obbligatoria, consenso solo nuove allieve con Dicembre concluso, nessun progresso V1 iniziato, `piano_continuita.fattibile` con spiegazione ordini scoperti, blocco transazionale per utente, assegnazione stabile e fotografia nello stesso commit, zero reset ERP. La guida si sblocca dall'assegnazione persistente; i primi due passaggi di raccordo hanno prova server.
+- **Test**: stage 5 CI verde; stage 6 in verifica.
+- **Problemi aperti**: le 82 operazioni storiche hanno vincoli di scenario e quantità da verificare end-to-end con l'azienda di Dicembre; tappa 7 deve eseguire regressioni generali, full suite e campioni PostgreSQL.
+- **Prossima azione**: verificare CI tappa 6, poi tappa 7: batterie di test richieste, sistemare anomalie e documentare eventuali blocchi prima di merge.
+- **Sicurezza**: nessun merge, nessun deploy, nessun accesso a dati reali.

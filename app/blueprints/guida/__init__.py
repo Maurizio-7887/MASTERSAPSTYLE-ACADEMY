@@ -63,6 +63,27 @@ def registra_progresso(esercizio):
             return jsonify(errore="esito non valido"), 400
         if status == "docente" and (approvati.get(str(i)) or {}).get("giudizio") != "ok":
             return jsonify(errore="verifica docente non presente"), 403
+        # Il browser non può attribuire la spunta operativa del Gennaio V2:
+        # la prova del passo deve essere valida sullo stato ERP salvato.
+        if esercizio == "magazziniere-5-v2" and str(step.get("id") or "").startswith("w5v2-"):
+            from ..warehouse5.january_v2_validators import passo as w5_passo
+            from ..warehouse5.january_v2_step_routes import _riferimento_passo
+            from ...db import W5GennaioBase
+            p = w5_passo(str(step.get("id")))
+            if p is not None:
+                if status in ("auto", "mano", "docente"):
+                    base_v2 = db.session.get(W5GennaioBase, u.id)
+                    row_v2 = StatoLavoro.query.filter_by(utente_id=u.id, versione="erp-ft").first()
+                    if base_v2 is None or row_v2 is None:
+                        return jsonify(errore="Manca una fotografia o uno stato ERP per il passo"), 409
+                    import json
+                    try:
+                        before = _riferimento_passo(u.id, p.id, json.loads(base_v2.base))
+                        after = json.loads(row_v2.dati)
+                        if not set(p.prova(after)) - set(p.prova(before)):
+                            return jsonify(errore="Il passo non è ancora verificato sul server."), 409
+                    except (ValueError, TypeError, KeyError):
+                        return jsonify(errore="Controllo ERP non leggibile."), 409
         cleaned[str(i)] = {
             "titolo": str(step.get("titolo") or "")[:220],
             "gruppo": str(step.get("gruppo") or "")[:90],
@@ -120,12 +141,12 @@ def config_guida(versione, esercizio=None, chiave=None):
     if esercizio == "s4-integrato":
         scelte = {"ragioneria-wms", "dicembre-wms", "dicembre-magazzino", "dicembre-magazzino-30", "s4-integrato", "completo-formas", "magazziniere-5", "magazziniere-5-v2", "firenze-30", "executive-assistant", "pianificazione-forecast", "mrp-pianificazione", "ewm-flusso", "qualita-manutenzione-progetti"}
         scelta = request.args.get("esercizio_guida")
-        if scelta == "magazziniere-5-v2" and not (utente_corrente() and utente_corrente().docente):
-            scelta = None  # V2: soltanto anteprima docente, mai assegnazione implicita a studenti
+        if scelta == "magazziniere-5-v2" and not guida_autorizzata(utente_corrente(), "magazziniere-5-v2"):
+            scelta = None  # V2 riservato ai docenti oppure a un'allieva con assegnazione persistente
         if scelta in scelte:
             session["guida_integrata"] = scelta
         esercizio = session.get("guida_integrata", "dicembre-wms")   # uso libero: l’esercizio di dicembre 2026 con riapertura
-        if esercizio == "magazziniere-5-v2" and not (utente_corrente() and utente_corrente().docente):
+        if esercizio == "magazziniere-5-v2" and not guida_autorizzata(utente_corrente(), "magazziniere-5-v2"):
             esercizio = "dicembre-wms"  # il cookie condiviso non sblocca il Gennaio V2
         if esercizio not in scelte:
             esercizio = "dicembre-wms"
@@ -135,8 +156,8 @@ def config_guida(versione, esercizio=None, chiave=None):
             esercizio = next((e for e in preferite if guida_autorizzata(utente_corrente(), e)), None)
             if esercizio:
                 session["guida_integrata"] = esercizio
-    if esercizio == "magazziniere-5-v2" and not (utente_corrente() and utente_corrente().docente):
-        return None  # accesso diretto negato agli allievi finché il percorso non è completo
+    if esercizio == "magazziniere-5-v2" and not guida_autorizzata(utente_corrente(), "magazziniere-5-v2"):
+        return None  # assegnazione V2 obbligatoria sul database
     if not esercizio or utente_corrente() is None or not guida_autorizzata(utente_corrente(), esercizio):
         return None
     esercizio = guida_secondo_lavoro(esercizio, utente_corrente())

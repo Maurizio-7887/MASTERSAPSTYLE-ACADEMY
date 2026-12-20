@@ -48,6 +48,10 @@
       if(!res.ok)return;
       var d=await res.json();
       (d.passi||[]).forEach(function(p){passed[p.id_manifest]=!!p.superato;});
+      if(d.bridge_verificato===true){
+        passed['w5v2-continuita-dicembre']=true;
+        passed['w5v2-wms-invariato']=true;
+      }
       Object.keys(d.ultimi||{}).forEach(function(key){attempts[key]=Number(d.ultimi[key].tentativo)||0;});
       root.dispatchEvent(new Event('w5v2-state-loaded'));
     }catch(error){ /* Non attribuire spunte quando il server è irraggiungibile. */ }

@@ -26,6 +26,8 @@ jobs:
         run: node --check app/blueprints/guida/static/warehouse5-v2-phases.js
       - name: Teacher dashboard, revision snapshot and access permissions
         run: PYTHONPATH=. python -m tests.test_warehouse5_block8_teacher
+      - name: Activation V2 atomic and sticky assignment
+        run: PYTHONPATH=. python -m tests.test_warehouse5_block8_activate
       - name: Validatori già presenti
         run: PYTHONPATH=. python -m tests.test_warehouse5_block6_validators
       - name: Esame già presente

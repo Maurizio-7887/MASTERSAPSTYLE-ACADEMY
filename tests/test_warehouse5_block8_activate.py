@@ -1,0 +1,79 @@
+"""Stage 6: only new learners with complete December and feasible stock."""
+import json
+import os
+import unittest
+from unittest.mock import patch
+
+from tests._client import app
+from tests.test_warehouse5_block7_exam import allieva, token
+from tests.w5_giornata import dicembre
+from app.db import (AvanzamentoGuida, Impostazione, StatoLavoro,
+                    W5GennaioBase, db)
+from app.blueprints.warehouse5.january_v2_activation import NEW, FLAG, version_key
+
+
+def completed_december(uid):
+    with app.app_context():
+        row=AvanzamentoGuida.query.filter_by(
+            utente_id=uid, esercizio="dicembre-magazzino", versione="erp-ft").first()
+        steps={str(i):{"stato":"auto","titolo":f"passo {i}"} for i in range(40)}
+        if row is None:
+            db.session.add(AvanzamentoGuida(utente_id=uid,esercizio="dicembre-magazzino",
+                 versione="erp-ft",posizione=39,posizione_massima=39,totale=40,passi=steps))
+        else:
+            row.posizione=39;row.posizione_massima=39;row.totale=40;row.passi=steps
+        db.session.commit()
+
+
+class ActivationTest(unittest.TestCase):
+    def test_flag_disabled_does_not_assign(self):
+        uid,c=allieva("w5-block8-flag-off")
+        completed_december(uid)
+        with patch.dict(os.environ,{FLAG:"0"}):
+            resp=c.post("/api/warehouse5/january-v2/activate",headers={"X-CSRF":token(c)})
+        self.assertEqual(resp.status_code,409)
+        with app.app_context():
+            self.assertIsNone(db.session.get(Impostazione,version_key(uid)))
+            self.assertIsNone(db.session.get(W5GennaioBase,uid))
+
+    def test_complete_december_attaches_same_erp_and_sticky_base(self):
+        uid,c=allieva("w5-block8-new-student")
+        completed_december(uid)
+        with app.app_context():
+            before=StatoLavoro.query.filter_by(utente_id=uid,versione="erp-ft").first().dati
+        with patch.dict(os.environ,{FLAG:"1"}):
+            resp=c.post("/api/warehouse5/january-v2/activate",headers={"X-CSRF":token(c)})
+            self.assertEqual(resp.status_code,200,resp.get_data(as_text=True))
+            self.assertEqual(resp.json["assigned"],NEW)
+            again=c.post("/api/warehouse5/january-v2/activate",headers={"X-CSRF":token(c)})
+            self.assertEqual(again.status_code,200)
+            self.assertTrue(again.json["already_assigned"])
+        with app.app_context():
+            state=StatoLavoro.query.filter_by(utente_id=uid,versione="erp-ft").first()
+            self.assertEqual(state.dati,before)
+            foto=db.session.get(W5GennaioBase,uid)
+            self.assertEqual(foto.base,before)
+            self.assertEqual(json.loads(db.session.get(Impostazione,version_key(uid)).valore)["version"],NEW)
+        # Entitlement is now the immutable DB assignment, not a browser cookie.
+        self.assertEqual(c.get("/vuoto/s4/dati/?esercizio_guida=magazziniere-5-v2").status_code,200)
+        result=c.get("/api/warehouse5/january-v2/stato")
+        self.assertEqual(result.status_code,200)
+        self.assertEqual(result.json["totale"],44)
+        self.assertTrue(result.json["bridge_verificato"])
+
+    def test_started_legacy_never_moves(self):
+        uid,c=allieva("w5-block8-v1")
+        completed_december(uid)
+        with app.app_context():
+            db.session.add(AvanzamentoGuida(utente_id=uid,esercizio="magazziniere-5",
+                versione="erp-ft",posizione=0,posizione_massima=0,totale=82,passi={}))
+            db.session.commit()
+        with patch.dict(os.environ,{FLAG:"1"}):
+            resp=c.post("/api/warehouse5/january-v2/activate",headers={"X-CSRF":token(c)})
+            self.assertEqual(resp.status_code,409)
+        with app.app_context():
+            self.assertIsNone(db.session.get(W5GennaioBase,uid))
+
+
+if __name__=="__main__":
+    unittest.main(verbosity=2)

@@ -39,7 +39,8 @@
     attesa:'Le giacenze ERP, i lotti, le ubicazioni e i movimenti rimangono identici all’ultimo salvataggio di Dicembre.',
     nota:'Il controllo visibile è didattico: il server deve attestare anche l’effettivo completamento di Dicembre e il saldo iniziale.',
     cpmVerificato:true,
-    fatto:function(h){return false;} // Never let a browser-only value pass the bridge.
+    versioneVerifica:'w5-january-v2-bridge',
+    fatto:function(h){return false;} // Server must validate the December bridge.
   });
   original[1]=Object.assign({},original[1],{
     id:'w5v2-wms-invariato',
@@ -54,7 +55,8 @@
     ],
     attesa:'Le ubicazioni e i pallet presenti alla fine di Dicembre restano identici e non sono rigenerati.',
     cpmVerificato:true,
-    fatto:function(h){return false;} // Future server-verified transition proof.
+    versioneVerifica:'w5-january-v2-bridge',
+    fatto:function(h){return false;} // Server controls this, never browser checks.
   });
   // Each added step is inserted in the matching operational area, not dumped
   // after the exam. The original relative order remains unchanged.

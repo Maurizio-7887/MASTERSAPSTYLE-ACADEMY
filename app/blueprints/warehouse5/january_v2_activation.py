@@ -12,10 +12,10 @@ import json
 import os
 from hashlib import sha256
 
-from flask import jsonify, request
+from flask import jsonify, request, session
 
 from ...accesso import csrf_valido
-from ...db import AvanzamentoGuida, Impostazione, StatoLavoro, db
+from ...db import AvanzamentoGuida, Impostazione, StatoLavoro, Utente, db
 from . import bp, _autorizzato
 
 NEW = "magazziniere-5-v2"
@@ -129,11 +129,61 @@ def january_v2_activate():
         return jsonify(error="Attivazione consentita solo alle allieve"),403
     if not csrf_valido(request.headers.get("X-CSRF")):
         return jsonify(error="CSRF non valido"),403
-    # Second lock intentionally hard-coded until Claude completes all
-    # transactional adapters and the server-backed 44-step validation.
-    if os.environ.get(FLAG)!="1":
-        return jsonify(error="Il Gennaio V2 non è ancora abilitato"),409
-    # Hard lock remains even when the early feature flag is set: no accidental
-    # migration can be triggered before database-atomic pinning is implemented.
-    # Future integration must re-check all learner preconditions under a DB lock.
-    return jsonify(error="Le 44 operazioni ERP non sono ancora tutte collaudate. Nessun avanzamento modificato."),409
+    if os.environ.get(FLAG) != "1":
+        return jsonify(error="Il Gennaio V2 non è ancora abilitato."), 409
+    from sqlalchemy.exc import IntegrityError
+    from .continuity_audit import piano_continuita
+    from .january_v2_base import fotografia_o_crea
+    try:
+        # Serializza due richieste concorrenti della stessa allieva su PostgreSQL.
+        locked = Utente.query.filter_by(id=u.id).with_for_update().first()
+        if locked is None:
+            return jsonify(error="Allieva non trovata."), 404
+        key = version_key(u.id)
+        assignment = db.session.get(Impostazione, key)
+        if assignment is not None:
+            try:
+                previous = json.loads(assignment.valore)
+            except (TypeError, ValueError):
+                return jsonify(error="Assegnazione preesistente non leggibile: contatta il docente."), 409
+            if previous.get("version") == NEW:
+                session["guida_integrata"] = NEW
+                return jsonify(ok=True, assigned=NEW, already_assigned=True), 200
+            return jsonify(error="Assegnazione preesistente diversa: non verrà modificata."), 409
+        legacy = AvanzamentoGuida.query.filter_by(
+            utente_id=u.id, esercizio=OLD, versione="erp-ft").first()
+        # Anche solo aprire il V1 genera un percorso storico da rispettare.
+        if legacy is not None:
+            return jsonify(error="Hai già aperto Gennaio V1: il tuo percorso rimane invariato."), 409
+        december = AvanzamentoGuida.query.filter_by(
+            utente_id=u.id, esercizio=DECEMBER, versione="erp-ft").first()
+        state = (StatoLavoro.query.filter_by(utente_id=u.id, versione="erp-ft")
+                 .with_for_update().first())
+        verdict = decision_for_student(legacy, december, state, assignment)
+        if not verdict["eligible"]:
+            return jsonify(error="Requisiti di Gennaio V2 non soddisfatti.",
+                           reason=verdict["reason"]), 409
+        try:
+            raw = json.loads(state.dati)
+            plan = piano_continuita(raw)
+        except (ValueError, TypeError, KeyError) as exc:
+            return jsonify(error="Non riesco a verificare la continuità del magazzino.",
+                           detail=str(exc)[:180]), 409
+        if not plan.get("fattibile"):
+            return jsonify(error="I saldi di Dicembre non coprono gli ordini di Gennaio.",
+                           scoperti=plan.get("scoperti", []),
+                           avvisi=plan.get("avvisi", [])), 409
+        fotografia_o_crea(u.id, state)
+        assignment = Impostazione(chiave=key, valore=json.dumps({
+            "version": NEW, "continuity": verdict["continuity"]}, ensure_ascii=False))
+        db.session.add(assignment)
+        db.session.commit()
+        session["guida_integrata"] = NEW
+        return jsonify(ok=True, assigned=NEW, already_assigned=False,
+                       continuity=verdict["continuity"]), 200
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify(error="Assegnazione simultanea: ricarica e verifica lo stato."), 409
+    except Exception:
+        db.session.rollback()
+        raise

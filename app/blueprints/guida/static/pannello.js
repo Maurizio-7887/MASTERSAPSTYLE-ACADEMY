@@ -62,7 +62,8 @@
     var res = PASSI.map(function (p, i) {
       // In Gennaio V2 i 44 passi non ammettono né spunta del browser né
       // conferme basate soltanto su note: conta esclusivamente l'API server.
-      if (E.codice === 'magazziniere-5-v2' && p.versioneVerifica === 'w5-january-v2') {
+      if (E.codice === 'magazziniere-5-v2' &&
+          (p.versioneVerifica === 'w5-january-v2' || p.versioneVerifica === 'w5-january-v2-bridge')) {
         return window.MSA_V2_SERVER && window.MSA_V2_SERVER.completed(p.id) ? 'auto' : '';
       }
       // Il docente può confermare un'operazione già verificata sui documenti,
@@ -188,7 +189,7 @@
       csrf: C.progress_csrf, versione: C.progress_version || C.versione,
       posizione: pos, totale: N,
       passi: PASSI.map(function (p, i) {
-        return {titolo: p.titolo || '', gruppo: p.g || '', stato: stati[i] || ''};
+        return {id: p.id || '', titolo: p.titolo || '', gruppo: p.g || '', stato: stati[i] || ''};
       })
     });
   }

@@ -68,6 +68,19 @@ def corsi_assegnati(u):
 
 
 def guida_autorizzata(u, esercizio):
+    if esercizio == "magazziniere-5-v2":
+        if u is None:
+            return False
+        if u.docente:
+            return True
+        import json
+        record = db.session.get(Impostazione, f"w5-january-v2-{u.id}")
+        if record is None:
+            return False
+        try:
+            return json.loads(record.valore).get("version") == "magazziniere-5-v2"
+        except (ValueError, TypeError, AttributeError):
+            return False
     corsi = corsi_assegnati(u)
     return corsi is None or any(esercizio in CORSI_GUIDE[c] for c in corsi)
 
