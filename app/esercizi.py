@@ -494,6 +494,19 @@ def _dicembre_con_finanza(stato):
     return any(abs((m or {}).get("importo") or 0) > 0 for m in (((stato or {}).get("fin") or {}).get("mutui") or []))
 
 
+_S4_SLOTTING_STORICO = {
+    "slotting": ("Trasferimenti di slotting confermati (lavoro salvato con la regola precedente)", 3),
+    "ondata_metri": ("Metri del giro a ondata (regola precedente)", 22),
+    "ondata_metri_ordine": ("Metri con un giro per consegna (regola precedente)", 34),
+}
+
+
+def _s4_slotting_storico(stato):
+    """Lavoro S4 di maggio fatto con lo slotting a 3 trasferimenti (prima dell'orizzonte economico a 90 giorni)."""
+    wm = (stato or {}).get("wm") or {}
+    return sum(1 for t in wm.get("compiti") or [] if t.get("tipo") == "TRASF" and "slotting" in (t.get("motivo") or "")) >= 3
+
+
 def attesi_esercizio(codice, stato=None):
     """Numeri di controllo secondo il modello salvato, senza migrare l'archivio."""
     esercizio = ESERCIZI.get(codice) or ESERCIZI["libero"]
@@ -528,6 +541,11 @@ def attesi_esercizio(codice, stato=None):
                   else (k, label, v, tol) for k, label, v, tol in attesi] + _DICEMBRE_SPESE_NUOVI
     if codice == "dicembre-wms" and stato is not None and _dicembre_con_ammanco_ferro(stato):
         attesi = [_ammanco_ferro(*a) for a in attesi] + _DICEMBRE_AMMANCO_NUOVI
+    if codice == "s4-innovazione" and stato is not None and _s4_slotting_storico(stato):
+        # lavori salvati prima del 20/12/2026: lo slotting proponeva 3 trasferimenti e l'ondata misurava 22 m contro 34 m.
+        # Quei lavori erano corretti con le regole di allora: li confrontiamo con i numeri di allora (nessuna migrazione).
+        attesi = [(k, _S4_SLOTTING_STORICO[k][0], _S4_SLOTTING_STORICO[k][1], tol) if k in _S4_SLOTTING_STORICO
+                  else (k, label, v, tol) for k, label, v, tol in attesi]
     if codice in ("dicembre-magazzino", "dicembre-magazzino-30") and stato is not None and _dicembre_con_ammanco_ferro(stato):
         # stessi 12 kg nel corso magazzino: cambia solo la giacenza del ferro (niente imposte né utile)
         attesi = [(k, label.replace("ferro kg", "ferro kg (dopo l'ammanco di 12)"), "728/" + v[4:], tol)
