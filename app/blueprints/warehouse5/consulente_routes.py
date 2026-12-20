@@ -174,9 +174,17 @@ def _contesto(nome, giorno, s):
 
 def _expected(c):
     rows = c["righe"]
-    # Indicazione puramente consultiva, deterministica e verificata sul server.
-    return {"riferimento": rows[0]["id"],
-            "numero_elementi": len(rows)}
+    # Numeri dei documenti effettivamente presenti, mai stimati dal browser.
+    out = {"riferimento": rows[0]["id"], "numero_elementi": len(rows)}
+    nome = c["simulatore"]
+    if nome in ("robot", "asrs", "picking"):
+        out["quantita_totale"] = round(sum(_num(x.get("quantita")) for x in rows), 2)
+    elif nome == "vision":
+        out["peso_totale"] = round(sum(_num(x.get("peso_lordo")) for x in rows), 2)
+    elif nome == "yard":
+        out["consegne_totali"] = sum(len(x.get("consegne", [])) for x in rows)
+    # DRONE: solo quante righe contare, MAI stock teorico o quantità di differenza.
+    return out
 
 
 def _signature(uid, c):
@@ -217,10 +225,20 @@ def consulente_contesto(nome):
         return jsonify(error=error, pronto=False, simulatore=nome, data=giorno), 409
     expected = _expected(c)
     primo = c["righe"][0]
+    descrizione = (
+        "Riferimento " + expected["riferimento"] + ": " +
+        str(expected["numero_elementi"]) + " elementi. " +
+        ("Quantità complessiva " + str(expected["quantita_totale"]) + ". "
+         if "quantita_totale" in expected else "") +
+        ("Peso lordo complessivo " + str(expected["peso_totale"]) + " kg. "
+         if "peso_totale" in expected else "") +
+        ("Consegne complessive " + str(expected["consegne_totali"]) + ". "
+         if "consegne_totali" in expected else "")
+    )
     consiglio = {
         "prima": "Sei nel controllo del " + giorno[8:10] + "/" + giorno[5:7] + ": " + c["titolo"] + ". Il consulente legge solo il lavoro già salvato.",
-        "seconda": c["azione"] + " Riferimento " + expected["riferimento"]
-                    + ", " + str(expected["numero_elementi"]) + " elementi da controllare.",
+        "seconda": c["azione"] + " Nel gestionale verifica " + descrizione +
+                   " Apri l'elenco sottostante per le ubicazioni, i colli e i riferimenti effettivi.",
         "terza": "Dopo l'operazione i documenti del gestionale dovranno corrispondere a quelli verificati; il consulente non registra movimenti."
     }
     return jsonify(ok=True, pronto=True, contesto=c, firma=_signature(u.id, c),
@@ -248,12 +266,28 @@ def consulente_risultato(nome):
         return jsonify(error="Il magazzino è cambiato: aggiorna la consulenza e controlla i nuovi dati."), 409
     result = data.get("risultato")
     expected = _expected(c)
-    if not isinstance(result, dict) or set(result) != set(expected) or (
-            str(result.get("riferimento")) != expected["riferimento"]
-            or isinstance(result.get("numero_elementi"), bool)
-            or not isinstance(result.get("numero_elementi"), int)
-            or result["numero_elementi"] != expected["numero_elementi"]):
-        return jsonify(error="Il consiglio non corrisponde agli elementi disponibili. Controlla la lista e riprova."), 422
+    valid = (isinstance(result, dict) and set(result) == set(expected)
+             and str(result.get("riferimento")) == expected["riferimento"])
+    if valid:
+        for key in expected:
+            if key == "riferimento":
+                continue
+            value = result.get(key)
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                valid = False
+                break
+            if key in ("numero_elementi", "consegne_totali"):
+                if not isinstance(value, int) or value != expected[key]:
+                    valid = False
+                    break
+            elif not math.isfinite(value) or abs(value - expected[key]) > 0.000001:
+                valid = False
+                break
+    if not valid:
+        detail = ", ".join(str(k).replace("_", " ") + " " + str(v) for k,v in expected.items())
+        return jsonify(error="Scrivi i dati reali del documento: " + detail +
+                       ". Il consulente li ricalcola dai compiti e dai colli salvati nel gestionale; "
+                       "un numero diverso non può essere approvato."), 422
     db.session.add(W5ConsulenzaRisultato(
         utente_id=u.id, simulatore=nome, data_operativa=giorno,
         contesto=json.dumps(c, ensure_ascii=False, sort_keys=True),

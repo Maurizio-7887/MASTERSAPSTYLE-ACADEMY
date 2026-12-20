@@ -107,7 +107,7 @@ class Fase3Test(unittest.TestCase):
         self.assertEqual(c.post(url, json=data).status_code, 403)
         forged = dict(data, firma="0" * 64)
         self.assertEqual(c.post(url, json=forged, headers={"X-CSRF": csrf}).status_code, 409)
-        bad = dict(data, risultato={"riferimento": "9001", "numero_elementi": 999})
+        bad = dict(data, risultato={**ctxt["proposta"], "quantita_totale": 999})
         self.assertEqual(c.post(url, json=bad, headers={"X-CSRF": csrf}).status_code, 422)
         self.assertEqual(c.post(url, json=data, headers={"X-CSRF": csrf}).status_code, 200)
         with app.app_context():
