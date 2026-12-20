@@ -25,7 +25,7 @@ ORDINI_CLIENTI = [
 
 # Acquisto di materia prima con controllo qualità all'accettazione
 ACQUISTO_FERRO = {"fornitore": "F100", "nome": "Acciaierie Umbre Spa",
-                  "materiale": "FERRO", "qta": 2500, "prezzo": 1.0,
+                  "materiale": "FERRO", "qta": 3000, "prezzo": 1.0,
                   "colata": "COL-0107", "arrivo": "2027-01-07"}
 
 # Quantità che il controllo qualità scarta e che torna al fornitore con il 122
@@ -37,11 +37,14 @@ ORDINE_CONSUMO_LOTTI = ["COL-1204", "COL-1206", "COL-0107"]
 
 # Prodotti finiti con la loro distinta (kg di ferro per pezzo, da anagrafica)
 DISTINTA_FERRO_KG = {"TR-STD": 8, "TR-ALTA": 10, "TR-PED": 9}
-# I semilavorati già tagliati a fine Dicembre sostituiscono il ferro (1 kit = 1 TR-STD)
-SEMILAVORATI = {"SL-TAGLIO": {"per": "TR-STD", "ferro_kg_risparmiati": 8}}
+# I kit SL-TAGLIO di Dicembre NON entrano nella distinta delle TR-STD (il ciclo parte dal ferro):
+# restano a scorta e a fine mese vanno tutti nel deposito esterno D200.
+SEMILAVORATI = {}
 
 # Soglia minima di ferro che deve restare a fine mese (scorta di sicurezza didattica)
 SCORTA_MINIMA_FERRO = 0
+# A fine Gennaio, con l'inventario (−12 kg), restano 376 kg: sotto la nuova minima di 500 kg
+SCORTA_RIORDINO_FERRO = {"min": 500, "max": 3000}
 
 # Testi di Virgilio all'inizio di ogni macro-fase di Gennaio V2
 FASI_VIRGILIO = {

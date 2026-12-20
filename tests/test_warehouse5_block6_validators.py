@@ -25,10 +25,10 @@ class ContinuitaTest(unittest.TestCase):
         self.assertEqual(s, prima, "il piano non deve modificare lo stato")
         self.assertTrue(p["fattibile"], p["scoperti"])
         self.assertFalse(p["safe_to_switch"])
-        self.assertEqual(p["ferro_finale_kg"], 40)
+        self.assertEqual(p["ferro_finale_kg"], 388)  # prima della conta di fine mese (−12 kg)
         self.assertEqual([x["lotto"] for x in p["consumo_lotti"]], ["COL-1204", "COL-1206", "COL-0107"])
         beta = next(x for x in p["passi"] if "BETA" in x["passo"])
-        self.assertEqual(beta["da_semilavorati"], 19)
+        self.assertEqual(beta["da_semilavorati"], 0)  # i kit non entrano nella distinta TR-STD
 
     def test_segnala_il_passo_scoperto(self):
         s = dicembre()
@@ -38,7 +38,7 @@ class ContinuitaTest(unittest.TestCase):
                 q["qta"] = 0
         p = piano_continuita(s)
         self.assertFalse(p["fattibile"])
-        self.assertEqual(p["scoperti"][0]["ordine"], "DELTA-GEN")  # 2400 - 1448 = 952 < 1000
+        self.assertEqual(p["scoperti"][0]["ordine"], "GAMMA-GEN")  # 2900 - 1600 - 1000 = 300 < 640
 
     def test_numeri_solo_in_configurazione(self):
         self.assertEqual(sum(o["qta"] for o in cfg.ORDINI_CLIENTI), 380)
@@ -104,6 +104,29 @@ class ValidatoriTest(unittest.TestCase):
                     "w5v2-cyc02", "w5v2-cyc03", "w5v2-pod01", "w5v2-pod02", "w5v2-pod03", "w5v2-pod04",
                     "w5v2-pod05", "w5v2-epal01", "w5v2-epal03", "w5v2-int01"]:
             self.assertIn(pid, fatti, pid)
+
+
+class GiocatoSuiMotoriVeriTest(unittest.TestCase):
+    """Gennaio V2 giocato dalle pagine vere (node) sullo stato reale di Dicembre:
+    i controlli del server devono riconoscere qualità e reso 122 fatti davvero."""
+    def test_qualita_e_reso_riconosciuti_dal_server(self):
+        import os, subprocess, tempfile
+        out = os.path.join(tempfile.mkdtemp(), "g2.json")
+        r = subprocess.run(["node", "tests/esercizio-gennaio-v2.js"], cwd=Path(__file__).resolve().parent.parent,
+                           env=dict(os.environ, MSA_GENNAIO_V2_FINALE=out), capture_output=True, text=True, timeout=900)
+        self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-2000:])
+        d = json.loads(Path(out).read_text())
+        fatti = {x["id"] for x in stato_gennaio(d["prima"], d["dopo"])["passi"] if x["superato"]}
+        for pid in ["w5v2-qm01", "w5v2-qm02", "w5v2-qm03", "w5v2-qm04", "w5v2-qm05",
+                    "w5v2-ret01", "w5v2-ret02", "w5v2-ret03", "w5v2-ret04"]:
+            self.assertIn(pid, fatti, pid)
+        self.assertEqual(d["dopo"]["giacenze"]["FERRO"], 376)
+
+    def test_pannello_carica_il_gennaio_riscritto_prima_del_compositore(self):
+        t = (Path(__file__).resolve().parent.parent / "app/blueprints/guida/templates/guida/_pannello.html").read_text()
+        a, b, c = (t.index("esercizi/magazziniere-5-v2-gennaio.js"), t.index("esercizi/magazziniere-5-v2-operazioni.js"),
+                   t.index("esercizi/magazziniere-5-v2.js"))
+        self.assertTrue(t.index("esercizi/magazziniere-5.js") < a < b < c)
 
 
 if __name__ == "__main__":

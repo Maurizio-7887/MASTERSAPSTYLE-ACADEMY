@@ -52,3 +52,27 @@
 Claude deve eseguire `node tests/s4.js` sul commit `55835d6` per attribuire il guasto, aprire il ramo Block8 e risolverlo, rieseguire la full suite e l'esercizio Gennaio end-to-end. Nessuna attivazione del flag Railway fino a test e autorizzazione.
 
 **Non cancellare `StatoLavoro`, i progressi V1 o le fixture del corso.**
+
+---
+
+## Aggiornamento Claude — 20/12/2026 (ramo `feature/warehouse-5-gennaio-v2-claude`)
+
+**Guasto S4 attribuito:** `node tests/s4.js` fallisce identico su `main` (f87931c): difetto preesistente, non causato dal Blocco 8.
+
+**Problema aperto n. 2 risolto — gli 82 passi storici ripartono dai saldi reali di Dicembre.**
+- Nuovo `app/blueprints/guida/static/esercizi/magazziniere-5-v2-gennaio.js`, caricato tra `magazziniere-5.js` e il compositore
+  (il file originale V1 non cambia). Numeri: Beta 200 TR-STD, Delta 100 TR-ALTA, Gamma 80 TR-STD, 3.000 kg di ferro,
+  100 kg rifiutati dal QM e resi con il 122, due ordini di produzione (TR-ALTA con conferma unica, articolo senza fasi),
+  inventario su F-01/F-03/03-05-2 (−12 kg), trasferimento dei 9 kit SL-TAGLIO a D200. Ogni controllo guarda solo i documenti 2027.
+- Dati concreti per i 9 passi nuovi qualità/reso (`MSA_W5V2_DATI`, applicati dal compositore).
+- Nuovo collaudo end-to-end `tests/esercizio-gennaio-v2.js` (+ `-scenario.js`): pagine e motori veri dallo stato reale
+  di fine Dicembre, 350 controlli, 0 errori; i validatori server riconoscono qm01–05 e ret01–04 sullo stato prodotto
+  (`test_warehouse5_block6_validators.GiocatoSuiMotoriVeriTest`).
+- Corretti: `p_qm05` (la parte rifiutata può essere già uscita con 122/555), configurazione (3.000 kg, i kit SL-TAGLIO
+  non sostituiscono il ferro nella distinta TR-STD), piano di continuità (ferro 388 kg prima della conta).
+
+**Ancora aperto (non blocca la sicurezza, blocca l'attivazione alle allieve):**
+1. 35 dei 44 passi nuovi (sicurezza, FEFO, conto lavoro, reintegro, inventario ciclico, TMS/POD, EPAL, cross-dock,
+   CMR/ADR) hanno istruzioni ancora generiche e non sono giocati nel collaudo end-to-end sui motori veri.
+2. Collaudo manuale PC/cellulare e prova delle tabelle nuove su PostgreSQL.
+3. Flag `MASTER_WAREHOUSE_JAN_V2_ENABLE` da lasciare spento fino al punto 1.

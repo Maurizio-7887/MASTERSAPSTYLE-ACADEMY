@@ -163,7 +163,8 @@ def piano_continuita(raw, config=None):
         g[mat] = g.get(mat, 0.0) - da_magazzino
         resto = q - da_magazzino
         da_kit = 0.0
-        if resto and mat == "TR-STD" and kit:
+        sost = (config.SEMILAVORATI or {}).get("SL-TAGLIO") or {}
+        if resto and sost.get("per") == mat and kit:
             da_kit = min(kit, resto)
             kit -= da_kit
             resto -= da_kit

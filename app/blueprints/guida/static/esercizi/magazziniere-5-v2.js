@@ -90,6 +90,9 @@
               area==='Trasporti'||area==='Estero'?'21/01/2027':
               area==='Inventario ciclico'?'29/01/2027':'14/01/2027';
     item.fatto=s.fatto;
+    // dati concreti del mese (magazziniere-5-v2-gennaio.js), mai il controllo
+    var dati=(root.MSA_W5V2_DATI||{})[s.id];
+    if(dati){['campi','attesa','data'].forEach(function(k){if(dati[k])item[k]=dati[k];});}
     item.nota=(s.nota||'')+' La verifica richiede l’operazione realmente registrata: non basta leggere o premere Avanti.';
     planned.get(target).push(item);num++;
   });
@@ -120,14 +123,14 @@
     mode:'TEACHER_PREVIEW_ONLY',
     problems:[
       'Avvio da preset logistico originale sostituito: continuità da Dicembre non ancora attestata server-side.',
-      'Le missioni storiche con quantità fisse richiedono adattamento ai saldi reali di Dicembre.',
+      'Missioni storiche riscritte sui saldi reali di Dicembre (magazziniere-5-v2-gennaio.js, collaudo tests/esercizio-gennaio-v2.js).',
       'Alcuni validatori nuovi mancano di transazioni idempotenti o di convalida su PostgreSQL.',
       'L’esame finale resta separato; nessun attestato automatico.'
     ]
   };
   root.MSA_ESERCIZIO={
     codice:'magazziniere-5-v2',
-    titolo:'Magazziniere 5.0 · Gennaio avanzato (127 passi) · ANTEPRIMA DOCENTE',
+    titolo:'Magazziniere 5.0 · Gennaio avanzato dai saldi di Dicembre (126 passi)',
     versione:'erp-ft',pannelloAutomatico:true,verificaRagioneria:false,
     anteprimaDocente:true,passi:merged
   };

@@ -148,23 +148,27 @@ def p_qm04(s):
 
 
 def p_qm05(s):
+    """La parte accettata è a scaffale (missioni RF confermate) e quella rifiutata
+    non è mai nello stock libero: è in Q-ZONE oppure è già uscita con reso o rottamazione."""
     out = []
-    quant = _l(_wm(s).get("quant"))
+    quant = [q for q in _l(_wm(s).get("quant")) if isinstance(q, dict)]
     for l in _lotti_qm(s):
         dec = _d(l.get("decisione"))
         if not dec:
             continue
-        if _n(dec.get("rifiutata")) > 0:
-            # la parte rifiutata deve stare in quarantena, non in stock libero
-            in_q = sum(_n(q.get("qta")) for q in quant if isinstance(q, dict)
-                       and _eq(q.get("qm"), l.get("numero")) and q.get("ubic") == "Q-ZONE")
-            if in_q > 0:
-                out.append(_k(l.get("numero"), "Q-ZONE"))
-        else:
-            missioni = _l(l.get("missioni"))
-            if missioni and all(_confermati(s, lambda t, m=m: _eq(t.get("numero"), _d(m).get("compito")))
-                                for m in missioni):
-                out.append(_k(l.get("numero"), "rilascio"))
+        missioni = _l(l.get("missioni"))
+        if _n(dec.get("accettata")) > 0 and not (missioni and all(
+                _confermati(s, lambda t, m=m: _eq(t.get("numero"), _d(m).get("compito"))) for m in missioni)):
+            continue
+        rif = _n(dec.get("rifiutata"))
+        if rif > 0:
+            in_q = sum(_n(q.get("qta")) for q in quant if _eq(q.get("qm"), l.get("numero"))
+                       and q.get("ubic") in ("Q-ZONE", "GI-ZONE") and _n(q.get("qta")) > 0)
+            usciti = sum(_n(r.get("qta")) for r in _resi(s) if _eq(r.get("qm"), l.get("numero")) and r.get("stato") == "spedito")
+            usciti += sum(_n(x.get("qta")) for x in _l(l.get("disposizioni")) if isinstance(x, dict) and x.get("tipo") == "rottamazione")
+            if in_q + usciti + 1e-9 < rif:
+                continue
+        out.append(_k(l.get("numero"), "rilascio"))
     return out
 
 
