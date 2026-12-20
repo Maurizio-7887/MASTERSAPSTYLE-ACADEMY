@@ -31,16 +31,35 @@ try:
             page.goto(url + "/vuoto/magazziniere")
             page.wait_for_selector("[data-tappa='4']")
             assert page.locator("[data-tappa]").count() == 4
+            assert page.locator("[data-simulatore]").count() == 0
+            assert page.locator("[data-laboratorio-integrativo]").count() == 0
+            assert page.locator("#magazzino-avanzato").count() == 0
+            assert "Launchpad" not in page.locator(".msa-home").inner_text()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
+            assert page.locator(".msa-course-tile").evaluate_all(
+                "(cards) => cards.every(c => getComputedStyle(c, '::before').backgroundImage.startsWith('url('))"
+            )
+            for card in page.locator(".msa-course-tile").all():
+                art = card.evaluate("c => getComputedStyle(c, '::before').backgroundImage.slice(5,-2)")
+                assert page.request.get(art).ok, art
+            page.screenshot(path=str(out / f"magazzino-4-tappe-{name}.png"), full_page=True)
+            page.locator("#tile-mappa").click()
+            page.wait_for_url("**?tappa=3")
             assert page.locator("[data-simulatore]").count() == 6
             assert page.locator("[data-laboratorio-integrativo]").count() == 4
+            assert page.locator("[data-tappa]").count() == 0
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
-            page.screenshot(path=str(out / f"magazzino-4-tappe-{name}.png"))
-            page.locator("#tile-mappa").click()
-            assert page.evaluate("location.hash") == "#mappa"
             page.locator("#mappa").screenshot(path=str(out / f"magazzino-laboratori-{name}.png"))
+            page.locator("#torna-alle-tappe").click()
+            page.wait_for_url("**/vuoto/magazziniere")
             page.locator("#tile-avanzato").click()
-            assert page.evaluate("location.hash") == "#magazzino-avanzato"
+            page.wait_for_url("**?tappa=4")
+            assert page.locator("[data-tappa]").count() == 0
+            assert page.locator("#apri-avanzato").is_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
             page.locator("#magazzino-avanzato").screenshot(path=str(out / f"magazzino-avanzato-{name}.png"))
+            page.goto(url + "/vuoto/magazziniere#mappa")
+            page.wait_for_url("**?tappa=3")
             assert not errors, errors
             page.close()
         browser.close()
