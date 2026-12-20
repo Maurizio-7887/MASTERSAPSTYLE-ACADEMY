@@ -487,4 +487,67 @@
        campi: [['Lavoro', 'Sistema integrato'], ['Esercizio', 'Sistema integrato — controlli, correzioni e fine anno']]},
     ]),
   };
+
+  // Le schede affiancate hanno spesso le stesse etichette (cliente, materiale,
+  // data): per l'avvio, le condizioni e gli acconti indichiamo il modulo esatto.
+  // Non cambiano i titoli, i controlli di completamento o i dati del caso.
+  function campo(sel, nome, valore, perche) {
+    return {t: 'campo', sel: sel, nome: nome, valore: valore, serve: perche, perche: perche};
+  }
+  function premi(sel, nome, perche) {
+    return {t: 'pulsante', sel: sel, nome: nome, serve: perche};
+  }
+  function registra(pref, nome) {
+    var d = premi('[data-prefisso="' + pref + '"] [data-azione="' + pref + '"]', nome,
+      'Premi una volta sola per registrare il documento e controllarne l’esito.');
+    d.finale = true;
+    return d;
+  }
+  function dataIso(v) { return v.split('/').reverse().join('-'); }
+  function numeroSigma(h) {
+    var o = ord(h, 'C400')[0];
+    return o && o.numero;
+  }
+  window.MSA_ESERCIZIO.passi.forEach(function (p) {
+    if (p.titolo === 'Avvia il sistema') {
+      var scelta = premi('[data-scelta="avviata"]', 'Azienda già avviata',
+        'Apri i saldi di apertura pronti: questo esercizio parte da un’azienda già esistente, non dal percorso logistico e non da una nuova costituzione.');
+      scelta.fatto = function (h, el) { return !!el && el.classList.contains('att'); };
+      p.punti = [
+        scelta,
+        campo('#av-data', 'Data di avvio (saldi già pronti)', dataIso(p.campi[0][1]), 'È la data di apertura del giornale di questo esercizio.'),
+        registra('av', 'Carica saldi pronti (NON caso da zero)')
+      ];
+    } else if (p.titolo.indexOf('VK11:') === 0 && p.g === 'Dati di base') {
+      var c = p.campi, prezzo = c[0][1].indexOf('PR00') === 0;
+      p.punti = [
+        campo('#vk-tipo', 'Tipo condizione', c[0][1].split(' ')[0], prezzo ? 'Il prezzo speciale sostituisce il prezzo di listino per questo cliente e materiale.' : 'Lo sconto cliente diminuisce il ricavo sulla vendita.'),
+        campo('#vk-cliente', 'Cliente', c[1][1].split(' ')[0], 'Scegli il cliente nel riquadro Crea condizione, non nella simulazione dei prezzi.')
+      ];
+      if (prezzo) p.punti.push(campo('#vk-materiale', 'Materiale', c[2][1], 'Il prezzo speciale vale solo per questo articolo.'));
+      p.punti.push(campo('#vk-valore', 'Valore (€ o %)', c[c.length - 1][1], prezzo ? 'Inserisci il prezzo unitario in euro.' : 'Inserisci la percentuale di sconto, non un importo in euro.'));
+      p.punti.push(registra('vk', 'Salva condizione'));
+    } else if (p.titolo === 'F-37: richiesta di acconto a Edil Sigma') {
+      var ordineSigma = campo('#ra-ordine', 'Ordine cliente', '', 'Seleziona l’ordine di Edil Sigma: l’acconto deve essere collegato al documento corretto.');
+      ordineSigma.valoreDaStato = numeroSigma;
+      p.punti = [
+        ordineSigma,
+        campo('#ra-importo', 'Acconto (imponibile €)', p.campi[1][1], 'È l’imponibile richiesto, prima dell’IVA. La richiesta non è ancora un incasso.'),
+        campo('#ra-data', 'Data', dataIso(p.campi[2][1]), 'Indica la data di emissione della richiesta.'),
+        registra('ra', 'Crea richiesta')
+      ];
+    } else if (p.titolo === "F-29: incasso dell'acconto") {
+      var richiesta = campo('#ia-richiesta', 'Richiesta di acconto', '', 'Seleziona la richiesta aperta di Edil Sigma, per registrare l’incasso sul documento già emesso.');
+      richiesta.valoreDaStato = function (h) {
+        var o = numeroSigma(h);
+        var a = (h.S.acconti || []).find(function (x) { return x.ordine === o && !x.pagato; });
+        return a && a.numero;
+      };
+      p.punti = [
+        richiesta,
+        campo('#ia-data', 'Data incasso', dataIso(p.campi[1][1]), 'È il giorno in cui arriva il denaro in banca e diventa dovuta l’IVA sull’acconto.'),
+        registra('ia', 'Registra incasso')
+      ];
+    }
+  });
 })();

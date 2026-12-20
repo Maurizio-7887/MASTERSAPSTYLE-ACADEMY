@@ -57,6 +57,50 @@ function verificaQuiz(w) {
   corpo.remove();
   ok(JSON.stringify(S.registrazioni) === libro, 'quiz non modifica o duplica le scritture');
 }
+/* Audit sui punti reali della guida, prima che l'operazione cambi la pagina.
+ * I dati sono quelli appena compilati dal collaudo operativo, non una seconda fixture. */
+function puntiS4(w, titolo) {
+  if (!w.__auditS4) {
+    for (const f of ['s4-integrato.js', 'spiegazioni/s4-integrato.js', 'spiegazioni/applica.js',
+      'luce-automatica.js', 'spiegazioni/applica-perche.js']) {
+      w.eval(R('app/blueprints/guida/static/esercizi/' + f));
+    }
+    // jsdom non dispone di layout: rispettiamo però i pannelli nascosti.
+    Object.defineProperty(w.HTMLElement.prototype, 'offsetWidth', {
+      get() { return this.isConnected && !this.closest('[hidden]') ? 1 : 0; }
+    });
+    w.MSA_GUIDA = {esercizio:'s4-integrato', chiave:CHIAVE, url:{}};
+    w.eval(R('app/blueprints/guida/static/pannello.js'));
+    w.__auditS4 = w.MSA_ESERCIZIO;
+  }
+  const p = w.__auditS4.passi.find(p => p.titolo.startsWith(titolo));
+  if (!p) throw Error('passo audit assente: ' + titolo);
+  return p;
+}
+function targetS4(w, d, p) {
+  if (d.sel) return w.document.querySelector(d.sel);
+  return d.auto ? w.MSA_GUIDA_API.trova(d, p) : null;
+}
+function auditPuntiS4(w, titolo, campi, pulsante) {
+  const passo = puntiS4(w, titolo), S = w.MSA_STATO_CORRENTE();
+  const punti = passo.punti.map(d => {
+    const copia = {...d};
+    if (typeof copia.valoreDaStato === 'function') copia.valore = String(copia.valoreDaStato({S}) || '');
+    return {d:copia, el:targetS4(w, copia, passo)};
+  });
+  for (const el of campi) {
+    const trovato = punti.find(x => x.el === el && /^(campo|scelta)$/.test(x.d.t));
+    ok(!!trovato && !el.closest('[hidden]'), 'luce ' + titolo + ': campo corretto ' + el.id);
+    if (!trovato) continue;
+    const valore = String(trovato.d.valore || trovato.d.testo || '').trim();
+    const opzione = el.tagName === 'SELECT' && el.options[el.selectedIndex];
+    ok(valore === el.value || !!(opzione && (valore === opzione.text || valore.split(' ')[0] === el.value)),
+       'luce ' + titolo + ': ' + el.id + ' suggerisce ' + valore + ', collaudo accetta ' + el.value);
+  }
+  ok(punti.some(x => x.el === pulsante && x.d.t === 'pulsante') && !pulsante.closest('[hidden]'),
+     'luce ' + titolo + ': pulsante reale di registrazione ' + pulsante.textContent);
+}
+
 function apri(bp, pagina) {
   if (typeof process !== 'undefined' && process.env.ACADEMY_TEST_PROGRESS) console.log('S4 pagina', bp, pagina);
   if (ultima) { verificaQuiz(ultima); memoria = ultima.localStorage.getItem(CHIAVE) || memoria; }
@@ -77,13 +121,16 @@ function apri(bp, pagina) {
   const lab = w.document.getElementById('lab');
   const P = {w, lab, S: () => w.MSA_STATO_CORRENTE(),
     // compila il modulo con prefisso e preme il pulsante; restituisce il messaggio di esito
-    fai(pref, valori, azione) {
+    fai(pref, valori, azione, audit) {
+      const campi = [];
       Object.entries(valori).forEach(([k, v]) => {
         const el = lab.querySelector('#' + pref + '-' + k); if (!el) throw Error('campo ' + pref + '-' + k + ' assente in ' + pagina);
         if (el.tagName === 'SELECT' && typeof v === 'function') v = [...el.options].map(o => o.value).find(v);
         if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
+        campi.push(el);
       });
       const b = lab.querySelector('[data-prefisso="' + pref + '"] [data-azione="' + (azione || pref) + '"]'); if (!b) throw Error('pulsante ' + pref + ' assente');
+      if (audit) auditPuntiS4(w, audit, campi, b);
       b.click();
       const es = lab.querySelector('#' + pref + '-esito');
       const esito = es ? es.className + ' ' + es.textContent : '';
@@ -105,11 +152,18 @@ const num = S => n => n;   // segnaposto leggibile
 // avvio, condizioni
 p = apri('erp_dati', 'avvio');
 ok(/Nuova azienda/.test(p.testo()) && /Carica saldi pronti/.test(p.testo()), 'pagina di avvio');
-p.fai('av', {data: '2027-01-02'}); ok(p.S().avviato === '2027-01-02' && /Sistema avviato/.test(p.testo()), 'avvio del sistema');
+{
+  const passo = puntiS4(p.w, 'Avvia il sistema');
+  const scelta = p.lab.querySelector('[data-scelta="avviata"]');
+  ok(passo.punti.some(d => targetS4(p.w, {...d}, passo) === scelta && d.t === 'pulsante'),
+    'luce avvio: apre Azienda già avviata prima di illuminare Data di avvio');
+  scelta.click();
+}
+p.fai('av', {data: '2027-01-02'}, undefined, 'Avvia il sistema'); ok(p.S().avviato === '2027-01-02' && /Sistema avviato/.test(p.testo()), 'avvio del sistema');
 p = apri('erp_dati', 'condizioni');
-bene(p.fai('vk', {tipo: 'PR00', cliente: 'C200', materiale: 'TR-ALTA', valore: '70'}), 'VK11 PR00 Delta');
-bene(p.fai('vk', {tipo: 'K007', cliente: 'C100', valore: '5'}), 'VK11 K007 Beta');
-bene(p.fai('vk', {tipo: 'K007', cliente: 'C300', valore: '3'}), 'VK11 K007 Gamma');
+bene(p.fai('vk', {tipo: 'PR00', cliente: 'C200', materiale: 'TR-ALTA', valore: '70'}, undefined, 'VK11: prezzo speciale'), 'VK11 PR00 Delta');
+bene(p.fai('vk', {tipo: 'K007', cliente: 'C100', valore: '5'}, undefined, 'VK11: sconto cliente 5%'), 'VK11 K007 Beta');
+bene(p.fai('vk', {tipo: 'K007', cliente: 'C300', valore: '3'}, undefined, 'VK11: sconto cliente 3%'), 'VK11 K007 Gamma');
 let r = p.fai('si', {cliente: 'C100', materiale: 'TR-STD', qta: '300'});
 ok(/16\.380,00/.test(r) && /cliente\/materiale → non trovato/.test(r) || /16\.380,00/.test(r), 'simulazione prezzi Beta: netto 16.380 → ' + r.slice(0, 200));
 ok(/Delta Noleggi/.test(apri('erp_dati', 'anagrafiche').testo()), 'anagrafiche clienti');
@@ -118,16 +172,16 @@ ok(/Delta Noleggi/.test(apri('erp_dati', 'anagrafiche').testo()), 'anagrafiche c
 p = apri('erp_vendite', 'ordini');
 r = p.fai('va', {cliente: 'C400', materiale: 'TR-STD', qta: '150'}, 'prezzi');
 ok(/9\.?045,00/.test(r) && /11\.034,90/.test(r), 'videata condizioni Sigma: netto 9.045, totale 11.034,90 → ' + r.slice(0, 300));
-bene(p.fai('va', {cliente: 'C400', materiale: 'TR-STD', qta: '150', rif: 'SIGMA-150', data: '2027-01-05'}), 'VA01 Sigma');
+bene(p.fai('va', {cliente: 'C400', materiale: 'TR-STD', qta: '150', rif: 'SIGMA-150', data: '2027-01-05'}, undefined, 'VA01: Edil Sigma'), 'VA01 Sigma');
 const oSigma = p.S().ordini[0].numero;
 ok(oSigma === '10000001', 'numerazione ordini SAP: ' + oSigma);
 p = apri('erp_vendite', 'acconti');
-bene(p.fai('ra', {ordine: oSigma, importo: '5000', data: '2027-01-05'}), 'F-37 richiesta di acconto');
+bene(p.fai('ra', {ordine: oSigma, importo: '5000', data: '2027-01-05'}, undefined, 'F-37: richiesta'), 'F-37 richiesta di acconto');
 ok(p.S().registrazioni.length === 1, 'la richiesta di acconto non scrive in contabilità');
-bene(p.fai('ia', {richiesta: x => x, data: '2027-01-08'}), 'F-29 incasso acconto');
+bene(p.fai('ia', {richiesta: x => x, data: '2027-01-08'}, undefined, 'F-29: incasso'), 'F-29 incasso acconto');
 p = apri('erp_vendite', 'ordini');
 [['C100', 'TR-STD', 300, 'BETA-300'], ['C200', 'TR-ALTA', 150, 'DELTA-150'], ['C300', 'TR-PED', 200, 'GAMMA-200']].forEach(([c, m, q, rif]) =>
-  bene(p.fai('va', {cliente: c, materiale: m, qta: String(q), rif, data: '2027-01-10'}), 'VA01 ' + rif));
+  bene(p.fai('va', {cliente: c, materiale: m, qta: String(q), rif, data: '2027-01-10'}, undefined, 'VA01: ' + ({C100:'Beta Costruzioni', C200:'Delta Noleggi', C300:'Comune di Gamma'}[c])), 'VA01 ' + rif));
 const primaOrdineRifiutato = JSON.stringify({ordini:p.S().ordini, registrazioni:p.S().registrazioni, giacenze:p.S().giacenze});
 let err = p.fai('va', {cliente: 'C100', materiale: 'TR-STD', qta: '10', data: '2026-12-31'});
 ok(/ko/.test(err), 'data anteriore all\'avvio rifiutata');
