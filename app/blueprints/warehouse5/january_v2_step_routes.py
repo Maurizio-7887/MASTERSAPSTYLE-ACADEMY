@@ -32,6 +32,16 @@ def _state(uid):
         return None
 
 
+@bp.get("/api/warehouse5/january-v2/fasi")
+def january_v2_fasi():
+    """Presentazioni delle undici fasi; nessuna operazione o dato personale."""
+    from .january_v2_config import FASI_VIRGILIO
+    u = _autorizzato()
+    if not u.docente and not _assegnata(u.id):
+        return jsonify(error="Gennaio V2 non assegnato."), 403
+    return jsonify(fasi=FASI_VIRGILIO)
+
+
 @bp.get("/api/warehouse5/january-v2/stato")
 def january_v2_stato():
     """Stato verificato dei 44 passi, riletto dal database dopo ogni riavvio."""

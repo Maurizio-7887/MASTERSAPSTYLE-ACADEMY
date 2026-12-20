@@ -22,6 +22,8 @@ jobs:
         run: PYTHONPATH=. python -m tests.test_warehouse5_block8_verifica
       - name: Syntax client-server tutor
         run: node --check app/blueprints/guida/static/warehouse5-v2-server.js
+      - name: Syntax 11-phase Virgilio introduction
+        run: node --check app/blueprints/guida/static/warehouse5-v2-phases.js
       - name: Validatori già presenti
         run: PYTHONPATH=. python -m tests.test_warehouse5_block6_validators
       - name: Esame già presente

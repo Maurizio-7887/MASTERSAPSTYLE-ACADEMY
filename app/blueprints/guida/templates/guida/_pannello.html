@@ -58,6 +58,7 @@
 <script src="{{ url_for('guida.static', filename='ragioneria.js') }}"></script>
 {% if guida.esercizio == 'magazziniere-5-v2' %}
 <script>window.MSA_V2_CSRF = {{ csrf_token()|tojson }};</script>
+<script src="{{ url_for('guida.static', filename='warehouse5-v2-phases.js') }}"></script>
 <script src="{{ url_for('guida.static', filename='warehouse5-v2-server.js') }}"></script>
 {% endif %}
 <script src="{{ url_for('guida.static', filename='pannello.js') }}"></script>

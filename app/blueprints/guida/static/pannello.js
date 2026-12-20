@@ -628,6 +628,7 @@
       var t45=storico45.length===1?storico45[0]:null;
       h='<section style="background:#fff1d6;color:#241500;border:3px solid #ff9800;padding:12px;border-radius:8px"><b>PASSO 45 — TRASFERIMENTO TRA UBICAZIONI</b>'+ (t45?'<p>Nel menu Unità di carico scegli <b>'+esc(String(t45.udc))+'</b> · 50 TR-STD · rientrata da Q-ZONE in '+esc(String(t45.a))+'</p>':'<p>Non riesco a identificare univocamente il pallet rientrato dalla quarantena. Controlla i compiti PUTAWAY confermati da Q-ZONE; non scegliere un pallet a caso.</p>')+'<p>Destinazione: <b>03-04-1</b><br>Motivo: lavori al pavimento davanti alla corsia 01<br>Data: 13/12/2026</p><p>Premi <b>Crea compito</b>.</p></section>'+h;
     }
+    if (E.codice === 'magazziniere-5-v2' && window.MSA_V2_PHASES) h += window.MSA_V2_PHASES.render(p, esc);
     if (E.codice === 'magazziniere-5-v2' && window.MSA_V2_SERVER) h += window.MSA_V2_SERVER.render(p, esc);
     corpo.innerHTML = h + strumenti(false);
     var resetCo11n=corpo.querySelector('[data-reset-co11n]');
@@ -1010,6 +1011,8 @@
   }
   if (E.codice === 'magazziniere-5-v2')
     window.addEventListener('w5v2-state-loaded', function () { stati = esiti(); disegna(); });
+  if (E.codice === 'magazziniere-5-v2')
+    window.addEventListener('w5v2-phases-loaded', function () { disegna(); });
   setInterval(aggiorna, guidata ? 700 : 1500);
   if (guidata) {
     document.addEventListener('click', function (e) {
