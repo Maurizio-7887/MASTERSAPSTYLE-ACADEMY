@@ -18,6 +18,8 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Baseline immutabile
         run: PYTHONPATH=. python -m tests.test_warehouse5_block8_base
+      - name: API verifica 44 passi e audit tentativi
+        run: PYTHONPATH=. python -m tests.test_warehouse5_block8_verifica
       - name: Validatori già presenti
         run: PYTHONPATH=. python -m tests.test_warehouse5_block6_validators
       - name: Esame già presente
