@@ -1,10 +1,9 @@
-"""Magazzino 5.0 — simulatori didattici delle tecnologie avanzate (droni, AMR/AGV).
+"""Simulatori didattici e consulenti read-only per Gennaio V2.
 
-Modulo isolato: non scrive sul database, non tocca i motori ERP/WMS né i dati
-degli allievi. Serve file HTML autonomi; i progressi restano nel browser,
-separati per utente (chiave di salvataggio con il nome utente).
+Solo la tabella delle consulenze registra gli esiti; i motori ERP non vengono modificati.
 """
 from pathlib import Path
+import json
 
 from flask import Blueprint, abort, render_template, url_for, make_response
 
@@ -62,9 +61,15 @@ def simulatore(versione, nome):
     u = _autorizzato()
     s = SIMULATORI[nome]
     html = (CARTELLA / s["file"]).read_text(encoding="utf-8")
-    # progressi separati per utente anche sui PC condivisi dell'aula
-    utente = "".join(ch for ch in str(getattr(u, "username", "")) if ch.isalnum() or ch in "._-")[:60]
-    html = html.replace(f"KEY='{s['chiave']}'", f"KEY='{s['chiave']}_{utente}'", 1)
+    # Nessun salvataggio browser: anche sui PC condivisi non rimangono dati personali.
+    from ...accesso import csrf_token
+    cfg = {"nome": nome, "csrf": csrf_token()}
+    bridge = ('<script>window.W5_CONSULENTE=' +
+              json.dumps(cfg, ensure_ascii=False).replace("<", "\\u003c") +
+              ';</script><script src="' +
+              url_for("guida.static", filename="warehouse5-consulente.js") +
+              '"></script>')
+    html = html.replace("</body>", bridge + "</body>", 1)
     torna = url_for("warehouse5.indice", versione=versione)
     studio = url_for("warehouse5.studio", versione=versione, nome=nome)
     html = html.replace('<div class="info">', f'<div class="info"><a href="{torna}" style="color:#ffd277;font-weight:700">← Magazzino 5.0</a>'
@@ -98,3 +103,6 @@ from . import january_v2_step_routes  # noqa: E402,F401
 
 # Pannello docente V2 e riapertura delle prove, separato dal progresso storico.
 from . import january_v2_teacher  # noqa: E402,F401
+
+# Lettura dei contesti reali e registrazione isolata delle consulenze.
+from . import consulente_routes  # noqa: E402,F401

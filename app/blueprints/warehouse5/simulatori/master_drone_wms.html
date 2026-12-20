@@ -104,13 +104,11 @@ aside.virgilio{width:auto}
   <div class="info"><span id="h-scen"></span><span>Tempo: <b id="h-tempo">00:00</b></span><span>Attività: <b id="h-att">00:00</b></span><span>Punteggio: <b id="h-punti">0</b>/100</span></div>
 </header>
 <div class="toolbar">
-  <button id="tb-salva" data-act="salva">💾 Salva</button>
   <button id="tb-controlla" data-act="controlla">✔ Controlla</button>
   <button id="tb-test" data-act="test">🧪 Test</button>
   <button id="tb-sugg" data-act="sugg">💡 Suggerimento</button>
   <button id="tb-azzera" data-act="azzera">↺ Azzera esercizio e rifallo da zero</button>
   <button id="tb-relazione" data-act="relazione">📄 Scarica relazione</button>
-  <button id="tb-json" data-act="json">⬇ Esporta risultati JSON</button>
   <button id="tb-stampa" data-act="stampa">🖨 Stampa report</button>
   <span class="sep"></span>
   <label>Velocità simulazione <select id="sel-vel" data-act="vel"><option value="1">1×</option><option value="2">2×</option><option value="4" selected>4×</option><option value="8">8×</option></select></label>
@@ -508,8 +506,8 @@ const eur=n=>n.toLocaleString('it-IT',{style:'currency',currency:'EUR'});
 function toast(m,ok){if(!m)return;const d=document.createElement('div');d.textContent=m;if(ok===false)d.className='ko';const T=$('#toast');T.appendChild(d);while(T.children.length>3)T.firstChild.remove();setTimeout(()=>d.remove(),4200);}
 function modal(t,html,btns){$('#modal-box').innerHTML=`<h2>${esc(t)}</h2>${html}<div style="margin-top:14px;text-align:right">${(btns||[['Chiudi','chiudi']]).map(([l,a,c])=>`<button class="btn ${c||'sec'}" data-act="${a}">${esc(l)}</button>`).join('')}</div>`;$('#modal').classList.add('on');}
 function chiudiModal(){$('#modal').classList.remove('on');}
-function salva(silenzioso){try{localStorage.setItem(KEY,JSON.stringify(S));lastSave=Date.now();$('#salvato').textContent='Salvato alle '+new Date().toLocaleTimeString('it-IT');if(!silenzioso)toast('Lavoro salvato (archivio separato del simulatore).');}catch(e){if(!silenzioso)toast('Salvataggio non disponibile in questo browser: esporta il JSON.',false);}}
-function carica(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.v===VERSIONE&&SCEN[j.scen])return j;}catch(e){}return null;}
+function salva(sil){lastSave=Date.now();}
+function carica(){return null;}
 function touch(){const n=Date.now();if(n-S.lastAct<60000)S.activeMs+=n-S.lastAct;S.lastAct=n;}
 
 function statoMenu(k){const T=tutor(S).scr;const fatto={brief:true,plan:S.plan.confermato,pre:S.missioni.length>0,cc:S.phase==='review'&&!daRileggere(S).length,reg:Object.keys(S.letture).length>0,ric:righe(S).every(l=>finale(S,l)),app:S.approvazione.stato==='approvata',rep:!!S.report}[k];
@@ -689,7 +687,7 @@ function handle2(act,arg,el,val){
  case 'scr':scr=arg;chiudiModal();renderAll();break;
  case 'vel':vel=+val;break;
  case 'modo':S.modo=val;log(S,'Modalità tutor',val);renderAll();break;
- case 'salva':salva(false);break;
+ 
  case 'chiudi':chiudiModal();break;
  case 'controlla':{const v=valuta(S),t=tutor(S),aperte=righe(S).filter(l=>!finale(S,l));
   modal('Controllo dell\'esercitazione',`<p>Prossima operazione attesa: <b>${esc(t.op)}</b></p><ul><li>Fase: ${esc(S.phase)}</li><li>Controlli pre-volo superati: ${CHECKS.filter(([k])=>S.checks[k]).length}/${CHECKS.length}</li><li>Ubicazioni rilevabili lette: ${leggibili(S).filter(l=>S.letture[l]).length}/${leggibili(S).length}</li><li>Ubicazioni senza decisione: ${aperte.length}${aperte.length?' ('+aperte.slice(0,10).join(', ')+(aperte.length>10?'…':'')+')':''}</li><li>Approvazione: ${esc(S.approvazione.stato)}</li><li>Errori registrati: ${S.errori.length}</li></ul><h3>Punteggio parziale: ${v.tot}/100</h3>${tabValuta(v)}`);log(S,'Controllo esercitazione',v.tot+'/100');break;}
@@ -704,15 +702,14 @@ function handle2(act,arg,el,val){
  case 'scen-no':chiudiModal();renderAll();break;
  case 'scen-ok':S=nuovo(+$('#modal-box').dataset.n);scr='brief';chiudiModal();salva(true);renderAll();break;
  case 'relazione':scarica('relazione_master_drone_wms_'+stamp()+'.html',relazioneHTML(),'text/html');log(S,'Relazione scaricata');toast('Relazione scaricata.');break;
- case 'json':scarica('risultati_master_drone_wms_'+stamp()+'.json',JSON.stringify(esporta(S),null,2),'application/json');log(S,'Risultati JSON esportati');toast('Risultati esportati in JSON.');break;
  case 'stampa':{const doc=new DOMParser().parseFromString(relazioneHTML(),'text/html');$('#print-area').innerHTML=doc.body.innerHTML;log(S,'Stampa report');window.print();break;}
  case 'img':{const r=S.letture[arg];if(r)modal('Immagine '+arg,`<div style="text-align:center">${svgImg(r,480,320)}</div><p class="small">Immagine dimostrativa generata dal simulatore: <b>non è un sistema reale di riconoscimento delle immagini</b>. UdC ${esc(r.hu||'non letta')} · attendibilità identificazione ${r.vuota?'—':r.confId+'%'} · stima ${r.stima??'—'} (attendibilità ${r.confQ||'—'}%).</p>`);break;}
  }}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT'||b.type==='checkbox'||b.type==='radio')return;if(b.disabled)return;handle(b.dataset.act,b.dataset.arg,b);});
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act]');if(!b)return;handle(b.dataset.act,b.dataset.arg,b,b.type==='checkbox'?b.checked:b.value);});
 document.addEventListener('keydown',()=>S&&touch());
-window.addEventListener('beforeunload',()=>salva(true));
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')salva(true);});
+
+
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')chiudiModal();});
 
 function tick(){const sub=0.25,tot=0.1*vel;for(let t=0;t<tot-1e-9;t+=sub)step(S,Math.min(sub,tot-t));

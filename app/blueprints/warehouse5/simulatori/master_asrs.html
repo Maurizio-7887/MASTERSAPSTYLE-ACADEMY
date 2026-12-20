@@ -104,13 +104,11 @@ aside.virgilio{width:auto}
   <div class="info"><span id="h-scen"></span><span>Tempo: <b id="h-tempo">00:00</b></span><span>Attività: <b id="h-att">00:00</b></span><span>Punteggio: <b id="h-punti">0</b>/100</span></div>
 </header>
 <div class="toolbar">
-  <button id="tb-salva" data-act="salva">💾 Salva</button>
   <button id="tb-controlla" data-act="controlla">✔ Controlla</button>
   <button id="tb-test" data-act="test">🧪 Test</button>
   <button id="tb-sugg" data-act="sugg">💡 Suggerimento</button>
   <button id="tb-azzera" data-act="azzera">↺ Azzera esercizio e rifallo da zero</button>
   <button id="tb-relazione" data-act="relazione">📄 Scarica relazione</button>
-  <button id="tb-json" data-act="json">⬇ Esporta risultati JSON</button>
   <button id="tb-stampa" data-act="stampa">🖨 Stampa report</button>
   <span class="sep"></span><span class="small" id="salvato"></span>
 </div>
@@ -352,8 +350,8 @@ const fmt=sec=>{sec=Math.max(0,Math.round(sec));const h=Math.floor(sec/3600),m=M
 function toast(m,ok){if(!m)return;const d=document.createElement('div');d.textContent=m;if(ok===false)d.className='ko';const T=$('#toast');T.appendChild(d);while(T.children.length>3)T.firstChild.remove();setTimeout(()=>d.remove(),4500);}
 function modal(t,html,btns){$('#modal-box').innerHTML=`<h2>${esc(t)}</h2>${html}<div style="margin-top:14px;text-align:right">${(btns||[['Chiudi','chiudimodal']]).map(([l,a,c])=>`<button class="btn ${c||'sec'}" data-act="${a}">${esc(l)}</button>`).join('')}</div>`;$('#modal').classList.add('on');}
 function chiudiModal(){$('#modal').classList.remove('on');}
-function salva(sil){try{localStorage.setItem(KEY,JSON.stringify(S));lastSave=Date.now();$('#salvato').textContent='Salvato alle '+new Date().toLocaleTimeString('it-IT');if(!sil)toast('Lavoro salvato (archivio separato del simulatore).');}catch(e){if(!sil)toast('Salvataggio non disponibile: esporta il JSON.',false);}}
-function carica(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.v===VERSIONE&&SCEN[j.scen])return j;}catch(e){}return null;}
+function salva(sil){lastSave=Date.now();}
+function carica(){return null;}
 function touch(){const n=Date.now();if(n-S.lastAct<60000)S.activeMs+=n-S.lastAct;S.lastAct=n;}
 const MENU=[['brief','📋','Incarico'],['ing','📐','Ingresso'],['sto','🏗','Stoccaggio'],['pre','🚨','Prelievi e sicurezza'],['rep','📊','Report']];
 function renderMenu(){const t=tutor(S).scr,f={brief:S.letto,ing:S.fase!=='ingresso',sto:['prelievo','fine'].includes(S.fase),pre:S.fase==='fine',rep:!!S.report};
@@ -420,7 +418,7 @@ const val=id=>{const e=$(id);return e?e.value:'';};const due=a=>String(a).split(
 const OPS={letto:()=>opLetto(S),sagoma:a=>opSagoma(S,...due(a)),stocca:a=>opStocca(S,a,val('#cel-'+a)),avvia:()=>opAvviaPrelievi(S),guasto:a=>opGuasto(S,a),passo:a=>opPasso(S,a),tecnico:()=>opTecnico(S),preleva:a=>opPreleva(S,a,val('#pr-'+a)),report:()=>opReport(S)};
 function handle(act,arg,el,v){touch();try{handle2(act,arg,el,v);}finally{if(!['azzera','scen'].includes(act))salva(true);}}
 function handle2(act,arg,el,v){if(OPS[act]){const r=OPS[act](arg,v);if(act==='letto'&&r.ok)scr='ing';if(act==='avvia'&&r.ok)scr='pre';if(S.fase==='stoccaggio'&&act==='sagoma'&&r.ok&&!S.pallet.some(p=>p.stato==='in arrivo'))scr='sto';if(S.fase==='fine'&&r.ok&&act!=='report'&&scr==='pre')scr='rep';renderAll();if(r.msg)toast(r.msg,r.ok);return;}
- switch(act){case 'scr':scr=arg;chiudiModal();renderAll();break;case 'modo':S.modo=v;log(S,'Modalità tutor',v);renderAll();break;case 'salva':salva(false);break;case 'chiudimodal':chiudiModal();break;
+ switch(act){case 'scr':scr=arg;chiudiModal();renderAll();break;case 'modo':S.modo=v;log(S,'Modalità tutor',v);renderAll();break;case 'chiudimodal':chiudiModal();break;
  case 'controlla':{const vv=valuta(S),t=tutor(S);modal('Controllo dell\'esercitazione',`<p>Prossima operazione attesa: <b>${esc(t.op)}</b></p><ul><li>Pallet controllati: ${S.pallet.filter(p=>p.stato!=='in arrivo').length}/${S.pallet.length}</li><li>Pallet in cella: ${S.pallet.filter(p=>p.cella).length}</li><li>Ordini evasi: ${S.ordini.filter(o=>o.stato==='evaso').length}/${S.ordini.length}</li><li>Trasli: A ${esc(S.corr.A)} · B ${esc(S.corr.B)}</li><li>Errori: ${S.errori.length}</li></ul><h3>Punteggio parziale: ${vv.tot}/100</h3>${tabValuta(vv)}`);log(S,'Controllo esercitazione',vv.tot+'/100');break;}
  case 'test':{const T2=autotest(),ok=T2.filter(t=>t.ok).length;log(S,'Collaudo automatico',ok+'/'+T2.length);window.__ultimoTest=T2;modal('Collaudo automatico del simulatore',`<p>Il collaudo gira su copie separate: <b>il tuo lavoro non viene toccato</b>.</p><table><tr><th>Test</th><th>Esito</th><th>Dettaglio</th></tr>${T2.map(t=>`<tr><td>${esc(t.nome)}</td><td>${t.ok?'✅':'❌'}</td><td>${esc(t.det)}</td></tr>`).join('')}</table><p><b>${ok}/${T2.length} test superati.</b></p>`);break;}
  case 'sugg':{S.hint++;const t=tutor(S);log(S,'Suggerimento richiesto',t.op);modal('💡 Suggerimento di Virgilio',`<dl><dt><b>Operazione</b></dt><dd>${esc(t.op)}</dd><dt><b>Schermata e campo</b></dt><dd>${esc(t.sch)} · ${esc(t.campo)}</dd><dt><b>Valore o decisione</b></dt><dd>${esc(t.val||'—')}</dd><dt><b>Perché</b></dt><dd>${esc(t.mot)}</dd><dt><b>Se sbagli</b></dt><dd>${esc(t.err)}</dd></dl><p class="small">Suggerimenti: ${S.hint} (−1 punto ciascuno, massimo −5).</p>`,[['Vai alla schermata','scr'],['Chiudi','chiudimodal']]);$('#modal-box').querySelector('[data-act="scr"]').dataset.arg=t.scr;renderAll();break;}
@@ -429,11 +427,10 @@ function handle2(act,arg,el,v){if(OPS[act]){const r=OPS[act](arg,v);if(act==='le
  case 'scen':if(+v!==S.scen){modal('Cambia esercitazione','<p>Cambiando esercitazione il lavoro attuale viene azzerato. Procedere?</p>',[['Annulla','scen-no'],['Cambia e azzera','scen-ok','ros']]);$('#modal-box').dataset.n=v;}break;
  case 'scen-no':chiudiModal();renderAll();break;case 'scen-ok':S=nuovo(+$('#modal-box').dataset.n);scr='brief';chiudiModal();salva(true);renderAll();break;
  case 'relazione':scarica('relazione_master_asrs_'+stamp()+'.html',relazioneHTML(),'text/html');log(S,'Relazione scaricata');toast('Relazione scaricata.');break;
- case 'json':scarica('risultati_master_asrs_'+stamp()+'.json',JSON.stringify(esporta(S),null,2),'application/json');log(S,'Risultati JSON esportati');toast('Risultati esportati in JSON.');break;
  case 'stampa':{const doc=new DOMParser().parseFromString(relazioneHTML(),'text/html');$('#print-area').innerHTML=doc.body.innerHTML;log(S,'Stampa report');window.print();break;}}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT'||b.type==='radio'||b.type==='checkbox'||b.disabled)return;handle(b.dataset.act,b.dataset.arg,b);});
 document.addEventListener('change',e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName==='BUTTON')return;handle(b.dataset.act,b.dataset.arg,b,b.value);});
-document.addEventListener('keydown',()=>S&&touch());window.addEventListener('beforeunload',()=>salva(true));$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')chiudiModal();});
+document.addEventListener('keydown',()=>S&&touch());$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')chiudiModal();});
 S=carica()||nuovo(1);renderAll();setInterval(()=>{live();if(Date.now()-lastSave>5000)salva(true);},1000);
 window.MAS={tutor:()=>tutor(S),get S(){return S;},set S(v){S=v;},nuovo,autopilota,autotest,valuta,renderAll,kpi};
 </script>
