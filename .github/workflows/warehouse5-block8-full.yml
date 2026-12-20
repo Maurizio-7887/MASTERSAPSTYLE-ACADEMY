@@ -28,16 +28,13 @@ jobs:
             tests/test_warehouse5_block8_verifica.py \
             tests/test_warehouse5_block8_teacher.py \
             tests/test_warehouse5_block8_activate.py
-      - name: Prepare temporary input for historic access script
+      - name: Generate the exact legacy exercise results required by access tests
+        env:
+          PYTHONPATH: .
         run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          original = Path("tests/fixtures/dicembre-wms-legacy.json")
-          dest = Path("tests/stato-finale.json")
-          dest.write_text(json.dumps({"stato": json.loads(original.read_text(encoding="utf-8"))},
-                                     ensure_ascii=False), encoding="utf-8")
-          PY
+          npm ci --no-audit --no-fund
+          npm run test:file-unico
+          npm run test:laboratori
       - name: Legacy script-style route, access, December and lesson tests
         env:
           PYTHONPATH: .
@@ -61,5 +58,5 @@ jobs:
         if: always()
         run: |
           git restore -- tests/fixtures/dicembre-magazzino-finale.json || true
-          rm -f tests/stato-finale.json
+          rm -f tests/stato-finale.json tests/lab-hmlv-finale.json tests/lab-rem-finale.json tests/risultati.json
           git status --short tests/fixtures/dicembre-magazzino-finale.json
