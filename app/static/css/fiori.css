@@ -63,7 +63,8 @@ body.msa-launchpad{margin:0;background:var(--f-sfondo);color:var(--f-testo);font
 .msa-tile p{margin:2px 0 0;font-size:12px;color:var(--f-attenuato)}
 .msa-lp-nota{margin-top:26px;font-size:12px;color:var(--f-attenuato);max-width:90ch}
 .msa-lp-piede{border-top:1px solid var(--f-bordo);padding:12px 24px;font-size:11.5px;color:var(--f-attenuato);text-align:center}
-@media (max-width:700px){.msa-shell .msa-riga,.msa-attivita .msa-riga,.msa-sottobarra .msa-riga,.msa-lp{padding-left:16px;padding-right:16px}.msa-dx{margin-left:0}.msa-pagine{margin-left:0}}
+@media (max-width:700px){.msa-shell .msa-riga,.msa-attivita .msa-riga,.msa-sottobarra .msa-riga,.msa-lp{padding-left:16px;padding-right:16px}.msa-dx{margin-left:0;flex-wrap:wrap;min-width:0;max-width:100%}.msa-utente{max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.msa-pagine{margin-left:0}}
+/* Cellulare (20/12/2026): la barra in alto con nome utente, «Esci» e il pulsante della guida non andava a capo e allargava tutta la pagina a ~476 px su un telefono da 390: il pannello della guida finiva in parte fuori schermo. Ora va a capo. */
 /* il simulatore aggiunge al menu un pulsante «Fabbisogno»: nel portale la voce è già in Pianificazione */
 nav.msa-attivita{display:block}
 nav.msa-attivita > button{display:none}

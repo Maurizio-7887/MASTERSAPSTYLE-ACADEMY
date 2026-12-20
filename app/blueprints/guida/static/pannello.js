@@ -1042,6 +1042,10 @@
   var SUGG = 'msa-g-suggeritore', suggSpento = function () { return ls(SUGG) === 'no'; };
   // La nuvoletta RESTA accanto alla casella che brilla anche mentre l'allievo scrive (non la copre: si sposta sopra,
   // sotto o di lato). Quella del punto successivo arriva dopo un attimo, il tempo che la pagina scorra sul nuovo punto.
+  var rivedereScorrimento = null, ultimoScorrimentoUtente = 0;
+  ['wheel', 'touchmove', 'keydown'].forEach(function (ev) {
+    window.addEventListener(ev, function (e) { if (!(e.target && radice.contains(e.target))) ultimoScorrimentoUtente = Date.now(); }, {passive: true, capture: true});
+  });
   var mostraDopo = 0, chiaveCorrente = '', soppressa = '';   // soppressa: non più usata per nascondere, resta per compatibilità
   function nascondiBolla() { if (tickPunti.el) posizionaBolla(tickPunti.el); }   // compatibilità: ora la si riposiziona soltanto
   // Contenuto della nuvoletta = COPIA del suggeritore «Ora tocca a te» del pannello, con in testa che cosa stiamo facendo.
@@ -1351,25 +1355,54 @@
     if (!/^(dicembre-wms|ragioneria-wms|ragioneria-wms-chiusura|guidato-dic-2026|s4-integrato|completo-formas|riconciliazione-mastrini|servizi-amministrazione)$/.test(E.codice)) return;
     var b = bolla.getBoundingClientRect(), r = el.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
     if (!b.width || !b.height) return;
-    var ostacoli = [r];
-    [].forEach.call(document.querySelectorAll('#lab p, #lab h1, #lab h2, #lab h3, #lab label, #lab table, .lab-esito, .msa-cs-box, .msa-g-esito, .msa-g-corpo'), function (x) {
-      if (!x.textContent.trim() || !visibileP(x) && !radice.contains(x)) return;
-      var q = x.getBoundingClientRect();
-      if (q.width && q.height && q.right > 0 && q.bottom > 0 && q.left < W && q.top < H) ostacoli.push(q);
+    // Ostacoli DURI (mai coperti): la casella che brilla, i messaggi del tutor/esiti, il pannello della guida.
+    // Ostacoli MORBIDI (da coprire il meno possibile): testi, etichette e tabelle della pagina.
+    // Prima la nuvoletta spariva se non trovava un posto del tutto vuoto: sulle schermate fitte del gestionale
+    // (ragioneria, Firenze, S4) non c'era quasi mai, e l'allieva restava senza «che cosa faccio adesso».
+    var duri = [r], morbidi = [];
+    if (!pannello.hidden) duri.push(pannello.getBoundingClientRect());
+    var vis = function (q) { return q.width && q.height && q.right > 0 && q.bottom > 0 && q.left < W && q.top < H; };
+    [].forEach.call(document.querySelectorAll('.lab-esito, .msa-cs-box, .msa-g-esito'), function (x) {
+      if (!x.textContent.trim() || radice.contains(x)) return;
+      var q = x.getBoundingClientRect(); if (vis(q)) duri.push(q);
     });
-    function libero(x, y) {
-      return x >= 8 && y >= 8 && x + b.width <= W - 8 && y + b.height <= H - 8 &&
-        !ostacoli.some(function (q) { return x < q.right && x + b.width > q.left && y < q.bottom && y + b.height > q.top; });
+    // Il testo della scheda su cui l'allieva sta lavorando (data, documento, «che cosa succede», etichette) va letto:
+    // non si copre mai. Il resto della pagina (schede già fatte o ancora chiuse) si copre il meno possibile.
+    var scheda = el.closest ? el.closest('.lab-card') : null;
+    [].forEach.call(document.querySelectorAll('#lab p, #lab h1, #lab h2, #lab h3, #lab label, #lab table'), function (x) {
+      if (!x.textContent.trim() || !visibileP(x)) return;
+      var q = x.getBoundingClientRect(); if (!vis(q)) return;
+      if (scheda && scheda.contains(x)) duri.push(q);
+      else morbidi.push({q: q, peso: x.tagName === 'TABLE' ? 1 : 6});
+    });
+    var inter = function (x, y, q) {   // 4 px di respiro attorno a ogni ostacolo
+      var w = Math.min(x + b.width, q.right + 4) - Math.max(x, q.left - 4), h = Math.min(y + b.height, q.bottom + 4) - Math.max(y, q.top - 4);
+      return w > 0 && h > 0 ? w * h : 0;
+    };
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    var pr = pannello.hidden ? null : pannello.getBoundingClientRect();
+    // Sul telefono il pannello è un foglio in basso largo quanto lo schermo: la nuvoletta usa tutta la larghezza sopra di lui.
+    var limiteX = (pr && pr.left > 60 ? Math.min(W, pr.left) : W) - b.width - 8;
+    function costo(x, y) {
+      if (x < 8 || y < 8 || x > limiteX || y + b.height > H - 8) return Infinity;
+      for (var n = 0; n < duri.length; n++) if (inter(x, y, duri[n])) return Infinity;
+      var c = 0; for (var m = 0; m < morbidi.length; m++) c += morbidi[m].peso * inter(x, y, morbidi[m].q);
+      var dx = Math.max(0, x - cx, cx - (x + b.width)), dy = Math.max(0, y - cy, cy - (y + b.height));
+      return c + 40 * Math.sqrt(dx * dx + dy * dy);   // a parità di copertura, vicino alla casella
     }
-    if (libero(b.left, b.top)) return;
-    var x = Math.max(8, Math.min(r.left, W - b.width - 8)), y = Math.max(8, Math.min(r.top, H - b.height - 8));
-    var p = [[x,r.top-b.height-12,'sopra'], [x,r.bottom+12,'sotto'], [r.right+12,y,'destra'], [r.left-b.width-12,y,'sinistra']]
-      .find(function (a) { return libero(a[0], a[1]); });
-    if (!p) { bolla.hidden = true; return; }
-    bolla.style.left = p[0] + 'px'; bolla.style.top = p[1] + 'px';
-    ['sopra','sotto','destra','sinistra'].forEach(function (v) { bolla.classList.toggle(v, v === p[2]); });
-    bolla.style.setProperty('--freccia', Math.max(14, Math.min(b.width - 24, r.left + r.width / 2 - p[0])) + 'px');
-    bolla.style.setProperty('--frecciaY', Math.max(12, Math.min(b.height - 24, r.top + r.height / 2 - p[1] - 8)) + 'px');
+    if (costo(b.left, b.top) === 0) return;
+    var best = null, bc = Infinity, passo = 16;
+    var x = Math.max(8, Math.min(r.left, limiteX)), y = Math.max(8, Math.min(r.top, H - b.height - 8));
+    var cand = [[x, r.top - b.height - 12, 'sopra'], [x, r.bottom + 12, 'sotto'], [r.right + 12, y, 'destra'], [r.left - b.width - 12, y, 'sinistra']];
+    for (var gy = 8; gy + b.height <= H - 8; gy += passo) for (var gx = 8; gx <= limiteX; gx += passo) cand.push([gx, gy, '']);
+    cand.forEach(function (a) { var c = costo(a[0], a[1]); if (c < bc) { bc = c; best = a; } });
+    if (!best) { bolla.hidden = true; return; }
+    var verso = best[2];
+    if (!verso) verso = best[1] >= r.bottom ? 'sotto' : best[1] + b.height <= r.top ? 'sopra' : best[0] >= r.right ? 'destra' : 'sinistra';
+    bolla.style.left = best[0] + 'px'; bolla.style.top = best[1] + 'px';
+    ['sopra','sotto','destra','sinistra'].forEach(function (v) { bolla.classList.toggle(v, v === verso); });
+    bolla.style.setProperty('--freccia', Math.max(14, Math.min(b.width - 24, r.left + r.width / 2 - best[0])) + 'px');
+    bolla.style.setProperty('--frecciaY', Math.max(12, Math.min(b.height - 24, r.top + r.height / 2 - best[1] - 8)) + 'px');
   }
   function posizionaBolla(el) {
     if (!el || !document.body.contains(el) || bolla.hidden) return;
@@ -1538,7 +1571,23 @@
       if (chiave !== ultimoPunto || forza) {
         ultimoPunto = chiave;
         try { ora.el.scrollIntoView({block: 'center', behavior: 'smooth'}); } catch (e) { /* vecchio browser */ }
+        rivedereScorrimento = {chiave: chiave, dopo: Date.now() + 1200, utente: ultimoScorrimentoUtente};
+        // Telefono: il pannello è un foglio in basso e sopra resta poco spazio, spesso tutto testo da leggere.
+        // Il «🎯 ORA TOCCA A TE» del pannello sale subito sotto il titolo del pannello: è la nuvoletta del cellulare.
+        if (window.innerWidth <= 700 && !pannello.hidden) {
+          var oraBox = c.querySelector('.msa-g-ora'), testaP = pannello.querySelector('header');
+          if (oraBox) pannello.scrollTop += oraBox.getBoundingClientRect().top - pannello.getBoundingClientRect().top - (testaP ? testaP.offsetHeight : 0) - 4;
+        }
         if ((d2.t === 'campo') && (!document.activeElement || document.activeElement === document.body)) { try { ora.el.focus({preventScroll: true}); } catch (e) { /* niente fuoco */ } }
+      }
+      else if (rivedereScorrimento && rivedereScorrimento.chiave === chiave && Date.now() > rivedereScorrimento.dopo) {
+        // Il primo scorrimento può andare perso (finestra di Virgilio aperta, scheda appena ridisegnata): se la casella è
+        // ancora fuori schermo e l'allieva NON ha scorso da sola nel frattempo, la si porta in vista una seconda volta.
+        var rv = rivedereScorrimento; rivedereScorrimento = null;
+        var r2 = ora.el.getBoundingClientRect();
+        if (rv.utente === ultimoScorrimentoUtente && (r2.bottom < 70 || r2.top > window.innerHeight - 50)) {
+          try { ora.el.scrollIntoView({block: 'center', behavior: 'smooth'}); } catch (e) { /* vecchio browser */ }
+        }
       }
       if (!bolla.hidden) posizionaBolla(ora.el);
     } else {

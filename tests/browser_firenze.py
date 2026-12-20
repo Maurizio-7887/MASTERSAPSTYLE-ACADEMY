@@ -46,9 +46,16 @@ MISURA = """() => {
   const over = (a,b) => a && b && a.x < b.x+b.w && b.x < a.x+a.w && a.y < b.y+b.h && b.y < a.y+a.h;
   const b = box(document.querySelector('#msa-g-bolla:not([hidden])'));
   const targets = [...document.querySelectorAll('.msa-g-brilla')].map(box).filter(inVista);
-  const msg = [...document.querySelectorAll('.lab-esito, .msa-g-esito, .msa-cs-box, #lab label, #lab p, #lab h2, #lab h3')]
-       .filter(e=>e.textContent.trim()).map(box).filter(inVista);
-  return {luce:targets.length, bolla:b, copreCampo:targets.some(r=>over(b,r)),
+  // Testo da leggere = messaggi del tutor/esiti + il testo della scheda su cui si sta lavorando.
+  // Le schede già fatte o ancora chiuse possono stare sotto la nuvoletta (sono contate a parte).
+  const scheda = document.querySelector('#lab .msa-g-brilla')?.closest('.lab-card');
+  const msg = [...document.querySelectorAll('.lab-esito, .msa-g-esito, .msa-cs-box, #lab label, #lab p, #lab h2, #lab h3, #lab table')]
+       .filter(e=>e.textContent.trim() && (e.matches('.lab-esito, .msa-g-esito, .msa-cs-box') || (scheda && scheda.contains(e))))
+       .map(box).filter(inVista);
+  const pan = box(document.querySelector('.msa-g-pannello')), ora = box(document.querySelector('.msa-g-ora'));
+  // cellulare: senza spazio libero sopra il foglio della guida, il «🎯 ORA TOCCA A TE» deve essere in vista in cima al pannello
+  const oraInVista = !!(pan && ora && ora.y >= pan.y && ora.y + 60 <= Math.min(pan.y + pan.h, innerHeight));
+  return {luce:targets.length, bolla:b, oraInVista, copreCampo:targets.some(r=>over(b,r)),
           copreTesto:msg.some(r=>over(b,r)),
           fuori:!!b && (b.x<0 || b.y<0 || b.x+b.w>innerWidth+1 || b.y+b.h>innerHeight+1),
           scrollOrizzontale:document.documentElement.scrollWidth>innerWidth+2};
@@ -138,7 +145,7 @@ def caso_browser(browser, base, nome, vp, risultati):
                 # i clic occultati. I tab già selezionati sono già completati.
                 if d["t"] == "campo" and k == 1 and i in meta["blocchi"]:
                     pg.wait_for_function("(s) => document.querySelector(s)?.classList.contains('msa-g-brilla')", arg=d["sel"])
-                    pg.wait_for_timeout(900)
+                    pg.wait_for_timeout(2000)   # la guida porta in vista la casella (anche al secondo tentativo) e posa la nuvoletta
                     m = pg.evaluate(MISURA)
                     risultati.append(dict(m, schermo=nome, passo=i, titolo=p["titolo"]))
                     pg.screenshot(path=str(OUT / f"{nome}-{i:02d}-guida.png"))
@@ -163,6 +170,9 @@ def caso_browser(browser, base, nome, vp, risultati):
         dati = attendi_server(uid, n)
         assert len(dati["msaFasi"]["servizi-amministrazione"]) == 5
         assert not errors, errors
+    except Exception:
+        pg.screenshot(path=str(OUT / f"{nome}-ERRORE.png"))
+        raise
     finally:
         if errors:
             (OUT / f"{nome}-console.json").write_text(json.dumps(errors, ensure_ascii=False))
@@ -203,11 +213,13 @@ def main():
             browser = p.chromium.launch(**({"executable_path": executable} if executable else {}))
             try:
                 for nome, vp in SCREENS.items():
+                    if os.environ.get("MSA_SOLO") and nome != os.environ["MSA_SOLO"]:
+                        continue
                     caso_browser(browser, f"http://127.0.0.1:{srv.server_port}", nome, vp, risultati)
             finally:
                 browser.close()
         problemi = [r for r in risultati if r["copreCampo"] or r["copreTesto"] or r["fuori"] or r["scrollOrizzontale"]
-                    or (not r["titolo"].startswith("Esito: ") and not r["luce"])]
+                    or (not r["titolo"].startswith("Esito: ") and (not r["luce"] or not (r["bolla"] or (r["schermo"] == "cellulare" and r["oraInVista"]))))]
         assert not problemi, problemi
         print(f"OK browser Firenze: 33 passi x 2 schermi, 4 casi per allievo, salvataggi e monitoraggio verificati, {len(risultati)} misure layout")
     finally:

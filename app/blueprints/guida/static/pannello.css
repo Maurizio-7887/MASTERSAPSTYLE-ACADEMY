@@ -48,6 +48,23 @@
 /* su schermi larghi il pannello sta di fianco: il simulatore si restringe e resta tutto visibile */
 @media (min-width:1180px){html.msa-guida-aperta body{margin-right:390px!important}}
 @media (max-width:700px){#msa-guida .msa-g-pannello{left:6px;right:6px;top:auto;height:62vh;width:auto}}
+/* Cellulare (prova in Chrome, 20/12/2026): con intestazione, elenco, «Ricomincia», cronologia, Virgilio, piede e salvataggio
+   fissi, il riquadro del passo restava alto ~77 px e il pulsante «✓ Fatto» finiva sotto le altre parti. Sul telefono il
+   pannello scorre tutto insieme: restano fermi solo il titolo in alto e i pulsanti ◀ Avanti ▶ in basso. */
+@media (max-width:700px){
+  #msa-guida .msa-g-pannello{overflow-y:auto;overscroll-behavior:contain}
+  #msa-guida .msa-g-pannello>*{flex-shrink:0}
+  #msa-guida .msa-g-pannello>header{position:sticky;top:0;z-index:6}
+  #msa-guida .msa-g-pannello .msa-g-corpo{flex:none;overflow:visible;min-height:0}
+  #msa-guida .msa-g-pannello .msa-g-testa{position:static;margin-top:0}
+  #msa-guida .msa-g-pannello>footer{position:sticky;bottom:0;z-index:6;background:#fff}
+}
+/* Sul telefono il pannello occupa la parte bassa dello schermo: si lascia altrettanto spazio in fondo alla pagina, così ogni
+   campo e pulsante del gestionale può salire sopra il pannello, e la casella che brilla viene portata nella parte libera. */
+@media (max-width:700px){
+  html.msa-guida-aperta body{padding-bottom:64vh!important}
+  html.msa-guida-aperta{scroll-padding-bottom:64vh}
+}
 @media print{#msa-guida{display:none}html.msa-guida-aperta body{margin-right:0!important}}
 .msa-g-shell{background:#0070F2;color:#fff;border:0;border-radius:4px;padding:4px 11px;font:600 12.5px "Segoe UI",Arial,sans-serif;cursor:pointer}
 .msa-g-shell:hover{background:#0854A0}
