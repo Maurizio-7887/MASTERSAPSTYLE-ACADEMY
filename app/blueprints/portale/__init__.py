@@ -68,13 +68,36 @@ def modulo_lp(versione, codice):
                parametri_correnti={"codice": codice})
 
 
+def _accesso_magazzino_avanzato(u):
+    """Stato di sola lettura per la pagina del corso; l'attivazione resta nell'API esistente."""
+    import os
+    from ...accesso import guida_autorizzata
+    from ...db import AvanzamentoGuida
+    from ..warehouse5.january_v2_activation import FLAG, NEW, OLD, _status
+
+    if u.docente:
+        return {"stato": "anteprima", "guida": NEW}
+    if guida_autorizzata(u, NEW):
+        return {"stato": "assegnato", "guida": NEW}
+    # L'API protegge anche una guida V1 solo aperta (posizione zero).
+    storico = AvanzamentoGuida.query.filter_by(
+        utente_id=u.id, esercizio=OLD, versione="erp-ft").first()
+    if storico is not None and guida_autorizzata(u, OLD):
+        return {"stato": "storico", "guida": OLD}
+    if os.environ.get(FLAG) != "1":
+        return {"stato": "chiuso"}
+    esito = _status(u.id)
+    return {"stato": "attivabile" if esito["eligible"] else "prerequisiti",
+            "motivo": esito["reason"]}
+
+
 @bp.route("/<versione>/lezioni-magazzino/<percorso>")
 @bp.route("/<versione>/magazziniere", defaults={"percorso": "unico"})
 def lezioni_magazzino(versione, percorso):
     """Un solo corso teorico; ogni allievo riprende la guida ERP assegnata."""
     if versione not in VERSIONI or percorso not in {"unico", "firenze", "pistoia"}:
         abort(404)
-    from ...accesso import guida_autorizzata
+    from ...accesso import csrf_token, guida_autorizzata
     from .lezioni_magazzino_contenuti import LEZIONI, PERCORSI, PISTOIA_APPROFONDIMENTI
     from .lezioni_magazzino_professionali import TEORIA_PROFESSIONALE
     from .lezioni_magazzino_5 import LEZIONI_5, TEORIA_5, PROGRAMMA_UNICO
@@ -98,7 +121,11 @@ def lezioni_magazzino(versione, percorso):
         abort(403)
     profilo = "completa"
     programma = {**PROGRAMMA_UNICO, "esercizio": disponibili[profilo]}
-    session["guida_integrata"] = programma["esercizio"]
+    # Consultare la teoria o il catalogo non deve cambiare una guida di Gennaio già attiva.
+    guida_corrente = session.get("guida_integrata")
+    if guida_corrente not in ("magazziniere-5", "magazziniere-5-v2") or not guida_autorizzata(u, guida_corrente):
+        session["guida_integrata"] = programma["esercizio"]
+    avanzato = _accesso_magazzino_avanzato(u) if not area_studio else None
     idx = programma["ordine"].index(slug)
     return render_template("portale/lezioni_magazzino.html",
                            versione=versione, moduli=MODULI, modulo_attivo=None,
@@ -106,7 +133,8 @@ def lezioni_magazzino(versione, percorso):
                            approfondimenti=PISTOIA_APPROFONDIMENTI.get(slug, []),
                            professionale=teoria[slug], sezioni_professionali=teoria[slug]["sections"],
                            profilo=profilo, pratiche=disponibili,
-                           indice=idx, totale=len(programma["ordine"]), area_studio=area_studio)
+                           indice=idx, totale=len(programma["ordine"]), area_studio=area_studio,
+                           avanzato=avanzato, csrf=csrf_token() if avanzato and avanzato["stato"] == "attivabile" else None)
 
 
 @bp.route("/<versione>/uf9-pistoia")
