@@ -60,6 +60,11 @@
   function esiti() {
     var S = stato(), h = aiutanti(S), m = manuali(S), salvati = C.progress_steps || {};
     var res = PASSI.map(function (p, i) {
+      // In Gennaio V2 i 44 passi non ammettono né spunta del browser né
+      // conferme basate soltanto su note: conta esclusivamente l'API server.
+      if (E.codice === 'magazziniere-5-v2' && p.versioneVerifica === 'w5-january-v2') {
+        return window.MSA_V2_SERVER && window.MSA_V2_SERVER.completed(p.id) ? 'auto' : '';
+      }
       // Il docente può confermare un'operazione già verificata sui documenti,
       // se il validatore automatico non riconosce un vecchio dato legittimo.
       // Questo NON modifica il libro giornale e non permette all'allievo
@@ -623,6 +628,7 @@
       var t45=storico45.length===1?storico45[0]:null;
       h='<section style="background:#fff1d6;color:#241500;border:3px solid #ff9800;padding:12px;border-radius:8px"><b>PASSO 45 — TRASFERIMENTO TRA UBICAZIONI</b>'+ (t45?'<p>Nel menu Unità di carico scegli <b>'+esc(String(t45.udc))+'</b> · 50 TR-STD · rientrata da Q-ZONE in '+esc(String(t45.a))+'</p>':'<p>Non riesco a identificare univocamente il pallet rientrato dalla quarantena. Controlla i compiti PUTAWAY confermati da Q-ZONE; non scegliere un pallet a caso.</p>')+'<p>Destinazione: <b>03-04-1</b><br>Motivo: lavori al pavimento davanti alla corsia 01<br>Data: 13/12/2026</p><p>Premi <b>Crea compito</b>.</p></section>'+h;
     }
+    if (E.codice === 'magazziniere-5-v2' && window.MSA_V2_SERVER) h += window.MSA_V2_SERVER.render(p, esc);
     corpo.innerHTML = h + strumenti(false);
     var resetCo11n=corpo.querySelector('[data-reset-co11n]');
     if(resetCo11n) resetCo11n.onclick=function(){['ok','clic','letto','salta'].forEach(function(nome){var m=memP(nome),pref=E.codice+'|'+(p.id||p.titolo)+'|';Object.keys(m).forEach(function(k){if(k.indexOf(pref)===0)delete m[k];});ss('msa-g-'+nome,JSON.stringify(m));});disegna();tickPunti(true);};
@@ -890,6 +896,15 @@
     if (!vaiA(scelto, true)) sel.value = String(precedente);
   });
   corpo.addEventListener('click', function (e) {
+    var current = PASSI[pos], action = e.target.closest && e.target.closest('[data-w5v2-check]');
+    if (E.codice === 'magazziniere-5-v2' && action && window.MSA_V2_SERVER) {
+      e.preventDefault();
+      window.MSA_V2_SERVER.verify(current, action.getAttribute('data-w5v2-check') === 'help').then(function () {
+        stati = esiti();
+        disegna();
+      });
+      return;
+    }
     var t = e.target;
     if (t.dataset.rf42 && E.codice === 'dicembre-magazzino' && PASSI[pos].titolo === 'RF: porta il pallet in quarantena') {
       if (t.dataset.rf42 === 'rf') { var u = new URL(urlPasso(PASSI[pos])); u.searchParams.set('passo', PASSI[pos].titolo); ss(POS, String(pos)); location.assign(u.href); return; }
@@ -993,6 +1008,8 @@
       avanzando = setTimeout(function () { avanzando = null; var i = pos + 1; while (i < N - 1 && stati[i]) i++; vaiA(i, true); }, 1400);
     }
   }
+  if (E.codice === 'magazziniere-5-v2')
+    window.addEventListener('w5v2-state-loaded', function () { stati = esiti(); disegna(); });
   setInterval(aggiorna, guidata ? 700 : 1500);
   if (guidata) {
     document.addEventListener('click', function (e) {

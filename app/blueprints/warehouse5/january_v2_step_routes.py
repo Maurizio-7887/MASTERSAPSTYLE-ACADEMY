@@ -8,7 +8,7 @@ from ...db import (StatoLavoro, W5GennaioBase, W5GennaioTentativo,
                    Impostazione, db)
 from . import bp, _autorizzato
 from .january_v2_activation import NEW, version_key
-from .january_v2_validators import passo, valuta_passo
+from .january_v2_validators import passo, valuta_passo, stato_gennaio
 
 
 def _assegnata(uid):
@@ -30,6 +30,34 @@ def _state(uid):
         return data if isinstance(data, dict) else None
     except (ValueError, TypeError):
         return None
+
+
+@bp.get("/api/warehouse5/january-v2/stato")
+def january_v2_stato():
+    """Stato verificato dei 44 passi, riletto dal database dopo ogni riavvio."""
+    u = _autorizzato()
+    if u.docente or not _assegnata(u.id):
+        return jsonify(error="Il percorso Gennaio V2 non risulta assegnato."), 403
+    base = db.session.get(W5GennaioBase, u.id)
+    dopo = _state(u.id)
+    if base is None or dopo is None:
+        return jsonify(error="Manca la fotografia o lo stato ERP iniziale."), 409
+    try:
+        prima = json.loads(base.base)
+        if not isinstance(prima, dict):
+            raise ValueError("invalid base")
+    except (ValueError, TypeError):
+        return jsonify(error="Fotografia iniziale non leggibile."), 409
+    quadro = stato_gennaio(prima, dopo)
+    tentativi = W5GennaioTentativo.query.filter_by(utente_id=u.id).order_by(W5GennaioTentativo.id).all()
+    ultimi = {}
+    for item in tentativi:
+        ultimi[item.passo] = {
+            "tentativo": item.tentativo,
+            "superato": bool(item.superato),
+            "livello_aiuto": item.livello_aiuto
+        }
+    return jsonify(ok=True, **quadro, ultimi=ultimi)
 
 
 @bp.post("/api/warehouse5/january-v2/verifica")

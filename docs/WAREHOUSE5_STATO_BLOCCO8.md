@@ -1,9 +1,11 @@
 # WAREHOUSE 5.0 — STATO BLOCCO 8
 
-- Ramo: `feature/warehouse-5-block8-chatgpt`; commit base Claude `55835d6`.
-- **Tappa in corso:** 2, correzione test dopo esecuzione CI.
-- **Completate:** tappa 1 — snapshot immutabile PostgreSQL/SQLAlchemy: CI verde (`4cda8d1`).
-- **File modificati:** `tests/test_warehouse5_block8_verifica.py`, questo stato. Tappa 2 prima sviluppata in `b3c7f86` con `january_v2_step_routes.py`, import blueprint, test e CI.
-- **Test:** `b3c7f86` falliva perché il test cercava un campo hidden CSRF, ma il template dell'esame contiene `var csrf="..."`. Il test è corretto per la vera UI; nuova CI in corso.
-- **Problemi aperti:** tappa 2 deve diventare verde; la UI non usa ancora il server; le allieve V2 non vengono ancora abilitate.
-- **Prossima azione:** verificare la CI tappa 2, poi implementare il pannello a tre parti e correzione server-side (tappa 3). Conservare la guida storica e non toccare Railway/main.
+- **Ramo esclusivo**: `feature/warehouse-5-block8-chatgpt`.
+- **Tappa in corso**: 3 — interfaccia server e tutor; eseguire CI.
+- **Tappe completate**: 1 — snapshot immutabile (`4cda8d1`, test verdi); 2 — POST verifica + tentativi/audit (`8bb5552`, test verdi).
+- **File di questa tappa**: `app/blueprints/warehouse5/january_v2_step_routes.py` (GET stato), `app/blueprints/guida/static/warehouse5-v2-server.js`, `app/blueprints/guida/static/pannello.js`, `app/blueprints/guida/templates/guida/_pannello.html`, workflow e questo file.
+- **Realizzato**: per i 44 passi il solo esito del server attribuisce spunta; 3 blocchi di istruzioni, correzione, livelli di aiuto e differenze delle giacenze; ripristino delle spunte salvate dopo refresh. La guida storica non cambia.
+- **Test**: tappa 1 e 2 verdi; tappa 3 in controllo GitHub Actions (test JS syntax + Python).
+- **Problemi aperti**: modulo V2 ancora chiuso alle allieve e anteprima docente senza assegnazione; UI ancora da collaudare su PC/cellulare, tempi e storico progressi.
+- **Prossima azione**: verificare CI; aggiungere introduzioni alle 11 fasi e pulsante 🧭 (tappa 4).
+- **Regola**: nessun merge, nessun deploy, nessun cambiamento a dati esistenti.
