@@ -54,6 +54,14 @@
     ['01.90', 'Immobilizzazioni in corso e acconti', 'ATTIVO'], ['43', 'Incrementi di immobilizzazioni per lavori interni', 'RICAVO'],
     ['54.10', 'Spese telefoniche', 'COSTO'], ['54.20', 'Manutenzioni e riparazioni', 'COSTO'], ['54.30', 'Carburanti e lubrificanti (auto a uso promiscuo)', 'COSTO'],
     ['54.40', 'Viaggi e soggiorni (alberghi)', 'COSTO'], ['54.50', 'Spese di rappresentanza', 'COSTO'], ['57.10', 'Trasporti su vendite (corrieri)', 'COSTO'], ['87.10', 'Imposta di registro', 'COSTO'], ['10.50', 'Cassa contanti', 'ATTIVO'], ['54.60', 'Materiali di consumo', 'COSTO'], ['80.40', 'Compensi amministratori', 'COSTO'], ['81.40', 'Contributi INPS su compensi amministratori', 'COSTO'], ['27.10', 'Debiti verso amministratori (compensi netti e rimborsi spese)', 'PASSIVO'], ['74', 'Interessi passivi su mutui', 'COSTO'], ['87', 'Imposta di bollo', 'COSTO'], ['88', 'Canoni di leasing', 'COSTO'], ['89', 'Svalutazione crediti', 'COSTO'],
+    // operazioni 2027 dopo il bilancio (dic 2026): sopravvenienze passive, ravvedimento, soci, garanzia prodotti, note spese e carta.
+    // Solo conti in più: chi ha già un lavoro salvato se li trova aggiunti a saldo zero, nessuna scrittura cambia.
+    ['85', 'Sopravvenienze passive', 'COSTO'], ['85.10', 'Sanzioni tributarie (ravvedimento operoso, indeducibili)', 'COSTO'],
+    ['60.20', 'Interessi passivi su ravvedimento operoso', 'COSTO'], ['89.20', 'Accantonamento al fondo garanzia prodotti', 'COSTO'],
+    ['09.40', 'Anticipi a dipendenti per trasferte', 'ATTIVO'], ['30.20', 'Riserva per versamenti dei soci in conto capitale', 'PASSIVO'],
+    ['37.20', 'Debiti verso soci per finanziamenti', 'PASSIVO'], ['38.20', 'Carta di credito aziendale (debito verso la banca emittente)', 'PASSIVO'],
+    ['39.50', 'Fondo garanzia prodotti', 'PASSIVO'],
+    ['17.10', 'Erario c/acconti IRES', 'ATTIVO'], ['17.20', 'Erario c/acconti IRAP', 'ATTIVO'], ['29.20', 'Erario c/imposta sostitutiva TFR (17%)', 'PASSIVO'],
   ];
   // distinta (kg di ferro per pezzo, semilavorati come fantasma) e ciclo (ore per pezzo per centro; attrezzaggio fisso per lotto)
   var MATERIALI = {
