@@ -86,8 +86,11 @@ class PercorsoAllievo(unittest.TestCase):
     def test_tutti_i_moduli_corretti_dal_server(self):
         c = nuovo_allievo("ri_anna")
         home = c.get("/").get_data(as_text=True)
-        self.assertIn("RAGIONERIA INTERNAZIONALE IFRS E OIC", home)
-        self.assertIn("Terzo passo", home)
+        self.assertIn("/vuoto/amministrazione-5-0", home)
+        ingresso = c.get("/vuoto/amministrazione-5-0").get_data(as_text=True)
+        self.assertIn('data-tappa-amministrazione="4"', ingresso)
+        self.assertIn(URL + "/", ingresso)
+        self.assertIn("Quarta tappa", c.get(URL + "/").get_data(as_text=True))
         self.assertEqual(c.get(URL + "/").status_code, 200)
         for n in sv.MODULI:
             for pag in ("", "/manuale", "/laboratorio", "/giornale", "/test", "/valutazione"):

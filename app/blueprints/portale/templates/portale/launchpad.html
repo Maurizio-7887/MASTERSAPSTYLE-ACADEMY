@@ -26,10 +26,10 @@
     </a>
 {% endif %}
     {% if corsi_visibili is none or 'ragioneria' in corsi_visibili %}
-<a class="msa-tile grande g-contabilita" data-corso="firenze-amministrazione" href="{{ url_for('erp_dati.avvio',versione=versione,esercizio_guida='dicembre-wms') }}" style="border:2px solid #8066a6;border-radius:13px">
-      <span class="ic" aria-hidden="true">🏛️</span><b>FIRENZE · AMMINISTRAZIONE</b>
-      <p>MASTER ERP STYLE completo · contabilità, bilancio, SD/MM/PP, FI e CO.</p>
-      <strong>APRI FIRENZE AMMINISTRAZIONE →</strong>
+<a class="msa-tile grande g-contabilita" data-corso="firenze-amministrazione" href="{{ url_for('portale.amministrazione_5',versione=versione) }}" style="border:2px solid #8066a6;border-radius:13px">
+      <span class="ic" aria-hidden="true">🏛️</span><b>AMMINISTRAZIONE 5.0</b>
+      <p>Firenze · Ragioneria, ERP, quattro casi aziendali di servizi e amministrazione internazionale IFRS/OIC.</p>
+      <strong>APRI IL CORSO — LE QUATTRO TAPPE →</strong>
     </a>
 {% endif %}
     {% if corsi_visibili is none or 'executive' in corsi_visibili %}
@@ -40,34 +40,12 @@
     </a>
 {% endif %}
   </div>
-  {% if corsi_visibili is none or 'ragioneria' in corsi_visibili %}
-<a class="msa-tile g-contabilita" data-modulo="firenze-amministrazione-quiz" href="{{ url_for('ragioneria_quiz.indice') }}" style="display:block;margin-top:12px;border:2px dashed #8066a6;border-radius:13px">
-    <span class="ic" aria-hidden="true">🧮</span><b>FIRENZE · AMMINISTRAZIONE — RAGIONERIA: TEORIA E QUIZ</b>
-    <p>240 domande a risposta chiusa in 20 unità: Dare/Avere, mastrini, libro giornale, acquisti, vendite, incassi e pagamenti, IVA, stipendi, mutui, leasing, anticipo fatture, cespiti, ratei e risconti, chiusure. Allenamento con correzione immediata, verifiche e prova finale.</p>
-    <strong>APRI LA RAGIONERIA →</strong>
-  </a>
-{% endif %}
-  {% if corsi_visibili is none or 'ragioneria' in corsi_visibili %}
-<a class="msa-tile g-contabilita" data-modulo="firenze-amministrazione-ifrs" href="{{ url_for('ragioneria_internazionale.indice') }}" style="display:block;margin-top:12px;border:2px dashed #6a4fa0;border-radius:13px">
-    <span class="ic" aria-hidden="true">🌍</span><b>FIRENZE · AMMINISTRAZIONE — RAGIONERIA INTERNAZIONALE IFRS E OIC (MULTINAZIONALI)</b>
-    <p><strong>Terzo passo, dopo l'esercizio ERP e la ragioneria OIC.</strong> 12 moduli, 100 ore: ledger paralleli OIC/IFRS, cespiti e impairment, leasing IFRS 16, segmenti, magazzino IAS 2, ricavi IFRS 15, strumenti finanziari IFRS 9, immateriali, aggregazioni aziendali, fiscalità differita, fondi rischi, chiusura con il bridge OIC/IFRS ed esame finale. Ogni modulo: manuale, laboratorio, libro giornale con correzione, test e voto del docente.</p>
-    <strong>APRI LA RAGIONERIA INTERNAZIONALE →</strong>
-  </a>
-{% endif %}
   {# corsi Magazzino 5.0: tre casi pratici (laboratorio con magazzino proprio) #}
   {% if corsi_visibili is none or 'magazzino-unico' in corsi_visibili or 'magazzino-firenze' in corsi_visibili or 'magazzino-pistoia' in corsi_visibili %}
 <a class="msa-tile g-magazzino" data-modulo="magazzino-casi" href="{{ url_for('casi_magazzino.casi', versione=versione) }}" style="display:block;margin-top:12px;border:2px dashed #1d8168;border-radius:13px">
     <span class="ic" aria-hidden="true">📦</span><b>MAGAZZINO 5.0 — TRE CASI PRATICI</b>
     <p>Ricevimento con merce non conforme · picking FIFO, DDT e allarme di sotto-scorta · ferro dallo scaffale alla linea di produzione con i lotti. Calcoli tu, il programma corregge spiegando il perché e ti mostra «Cosa è successo nel sistema?»: giacenza fisica, impegnata e disponibile prima e dopo. Non tocca la tua esercitazione.</p>
     <strong>APRI I CASI DI MAGAZZINO →</strong>
-  </a>
-{% endif %}
-  {# corso Amministrazione Firenze: quattro casi pratici di un'azienda di servizi (laboratorio con libro giornale proprio) #}
-  {% if corsi_visibili is none or 'ragioneria' in corsi_visibili %}
-<a class="msa-tile g-contabilita" data-modulo="firenze-amministrazione-servizi" href="{{ url_for('servizi.casi', versione=versione) }}" style="display:block;margin-top:12px;border:2px dashed #8066a6;border-radius:13px">
-    <span class="ic" aria-hidden="true">🤝</span><b>FIRENZE · AMMINISTRAZIONE — AZIENDE DI SERVIZI: QUATTRO CASI PRATICI</b>
-    <p>Consulenza con acconto e saldo (SAL) · canone con risconti e ratei · parcella del professionista con cassa, ritenuta d'acconto, netto e F24 · noleggio e posa di transenne per eventi, con un Comune in split payment. Calcoli tu gli importi, il programma corregge spiegando il perché e dopo ogni salvataggio ti mostra «Cosa è successo nel sistema?». Libro giornale proprio: non tocca la tua esercitazione ERP.</p>
-    <strong>APRI I CASI PRATICI →</strong>
   </a>
 {% endif %}
   {% if corsi_visibili is not none and not corsi_visibili %}<p>Nessun corso assegnato. Contatta il docente.</p>{% endif %}

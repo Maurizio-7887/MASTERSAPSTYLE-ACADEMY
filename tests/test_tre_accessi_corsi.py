@@ -15,7 +15,7 @@ class Tiles(HTMLParser):
 c = docente()
 expected = {
     "magazziniere-5": "/vuoto/magazziniere",
-    "firenze-amministrazione": "/vuoto/s4/dati/?esercizio_guida=dicembre-wms",
+    "firenze-amministrazione": "/vuoto/amministrazione-5-0",
     "executive-assistant": "/vuoto/s4/dati/?esercizio_guida=executive-assistant",
 }
 for url in ("/", "/vuoto/"):
@@ -40,7 +40,10 @@ for url in ("/", "/vuoto/"):
     assert "EXECUTIVE ASSISTANT · SEGRETERIA" in landing
     assert "MAGAZZINO 5.0" in landing
     assert "FIRENZE · MAGAZZINO 30 ORE" not in landing and "PISTOIA · MAGAZZINO 80 ORE" not in landing
-    assert "FIRENZE · AMMINISTRAZIONE" in landing
+    assert "AMMINISTRAZIONE 5.0" in landing
+    admin_page = c.get("/vuoto/amministrazione-5-0").get_data(as_text=True)
+    assert admin_page.count('data-tappa-amministrazione=') == 4
+    assert "/vuoto/s4/dati/?esercizio_guida=dicembre-wms" in admin_page
     assert "Cambiare pulsante" in landing or "Cambiare guida" in landing
     if url == "/":
         for obsolete in ("Entra nel sistema integrato", "Avvio e ripresa del lavoro", "Corso FORMAS Pistoia"):
