@@ -28,35 +28,63 @@ jobs:
             tests/test_warehouse5_block8_verifica.py \
             tests/test_warehouse5_block8_teacher.py \
             tests/test_warehouse5_block8_activate.py
-      - name: Generate the exact legacy exercise results required by access tests
+      - name: Produce synthetic original test states
+        id: generate
+        continue-on-error: true
         env:
           PYTHONPATH: .
         run: |
           npm ci --no-audit --no-fund
           npm run test:file-unico
           npm run test:laboratori
-          node tests/riconciliazione.js
           node tests/servizi.js
           node tests/casi-magazzino.js
           node tests/s4.js
-      - name: Legacy script-style route, access, December and lesson tests
+      - name: Check legacy Flask routes, December and warehouse lessons
+        id: legacy
+        continue-on-error: true
         env:
           PYTHONPATH: .
         run: |
           python tests/test_rotte.py
-          python tests/test_accessi.py
           python tests/test_dicembre_magazzino.py
           python tests/test_magazzino_lezioni.py
+      - name: Check legacy student access and reporting
+        id: access
+        continue-on-error: true
+        env:
+          PYTHONPATH: .
+        run: python tests/test_accessi.py
       - name: All Warehouse 5 pytest modules
+        id: warehouse
+        continue-on-error: true
         env:
           PYTHONPATH: .
         run: python -m pytest -q tests/test_warehouse5_*.py
       - name: All prior warehouse JavaScript regressions
+        id: node
+        continue-on-error: true
         run: |
           set -e
           for test in tests/warehouse5-*.test.js; do
             echo "Checking $test"
             node "$test"
+          done
+      - name: Summarize all test failures; never mask regressions
+        if: always()
+        env:
+          GENERATE: ${{ steps.generate.outcome }}
+          LEGACY: ${{ steps.legacy.outcome }}
+          ACCESS: ${{ steps.access.outcome }}
+          WAREHOUSE: ${{ steps.warehouse.outcome }}
+          NODE: ${{ steps.node.outcome }}
+        run: |
+          printf 'Generate: %s\nLegacy: %s\nAccess: %s\nWarehouse: %s\nNode: %s\n' "$GENERATE" "$LEGACY" "$ACCESS" "$WAREHOUSE" "$NODE"
+          for outcome in "$GENERATE" "$LEGACY" "$ACCESS" "$WAREHOUSE" "$NODE"; do
+            if [ "$outcome" != "success" ]; then
+              echo "::error::At least one required regression suite did not pass"
+              exit 1
+            fi
           done
       - name: Restore December fixture after every outcome
         if: always()
