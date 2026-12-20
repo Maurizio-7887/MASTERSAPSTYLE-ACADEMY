@@ -61,6 +61,37 @@ class ActivationTest(unittest.TestCase):
         self.assertEqual(result.json["totale"],44)
         self.assertTrue(result.json["bridge_verificato"])
 
+    def test_guida_riceve_il_profilo_personale(self):
+        uid,c=allieva("w5-fase1-profilo")
+        completed_december(uid)
+        with app.app_context():   # quest'allieva ha chiuso Dicembre con 600 kg di ferro
+            st=StatoLavoro.query.filter_by(utente_id=uid,versione="erp-ft").first()
+            d=json.loads(st.dati)
+            next(q for q in d["wm"]["quant"] if q.get("lotto")=="COL-1206" and q["mat"]=="FERRO")["qta"]=360
+            d["giacenze"]["FERRO"]=600
+            st.dati=json.dumps(d); db.session.commit()
+        with patch.dict(os.environ,{FLAG:"1"}):
+            self.assertEqual(c.post("/api/warehouse5/january-v2/activate",headers={"X-CSRF":token(c)}).status_code,200)
+        html=c.get("/vuoto/s4/dati/?esercizio_guida=magazziniere-5-v2").get_data(as_text=True)
+        self.assertIn("MSA_W5V2_PROFILO",html)
+        self.assertIn('"ferro": 600',html.replace('"ferro":600','"ferro": 600'))
+        self.assertLess(html.index("MSA_W5V2_PROFILO"),html.index("magazziniere-5-v2-gennaio.js"))
+
+    def test_attivazione_negata_con_il_motivo(self):
+        uid,c=allieva("w5-fase1-negata")
+        completed_december(uid)
+        with app.app_context():   # due TR-STD rimaste a magazzino a fine Dicembre
+            st=StatoLavoro.query.filter_by(utente_id=uid,versione="erp-ft").first()
+            d=json.loads(st.dati); d["giacenze"]["TR-STD"]=2
+            st.dati=json.dumps(d); db.session.commit()
+        with patch.dict(os.environ,{FLAG:"1"}):
+            r=c.post("/api/warehouse5/january-v2/activate",headers={"X-CSRF":token(c)})
+        self.assertEqual(r.status_code,409)
+        self.assertIn("restano 2 TR-STD",r.json["error"])
+        self.assertTrue(r.json["requisiti"])
+        with app.app_context():
+            self.assertIsNone(db.session.get(W5GennaioBase,uid))
+
     def test_started_legacy_never_moves(self):
         uid,c=allieva("w5-block8-v1")
         completed_december(uid)

@@ -35,6 +35,7 @@
 {% if guida.esercizio == 'riconciliazione-mastrini' %}<script src="{{ url_for('riconciliazione.static', filename='ric-dati.js') }}"></script>{% endif %}
 {% if guida.esercizio == 'magazziniere-5-v2' %}
 {# ANTEPRIMA DOCENTE: prima l'originale e i validatori, poi il compositore. #}
+{% if guida.w5v2_profilo %}<script>window.MSA_W5V2_PROFILO = {{ guida.w5v2_profilo|tojson }};</script>{% endif %}
 <script src="{{ url_for('guida.static', filename='esercizi/magazziniere-5.js') }}"></script>
 <script src="{{ url_for('guida.static', filename='esercizi/magazziniere-5-v2-gennaio.js') }}"></script>
 <script src="{{ url_for('guida.static', filename='esercizi/magazziniere-5-v2-operazioni.js') }}"></script>

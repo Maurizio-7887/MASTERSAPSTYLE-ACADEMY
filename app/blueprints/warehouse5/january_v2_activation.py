@@ -170,7 +170,8 @@ def january_v2_activate():
             return jsonify(error="Non riesco a verificare la continuità del magazzino.",
                            detail=str(exc)[:180]), 409
         if not plan.get("fattibile"):
-            return jsonify(error="I saldi di Dicembre non coprono gli ordini di Gennaio.",
+            return jsonify(error=(plan.get("requisiti") or ["I saldi di Dicembre non coprono gli ordini di Gennaio."])[0],
+                           requisiti=plan.get("requisiti", []),
                            scoperti=plan.get("scoperti", []),
                            avvisi=plan.get("avvisi", [])), 409
         fotografia_o_crea(u.id, state)

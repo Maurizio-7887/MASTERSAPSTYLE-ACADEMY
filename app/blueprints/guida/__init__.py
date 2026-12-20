@@ -165,6 +165,28 @@ def guida_secondo_lavoro(esercizio, utente):
     return esercizio
 
 
+def _profilo_gennaio_v2(u):
+    """Numeri personali di Gennaio V2 dalla fotografia di inizio mese dell'allieva
+    (per il docente in anteprima: dal suo gestionale). None = la guida usa i valori di riferimento."""
+    import json
+    from ...db import W5GennaioBase
+    from ..warehouse5.continuity_audit import profilo_gennaio
+    if u is None:
+        return None
+    base = db.session.get(W5GennaioBase, u.id)
+    dati = base.base if base is not None else None
+    if dati is None:
+        st = StatoLavoro.query.filter_by(utente_id=u.id, versione="erp-ft").first()
+        dati = st.dati if st is not None else None
+    try:
+        raw = json.loads(dati) if dati else None
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(raw, dict) or not (raw.get("wm") or {}).get("quant"):
+        return None
+    return profilo_gennaio(raw)
+
+
 @bp.app_template_global()
 def config_guida(versione, esercizio=None, chiave=None):
     esercizio = esercizio or ESERCIZIO_PER_VERSIONE.get(versione)
@@ -197,7 +219,9 @@ def config_guida(versione, esercizio=None, chiave=None):
             url[f"{bp_lab}.{p['endpoint']}"] = url_for(f"{bp_lab}.{p['endpoint']}", versione=versione)
     url["allievo.consegna"] = url_for("allievo.consegna")
     progresso = _avanzamento(utente_corrente(), esercizio, "erp-ft" if versione in ("vuoto", "completo") and esercizio in {"dicembre-wms", "dicembre-magazzino", "dicembre-magazzino-30", "s4-integrato", "completo-formas", "magazziniere-5", "magazziniere-5-v2", "firenze-30", "executive-assistant", "pianificazione-forecast", "mrp-pianificazione", "ewm-flusso", "ragioneria-wms", "qualita-manutenzione-progetti"} else versione)
+    w5v2_profilo = _profilo_gennaio_v2(utente_corrente()) if esercizio == "magazziniere-5-v2" else None
     return {"esercizio": esercizio, "versione": versione, "chiave": chiave or f"ferro-transenne-fi-2026-{versione}-civilistico", "url": url,
+            "w5v2_profilo": w5v2_profilo,
             "progress_url": url_for("guida.registra_progresso", esercizio=esercizio),
             "progress_version": "erp-ft" if versione in ("vuoto", "completo") and esercizio in {"dicembre-wms", "dicembre-magazzino", "dicembre-magazzino-30", "s4-integrato", "completo-formas", "magazziniere-5", "magazziniere-5-v2", "firenze-30", "executive-assistant", "pianificazione-forecast", "mrp-pianificazione", "ewm-flusso", "ragioneria-wms", "qualita-manutenzione-progetti"} else versione,
             "progress_csrf": csrf_token(), "progress_notes": progresso.osservazioni if progresso else {},

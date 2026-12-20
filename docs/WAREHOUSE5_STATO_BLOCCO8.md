@@ -101,3 +101,16 @@ distinta 8 kg di FERRO, non il kit; non si cambia la distinta.
 
 Prossime fasi: 1 continuità vera (numeri calcolati dai saldi della singola allieva), 2 nuova trama giorno per giorno,
 3 ponte dei simulatori, 4 esame. Interruttore V2 spento.
+
+## Fase 1 completata — 20/12/2026 (ramo `feature/warehouse-5-fase1-claude`)
+
+- `continuity_audit.profilo_gennaio(base)`: numeri personali dalla fotografia di inizio Gennaio (ferro, catasta e colate,
+  kit in W100 e a D200, ferro dopo entrata/reso/produzione, conta finale, riordino).
+- `continuity_audit.requisiti_gennaio(base)`: motivi che bloccano l'attivazione (transenne rimaste, merce in transito o
+  quarantena, F-01/F-03 occupate, compiti aperti, consegne non uscite, ferro su più cataste o fuori 353–851 kg,
+  contabilità e ubicazioni che non quadrano, kit assenti o sparsi). L'attivazione risponde 409 con il primo motivo e
+  l'elenco completo; il piano di continuità nel pannello docente li mostra.
+- La guida riceve il profilo dal server (`MSA_W5V2_PROFILO`, prima di magazziniere-5-v2-gennaio.js) e riempie i testi
+  (segnaposto §…§) e i controlli (conta finale) con i numeri dell'allieva; senza profilo vale la fixture.
+- Collaudo su tre finali di Dicembre (`MSA_DICEMBRE_VARIANTE` = fixture, ferro600, kit18): 777 controlli, 0 errori ciascuno;
+  il profilo usato dal collaudo è calcolato dal codice Python del server.

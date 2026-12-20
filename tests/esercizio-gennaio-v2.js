@@ -15,7 +15,19 @@ const EXTRA = ['app/blueprints/erp_magazzino/static/w5-safety-logica.js', 'app/b
   'app/blueprints/erp_spedizione/static/w5-international-logica.js'].filter(f => fs.existsSync(path.join(root, f)));
 const GUIDA = ['magazziniere-5.js', 'magazziniere-5-v2-gennaio.js', 'magazziniere-5-v2-operazioni.js', 'magazziniere-5-v2.js']
   .map(f => 'app/blueprints/guida/static/esercizi/' + f).filter(f => fs.existsSync(path.join(root, f)));
-let memoria = R('tests/fixtures/dicembre-magazzino-finale.json');
+// Fase 1: lo stesso mese si gioca su finali di Dicembre diversi (MSA_DICEMBRE_VARIANTE)
+const VARIANTI = {
+  fixture: S => S,
+  ferro600: S => { S.wm.quant.find(q => q.lotto === 'COL-1206' && q.mat === 'FERRO').qta = 360; S.giacenze.FERRO = 600; if (S.lotti && S.lotti.FERRO && S.lotti.FERRO['COL-1206']) S.lotti.FERRO['COL-1206'].qta = 360; return S; },
+  kit18: S => { S.wm.quant.find(q => q.mat === 'SL-TAGLIO' && q.ubic !== 'D200').qta = 8; S.giacenze['SL-TAGLIO'] = 18; return S; },
+};
+const VARIANTE = process.env.MSA_DICEMBRE_VARIANTE || 'fixture';
+if (!VARIANTI[VARIANTE]) throw Error('variante sconosciuta ' + VARIANTE);
+let memoria = JSON.stringify(VARIANTI[VARIANTE](JSON.parse(R('tests/fixtures/dicembre-magazzino-finale.json'))));
+// il profilo personale lo calcola il SERVER (Python), come in produzione: il collaudo usa lo stesso codice
+const PROFILO = JSON.parse(execFileSync(process.env.PYTHON || 'python3', ['-c',
+  'import json,sys; sys.path.insert(0,"."); from app.blueprints.warehouse5.continuity_audit import profilo_gennaio, requisiti_gennaio; '
+  + 'S=json.loads(sys.stdin.read()); print(json.dumps({"p": profilo_gennaio(S), "r": requisiti_gennaio(S)}))'], {cwd: root, input: memoria}).toString());
 let w = null;
 function apri(bp, pagina) {
   if (w) { memoria = w.localStorage.getItem(CHIAVE) || memoria; w.close(); }
@@ -26,6 +38,7 @@ function apri(bp, pagina) {
   w.eval(R('app/static/js/lab-motore.js'));
   elenco[bp].forEach(f => w.eval(fs.readFileSync(file(f), 'utf8')));
   EXTRA.forEach(f => { try { w.eval(R(f)); } catch (e) { /* ui opzionale */ } });
+  w.MSA_W5V2_PROFILO = PROFILO.p;
   GUIDA.forEach(f => w.eval(R(f)));
   return w;
 }
@@ -75,5 +88,5 @@ function fino(pezzo) {
   const p = P[k];
   if (p.fatto && !p.versioneVerifica) ok(p.fatto({S: S()}), 'guida spuntata: ' + p.titolo);
 }
-module.exports = {apri, fai, bene, male, motore, rfTutti, fino, ok, S, lab, passi, salva, w: () => w, fine: () => ({controlli, errori})};
+module.exports = {PROFILO, VARIANTE, apri, fai, bene, male, motore, rfTutti, fino, ok, S, lab, passi, salva, w: () => w, fine: () => ({controlli, errori})};
 if (require.main === module) require('./esercizio-gennaio-v2-scenario.js');

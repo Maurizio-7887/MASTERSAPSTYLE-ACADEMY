@@ -201,9 +201,94 @@ def piano_continuita(raw, config=None):
         "consumo_lotti": sequenza,
         "da_produrre": prodotti,
         "ferro_finale_kg": round(ferro, 3),
-        "fattibile": not scoperti and base["bloccato"] == 0,
+        "fattibile": not scoperti and base["bloccato"] == 0 and not requisiti_gennaio(raw),
+        "requisiti": requisiti_gennaio(raw),
+        "profilo": profilo_gennaio(raw, config),
         "scoperti": scoperti,
         "avvisi": ([f"{base['bloccato']:g} unità ferme in zona bloccata o differenze: chiarirle prima di Gennaio"]
                    if base["bloccato"] else []),
         "safe_to_switch": False,
     }
+
+
+# ---------------------------------------------------------------------------
+# Fase 1: profilo personale di inizio Gennaio V2 e requisiti di attivazione
+# ---------------------------------------------------------------------------
+
+ZONE_TRANSITO = ("GR-ZONE", "GI-ZONE", "Q-ZONE", "PSA-L1", "DIFF")
+FERRO_MIN_KG, FERRO_MAX_KG = 353, 851   # sotto: la conta finale non regge; sopra: a fine mese il ferro non scende sotto 500 kg
+
+
+def profilo_gennaio(raw, config=None):
+    """Numeri personali che la guida di Gennaio V2 mostra all'allieva, calcolati dalla
+    fotografia di inizio mese (mai dallo stato che cambia). Sola lettura."""
+    if config is None:
+        from . import january_v2_config as config
+    raw = raw if isinstance(raw, dict) else {}
+    quant = [q for q in ((raw.get("wm") or {}).get("quant") or []) if isinstance(q, dict) and _num(q.get("qta")) > 0]
+    ferro_q = [q for q in quant if q.get("mat") == "FERRO"]
+    lotti_reg = (raw.get("lotti") or {}).get("FERRO") or {}
+    lotti = {}
+    for q in ferro_q:
+        lotti[q.get("lotto") or "-"] = lotti.get(q.get("lotto") or "-", 0.0) + _num(q.get("qta"))
+    ordine = sorted(lotti, key=lambda l: ((lotti_reg.get(l) or {}).get("data") or "9999", l))
+    kit_w100 = [q for q in quant if q.get("mat") == "SL-TAGLIO" and q.get("ubic") != "D200"]
+    ferro = int(round(sum(lotti.values())))
+    acq, reso = config.ACQUISTO_FERRO["qta"], config.RESO_QUALITA["qta"]
+    consumo = sum(o["qta"] * config.DISTINTA_FERRO_KG[o["materiale"]] for o in config.ORDINI_CLIENTI)
+    dopo_prod = ferro + acq - reso - consumo
+    conta = dopo_prod - 12
+    return {
+        "ferro": ferro,
+        "ubic": (ferro_q[0].get("ubic") if ferro_q else "F-02"),
+        "lotti": [{"lotto": l, "qta": int(round(lotti[l]))} for l in ordine],
+        "kitW100": int(round(sum(_num(q.get("qta")) for q in kit_w100))),
+        "ubicKit": (kit_w100[0].get("ubic") if kit_w100 else "03-05-2"),
+        "kitD200": int(round(sum(_num(q.get("qta")) for q in quant if q.get("mat") == "SL-TAGLIO" and q.get("ubic") == "D200"))),
+        "dopoEntrata": ferro + acq,
+        "dopoReso": ferro + acq - reso,
+        "dopoProd": dopo_prod,
+        "conta": conta,
+        "proposta": config.SCORTA_RIORDINO_FERRO["max"] - conta,
+    }
+
+
+def requisiti_gennaio(raw):
+    """Motivi che impediscono di iniziare Gennaio V2 con questa azienda: la guida e i
+    controlli sono scritti per un magazzino chiuso in ordine a fine Dicembre.
+    Lista vuota = si può attivare."""
+    raw = raw if isinstance(raw, dict) else {}
+    out = []
+    wm = raw.get("wm") or {}
+    if not wm.get("attivo"):
+        out.append("Il magazzino a ubicazioni (WMS) non è attivo.")
+    g = raw.get("giacenze") or {}
+    for m in ("TR-STD", "TR-ALTA", "TR-PED"):
+        if _num(g.get(m)) != 0:
+            out.append(f"A fine Dicembre restano {g.get(m):g} {m}: Gennaio parte con le transenne tutte spedite.")
+    quant = [q for q in (wm.get("quant") or []) if isinstance(q, dict) and _num(q.get("qta")) > 0]
+    for q in quant:
+        if q.get("ubic") in ZONE_TRANSITO:
+            out.append(f"In {q.get('ubic')} ci sono ancora {q.get('qta'):g} {q.get('mat')}: chiudere la merce in transito o in quarantena.")
+        if q.get("ubic") in ("F-01", "F-03"):
+            out.append(f"La catasta {q.get('ubic')} non è vuota: serve libera per il ferro di Gennaio.")
+    aperti = [t for t in (wm.get("compiti") or []) if isinstance(t, dict) and t.get("stato") not in ("confermato", "annullato")]
+    if aperti:
+        out.append(f"{len(aperti)} compiti di magazzino ancora aperti: confermarli con la pistola RF.")
+    for c in raw.get("consegne") or []:
+        if isinstance(c, dict) and not c.get("pgi"):
+            out.append(f"La consegna {c.get('numero')} non è ancora uscita.")
+    ferro_q = [q for q in quant if q.get("mat") == "FERRO"]
+    ferro = sum(_num(q.get("qta")) for q in ferro_q)
+    if len({q.get("ubic") for q in ferro_q}) > 1:
+        out.append("Il ferro è su più cataste: a fine Dicembre deve stare tutto in un'unica catasta.")
+    if not (FERRO_MIN_KG <= ferro <= FERRO_MAX_KG):
+        out.append(f"Ferro a fine Dicembre {ferro:g} kg: il mese di Gennaio V2 è scritto per un saldo tra {FERRO_MIN_KG} e {FERRO_MAX_KG} kg.")
+    if abs(_num(g.get("FERRO")) - ferro) > 1e-6:
+        out.append("Contabilità e ubicazioni del ferro non quadrano: chiarire prima di Gennaio.")
+    kit = [q for q in quant if q.get("mat") == "SL-TAGLIO" and q.get("ubic") != "D200"]
+    if not kit:
+        out.append("Non ci sono kit SL-TAGLIO a magazzino: il trasferimento al deposito esterno non avrebbe merce.")
+    elif len({q.get("ubic") for q in kit}) > 1:
+        out.append("I kit SL-TAGLIO sono su più ubicazioni: a fine Dicembre devono stare in un'unica ubicazione.")
+    return out

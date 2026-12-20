@@ -12,6 +12,27 @@
   if (!E || E.codice !== 'magazziniere-5' || !Array.isArray(E.passi) || E.passi.length !== 82)
     throw Error('Gennaio V2: serve la guida Magazziniere 5.0 originale (82 passi).');
   var GEN = '2027-01-01';
+  // Fase 1: i numeri personali dell'allieva arrivano dal server (fotografia di inizio Gennaio);
+  // senza profilo valgono quelli della guida di Dicembre completata (fixture di riferimento).
+  var P0 = {ferro: 728, ubic: 'F-02', lotti: [{lotto: 'COL-1204', qta: 240}, {lotto: 'COL-1206', qta: 488}],
+            kitW100: 9, ubicKit: '03-05-2', kitD200: 10, dopoEntrata: 3728, dopoReso: 3628, dopoProd: 388, conta: 376, proposta: 2624};
+  var PR = Object.assign({}, P0, root.MSA_W5V2_PROFILO || {});
+  var it = function (n, dec) { var x = Number(n).toFixed(dec || 0).split('.'); return x[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (x[1] ? ',' + x[1] : ''); };
+  var VAL = {UBIC: PR.ubic, FERRO: it(PR.ferro), MANCANO: it(3240 - PR.ferro), UBIC_KIT: PR.ubicKit,
+    KIT_W100: String(PR.kitW100), KIT_D200: String(PR.kitD200), KIT_TOT: String(PR.kitW100 + PR.kitD200),
+    LOTTI: PR.lotti.map(function (l) { return l.lotto + ' ' + it(l.qta) + ' kg'; }).join(' e '),
+    LOTTI_PAR: PR.lotti.map(function (l) { return l.lotto + ' (' + it(l.qta) + ' kg)'; }).join(' e '),
+    LOTTI_NOMI: PR.lotti.map(function (l) { return l.lotto; }).join(', '),
+    LOTTI_FIFO: PR.lotti.map(function (l, i) { return (i ? 'poi ' : 'prima ') + l.lotto; }).join(', '),
+    LOTTO1: (PR.lotti[0] || {}).lotto || '', LOTTO2: (PR.lotti[PR.lotti.length - 1] || {}).lotto || '',
+    NRIGHE: PR.lotti.length === 1 ? 'una riga' : PR.lotti.length + ' righe',
+    DOPO_ENTRATA: it(PR.dopoEntrata), DOPO_RESO: it(PR.dopoReso), DOPO_PROD: it(PR.dopoProd), CONTA: it(PR.conta),
+    VALORE: it(PR.conta * 0.95, 2), PROPOSTA: it(PR.proposta)};
+  function riempi(x) {
+    if (typeof x === 'string') return x.replace(/§([A-Z0-9_]+)§/g, function (m, k) { return k in VAL ? VAL[k] : m; });
+    if (Array.isArray(x)) return x.map(riempi);
+    return x;
+  }
   var D = 'erp_dati.', M = 'erp_magazzino.', A = 'erp_acquisti.', P = 'erp_produzione.', V = 'erp_vendite.', X = 'erp_spedizione.',
       I = 'erp_inventario.', Z = 'erp_innovazione.', Q = 'erp_qualita.';
   var s = function (h) { return (h && h.S) || {}; };
@@ -45,21 +66,21 @@
 
   // ── 0 · avvio: i passi 0 e 1 (continuità e WMS invariato) li sostituisce il compositore con il controllo del server ──
   passo(2, {titolo: 'Leggi la mappa: dove è rimasto il magazzino a fine Dicembre', data: '04/01/2027',
-    campi: [['Corsie', '01 e 02 vuote: a fine Dicembre tutte le transenne sono state spedite'], ['Cataste del ferro', 'F-02: due colate di Dicembre, COL-1204 (240 kg) e COL-1206 (488 kg)'],
-      ['Semilavorati', '03-05-2: 9 kit SL-TAGLIO; altri 10 kit sono già nel deposito esterno D200'], ['Tocca', 'l’ubicazione F-02: sopra la mappa compaiono materiale, quantità, lotto e UdC']],
+    campi: [['Corsie', '01 e 02 vuote: a fine Dicembre tutte le transenne sono state spedite'], ['Cataste del ferro', '§UBIC§: le colate di Dicembre, §LOTTI_PAR§'],
+      ['Semilavorati', '§UBIC_KIT§: §KIT_W100§ kit SL-TAGLIO; altri §KIT_D200§ kit sono già nel deposito esterno D200'], ['Tocca', 'l’ubicazione F-02: sopra la mappa compaiono materiale, quantità, lotto e UdC']],
     attesa: 'Il magazzino riparte esattamente da dove l’hai lasciato il 31/12: nessuna giacenza nuova, nessun pallet rigenerato.',
     nota: 'Lettura: spunta a mano con «Fatto». Gennaio non è un esercizio nuovo: è il mese successivo della stessa azienda.', fatto: null});
   passo(3, {titolo: 'Dove si trova? Cerca il FERRO', data: '04/01/2027',
-    campi: [['Articolo', 'FERRO'], ['Guarda la mappa', 'si illumina solo la catasta F-02'], ['Leggi la tabella', 'due righe: COL-1204 240 kg e COL-1206 488 kg, entrambe ✅ «LIBERA a scaffale»'],
-      ['Ricorda', 'la colata più vecchia (COL-1204) è quella che dovrà uscire per prima']],
-    attesa: '728 kg prelevabili = 728 nelle ubicazioni = 728 in contabilità; 0 bloccati.',
+    campi: [['Articolo', 'FERRO'], ['Guarda la mappa', 'si illumina solo la catasta §UBIC§'], ['Leggi la tabella', '§NRIGHE§: §LOTTI§, ✅ «LIBERA a scaffale»'],
+      ['Ricorda', 'la colata più vecchia (§LOTTO1§) è quella che dovrà uscire per prima']],
+    attesa: '§FERRO§ kg prelevabili = §FERRO§ nelle ubicazioni = §FERRO§ in contabilità; 0 bloccati.',
     nota: 'Lettura: spunta a mano. Prima di ordinare si guarda che cosa c’è già: è la base di tutto il fabbisogno del mese.', fatto: null});
-  passo(4, {titolo: 'Stampa le etichette della catasta F-02 e di una UdC di ferro', data: '04/01/2027',
-    campi: [['Primo foglio', 'Ubicazioni (scaffale) → F-02 → Stampa / salva PDF'], ['Secondo foglio', 'Unità di carico → l’UdC della colata COL-1204 → Stampa / salva PDF'], ['Differenza', 'ubicazione = indirizzo della catasta, UdC = singolo fascio con la sua colata']],
+  passo(4, {titolo: 'Stampa le etichette della catasta §UBIC§ e di una UdC di ferro', data: '04/01/2027',
+    campi: [['Primo foglio', 'Ubicazioni (scaffale) → §UBIC§ → Stampa / salva PDF'], ['Secondo foglio', 'Unità di carico → l’UdC della colata §LOTTO1§ → Stampa / salva PDF'], ['Differenza', 'ubicazione = indirizzo della catasta, UdC = singolo fascio con la sua colata']],
     fatto: null});
-  passo(5, {titolo: 'RF Interroga: che cosa c’è in F-02?', data: '04/01/2027',
-    campi: [['Risorsa', 'MAG01 Marco'], ['Leggi', 'F-02 e premi Invio'], ['Poi', 'leggi l’UdC della colata COL-1206'], ['Infine', 'leggi il codice articolo SL-TAGLIO e premi Invio']],
-    attesa: 'F-02 contiene due UdC di FERRO; per SL-TAGLIO la pistola mostra i 9 kit in 03-05-2. Interrogare non cambia nulla.', fatto: null});
+  passo(5, {titolo: 'RF Interroga: che cosa c’è in §UBIC§?', data: '04/01/2027',
+    campi: [['Risorsa', 'MAG01 Marco'], ['Leggi', '§UBIC§ e premi Invio'], ['Poi', 'leggi l’UdC della colata §LOTTO2§'], ['Infine', 'leggi il codice articolo SL-TAGLIO e premi Invio']],
+    attesa: '§UBIC§ contiene le UdC di FERRO di Dicembre; per SL-TAGLIO la pistola mostra i §KIT_W100§ kit in §UBIC_KIT§. Interrogare non cambia nulla.', fatto: null});
 
   // ── 1 · ordini dei clienti ──
   [[6, 'C100 Beta Costruzioni', 'TR-STD', 200, 'BETA-GEN', '15/01/2027', 'Beta ordina 200 TR-STD'],
@@ -73,8 +94,8 @@
   });
   passo(9, {titolo: 'VA05 e CO09: quanto manca? Il fabbisogno del mese', data: '05/01/2027',
     campi: [['Domanda TR-STD', 'Beta 200 + Gamma 80 = 280; a scaffale 0 → 280 da produrre'], ['Domanda TR-ALTA', 'Delta 100; a scaffale 0 → 100 da produrre'],
-      ['Ferro necessario', '280 × 8 kg + 100 × 10 kg = 3.240 kg'], ['Ferro disponibile', '728 kg di Dicembre → mancano 2.512 kg, si ordinano 3.000 kg'],
-      ['Semilavorati', 'i 19 kit SL-TAGLIO non servono a questi ordini: restano a scorta e il 25/01 vanno tutti nel deposito D200']],
+      ['Ferro necessario', '280 × 8 kg + 100 × 10 kg = 3.240 kg'], ['Ferro disponibile', '§FERRO§ kg di Dicembre → mancano §MANCANO§ kg, si ordinano 3.000 kg'],
+      ['Semilavorati', 'i §KIT_TOT§ kit SL-TAGLIO non servono a questi ordini: restano a scorta e il 25/01 vanno tutti nel deposito D200']],
     attesa: 'Hai calcolato da solo il fabbisogno partendo dalle giacenze vere: è il lavoro che il programma fa con l’MRP.', fatto: null});
 
   // ── 2 · acquisto e ricevimento (i passi qualità e reso 122 li inserisce il compositore dopo l’ordine d’acquisto) ──
@@ -91,8 +112,8 @@
     attesa: 'Elenco vuoto: tutta la merce accettata dal controllo qualità è stata messa a scaffale con la pistola.',
     fatto: function (h) { var l = lottoQM(h); return !!l && !!l.decisione && !compiti(h, 'PUTAWAY', function (t) { return t.mat === 'FERRO' && t.stato !== 'confermato'; }).length; }});
   passo(13, {titolo: 'Dove si trova? Il ferro dopo il controllo qualità', data: '08/01/2027', dove: {ep: M + 'mappa'}, percorso: 'WMS → Mappa → 🔎 Dove si trova? FERRO',
-    campi: [['Leggi', 'COL-1204 240 kg e COL-1206 488 kg in F-02; COL-0107 2.900 kg tra F-01 e F-03'], ['Nessuna riga', 'in Q-ZONE: i 100 kg rifiutati sono usciti con il 122']],
-    attesa: '3.628 kg prelevabili = in contabilità.', nota: 'Lettura: spunta a mano.', fatto: null});
+    campi: [['Leggi', '§LOTTI§ in §UBIC§; COL-0107 2.900 kg tra F-01 e F-03'], ['Nessuna riga', 'in Q-ZONE: i 100 kg rifiutati sono usciti con il 122']],
+    attesa: '§DOPO_RESO§ kg prelevabili = in contabilità.', nota: 'Lettura: spunta a mano.', fatto: null});
   passo(14, {titolo: 'Tracciabilità: la colata COL-0107 dal DDT al reso', data: '08/01/2027', dove: {ep: M + 'lotti'}, percorso: 'WMS → Lotti e tracciabilità',
     campi: [['A monte', 'COL-0107 → DDT-AU-0107 → ordine d’acquisto → lotto QM'], ['A valle', 'reso 122 di 100 kg con il suo DDT di reso; il resto è a scaffale']],
     nota: 'Lettura: spunta a mano. Un lotto si segue avanti e indietro: chi ha fornito, chi ha controllato, dove è finito.', fatto: null});
@@ -112,7 +133,7 @@
     fatto: function (h) { return !!prod(h, 'TR-STD') && prod(h, 'TR-STD').qta === 280 && !!prod(h, 'TR-ALTA') && prod(h, 'TR-ALTA').qta === 100; }});
   passo(18, {titolo: 'WMS: approvvigiona la linea (staging) con 3.240 kg', data: '08/01/2027',
     campi: [['Ordine TR-STD', 'vuoto = 2.240 kg'], ['Ordine TR-ALTA', 'vuoto = 1.000 kg'], ['Data', '08/01/2027']],
-    attesa: 'I compiti partono dalle colate più vecchie: prima COL-1204, poi COL-1206, poi COL-0107 (FIFO).',
+    attesa: 'I compiti partono dalle colate più vecchie: §LOTTI_FIFO§, poi COL-0107 (FIFO).',
     fatto: function (h) { var a = prod(h, 'TR-STD'), b = prod(h, 'TR-ALTA'); return !!a && !!b && compiti(h, 'STAGING', function (t) { return t.rif === a.numero || t.ordine === a.numero; }).length > 0 && compiti(h, 'STAGING', function (t) { return t.rif === b.numero || t.ordine === b.numero; }).length > 0; }});
   passo(19, {titolo: 'RF: porta il ferro a bordo linea', data: '08/01/2027', campi: [['Data di lavoro', '08/01/2027'], ['Compiti', 'tutti gli STAGING verso PSA-L1']],
     fatto: function (h) { return tutti(h, 'STAGING'); }});
@@ -131,10 +152,10 @@
   passo(24, {titolo: '101: versa a magazzino 280 TR-STD e 100 TR-ALTA', data: '13/01/2027', campi: [['Ordini', 'i due di Gennaio'], ['Pezzi', 'vuoto = tutti'], ['Data', '13/01/2027']],
     fatto: function (h) { return regs(h, 'ENTRATA_PRODUZIONE').length >= 2; }});
   passo(25, {titolo: 'RF: metti a scaffale gli 8 pallet', data: '13/01/2027', campi: [['Data di lavoro', '13/01/2027'], ['Compiti', '6 PUTAWAY di TR-STD (5 da 50 e 1 da 30) e 2 di TR-ALTA']],
-    attesa: 'A scaffale 280 TR-STD e 100 TR-ALTA; ferro rimasto 388 kg, tutto della colata COL-0107 in F-03.',
+    attesa: 'A scaffale 280 TR-STD e 100 TR-ALTA; ferro rimasto §DOPO_PROD§ kg, tutto della colata COL-0107 in F-03.',
     fatto: function (h) { return confermati(h, 'PUTAWAY', function (t) { return t.mat === 'TR-STD' || t.mat === 'TR-ALTA'; }).length >= 8; }});
   passo(26, {titolo: 'Tracciabilità: da quali colate vengono le transenne?', data: '13/01/2027',
-    campi: [['A monte', 'le TR-STD di Gennaio → colate COL-1204, COL-1206 (Dicembre) e COL-0107 (Gennaio)'], ['Perché', 'lo staging ha preso prima le colate più vecchie']], fatto: null});
+    campi: [['A monte', 'le TR-STD di Gennaio → colate §LOTTI_NOMI§ (Dicembre) e COL-0107 (Gennaio)'], ['Perché', 'lo staging ha preso prima le colate più vecchie']], fatto: null});
 
   // ── 4 · movimenti interni ──
   passo(27, {titolo: 'Blocca un pallet di TR-ALTA urtato dal carrello (344)', data: '13/01/2027',
@@ -191,42 +212,42 @@
 
   // ── 9 · inventario ──
   passo(63, {data: '29/01/2027', fatto: null});
-  passo(64, {titolo: 'LI01N: documento d’inventario per F-01, F-03 e 03-05-2', data: '29/01/2027',
-    campi: [['Tipo', 'ubicazioni scelte'], ['Ubicazioni', 'F-01, F-03, 03-05-2'], ['Tolleranza', '10 (euro)'], ['Data', '29/01/2027']],
+  passo(64, {titolo: 'LI01N: documento d’inventario per F-01, F-03 e §UBIC_KIT§', data: '29/01/2027',
+    campi: [['Tipo', 'ubicazioni scelte'], ['Ubicazioni', 'F-01, F-03, §UBIC_KIT§'], ['Tolleranza', '10 (euro)'], ['Data', '29/01/2027']],
     fatto: function (h) { return !!inv(h); }});
   passo(65, {data: '29/01/2027', fatto: function (h) { var d = inv(h); return !!d && d.stato !== 'creato' && d.stato !== 'nuovo'; }});
   passo(66, {data: '29/01/2027', fatto: function (h) { var d = inv(h); return !!d && d.righe.filter(function (r) { return r.ubic === 'F-01'; }).every(function (r) { return r.conta1 != null; }); }});
   passo(67, {titolo: 'LI11N: alla catasta F-03 mancano 12 kg', data: '29/01/2027',
-    campi: [['F-03 · Quantità effettivamente contata', '376'], ['03-05-2 · Quantità effettivamente contata', '9'], ['Contato da', 'il tuo nome']],
-    attesa: 'F-03: a sistema 388 kg, contati 376: 12 kg × 0,95 € = 11,40 € oltre la tolleranza di 10 € → serve la riconta.',
-    fatto: function (h) { var d = inv(h); return !!d && d.righe.every(function (r) { return r.conta1 != null; }) && d.righe.some(function (r) { return r.ubic === 'F-03' && Number(r.conta1) === 376; }); }});
-  passo(68, {titolo: 'LI14: riconta F-03', data: '29/01/2027', campi: [['F-03 FERRO · Quantità ricontata', '376'], ['Contato da', 'nome del secondo contatore']],
+    campi: [['F-03 · Quantità effettivamente contata', '§CONTA§'], ['§UBIC_KIT§ · Quantità effettivamente contata', '0'], ['Contato da', 'il tuo nome']],
+    attesa: 'F-03: a sistema §DOPO_PROD§ kg, contati §CONTA§: 12 kg × 0,95 € = 11,40 € oltre la tolleranza di 10 € → serve la riconta.',
+    fatto: function (h) { var d = inv(h); return !!d && d.righe.every(function (r) { return r.conta1 != null; }) && d.righe.some(function (r) { return r.ubic === 'F-03' && Number(r.conta1) === PR.conta; }); }});
+  passo(68, {titolo: 'LI14: riconta F-03', data: '29/01/2027', campi: [['F-03 FERRO · Quantità ricontata', '§CONTA§'], ['Contato da', 'nome del secondo contatore']],
     fatto: function (h) { var d = inv(h); return !!d && (d.stato === 'contato' || d.stato === 'chiuso'); }});
   passo(69, {data: '29/01/2027', fatto: function (h) { var d = inv(h); return !!d && d.stato === 'chiuso'; }});
   passo(70, {data: '29/01/2027', fatto: function (h) { return regs(h, 'DIFFERENZA_INVENTARIO').length > 0; }});
 
-  // ── 10 · deposito esterno: i 9 kit rimasti raggiungono gli altri 10 a D200 ──
-  passo(71, {titolo: 'Trasferimento: 9 kit SL-TAGLIO al deposito esterno D200', data: '30/01/2027',
-    campi: [['Da dove parte', 'dal magazzino W100 al deposito esterno D200'], ['Materiale', 'SL-TAGLIO'], ['Quantità da trasferire', '9'], ['Data', '30/01/2027'], ['Arrivo previsto', '31/01/2027']],
-    attesa: 'A D200 ci sono già i 10 kit portati a fine Dicembre: il 26/01 i 19 kit saranno tutti lì.',
+  // ── 10 · deposito esterno: i kit rimasti raggiungono gli altri a D200 ──
+  passo(71, {titolo: 'Trasferimento: §KIT_W100§ kit SL-TAGLIO al deposito esterno D200', data: '30/01/2027',
+    campi: [['Da dove parte', 'dal magazzino W100 al deposito esterno D200'], ['Materiale', 'SL-TAGLIO'], ['Quantità da trasferire', '§KIT_W100§'], ['Data', '30/01/2027'], ['Arrivo previsto', '31/01/2027']],
+    attesa: 'A D200 ci sono già i §KIT_D200§ kit portati a fine Dicembre: il 26/01 i §KIT_TOT§ kit saranno tutti lì.',
     fatto: function (h) { return !!ub(h); }});
-  passo(72, {titolo: 'RF: preleva il pallet per il deposito', data: '30/01/2027', campi: [['Data di lavoro', '30/01/2027'], ['Compiti', 'il «Prelievo per il deposito esterno» da 03-05-2 verso GI-ZONE']],
+  passo(72, {titolo: 'RF: preleva il pallet per il deposito', data: '30/01/2027', campi: [['Data di lavoro', '30/01/2027'], ['Compiti', 'il «Prelievo per il deposito esterno» da §UBIC_KIT§ verso GI-ZONE']],
     fatto: function (h) { var t = ub(h); return !!t && tutti(h, 'DEPOSITO', function (c) { return c.trasf === t.numero || c.rif === t.numero; }); }});
-  passo(73, {data: '30/01/2027', campi: [['Trasferimento', 'quello di Gennaio · W100 → D200 · 9 SL-TAGLIO'], ['Data di partenza', '30/01/2027'], ['Pulsante', 'Registra l’uscita 351 (merce in viaggio)']],
+  passo(73, {data: '30/01/2027', campi: [['Trasferimento', 'quello di Gennaio · W100 → D200 · §KIT_W100§ SL-TAGLIO'], ['Data di partenza', '30/01/2027'], ['Pulsante', 'Registra l’uscita 351 (merce in viaggio)']],
     fatto: function (h) { var t = ub(h); return !!(t && t.partito); }});
   passo(74, {titolo: 'Dove si trova? I kit SL-TAGLIO sul camion', data: '30/01/2027',
     campi: [['Dove si trova', 'SL-TAGLIO: 10 nel deposito D200, 9 ⛔ «SUL CAMION tra due depositi», 0 in W100']],
-    attesa: '19 SL-TAGLIO in contabilità, 0 prelevabili da W100: i 9 sul camion non sono né qua né là finché non arrivano.', fatto: null});
-  passo(75, {data: '31/01/2027', campi: [['Trasferimento', 'quello di Gennaio, in viaggio'], ['Quantità contata all’arrivo', 'vuoto = tutti i 9'], ['Data di arrivo', '31/01/2027']],
+    attesa: '§KIT_TOT§ SL-TAGLIO in contabilità, 0 prelevabili da W100: i §KIT_W100§ sul camion non sono né qua né là finché non arrivano.', fatto: null});
+  passo(75, {data: '31/01/2027', campi: [['Trasferimento', 'quello di Gennaio, in viaggio'], ['Quantità contata all’arrivo', 'vuoto = tutti i §KIT_W100§'], ['Data di arrivo', '31/01/2027']],
     fatto: function (h) { var t = ub(h); return !!(t && t.arrivato); }});
 
   // ── valori e controlli di fine mese ──
   passo(76, {titolo: 'Valorizza la rimanenza di ferro: FIFO, LIFO, costo medio, standard', data: '31/01/2027',
-    campi: [['Materiale', 'FERRO, 376 kg, tutti della colata COL-0107 (fatturata a 1,02 €/kg)'], ['Costo standard (in bilancio)', '376 × 0,95 = 357,20 €'], ['Domanda', 'perché con FIFO il valore è più alto dello standard?']], fatto: null});
+    campi: [['Materiale', 'FERRO, §CONTA§ kg, tutti della colata COL-0107 (fatturata a 1,02 €/kg)'], ['Costo standard (in bilancio)', '§CONTA§ × 0,95 = §VALORE§ €'], ['Domanda', 'perché con FIFO il valore è più alto dello standard?']], fatto: null});
   passo(78, {titolo: 'Scorta minima: il ferro è sotto il minimo', data: '31/01/2027',
-    campi: [['Riga FERRO', 'libera 376 + in arrivo 0 = 376 kg, minima 500, massima 3.000'], ['Stato', '🔴 SOTTO SCORTA: riordina'], ['Proposta', '3.000 − 376 = 2.624 kg']], fatto: null});
+    campi: [['Riga FERRO', 'libera §CONTA§ + in arrivo 0 = §CONTA§ kg, minima 500, massima 3.000'], ['Stato', '🔴 SOTTO SCORTA: riordina'], ['Proposta', '3.000 − §CONTA§ = §PROPOSTA§ kg']], fatto: null});
   passo(79, {titolo: 'Controlla il valore delle scorte e le differenze inventariali', data: '31/01/2027',
-    campi: [['Ferro residuo', '376 kg × 0,95 €/kg = 357,20 € a costo standard'], ['Prodotti finiti', 'zero: tutto spedito'], ['Semilavorati', '19 SL-TAGLIO nel deposito D200'], ['Differenza inventariale', '11,40 € di ferro mancante (27/01)']], fatto: null});
+    campi: [['Ferro residuo', '§CONTA§ kg × 0,95 €/kg = §VALORE§ € a costo standard'], ['Prodotti finiti', 'zero: tutto spedito'], ['Semilavorati', '§KIT_TOT§ SL-TAGLIO nel deposito D200'], ['Differenza inventariale', '11,40 € di ferro mancante (27/01)']], fatto: null});
 
 
   // ── Fase 0 (studio indipendente del 20/12/2026): testi, risultati attesi e date allineati al mese reale ──
@@ -238,7 +259,7 @@
   testo(16, {nota: 'Premi Apri nel tutor, scegli l’ordine dei 3.000 kg di Gennaio, scrivi FR-2027-014 nel numero fattura, 2900 nella quantità (i 100 kg resi non si pagano) e 1,02 nel prezzo. Spunta «Accetto la differenza di prezzo», data 08/01/2027. Risultato: 2.900 + 58 di differenza prezzo + IVA 650,76 = 3.608,76 € di debito verso Acciaierie Umbre.'});
   testo(17, {nota: 'Due articoli, due ordini: ognuno ha la sua distinta (8 kg per TR-STD, 10 kg per TR-ALTA) e il suo ciclo.'});
   testo(18, {nota: 'Lo staging sposta il ferro dalle cataste alla zona bordo linea PSA-L1: è il magazzino che serve la produzione.'});
-  testo(19, {attesa: '3.240 kg in PSA-L1 con 6 compiti: F-02 240 e 488 kg (colate di Dicembre), F-01 1.000, 512 e 488 kg, F-03 512 kg. In F-03 restano 388 kg. Nessun consumo e nessuna scrittura: il ferro ha solo cambiato posto.', nota: RF});
+  testo(19, {attesa: '3.240 kg in PSA-L1: prima le colate di Dicembre da §UBIC§ (§LOTTI§), poi la colata COL-0107 da F-01 e F-03. In F-03 restano §DOPO_PROD§ kg. Nessun consumo e nessuna scrittura: il ferro ha solo cambiato posto.', nota: RF});
   testo(20, {attesa: 'Due prelievi 261: 2.240 kg × 0,95 = 2.128 € e 1.000 kg × 0,95 = 950 € passano dal magazzino al consumo dell’ordine (conto 70).'});
   testo(21, {data: '11/01/2027', campi: [['Ordine', 'quello delle 280 TR-STD'], ['Fase', 'Taglio'], ['Attrezzaggio', '0'], ['Ore', '70'], ['Quantità fase', '280'], ['Data', '11/01/2027']],
     attesa: 'Conferma del Taglio: 70 ore × 28 €/h = 1.960 € di lavorazione sull’ordine.'});
@@ -279,27 +300,27 @@
     nota: 'Il numero di consegna identifica il documento con 80 transenne; i due SSCC identificano i due pallet fisici (50 e 30). Non sono intercambiabili. Non ripetere l’imballo né la creazione del trasporto.'});
   testo(62, {attesa: 'Uscita merci 601: 80 × 31,40 = 2.512 € di costo del venduto. TR-STD a zero: tutti gli ordini del mese sono partiti.'});
   testo(63, {data: '27/01/2027', campi: [['Criterio', 'valore dei consumi e delle vendite del mese a costo standard'], ['Leggi', 'classe di TR-STD, TR-ALTA, FERRO e SL-TAGLIO e quante conte all’anno prevede l’inventario a rotazione']]});
-  testo(64, {data: '27/01/2027', campi: [['Tipo', 'ubicazioni scelte'], ['Ubicazioni', 'F-01, F-03, 03-05-2'], ['Tolleranza', '10 (euro)'], ['Data', '27/01/2027']],
-    attesa: 'Documento con 3 posizioni: F-01 vuota, F-03 388 kg di FERRO, 03-05-2 vuota (i kit sono già nel deposito D200). Nessuna scrittura.'});
+  testo(64, {data: '27/01/2027', campi: [['Tipo', 'ubicazioni scelte'], ['Ubicazioni', 'F-01, F-03, §UBIC_KIT§'], ['Tolleranza', '10 (euro)'], ['Data', '27/01/2027']],
+    attesa: 'Documento con 3 posizioni: F-01 vuota, F-03 §DOPO_PROD§ kg di FERRO, §UBIC_KIT§ vuota (i kit sono già nel deposito D200). Nessuna scrittura.'});
   testo(65, {data: '27/01/2027', campi: [['Data di riferimento', '27/01/2027'], ['Lista', 'conta cieca: le quantità a sistema non si vedono']]});
   testo(66, {data: '27/01/2027'});
   testo(67, {data: '27/01/2027', campi: [['F-03 · Quantità effettivamente contata', '376'], ['03-05-2 · Quantità effettivamente contata', '0'], ['Contato da', 'il tuo nome']],
-    nota: 'Conta solo quello che vedi: in F-03 376 kg, in 03-05-2 nulla. Se trovi materiale che il documento non prevede, non inserirlo: chiedi al docente di verificare la mappa e i trasferimenti.'});
-  testo(68, {data: '27/01/2027', nota: 'Riconta F-03: 376 kg. La sola differenza prevista è il ferro. Inserisci il nome del secondo contatore, diverso dal tuo.'});
-  testo(69, {data: '27/01/2027', campi: [['Data', '27/01/2027']], attesa: 'F-03 ora riporta 376 kg; i 12 kg mancanti vanno nella zona differenze 999. Ubicazioni sbloccate. Ancora nessuna scrittura.'});
+    nota: 'Conta solo quello che vedi: in F-03 §CONTA§ kg, in §UBIC_KIT§ nulla. Se trovi materiale che il documento non prevede, non inserirlo: chiedi al docente di verificare la mappa e i trasferimenti.'});
+  testo(68, {data: '27/01/2027', nota: 'Riconta F-03: §CONTA§ kg. La sola differenza prevista è il ferro. Inserisci il nome del secondo contatore, diverso dal tuo.'});
+  testo(69, {data: '27/01/2027', campi: [['Data', '27/01/2027']], attesa: 'F-03 ora riporta §CONTA§ kg; i 12 kg mancanti vanno nella zona differenze 999. Ubicazioni sbloccate. Ancora nessuna scrittura.'});
   testo(70, {data: '27/01/2027', campi: [['Data', '27/01/2027']], attesa: 'Movimento 711: 12 kg × 0,95 = 11,40 € di differenza inventariale (conto 65).'});
-  testo(71, {data: '25/01/2027', campi: [['Da dove parte', 'dal magazzino W100 al deposito esterno D200'], ['Materiale', 'SL-TAGLIO'], ['Quantità da trasferire', '9'], ['Data', '25/01/2027'], ['Arrivo previsto', '26/01/2027']],
-    nota: 'Il deposito D200 tiene i semilavorati di scorta: liberare 03-05-2 fa spazio in corsia 03. Negli ERP enterprise è un ordine di trasferimento (tipo UB) tra due depositi della stessa azienda.'});
-  testo(72, {data: '25/01/2027', campi: [['Data di lavoro', '25/01/2027'], ['Compiti', 'il «Prelievo per il deposito esterno» da 03-05-2 verso GI-ZONE']],
-    attesa: '9 SL-TAGLIO in banchina GI-ZONE: stato del trasferimento «prelevato, pronto da spedire».', nota: RF});
-  testo(73, {data: '25/01/2027', campi: [['Trasferimento', 'quello di Gennaio · W100 → D200 · 9 SL-TAGLIO'], ['Data di partenza', '25/01/2027'], ['Pulsante', 'Registra l’uscita 351 (merce in viaggio)']],
+  testo(71, {data: '25/01/2027', campi: [['Da dove parte', 'dal magazzino W100 al deposito esterno D200'], ['Materiale', 'SL-TAGLIO'], ['Quantità da trasferire', '§KIT_W100§'], ['Data', '25/01/2027'], ['Arrivo previsto', '26/01/2027']],
+    nota: 'Il deposito D200 tiene i semilavorati di scorta: liberare §UBIC_KIT§ fa spazio in corsia 03. Negli ERP enterprise è un ordine di trasferimento (tipo UB) tra due depositi della stessa azienda.'});
+  testo(72, {data: '25/01/2027', campi: [['Data di lavoro', '25/01/2027'], ['Compiti', 'il «Prelievo per il deposito esterno» da §UBIC_KIT§ verso GI-ZONE']],
+    attesa: '§KIT_W100§ SL-TAGLIO in banchina GI-ZONE: stato del trasferimento «prelevato, pronto da spedire».', nota: RF});
+  testo(73, {data: '25/01/2027', campi: [['Trasferimento', 'quello di Gennaio · W100 → D200 · §KIT_W100§ SL-TAGLIO'], ['Data di partenza', '25/01/2027'], ['Pulsante', 'Registra l’uscita 351 (merce in viaggio)']],
     attesa: 'Stato 🚚 «IN VIAGGIO: non è né qua né là». Tabella per luogo, SL-TAGLIO: W100 0 + in viaggio 9 + D200 10 = 19 contabili. Nessuna scrittura.'});
   testo(74, {data: '25/01/2027', percorso: 'WMS → Mappa delle ubicazioni → «🔎 Dove si trova?» SL-TAGLIO; poi WMS → Arretrato e scadenze'});
-  testo(75, {data: '26/01/2027', campi: [['Trasferimento', 'quello di Gennaio, in viaggio'], ['Quantità contata all’arrivo', 'vuoto = tutti i 9'], ['Data di arrivo', '26/01/2027']],
+  testo(75, {data: '26/01/2027', campi: [['Trasferimento', 'quello di Gennaio, in viaggio'], ['Quantità contata all’arrivo', 'vuoto = tutti i §KIT_W100§'], ['Data di arrivo', '26/01/2027']],
     attesa: 'Stato «arrivato il 26/01/2027». SL-TAGLIO: W100 0 + in viaggio 0 + D200 19 = 19. Nessuna scrittura.'});
   testo(76, {data: '28/01/2027', nota: 'Lettura e ragionamento: spunta a mano. In questo sistema il magazzino è a costo standard; le differenze verso il prezzo pagato sono nel conto 63 (150 alla MIGO − 5 al reso + 58 alla MIRO).'});
-  testo(77, {data: '28/01/2027', attesa: 'Tutte le righe «quadra»: TR-STD 0, TR-ALTA 0, SL-TAGLIO 19 (tutti nel deposito D200), FERRO 376 in F-03.'});
-  testo(78, {data: '28/01/2027', attesa: 'Avviso rosso in alto: «1 materiale sotto la scorta minima: FERRO → riordina 2.624 kg». Le transenne non hanno un minimo impostato: riga grigia.'});
+  testo(77, {data: '28/01/2027', attesa: 'Tutte le righe «quadra»: TR-STD 0, TR-ALTA 0, SL-TAGLIO §KIT_TOT§ (tutti nel deposito D200), FERRO §CONTA§ in F-03.'});
+  testo(78, {data: '28/01/2027', attesa: 'Avviso rosso in alto: «1 materiale sotto la scorta minima: FERRO → riordina §PROPOSTA§ kg». Le transenne non hanno un minimo impostato: riga grigia.'});
   testo(79, {data: '28/01/2027'});
   testo(80, {data: '28/01/2027'});
   testo(81, {data: '28/01/2027'});
@@ -344,14 +365,18 @@
     'w5v2-qm04': {data: '07/01/2027', campi: [['Pagina', 'QM → Decisione d’impiego (QA11)'], ['Codice', 'RP · rifiuto parziale'], ['Quantità rifiutata', '100'], ['Motivo', 'tubi piegati nel trasporto'], ['Verbale della cernita', 'cernita integrale dei fasci: 100 kg piegati, resto conforme'], ['Data', '07/01/2027']],
       attesa: '2.900 kg accettati con 3 missioni RF verso F-01 e F-03; 100 kg restano isolati in Q-ZONE e nasce l’avviso Q2 al fornitore.'},
     'w5v2-qm05': {data: '07/01/2027', campi: [['Pistola RF', 'conferma i 3 PUTAWAY del ferro accettato (GR/Q-ZONE → F-01, F-01, F-03)'], ['Merce bloccata', 'controlla che i 100 kg rifiutati siano ancora in Q-ZONE']],
-      attesa: 'Ferro libero 728 + 2.900 kg; i 100 kg rifiutati non sono prelevabili.'},
+      attesa: 'Ferro libero §FERRO§ + 2.900 kg; i 100 kg rifiutati non sono prelevabili.'},
     'w5v2-ret01': {data: '08/01/2027', campi: [['Pagina', 'QM → Decisione d’impiego · Supplier Quality'], ['Lotto QM rifiutato', 'quello del ferro di Gennaio'], ['Quantità da rendere', '100'], ['Movimento', '122 · reso sul ricevimento'], ['Accordo', 'rimborso · RMA AU-0107'], ['Scadenza', '15/01/2027'], ['Data', '08/01/2027']],
       attesa: 'Pratica di reso aperta collegata alla MIGO originale e un compito RF da Q-ZONE a GI-ZONE.'},
     'w5v2-ret02': {data: '08/01/2027', campi: [['Pistola RF', 'conferma il compito RESO da Q-ZONE a GI-ZONE: 100 kg, colata COL-0107']]},
     'w5v2-ret03': {data: '08/01/2027', campi: [['Pratica', 'quella di Gennaio'], ['Numero DDT di reso', 'DR-2027-001'], ['Data', '08/01/2027']],
       attesa: 'Il DDT documenta la merce che esce, ma il magazzino non scende ancora: lo scarico lo fa il 122.'},
     'w5v2-ret04': {data: '08/01/2027', campi: [['Pratica', 'quella di Gennaio'], ['Pulsante', 'Registra l’uscita 122'], ['Data', '08/01/2027']],
-      attesa: 'Ferro: 3.728 → 3.628 kg. La MIRO successiva fatturerà solo 2.900 kg.'}
+      attesa: 'Ferro: §DOPO_ENTRATA§ → §DOPO_RESO§ kg. La MIRO successiva fatturerà solo 2.900 kg.'}
   };
-  E.gennaioV2 = {partenza: 'saldi reali di fine Dicembre', ordini: ['BETA-GEN', 'DELTA-GEN', 'GAMMA-GEN'], ferro: 3000, reso122: 100, fineFerro: 376};
+  ['titolo', 'campi', 'attesa', 'nota', 'percorso'].forEach(function (k) {
+    E.passi.forEach(function (p) { if (p[k] != null) p[k] = riempi(p[k]); });
+    Object.keys(root.MSA_W5V2_DATI).forEach(function (id) { var d = root.MSA_W5V2_DATI[id]; if (d[k] != null) d[k] = riempi(d[k]); });
+  });
+  E.gennaioV2 = {partenza: 'saldi reali di fine Dicembre', ordini: ['BETA-GEN', 'DELTA-GEN', 'GAMMA-GEN'], ferro: 3000, reso122: 100, fineFerro: PR.conta, profilo: PR};
 })(typeof window === 'undefined' ? globalThis : window);

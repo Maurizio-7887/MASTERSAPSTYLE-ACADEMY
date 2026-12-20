@@ -4,7 +4,7 @@ import json
 import unittest
 from pathlib import Path
 
-from app.blueprints.warehouse5.continuity_audit import piano_continuita, saldi_iniziali_gennaio
+from app.blueprints.warehouse5.continuity_audit import piano_continuita, saldi_iniziali_gennaio, profilo_gennaio, requisiti_gennaio
 from app.blueprints.warehouse5 import january_v2_config as cfg
 from app.blueprints.warehouse5.january_v2_validators import PASSI, passo, stato_gennaio, valuta_passo
 from tests.w5_giornata import dicembre, giornata_completa
@@ -43,6 +43,44 @@ class ContinuitaTest(unittest.TestCase):
     def test_numeri_solo_in_configurazione(self):
         self.assertEqual(sum(o["qta"] for o in cfg.ORDINI_CLIENTI), 380)
         self.assertEqual(set(cfg.FASI_VIRGILIO), {p.fase for p in PASSI})
+
+
+class ProfiloPersonaleTest(unittest.TestCase):
+    """Fase 1: i numeri della guida vengono dai saldi della singola allieva."""
+    def test_profilo_della_fixture(self):
+        p = profilo_gennaio(dicembre())
+        self.assertEqual((p["ferro"], p["dopoReso"], p["dopoProd"], p["conta"], p["proposta"]), (728, 3628, 388, 376, 2624))
+        self.assertEqual([l["lotto"] for l in p["lotti"]], ["COL-1204", "COL-1206"])
+        self.assertEqual((p["kitW100"], p["kitD200"], p["ubicKit"], p["ubic"]), (9, 10, "03-05-2", "F-02"))
+        self.assertEqual(requisiti_gennaio(dicembre()), [])
+
+    def test_profilo_con_meno_ferro(self):
+        s = dicembre()
+        next(q for q in s["wm"]["quant"] if q.get("lotto") == "COL-1206")["qta"] = 360
+        s["giacenze"]["FERRO"] = 600
+        p = profilo_gennaio(s)
+        self.assertEqual((p["ferro"], p["dopoProd"], p["conta"], p["proposta"]), (600, 260, 248, 2752))
+        self.assertEqual(requisiti_gennaio(s), [])
+
+    def _motivi(self, cambia):
+        s = dicembre()
+        cambia(s)
+        return " | ".join(requisiti_gennaio(s))
+
+    def test_attivazione_negata_con_il_motivo(self):
+        def poco_ferro(s):
+            for q in s["wm"]["quant"]:
+                if q.get("mat") == "FERRO" and q.get("qta", 0) > 0:
+                    q["qta"] = 100
+            s["giacenze"]["FERRO"] = 200
+        self.assertIn("Ferro a fine Dicembre 200 kg", self._motivi(poco_ferro))
+        self.assertIn("restano 5 TR-STD", self._motivi(lambda s: s["giacenze"].__setitem__("TR-STD", 5)))
+        self.assertIn("compiti di magazzino ancora aperti", self._motivi(lambda s: s["wm"]["compiti"].append({"numero": "X", "stato": "aperto", "tipo": "PICK"})))
+        self.assertIn("non quadrano", self._motivi(lambda s: s["giacenze"].__setitem__("FERRO", 700)))
+        self.assertIn("Q-ZONE", self._motivi(lambda s: s["wm"]["quant"].append({"ubic": "Q-ZONE", "mat": "FERRO", "qta": 5})))
+        p = piano_continuita(dict(dicembre(), giacenze=dict(dicembre()["giacenze"], **{"TR-ALTA": 3})))
+        self.assertFalse(p["fattibile"])
+        self.assertTrue(p["requisiti"])
 
 
 class ValidatoriTest(unittest.TestCase):
@@ -109,18 +147,21 @@ class ValidatoriTest(unittest.TestCase):
 class GiocatoSuiMotoriVeriTest(unittest.TestCase):
     """Gennaio V2 giocato dalle pagine vere (node) sullo stato reale di Dicembre:
     i controlli del server devono riconoscere qualità e reso 122 fatti davvero."""
-    def test_qualita_e_reso_riconosciuti_dal_server(self):
+    def test_qualita_e_reso_riconosciuti_dal_server_su_tre_finali_di_dicembre(self):
         import os, subprocess, tempfile
-        out = os.path.join(tempfile.mkdtemp(), "g2.json")
-        r = subprocess.run(["node", "tests/esercizio-gennaio-v2.js"], cwd=Path(__file__).resolve().parent.parent,
-                           env=dict(os.environ, MSA_GENNAIO_V2_FINALE=out), capture_output=True, text=True, timeout=900)
-        self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-2000:])
-        d = json.loads(Path(out).read_text())
-        fatti = {x["id"] for x in stato_gennaio(d["prima"], d["dopo"])["passi"] if x["superato"]}
-        for pid in ["w5v2-qm01", "w5v2-qm02", "w5v2-qm03", "w5v2-qm04", "w5v2-qm05",
-                    "w5v2-ret01", "w5v2-ret02", "w5v2-ret03", "w5v2-ret04"]:
-            self.assertIn(pid, fatti, pid)
-        self.assertEqual(d["dopo"]["giacenze"]["FERRO"], 376)
+        for variante, ferro_finale in (("fixture", 376), ("ferro600", 248), ("kit18", 376)):
+            with self.subTest(variante=variante):
+                out = os.path.join(tempfile.mkdtemp(), "g2.json")
+                r = subprocess.run(["node", "tests/esercizio-gennaio-v2.js"], cwd=Path(__file__).resolve().parent.parent,
+                                   env=dict(os.environ, MSA_GENNAIO_V2_FINALE=out, MSA_DICEMBRE_VARIANTE=variante),
+                                   capture_output=True, text=True, timeout=900)
+                self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-2000:])
+                d = json.loads(Path(out).read_text())
+                fatti = {x["id"] for x in stato_gennaio(d["prima"], d["dopo"])["passi"] if x["superato"]}
+                for pid in ["w5v2-qm01", "w5v2-qm02", "w5v2-qm03", "w5v2-qm04", "w5v2-qm05",
+                            "w5v2-ret01", "w5v2-ret02", "w5v2-ret03", "w5v2-ret04"]:
+                    self.assertIn(pid, fatti, pid)
+                self.assertEqual(d["dopo"]["giacenze"]["FERRO"], ferro_finale)
 
     def test_pannello_carica_il_gennaio_riscritto_prima_del_compositore(self):
         t = (Path(__file__).resolve().parent.parent / "app/blueprints/guida/templates/guida/_pannello.html").read_text()

@@ -3,6 +3,8 @@
 const fs = require('fs'), path = require('path');
 const T = require('./esercizio-gennaio-v2.js');
 const {apri, fai, bene, motore, rfTutti, ok, S, lab, salva} = T;
+const PF = T.PROFILO.p;
+ok(T.PROFILO.r.length === 0, 'variante ' + T.VARIANTE + ' ammessa a Gennaio V2: ' + T.PROFILO.r.join(' | '));
 const W = () => T.w();
 const fatto = (id, m) => { const p = T.passi().find(x => x.id === id || x.titolo.indexOf(id) >= 0); ok(!!p, 'passo «' + id + '»'); if (p && p.fatto) ok(p.fatto({S: S()}), 'guida spuntata: ' + (m || p.titolo)); };
 const nonAncora = (id) => { const p = T.passi().find(x => x.id === id || x.titolo.indexOf(id) >= 0); if (p && p.fatto) ok(!p.fatto({S: S()}), 'non ancora spuntato: ' + p.titolo); };
@@ -14,7 +16,8 @@ apri('erp_dati', 'avvio');
 ok(W().MSA_ESERCIZIO.codice === 'magazziniere-5-v2' && T.passi().length === 126, 'guida V2 di 126 passi');
 ok(!/BETA-350|DELTA-150|GAMMA-150|300 TR-PED/.test(JSON.stringify(T.passi().map(p => [p.titolo, p.campi, p.attesa]))), 'nessun numero del vecchio Gennaio nella guida V2');
 const prima = JSON.parse(JSON.stringify(S()));
-ok(S().giacenze.FERRO === 728 && S().giacenze['TR-STD'] === 0 && S().wm.attivo, 'si parte dai saldi reali di Dicembre');
+ok(S().giacenze.FERRO === PF.ferro && S().giacenze['TR-STD'] === 0 && S().wm.attivo, 'si parte dai saldi reali di Dicembre (' + PF.ferro + ' kg)');
+const vc12 = vc('12');
 // tutti i passi automatici del mese NON risultano fatti sullo stato di Dicembre
 T.passi().filter(p => p.gennaioV2 && p.fatto).forEach(p => ok(!p.fatto({S: S()}), 'Dicembre da solo non spunta: ' + p.titolo));
 
@@ -62,7 +65,7 @@ rfTutti('2027-01-08', 'RESO', 1); fatto('w5v2-ret02');
 apri('erp_qualita', 'decisione'); const sq = W().QM4.sqCasi().slice(-1)[0].id;
 motore(() => W().QM4.sqDDT({pratica: sq, data: '2027-01-08', ddt: 'DR-2027-001'}), 'DDT di reso'); fatto('w5v2-ret03');
 motore(() => W().QM4.sqSpedisci({pratica: sq, data: '2027-01-08'}), 'uscita 122'); fatto('w5v2-ret04');
-dice('MIRO', '3.608,76'); ok(S().giacenze.FERRO === 3628, 'ferro dopo il reso: 728 + 2.900 = 3.628 kg');
+dice('MIRO', '3.608,76'); ok(S().giacenze.FERRO === PF.dopoReso, 'ferro dopo il reso: ' + PF.dopoReso + ' kg');
 fatto('il ricevimento è vuoto'); fatto('Avviso qualità Q2');
 apri('erp_acquisti', 'fatture'); bene(fai('mr', {ordine: oa, rif: 'FR-2027-014', qta: '2900', prezzo: '1,02', accetta: true, data: '2027-01-08'}), 'MIRO 2.900 kg'); fatto('MIRO');
 // ── produzione ──
@@ -71,7 +74,7 @@ bene(fai('co', {materiale: 'TR-STD', qta: '280', data: '2027-01-08', fine: '2027
 bene(fai('co', {materiale: 'TR-ALTA', qta: '100', data: '2027-01-08', fine: '2027-01-13'}), 'CO01 TR-ALTA'); fatto('CO01: ordini di produzione');
 const [os, oal] = S().produzione.slice(-2).map(o => o.numero);
 apri('erp_magazzino', 'compiti'); bene(fai('sg', {ordine: os, data: '2027-01-08'}), 'staging TR-STD'); bene(fai('sg', {ordine: oal, data: '2027-01-08'}), 'staging TR-ALTA'); fatto('approvvigiona la linea');
-ok(W().WM4.aperti()[0].da === 'F-02', 'lo staging parte dalla catasta delle colate più vecchie');
+ok(W().WM4.aperti()[0].da === PF.ubic, 'lo staging parte dalla catasta delle colate più vecchie');
 { const st = S().wm.compiti.filter(t => t.tipo === 'STAGING' && t.creato >= '2027'); dice('porta il ferro a bordo linea', it(st.reduce((a, t) => a + t.qta, 0)) + ' kg', ...st.map(t => t.da + ' ').filter((v, i, a) => a.indexOf(v) === i)); }
 rfTutti('2027-01-08', 'STAGING'); fatto('porta il ferro a bordo linea');
 apri('erp_produzione', 'avanzamento'); bene(fai('pr', {ordine: os, kg: '2240', data: '2027-01-08'}), '261 TR-STD'); bene(fai('pr', {ordine: oal, kg: '1000', data: '2027-01-08'}), '261 TR-ALTA'); fatto('preleva 2.240'); regJan('PRELIEVO_261').forEach(r => dice('preleva 2.240', it(dare(r, '70'))));
@@ -84,8 +87,8 @@ for (const [nome, d, ore] of [['Taglio', '2027-01-11', 70], ['Piegatura', '2027-
 apri('erp_produzione', 'avanzamento'); bene(fai('en', {ordine: os, data: '2027-01-13'}), '101 TR-STD'); bene(fai('en', {ordine: oal, data: '2027-01-13'}), '101 TR-ALTA'); fatto('versa a magazzino 280'); regJan('ENTRATA_PRODUZIONE').forEach(r => dice('versa a magazzino 280', it(dare(r, '13'))));
 regJan('CONFERMA').forEach(r => { const f = (r.descrizione.match(/fase (\w+)/) || [])[1]; dice(f && !/Saldatura/.test(f) ? 'fase ' + f + ' delle TR-STD' : 'Saldatura delle TR-STD', it(dare(r, '72'))); });
 rfTutti('2027-01-13', 'PUTAWAY', 8); fatto('8 pallet');
-dice('8 pallet', String(S().giacenze.FERRO) + ' kg'); ok(S().giacenze['TR-STD'] === 280 && S().giacenze['TR-ALTA'] === 100 && S().giacenze.FERRO === 388, 'dopo la produzione: 280 TR-STD, 100 TR-ALTA, 388 kg di ferro');
-ok(!S().wm.quant.some(q => q.qta > 0 && ['COL-1204', 'COL-1206'].includes(q.lotto)), 'le colate di Dicembre sono state consumate per prime');
+dice('8 pallet', String(S().giacenze.FERRO) + ' kg'); ok(S().giacenze['TR-STD'] === 280 && S().giacenze['TR-ALTA'] === 100 && S().giacenze.FERRO === PF.dopoProd, 'dopo la produzione: 280 TR-STD, 100 TR-ALTA, ' + PF.dopoProd + ' kg di ferro');
+ok(!S().wm.quant.some(q => q.qta > 0 && PF.lotti.map(l => l.lotto).includes(q.lotto)), 'le colate di Dicembre sono state consumate per prime');
 // ── movimenti interni ──
 apri('erp_magazzino', 'bloccato'); const alta = S().wm.quant.find(q => q.mat === 'TR-ALTA' && q.qta > 0).udc;
 bene(fai('bl', {udc: alta, qta: '', motivo: 'pallet urtato dal carrello, da controllare', data: '2027-01-13'}), 'blocco 344'); fatto('Blocca un pallet di TR-ALTA');
@@ -141,29 +144,29 @@ fatto('carico da scrivania');
 apri('erp_spedizione', 'trasporti'); bene(fai('pt', {trasporto: tg, data: '2027-01-21'}), 'partenza Gamma'); fatto('Partenza di Gamma'); dice('Partenza di Gamma', it(dare(regJan('USCITA_MERCI').slice(-1)[0], '41'))); dice('Imballa Gamma', S().sped.colli.filter(c => c.consegna === cons('GAMMA-GEN')).length + ' colli');
 ok(S().giacenze['TR-STD'] === 0 && S().giacenze['TR-ALTA'] === 0, 'tutte le transenne spedite');
 // ── deposito esterno ──
-apri('erp_magazzino', 'depositi'); bene(fai('ub', {da: 'W100', materiale: 'SL-TAGLIO', qta: '9', data: '2027-01-25', consegna: '2027-01-26'}), 'UB 9 SL-TAGLIO'); fatto('9 kit SL-TAGLIO');
+apri('erp_magazzino', 'depositi'); bene(fai('ub', {da: 'W100', materiale: 'SL-TAGLIO', qta: String(PF.kitW100), data: '2027-01-25', consegna: '2027-01-26'}), 'UB kit SL-TAGLIO'); fatto(PF.kitW100 + ' kit SL-TAGLIO');
 rfTutti('2027-01-25', 'DEPOSITO', 1); fatto('preleva il pallet per il deposito');
 const ubn = S().wm.trasferimenti.slice(-1)[0].numero;
 apri('erp_magazzino', 'depositi'); bene(fai('us', {trasferimento: ubn, data: '2027-01-25'}), 'uscita 351'); fatto('il camion parte');
-{ const v = W().WM4.perLuogo().find(x => x.mat === 'SL-TAGLIO'); ok(v.w100 === 0 && v.viaggio === 9 && v.d200 === 10, 'SL-TAGLIO: 10 a D200 + 9 sul camion'); }
+{ const v = W().WM4.perLuogo().find(x => x.mat === 'SL-TAGLIO'); ok(v.w100 === 0 && v.viaggio === PF.kitW100 && v.d200 === PF.kitD200, 'SL-TAGLIO: kit a D200 + kit sul camion'); }
 apri('erp_magazzino', 'depositi'); bene(fai('er', {trasferimento: ubn, qta: '', data: '2027-01-26'}), 'entrata 101 al deposito'); fatto('Entrata 101 al deposito');
 // ── inventario ──
-apri('erp_inventario', 'documenti'); bene(fai('in', {tipo: 'ubicazioni', selezione: 'F-01, F-03, 03-05-2', tolleranza: '10', data: '2027-01-27'}), 'LI01N'); fatto('LI01N'); ok(S().wm.inventari[S().wm.inventari.length - 1].righe.map(r => r.ubic + ':' + r.libro).join(' ') === 'F-01:0 F-03:388 03-05-2:0', 'documento d’inventario come dice la guida');
+apri('erp_inventario', 'documenti'); bene(fai('in', {tipo: 'ubicazioni', selezione: 'F-01, F-03, ' + PF.ubicKit, tolleranza: '10', data: '2027-01-27'}), 'LI01N'); fatto('LI01N'); ok(S().wm.inventari[S().wm.inventari.length - 1].righe.map(r => r.ubic + ':' + r.libro).join(' ') === 'F-01:0 F-03:' + PF.dopoProd + ' ' + PF.ubicKit + ':0', 'documento d’inventario come dice la guida');
 const di = S().wm.inventari.length - 1;
 apri('erp_inventario', 'documenti'); fai('ia', {data: '2027-01-27'}); fatto('Attiva l’inventario');
 apri('erp_magazzino', 'rf'); lab().querySelector('.rf-schede button[data-s="inventario"]').click(); invio('rf-inv', 'F-01');
 { const d = S().wm.inventari[di]; d.righe.forEach((r, k) => { const c = lab().querySelector('#rf-c' + k); if (c) c.value = String(r.libro); }); lab().querySelector('#rf-conta').click(); salva(); }
 fatto('RF Inventario');
-apri('erp_inventario', 'documenti'); { const d = S().wm.inventari[di], v = {contatore: 'Allievo'}; d.righe.forEach((r, k) => { if (r.conta1 == null) v['r' + k] = r.ubic === 'F-03' ? '376' : '0'; }); bene(fai('ic', v), 'LI11N'); }
+apri('erp_inventario', 'documenti'); { const d = S().wm.inventari[di], v = {contatore: 'Allievo'}; d.righe.forEach((r, k) => { if (r.conta1 == null) v['r' + k] = r.ubic === 'F-03' ? String(PF.conta) : '0'; }); bene(fai('ic', v), 'LI11N'); }
 fatto('mancano 12 kg');
-apri('erp_inventario', 'documenti'); { const d = S().wm.inventari[di], v = {contatore: 'Secondo operatore'}; d.righe.forEach((r, k) => { if (r.riconta) v['r' + k] = '376'; }); bene(fai('ic', v), 'LI14'); }
+apri('erp_inventario', 'documenti'); { const d = S().wm.inventari[di], v = {contatore: 'Secondo operatore'}; d.righe.forEach((r, k) => { if (r.riconta) v['r' + k] = String(PF.conta); }); bene(fai('ic', v), 'LI14'); }
 fatto('LI14');
 apri('erp_inventario', 'documenti'); fai('ix', {data: '2027-01-27'}); fatto('LI20');
 const d65 = vc('65'); apri('erp_inventario', 'differenze'); bene(fai('rg', {data: '2027-01-27'}), 'LI21'); fatto('LI21'); dice('LI21', it(dare(regJan('DIFFERENZA_INVENTARIO')[0], '65'), 2) + ' €');
 ok(Math.abs(vc('65') - d65 - 11.4) < 0.006, 'differenza inventariale di Gennaio 11,40 €');
 // ── fine mese ──
-ok(S().giacenze.FERRO === 376 && Math.abs(vc('12') - 357.2) < 0.006, 'ferro 376 kg = 357,20 € a costo standard');
-{ const f = W().WM4.scorte().find(x => x.mat === 'FERRO'); ok(f.stato === 'riordina' && f.proposta === 2624, 'ferro sotto scorta: proposta 2.624 kg'); dice('il ferro è sotto il minimo', it(f.proposta) + ' kg'); dice('quadratura scorte', 'FERRO ' + S().giacenze.FERRO); }
+ok(S().giacenze.FERRO === PF.conta && Math.abs((vc('12') - vc12) - (PF.conta - PF.ferro) * 0.95) < 0.006, 'ferro ' + PF.conta + ' kg a costo standard');
+{ const f = W().WM4.scorte().find(x => x.mat === 'FERRO'); ok(f.stato === 'riordina' && f.proposta === PF.proposta, 'ferro sotto scorta: proposta ' + PF.proposta + ' kg'); dice('il ferro è sotto il minimo', it(f.proposta) + ' kg'); dice('quadratura scorte', 'FERRO ' + S().giacenze.FERRO); }
 ok(W().WM4.quadratura().every(x => x.ok), 'IM = WMS a fine mese');
 { const t = S().registrazioni.reduce((v, r) => { r.righe.forEach(x => v[x.dareAvere] += x.importo); return v; }, {DARE: 0, AVERE: 0}); ok(Math.abs(t.DARE - t.AVERE) < 0.006, 'libro giornale in quadratura'); }
 apri('erp_dati', 'avvio');
@@ -171,5 +174,5 @@ T.passi().filter(p => p.gennaioV2 && p.fatto).forEach(p => ok(p.fatto({S: S()}),
 const out = process.env.MSA_GENNAIO_V2_FINALE;
 if (out) fs.writeFileSync(out, JSON.stringify({prima, dopo: S()}));
 const {controlli, errori} = T.fine();
-console.log((errori ? '✗ ' : '✓ ') + 'Gennaio V2 dai saldi reali di Dicembre: ' + controlli + ' controlli, ' + errori + ' errori');
+console.log((errori ? '✗ ' : '✓ ') + 'Gennaio V2 dai saldi reali di Dicembre [' + T.VARIANTE + ']: ' + controlli + ' controlli, ' + errori + ' errori');
 process.exit(errori ? 1 : 0);
