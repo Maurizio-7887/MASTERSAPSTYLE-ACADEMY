@@ -1,10 +1,11 @@
 # WAREHOUSE 5.0 — STATO BLOCCO 8
 
 - **Ramo esclusivo**: `feature/warehouse-5-block8-chatgpt`; da commit Claude `55835d6`.
-- **Tappa in corso**: 7 — test globali e generazione delle fixture storiche effettive.
-- **Tappe completate**: 1–6, test incrementali verdi (`50597587906`).
+- **Tappa in corso**: 7 — regressioni generali, preparazione originale di tutte le fixture.
+- **Tappe completate**: 1–6, CI incrementale verde (`50597587906`).
 - **File di questa correzione**: `.github/workflows/warehouse5-block8-full.yml`, questo stato.
-- **Test eseguiti**: `50597587904` ha verificato **429 rotte OK**, poi lo script legacy accessi ha segnalato che il campione temporaneo non era corretto (mancavano 78 scritture, 15 numeri e anche `lab-hmlv-finale.json`). Questi file **devono essere prodotti dai test originali**: `npm run test:file-unico` e `npm run test:laboratori`.
-- **Problemi aperti**: attendere la nuova CI che esegue npm, quindi i test script-style e i moduli Warehouse pytest; nessuna fixture viene caricata o modificata su produzione.
-- **Prossima azione esatta**: verificare run completo; sistemare eventuali regressioni nel solo ramo; ripristinare fixture e registrare esito.
-- **Nessun merge/deploy su main/Railway**.
+- **Test eseguiti**: `50597742560`: 429 rotte OK; il test accessi supera il controllo iniziale, ma mancano file di test generati dagli altri moduli, iniziando da `lab-srv-finale.json`.
+- **Correzione**: generare mediante i rispettivi test originali `tests/riconciliazione.js`, `tests/servizi.js`, `tests/casi-magazzino.js`, `tests/s4.js`, oltre a `npm run test:file-unico` e `npm run test:laboratori`. Tutti i temporanei vengono cancellati alla fine, anche se il test fallisce.
+- **Problemi aperti**: possibile ulteriore regressione; test end-to-end delle 82 attività storiche con saldi Dicembre reale ancora da fare.
+- **Prossima azione esatta**: leggere CI completa, risolvere eventuale prima suite fallita, mantenere il file di stato aggiornato.
+- **Nessun merge/deploy su main/Railway.**

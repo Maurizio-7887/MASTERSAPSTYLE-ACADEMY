@@ -35,6 +35,10 @@ jobs:
           npm ci --no-audit --no-fund
           npm run test:file-unico
           npm run test:laboratori
+          node tests/riconciliazione.js
+          node tests/servizi.js
+          node tests/casi-magazzino.js
+          node tests/s4.js
       - name: Legacy script-style route, access, December and lesson tests
         env:
           PYTHONPATH: .
@@ -58,5 +62,5 @@ jobs:
         if: always()
         run: |
           git restore -- tests/fixtures/dicembre-magazzino-finale.json || true
-          rm -f tests/stato-finale.json tests/lab-hmlv-finale.json tests/lab-rem-finale.json tests/risultati.json
+          rm -f tests/stato-finale.json tests/lab-*-finale.json tests/lab-erp-gennaio.json tests/lab-erp-agosto.json tests/risultati.json
           git status --short tests/fixtures/dicembre-magazzino-finale.json
