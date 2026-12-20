@@ -73,6 +73,9 @@
     'Cross docking':'UF 10 · 6 · Spedizione a ondate',
     'Estero':'UF 10 · 8 · Spedizione standard'
   };
+  // Alcune aree hanno senso solo dopo un fatto preciso del mese: si inseriscono dopo quel passo storico.
+  var ancore={'EPAL':'Partenza: uscita merci','Trasporti':'Partenza: uscita merci'};
+  original.forEach(function(p){Object.keys(ancore).forEach(function(a){if(p.titolo.indexOf(ancore[a])===0)groups[a]='@'+p.titolo;});});
   var planned=new Map(),num=0;
   extra.steps.forEach(function(s){
     var area=(s.g||'').replace(/^GENNAIO V2 · /,'');
@@ -84,11 +87,12 @@
     item.pannelloAutomatico=true;
     item.data=target.includes('0 ·')?'04/01/2027':
               area==='Qualità'||area==='Reso fornitore'?'07/01/2027':
-              area==='Conto lavoro'?'10/01/2027':
+              area==='Conto lavoro'?'11/01/2027':
               area==='Reintegro picking'?'13/01/2027':
-              area==='FEFO'||area==='EPAL'||area==='Cross docking'?'14/01/2027':
-              area==='Trasporti'||area==='Estero'?'21/01/2027':
-              area==='Inventario ciclico'?'29/01/2027':'14/01/2027';
+              area==='FEFO'||area==='Cross docking'?'14/01/2027':
+              area==='Trasporti'||area==='EPAL'?'15/01/2027':
+              area==='Estero'?'21/01/2027':
+              area==='Inventario ciclico'?'27/01/2027':'14/01/2027';
     item.fatto=s.fatto;
     // dati concreti del mese (magazziniere-5-v2-gennaio.js), mai il controllo
     var dati=(root.MSA_W5V2_DATI||{})[s.id];
@@ -102,7 +106,7 @@
   original.forEach(function(p,i){
     merged.push(p);
     for(const [key,items] of planned){
-      if(inserted.has(key)||p.g!==key)continue;
+      if(inserted.has(key)||(key.charAt(0)==='@'?p.titolo!==key.slice(1):p.g!==key))continue;
       if(key==='UF 10 · 0 · Avvio'&&i<1)continue;
       // Original stage's first step exists before the additions, to preserve
       // narrative continuity and all internal references.

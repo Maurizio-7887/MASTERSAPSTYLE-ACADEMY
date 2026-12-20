@@ -18,7 +18,7 @@ ORDINI_CLIENTI = [
     {"rif": "BETA-GEN", "cliente": "C100", "nome": "Beta Costruzioni Srl",
      "materiale": "TR-STD", "qta": 200, "consegna": "2027-01-15"},
     {"rif": "DELTA-GEN", "cliente": "C200", "nome": "Delta Noleggi Srl",
-     "materiale": "TR-ALTA", "qta": 100, "consegna": "2027-01-20"},
+     "materiale": "TR-ALTA", "qta": 100, "consegna": "2027-01-15"},
     {"rif": "GAMMA-GEN", "cliente": "C300", "nome": "Comune di Gamma",
      "materiale": "TR-STD", "qta": 80, "consegna": "2027-01-22"},
 ]

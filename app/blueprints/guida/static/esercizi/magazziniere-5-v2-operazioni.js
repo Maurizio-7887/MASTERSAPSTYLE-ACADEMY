@@ -120,7 +120,7 @@
     // L'inventario ciclico richiede verifica distinta dal fine anno.
     define('cyc01','Inventario ciclico','Pianifica e crea conta a rotazione ABC',I+'documenti','Inventario → Documenti · Inventario ciclico 5.0',
       'Il documento di classe A, B o C deve esistere nel vero WMS.',s=>arr(wm(s).inventari).some(i=>i.tipo==='rotazione'&&i.numero&&i.w5Cycle&&i.w5Cycle.planner),
-      ['Seleziona classe ABC e pianificatore','Crea documento ciclico con W5_CYCLE']),
+      ['Seleziona classe ABC e pianificatore','Crea il documento di inventario a rotazione']),
     define('cyc02','Inventario ciclico','Esegui conta cieca e riconta indipendente',I+'documenti','Inventario → Documenti · Inventario ciclico 5.0',
       'La prima conta e la riconta differiscono per operatore.',s=>arr(wm(s).inventari).some(i=>i.tipo==='rotazione'&&i.w5Cycle&&['contato','chiuso'].includes(i.stato)&&
          arr(i.righe).some(r=>r.riconta&&r.conta2!=null&&r.contatore2&&r.contatore2!==r.contatore1)&&i.contatore2&&i.contatore2!==i.contatore),
@@ -166,27 +166,9 @@
     define('int02','Estero','Verifica regole ADR per merce speciale',X+'trasporti','Spedizione → Controlli trasporto',
       'Riconoscere un obbligo ADR non abilita al trasporto di merci pericolose.',s=>arr((s.sped||{}).adrVerifiche).some(x=>x.rif&&x.responsabile&&x.esito),['Valuta classificazione della merce','Escalation a responsabile qualificato'])
   ];
-  var unsupported = {
-    safe01:'Da implementare: checklist DPI con firma e data',
-    safe02:'Da implementare: checklist preuso carrello e vincoli',
-    safe03:'Da implementare: registro portate e ispezioni ubicazione',
-    safe05:'Da implementare: controllo segregazione pedoni/carrelli',
-    safe06:'Da implementare: handover strutturato',
-    epal01:'Da implementare: ledger EPAL',
-    epal02:'Da implementare: ledger EPAL',
-    epal03:'Da implementare: saldo EPAL per vettore',
-    epal04:'Da implementare: contestazioni EPAL',
-    int01:'Da implementare: CMR magazzino estero',
-    int02:'Da implementare: verifica didattica ADR non abilitante'
-  };
-  steps.forEach(function(s){
-    var key=s.id.slice('w5v2-'.length);
-    if(unsupported[key]){
-      s.integrazioneMancante=unsupported[key];
-      s.attesa='BLOCCATO FINO A INTEGRAZIONE: '+unsupported[key]+'. Nessuna spunta sostitutiva.';
-      s.fatto=function(){return false;};
-    }
-  });
+  // 20/12/2026: i motori di sicurezza, EPAL e CMR/ADR (blocco 3) sono collegati e i controlli lato server
+  // (january_v2_validators.py) verificano tutti i 44 passi: nessun passo resta «bloccato».
+  var unsupported = {};
   // Integratori: non sovrascrivere la guida storica o inventare completamenti.
   var api={version:'w5-january-v2-draft',readyForActivation:false,steps:steps,
     verifiedNow:steps.filter(s=>!s.integrazioneMancante).length,

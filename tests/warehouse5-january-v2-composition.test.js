@@ -39,5 +39,5 @@ assert.ok(seq.indexOf('Qualità')<seq.indexOf('Inventario ciclico'));
 assert.ok(seq.indexOf('Estero')<seq.indexOf('Inventario ciclico'),'Inventory stage follows shipping');
 // In every new step the UI validator is preserved and cannot be replaced by a manual checkbox.
 assert.ok(added.every(p=>p.cpmVerificato===true&&typeof p.fatto==='function'));
-assert.ok(added.some(p=>p.integrazioneMancante),'remaining blocked adapters must stay blocked');
+assert.ok(!added.some(p=>p.integrazioneMancante||/BLOCCATO/.test(p.attesa||'')),'nessun passo nuovo mostra «bloccato» alle allieve');
 console.log('PASS January v2 teacher preview: 82 old unchanged + 44 guided = 126, protected bridge, stage ordering.');

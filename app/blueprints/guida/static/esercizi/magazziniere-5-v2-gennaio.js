@@ -74,7 +74,7 @@
   passo(9, {titolo: 'VA05 e CO09: quanto manca? Il fabbisogno del mese', data: '05/01/2027',
     campi: [['Domanda TR-STD', 'Beta 200 + Gamma 80 = 280; a scaffale 0 → 280 da produrre'], ['Domanda TR-ALTA', 'Delta 100; a scaffale 0 → 100 da produrre'],
       ['Ferro necessario', '280 × 8 kg + 100 × 10 kg = 3.240 kg'], ['Ferro disponibile', '728 kg di Dicembre → mancano 2.512 kg, si ordinano 3.000 kg'],
-      ['Semilavorati', 'i 19 kit SL-TAGLIO non servono a questi ordini: restano a scorta e a fine mese vanno tutti nel deposito D200']],
+      ['Semilavorati', 'i 19 kit SL-TAGLIO non servono a questi ordini: restano a scorta e il 25/01 vanno tutti nel deposito D200']],
     attesa: 'Hai calcolato da solo il fabbisogno partendo dalle giacenze vere: è il lavoro che il programma fa con l’MRP.', fatto: null});
 
   // ── 2 · acquisto e ricevimento (i passi qualità e reso 122 li inserisce il compositore dopo l’ordine d’acquisto) ──
@@ -208,7 +208,7 @@
   // ── 10 · deposito esterno: i 9 kit rimasti raggiungono gli altri 10 a D200 ──
   passo(71, {titolo: 'Trasferimento: 9 kit SL-TAGLIO al deposito esterno D200', data: '30/01/2027',
     campi: [['Da dove parte', 'dal magazzino W100 al deposito esterno D200'], ['Materiale', 'SL-TAGLIO'], ['Quantità da trasferire', '9'], ['Data', '30/01/2027'], ['Arrivo previsto', '31/01/2027']],
-    attesa: 'A D200 ci sono già i 10 kit portati il 31/12: alla fine i 19 kit saranno tutti lì.',
+    attesa: 'A D200 ci sono già i 10 kit portati a fine Dicembre: il 26/01 i 19 kit saranno tutti lì.',
     fatto: function (h) { return !!ub(h); }});
   passo(72, {titolo: 'RF: preleva il pallet per il deposito', data: '30/01/2027', campi: [['Data di lavoro', '30/01/2027'], ['Compiti', 'il «Prelievo per il deposito esterno» da 03-05-2 verso GI-ZONE']],
     fatto: function (h) { var t = ub(h); return !!t && tutti(h, 'DEPOSITO', function (c) { return c.trasf === t.numero || c.rif === t.numero; }); }});
@@ -226,12 +226,115 @@
   passo(78, {titolo: 'Scorta minima: il ferro è sotto il minimo', data: '31/01/2027',
     campi: [['Riga FERRO', 'libera 376 + in arrivo 0 = 376 kg, minima 500, massima 3.000'], ['Stato', '🔴 SOTTO SCORTA: riordina'], ['Proposta', '3.000 − 376 = 2.624 kg']], fatto: null});
   passo(79, {titolo: 'Controlla il valore delle scorte e le differenze inventariali', data: '31/01/2027',
-    campi: [['Ferro residuo', '376 kg × 0,95 €/kg = 357,20 € a costo standard'], ['Prodotti finiti', 'zero: tutto spedito'], ['Semilavorati', '19 SL-TAGLIO nel deposito D200'], ['Differenza inventariale', '11,40 € di ferro mancante']], fatto: null});
+    campi: [['Ferro residuo', '376 kg × 0,95 €/kg = 357,20 € a costo standard'], ['Prodotti finiti', 'zero: tutto spedito'], ['Semilavorati', '19 SL-TAGLIO nel deposito D200'], ['Differenza inventariale', '11,40 € di ferro mancante (27/01)']], fatto: null});
 
+
+  // ── Fase 0 (studio indipendente del 20/12/2026): testi, risultati attesi e date allineati al mese reale ──
+  // Ogni numero qui sotto è quello che il gestionale produce partendo dalla fixture di fine Dicembre
+  // (collaudo tests/esercizio-gennaio-v2.js, che confronta i testi con lo stato del motore).
+  function testo(i, d) { var p = E.passi[i]; Object.keys(d).forEach(function (k) { p[k] = d[k]; }); }
+  var RF = "Per OGNI compito aperto: imposta la data di lavoro; copia nel campo 1 l’origine mostrata, nel 2 l’UdC mostrata (oppure il codice materiale), lascia la quantità intera, copia nel 4 la destinazione proposta e premi «Conferma il compito». Ripeti fino a coda vuota. Destinazioni e UdC si leggono dalla schermata, non si inventano.";
+  testo(14, {attesa: 'F-01 con due fasci da 1.000 kg e F-03 con 900 kg della colata COL-0107; F-02 con le colate di Dicembre. Nessuna scrittura: il ferro era già in contabilità con la MIGO.'});
+  testo(16, {nota: 'Premi Apri nel tutor, scegli l’ordine dei 3.000 kg di Gennaio, scrivi FR-2027-014 nel numero fattura, 2900 nella quantità (i 100 kg resi non si pagano) e 1,02 nel prezzo. Spunta «Accetto la differenza di prezzo», data 08/01/2027. Risultato: 2.900 + 58 di differenza prezzo + IVA 650,76 = 3.608,76 € di debito verso Acciaierie Umbre.'});
+  testo(17, {nota: 'Due articoli, due ordini: ognuno ha la sua distinta (8 kg per TR-STD, 10 kg per TR-ALTA) e il suo ciclo.'});
+  testo(18, {nota: 'Lo staging sposta il ferro dalle cataste alla zona bordo linea PSA-L1: è il magazzino che serve la produzione.'});
+  testo(19, {attesa: '3.240 kg in PSA-L1 con 6 compiti: F-02 240 e 488 kg (colate di Dicembre), F-01 1.000, 512 e 488 kg, F-03 512 kg. In F-03 restano 388 kg. Nessun consumo e nessuna scrittura: il ferro ha solo cambiato posto.', nota: RF});
+  testo(20, {attesa: 'Due prelievi 261: 2.240 kg × 0,95 = 2.128 € e 1.000 kg × 0,95 = 950 € passano dal magazzino al consumo dell’ordine (conto 70).'});
+  testo(21, {data: '11/01/2027', campi: [['Ordine', 'quello delle 280 TR-STD'], ['Fase', 'Taglio'], ['Attrezzaggio', '0'], ['Ore', '70'], ['Quantità fase', '280'], ['Data', '11/01/2027']],
+    attesa: 'Conferma del Taglio: 70 ore × 28 €/h = 1.960 € di lavorazione sull’ordine.'});
+  testo(22, {data: '12/01/2027', campi: [['Ordine', 'quello delle 280 TR-STD'], ['Fase', 'Piegatura'], ['Attrezzaggio', '0'], ['Ore', '56'], ['Quantità fase', '280'], ['Data', '12/01/2027']],
+    attesa: 'Conferma della Piegatura: 56 ore × 28 €/h = 1.568 €. Le fasi si confermano nell’ordine del ciclo.'});
+  testo(23, {campi: [['TR-STD', 'fase Saldatura · 0 di attrezzaggio · 112 ore · 280 pezzi'], ['TR-ALTA', 'nessuna fase da scegliere: una conferma unica con 3 ore di attrezzaggio e 95 ore di lavorazione (taglio 25 + piegatura 20 + saldatura 50)'], ['Data', '12/01/2027']],
+    attesa: 'Saldatura TR-STD 112 h = 3.136 €; TR-ALTA 98 h = 2.744 €. Le TR-STD si confermano fase per fase, le TR-ALTA (prolunghe con numero di serie) con un’unica conferma: lo decide il ciclo di ciascun articolo.'});
+  testo(24, {attesa: 'Entrata da produzione a costo standard: 280 × 31,40 = 8.792 € e 100 × 36,94 = 3.694 €. Nascono 8 compiti PUTAWAY.'});
+  testo(25, {nota: RF});
+  testo(27, {attesa: 'Movimento 344: 50 TR-ALTA da liberi a bloccati, non vendibili. Compito BLOCCO verso Q-ZONE. Nessuna scrittura: la merce resta nostra e a bilancio.'});
+  testo(30, {attesa: 'Q-ZONE vuota; 100 TR-ALTA di nuovo disponibili per Delta.'});
+  testo(32, {attesa: 'Il pallet da 30 TR-STD è in 03-04-1, in fondo al magazzino.'});
+  testo(33, {attesa: '3 compiti TRASF di classe A: il pallet da 30 TR-STD torna da 03-04-1 a 01-03-2, vicino alla spedizione; le due TR-ALTA passano da 01-04-1 e 01-04-2 a 02-01-1 e 02-01-2. Nessuna scrittura: cambia solo il posto.'});
+  testo(34, {attesa: 'Guarda la mappa: il pallet da 30 TR-STD è di nuovo in 01-03-2, le TR-ALTA in 02-01-1 e 02-01-2.'});
+  testo(37, {attesa: 'Consegna di Beta creata e in attesa dell’ondata. Nessuna uscita merci e nessuna scrittura.'});
+  testo(38, {attesa: 'Consegna di Delta creata, anche lei in attesa dell’ondata.'});
+  testo(39, {attesa: 'L’ondata raggruppa le 2 consegne: 6 compiti PICK (4 pallet TR-STD e 2 TR-ALTA) in un solo giro.'});
+  testo(40, {data: '14/01/2027'});
+  testo(41, {attesa: '300 pezzi in GI-ZONE (200 TR-STD e 100 TR-ALTA). Giacenza contabile invariata: nessun costo del venduto finché la merce non parte.'});
+  testo(43, {attesa: '4 colli da 50 TR-STD, ognuno con il suo SSCC di 18 cifre: 50 × 12 kg + 25 = 625 kg a collo.'});
+  testo(44, {attesa: '2 colli da 50 TR-ALTA: 50 × 15 kg + 25 = 775 kg a collo.'});
+  testo(45, {attesa: 'Un trasporto, due clienti, 6 colli da caricare.'});
+  testo(46, {attesa: 'Motrice: 6 colli su 6 in 4 posti a terra (2 pile da due colli di TR-STD). Furgone: 1 collo su 6. Le TR-ALTA non si impilano: 775 kg pesano più dei 700 che il pallet regge sopra. Nessuna scrittura.'});
+  testo(47, {attesa: '4 colli di Beta caricati. Un collo letto due volte viene rifiutato.'});
+  testo(48, {attesa: '2 tag letti in un solo passaggio: 6 colli su 6 caricati. La pagina mostra il codice EPC derivato da ogni SSCC.'});
+  testo(49, {attesa: 'Uscita merci 601: 200 TR-STD × 31,40 = 6.280 € e 100 TR-ALTA × 36,94 = 3.694 € diventano costo del venduto (conto 41). Il DDT è pronto.'});
+  testo(50, {data: '15/01/2027'});
+  testo(51, {attesa: 'Fattura di Beta: 200 × 60,00 = 12.000 € + trasporto, IVA 22%; il credito verso Beta nasce adesso.'});
+  testo(52, {attesa: 'Ordine di reso di Beta: la merce deve ancora tornare. Nessuna scrittura.'});
+  testo(53, {attesa: 'Entrata 651 di 10 TR-STD: tornano a magazzino a 31,40 € = 314 €.'});
+  testo(57, {attesa: 'Rottamazione 555: 10 × 31,40 = 314 € di perdita (conto 69). TR-STD disponibili: 80, proprio quelle di Gamma.'});
+  testo(58, {attesa: 'Senza ondate la consegna crea subito i suoi compiti: 2 PICK di TR-STD (50 e 30) verso GI-ZONE.'});
+  testo(60, {attesa: '2 colli: uno da 50 (625 kg) e uno da 30 (385 kg).'});
+  testo(61, {campi: [['1 · Trasporto', 'Se quello di Gamma esiste già, NON ricrearlo. Altrimenti: consegna di Gamma, vettore V20, targa CD456EF, autista Luca Esempio, porto assegnato, 21/01/2027'],
+      ['2 · Fonte dei codici SSCC', 'li trovi nella tabella Colli della consegna di Gamma, colonna SSCC: 18 cifre per ogni pallet'],
+      ['3 · Carico (da scrivania)', 'scrivi l’SSCC completo di un collo, data 21/01/2027, premi Carica il collo; ripeti per il secondo']],
+    attesa: 'Trasporto con 2 colli caricati senza pistola: stesso risultato, più lento e con più rischio di errore di battitura.',
+    nota: 'Il numero di consegna identifica il documento con 80 transenne; i due SSCC identificano i due pallet fisici (50 e 30). Non sono intercambiabili. Non ripetere l’imballo né la creazione del trasporto.'});
+  testo(62, {attesa: 'Uscita merci 601: 80 × 31,40 = 2.512 € di costo del venduto. TR-STD a zero: tutti gli ordini del mese sono partiti.'});
+  testo(63, {data: '27/01/2027', campi: [['Criterio', 'valore dei consumi e delle vendite del mese a costo standard'], ['Leggi', 'classe di TR-STD, TR-ALTA, FERRO e SL-TAGLIO e quante conte all’anno prevede l’inventario a rotazione']]});
+  testo(64, {data: '27/01/2027', campi: [['Tipo', 'ubicazioni scelte'], ['Ubicazioni', 'F-01, F-03, 03-05-2'], ['Tolleranza', '10 (euro)'], ['Data', '27/01/2027']],
+    attesa: 'Documento con 3 posizioni: F-01 vuota, F-03 388 kg di FERRO, 03-05-2 vuota (i kit sono già nel deposito D200). Nessuna scrittura.'});
+  testo(65, {data: '27/01/2027', campi: [['Data di riferimento', '27/01/2027'], ['Lista', 'conta cieca: le quantità a sistema non si vedono']]});
+  testo(66, {data: '27/01/2027'});
+  testo(67, {data: '27/01/2027', campi: [['F-03 · Quantità effettivamente contata', '376'], ['03-05-2 · Quantità effettivamente contata', '0'], ['Contato da', 'il tuo nome']],
+    nota: 'Conta solo quello che vedi: in F-03 376 kg, in 03-05-2 nulla. Se trovi materiale che il documento non prevede, non inserirlo: chiedi al docente di verificare la mappa e i trasferimenti.'});
+  testo(68, {data: '27/01/2027', nota: 'Riconta F-03: 376 kg. La sola differenza prevista è il ferro. Inserisci il nome del secondo contatore, diverso dal tuo.'});
+  testo(69, {data: '27/01/2027', campi: [['Data', '27/01/2027']], attesa: 'F-03 ora riporta 376 kg; i 12 kg mancanti vanno nella zona differenze 999. Ubicazioni sbloccate. Ancora nessuna scrittura.'});
+  testo(70, {data: '27/01/2027', campi: [['Data', '27/01/2027']], attesa: 'Movimento 711: 12 kg × 0,95 = 11,40 € di differenza inventariale (conto 65).'});
+  testo(71, {data: '25/01/2027', campi: [['Da dove parte', 'dal magazzino W100 al deposito esterno D200'], ['Materiale', 'SL-TAGLIO'], ['Quantità da trasferire', '9'], ['Data', '25/01/2027'], ['Arrivo previsto', '26/01/2027']],
+    nota: 'Il deposito D200 tiene i semilavorati di scorta: liberare 03-05-2 fa spazio in corsia 03. Negli ERP enterprise è un ordine di trasferimento (tipo UB) tra due depositi della stessa azienda.'});
+  testo(72, {data: '25/01/2027', campi: [['Data di lavoro', '25/01/2027'], ['Compiti', 'il «Prelievo per il deposito esterno» da 03-05-2 verso GI-ZONE']],
+    attesa: '9 SL-TAGLIO in banchina GI-ZONE: stato del trasferimento «prelevato, pronto da spedire».', nota: RF});
+  testo(73, {data: '25/01/2027', campi: [['Trasferimento', 'quello di Gennaio · W100 → D200 · 9 SL-TAGLIO'], ['Data di partenza', '25/01/2027'], ['Pulsante', 'Registra l’uscita 351 (merce in viaggio)']],
+    attesa: 'Stato 🚚 «IN VIAGGIO: non è né qua né là». Tabella per luogo, SL-TAGLIO: W100 0 + in viaggio 9 + D200 10 = 19 contabili. Nessuna scrittura.'});
+  testo(74, {data: '25/01/2027', percorso: 'WMS → Mappa delle ubicazioni → «🔎 Dove si trova?» SL-TAGLIO; poi WMS → Arretrato e scadenze'});
+  testo(75, {data: '26/01/2027', campi: [['Trasferimento', 'quello di Gennaio, in viaggio'], ['Quantità contata all’arrivo', 'vuoto = tutti i 9'], ['Data di arrivo', '26/01/2027']],
+    attesa: 'Stato «arrivato il 26/01/2027». SL-TAGLIO: W100 0 + in viaggio 0 + D200 19 = 19. Nessuna scrittura.'});
+  testo(76, {data: '28/01/2027', nota: 'Lettura e ragionamento: spunta a mano. In questo sistema il magazzino è a costo standard; le differenze verso il prezzo pagato sono nel conto 63 (150 alla MIGO − 5 al reso + 58 alla MIRO).'});
+  testo(77, {data: '28/01/2027', attesa: 'Tutte le righe «quadra»: TR-STD 0, TR-ALTA 0, SL-TAGLIO 19 (tutti nel deposito D200), FERRO 376 in F-03.'});
+  testo(78, {data: '28/01/2027', attesa: 'Avviso rosso in alto: «1 materiale sotto la scorta minima: FERRO → riordina 2.624 kg». Le transenne non hanno un minimo impostato: riga grigia.'});
+  testo(79, {data: '28/01/2027'});
+  testo(80, {data: '28/01/2027'});
+  testo(81, {data: '28/01/2027'});
 
   // Dati concreti dei passi nuovi di qualità e reso 122 che stanno dentro questo flusso d'acquisto
   // (collaudati sui motori veri): il compositore li applica ai 44 passi aggiuntivi con lo stesso ID.
   root.MSA_W5V2_DATI = {
+    'w5v2-safe01': {data: '04/01/2027', campi: [['Pagina', 'WMS → Monitor · Controlli sicurezza'], ['Tipo', 'DPI'], ['Turno', '1'], ['Zona', 'corsie 01–03'], ['Operatore', 'il tuo nome'], ['Controlli', 'scarpe S3, guanti, gilet ad alta visibilità'], ['Esito', 'idoneo'], ['Data', '04/01/2027']],
+      attesa: 'Checklist DPI del 04/01 registrata come idonea: da ora puoi confermare missioni con la pistola RF.'},
+    'w5v2-safe02': {data: '04/01/2027', campi: [['Tipo', 'Carrello'], ['Carrello', 'C01'], ['Controlli', 'forche, catene, freni, clacson, luci, batteria all’80%'], ['Esito', 'idoneo'], ['Data', '04/01/2027']],
+      attesa: 'Preuso del carrello C01 registrato idoneo. Se un controllo fallisce l’esito è «non idoneo» e il carrello resta fermo.'},
+    'w5v2-safe03': {data: '04/01/2027', campi: [['Tipo', 'Portata'], ['Ubicazione', '03-05-2'], ['Portata della cella', '1.000 kg (dal cartello)'], ['Carico più pesante previsto', '775 kg (pallet di TR-ALTA)'], ['Esito', 'idoneo'], ['Data', '04/01/2027']],
+      attesa: 'Verifica di portata idonea: 775 kg stanno sotto i 1.000 kg della cella.'},
+    'w5v2-safe05': {data: '04/01/2027', campi: [['Tipo', 'Pedoni'], ['Zona', 'corsia pedonale lungo la parete est e incrocio della corsia 01'], ['Controlli', 'strisce gialle integre, specchio all’incrocio'], ['Esito', 'idoneo'], ['Data', '04/01/2027']],
+      attesa: 'Ispezione dei percorsi pedonali registrata: pedoni e carrelli restano separati.'},
+    'w5v2-safe06': {data: '04/01/2027', campi: [['Pagina', 'WMS → Monitor · Passaggio consegne'], ['Autore', 'il tuo nome'], ['Ricevente', 'il responsabile del turno 2 (nome diverso dal tuo)'], ['Note', 'ferro in arrivo il 07/01 alle 08:00, baia 1; carrello C01 controllato'], ['Data', '04/01/2027']],
+      attesa: 'Passaggio di consegne scritto: chi arriva sa che cosa lo aspetta senza doverlo scoprire.'},
+    'w5v2-pod01': {data: '15/01/2027', campi: [['Pagina', 'Spedizione → Trasporti (TMS)'], ['Trasporto', 'quello di Beta e Delta, vettore V10, motrice'], ['Fermate', '1 · Beta Costruzioni, 2 · Delta Noleggi']],
+      attesa: 'Piano di viaggio con due fermate nell’ordine di consegna.'},
+    'w5v2-pod02': {data: '15/01/2027', campi: [['Partenza', '15/01/2027 ore 14:40'], ['Arrivo fermata 1 (Beta)', '16:30'], ['Arrivo fermata 2 (Delta)', '18:10']],
+      attesa: 'Orari effettivi registrati: da qui si misura la puntualità.'},
+    'w5v2-pod03': {data: '15/01/2027', campi: [['Fermata', 'Beta Costruzioni'], ['DDT', 'quello di Beta'], ['Esito', 'con riserva: «10 transenne con saldatura da verificare»'], ['Seconda fermata', 'Delta: esito senza riserve']],
+      attesa: 'Prove di consegna registrate: il POD di Beta con riserva sarà la base del reclamo.'},
+    'w5v2-pod04': {data: '18/01/2027', campi: [['Pagina', 'Spedizione → Reclami'], ['POD', 'quello di Beta con riserva'], ['Quantità contestata', '10 TR-STD'], ['Motivo', 'saldatura difettosa']],
+      attesa: 'Reclamo aperto e collegato al POD: diventerà l’ordine di reso di Beta.'},
+    'w5v2-pod05': {data: '18/01/2027', campi: [['Pagina', 'Spedizione → Monitor TMS'], ['Viaggio', 'quello del 15/01'], ['Leggi', 'consuntivo del viaggio, OTIF e costo']],
+      attesa: 'OTIF del viaggio: 1 ordine perfetto su 2 (Delta sì, Beta no per la riserva).'},
+    'w5v2-epal01': {data: '15/01/2027', campi: [['Pagina', 'Spedizioni → Imballi · Interscambio pallet'], ['Movimento', 'uscita'], ['Vettore', 'V10'], ['Trasporto', 'quello di Beta e Delta'], ['DDT', 'quello di Beta e di Delta'], ['Numero EPAL', '6'], ['Data', '15/01/2027']],
+      attesa: '6 EPAL in uscita con V10: da ora il vettore ce li deve restituire.'},
+    'w5v2-epal02': {data: '22/01/2027', campi: [['Movimento', 'rientro'], ['Vettore', 'V10'], ['Numero EPAL', '4'], ['Documento di rientro', 'buono pallet V10 del 22/01'], ['Data', '22/01/2027']],
+      attesa: 'Rientro registrato: V10 ha restituito 4 pallet su 6.'},
+    'w5v2-epal03': {data: '22/01/2027', campi: [['Vettore', 'V10'], ['Calcolo', '6 usciti − 4 rientrati = 2 da rientrare'], ['Verificato da', 'il tuo nome'], ['Data', '22/01/2027']],
+      attesa: 'Saldo del vettore confermato: 2 EPAL ancora da recuperare.'},
+    'w5v2-epal04': {data: '28/01/2027', campi: [['Vettore', 'V10'], ['Quantità contestata', '2 EPAL'], ['Valore', '2 × 11,00 € = 22,00 €'], ['Riferimento', 'saldo del 22/01'], ['Data', '28/01/2027']],
+      attesa: 'Contestazione aperta: i 2 pallet si recuperano o si addebitano al vettore.'},
     'w5v2-qm01': {data: '05/01/2027', campi: [['Pagina', 'QM → Piani di controllo · Controllo qualità operativo'], ['Materiale con piano', 'FERRO · origine 01'], ['Controllo automatico', 'Attiva'], ['Campionamento', 'numero fisso: 5 prelievi, Ac 0'], ['Giorni per il controllo', '2'], ['Data', '05/01/2027 (prima che arrivi il camion)']],
       attesa: 'Da ora ogni entrata 101 di ferro finisce in Q-ZONE con un lotto di controllo: nessun chilo va a scaffale senza decisione.'},
     'w5v2-qm02': {data: '07/01/2027', campi: [['Pagina', 'MM → Entrate merci (MIGO 101)'], ['Ordine', 'quello dei 3.000 kg di Gennaio'], ['Quantità contata', 'vuoto = 3.000 come sul DDT'], ['Numero DDT', 'DDT-AU-0107'], ['Lotto (colata dal certificato)', 'COL-0107'], ['Visibilmente danneggiati', '100 · tubi piegati nel trasporto'], ['Data', '07/01/2027']],

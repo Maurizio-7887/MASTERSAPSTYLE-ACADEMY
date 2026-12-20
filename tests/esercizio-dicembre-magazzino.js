@@ -272,7 +272,10 @@ completo(() => {
 { const tot = p.S().registrazioni.reduce((v, r) => { r.righe.forEach(x => v[x.dareAvere === 'DARE' ? 0 : 1] += x.importo); return v; }, [0, 0]); vicino(tot[0], tot[1], 'giornale automatico in pareggio'); }
 // tutti i passi automatici spuntati
 { const passi = p.w.MSA_ESERCIZIO.passi; passi.forEach(x => { if (x.fatto) ok(x.fatto({S: p.S()}), 'spunta finale: ' + x.titolo); }); }
-fs.writeFileSync(path.join(__dirname, 'fixtures', CODICE + '-finale.json'), JSON.stringify(p.S()));
+// la fixture versionata è il punto di partenza di Gennaio V2: si riscrive SOLO su richiesta esplicita
+// (MSA_AGGIORNA_FIXTURE=1), altrimenti l'esecuzione del collaudo cambierebbe i dati degli altri test
+if (process.env.MSA_AGGIORNA_FIXTURE === '1') fs.writeFileSync(path.join(__dirname, 'fixtures', CODICE + '-finale.json'), JSON.stringify(p.S()));
+else if (process.env.MSA_STATO_FINALE) fs.writeFileSync(process.env.MSA_STATO_FINALE, JSON.stringify(p.S()));
 if (errori) { console.log('✗ dicembre in magazzino: ' + errori + ' errori su ' + controlli + ' controlli'); process.exit(1); }
 AUDIT.forEach(a => { if (/NON TROVATI|NON APRIBILE/.test(a[2]) && !/allievo\.consegna/.test(a[2])) ok(false, 'guida, passo ' + a[0] + ' «' + a[1] + '»: ' + a[2]); });
 ok(AUDIT.length >= (S30 ? 50 : 90), 'guida controllata passo per passo sulla sua pagina: ' + AUDIT.length + ' passi, caselle e pulsanti trovati');

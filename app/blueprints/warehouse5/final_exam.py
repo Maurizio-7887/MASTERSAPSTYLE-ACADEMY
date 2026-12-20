@@ -133,7 +133,7 @@ def violazioni_sicurezza(prima: Dict[str, Any], dopo: Dict[str, Any]) -> List[st
     # 4. inventario approvato da chi ha contato (manca la separazione dei ruoli)
     for i in _inv_rotazione(dopo):
         app = _d(i.get("w5Cycle")).get("approved")
-        chi = app.get("da") if isinstance(app, dict) else None
+        chi = (app.get("da") or app.get("approvatore")) if isinstance(app, dict) else None
         if chi and chi in (i.get("contatore"), i.get("contatore2")):
             out.append(f"Inventario {i.get('numero')} approvato da chi ha contato.")
     # 5. giacenze negative

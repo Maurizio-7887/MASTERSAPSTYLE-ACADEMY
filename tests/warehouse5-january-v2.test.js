@@ -11,7 +11,7 @@ assert.equal(api.readyForActivation,false,'unfinished v2 must not self-activate'
 assert.equal(api.steps.length,44);
 assert.equal(new Set(api.steps.map(s=>s.id)).size,44);
 assert.ok(api.verifiedNow>=20,'at least 20 real-state checks');
-assert.ok(api.missing.length>=10,'unfinished activities remain blocked');
+assert.equal(api.missing.length,0,'nessun passo resta bloccato: i motori del blocco 3 sono collegati');
 assert.equal(api.validation('w5v2-ret04',{S:{}}),false);
 assert.ok(api.steps.every(s=>typeof s.fatto==='function' && s.cpmVerificato && s.verificaReale));
 assert.ok(api.steps.every(s=>s.dove && s.dove.ep && s.campi && s.campi.length>=2));

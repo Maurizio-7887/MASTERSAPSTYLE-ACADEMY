@@ -76,3 +76,28 @@ Claude deve eseguire `node tests/s4.js` sul commit `55835d6` per attribuire il g
    CMR/ADR) hanno istruzioni ancora generiche e non sono giocati nel collaudo end-to-end sui motori veri.
 2. Collaudo manuale PC/cellulare e prova delle tabelle nuove su PostgreSQL.
 3. Flag `MASTER_WAREHOUSE_JAN_V2_ENABLE` da lasciare spento fino al punto 1.
+
+---
+
+## Fase 0 completata — 20/12/2026 (ramo `feature/warehouse-5-fase0-claude`)
+
+Base: studio indipendente «Magazziniere 5.0 avanzato — studio indipendente e progetto definitivo». Errori confermati e corretti:
+- Testi degli 82 passi storici: tutti i risultati attesi e le note riscritti con i numeri del gestionale (staging, 261, CO11N,
+  101, slotting, ondata da 6 PICK, colli 4/2/2, piano di carico 6 colli, 601, reso, rottamazione, Gamma 2 colli, inventario
+  F-03 376 kg, quadratura e scorta minima 2.624 kg). Nessun riferimento a TR-PED, 438 kg, numeri di documento fissi.
+- Date: nessun passo nel fine settimana o il 06/01; Taglio 11/01, Piegatura e Saldatura 12/01; deposito D200 25–26/01;
+  inventario 27/01; chiusura 28/01; tutti i passi hanno una data; nulla il 29/01 (esame).
+- Passi nuovi: nessuno mostra più «BLOCCATO»; dati concreti per sicurezza (04/01), trasporti/POD (15–18/01), EPAL (15–28/01);
+  EPAL e Trasporti inseriti dopo la partenza del 15/01; inventario ciclico 27/01; conto lavoro 11/01; tolto «W5_CYCLE».
+- Consegna Delta 15/01 anche nella configurazione.
+- Il collaudo di Dicembre non riscrive più la fixture (solo con MSA_AGGIORNA_FIXTURE=1); fixture aggiornata una volta al
+  motore attuale (lotti sulle UdC di prodotto finito).
+- Nuovo collaudo dei testi in `tests/esercizio-gennaio-v2-scenario.js`: parole vietate, date lavorative, e per ogni passo con
+  numeri il testo deve contenere il valore calcolato dal gestionale (776 controlli, 0 errori).
+
+Decisione sui kit SL-TAGLIO (per la Fase 2): opzione A — il terzista Officina Tosi (F498) li trasforma in 19 SL-PIEGA che
+restano a scorta; le 19 TR-STD per Bau Alpen si producono in casa (152 kg di ferro). Motivo: nel gestionale la TR-STD ha in
+distinta 8 kg di FERRO, non il kit; non si cambia la distinta.
+
+Prossime fasi: 1 continuità vera (numeri calcolati dai saldi della singola allieva), 2 nuova trama giorno per giorno,
+3 ponte dei simulatori, 4 esame. Interruttore V2 spento.
