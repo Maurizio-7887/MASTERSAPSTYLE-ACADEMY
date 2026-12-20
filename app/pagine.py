@@ -318,8 +318,8 @@ LABORATORI = {
         {"endpoint": "casi", "titolo": "Casi pratici", "icona": "📦", "tcode": "difformità · picking · trasferimento alla linea"},
         {"endpoint": "giacenze", "titolo": "Giacenze, lotti e movimenti", "icona": "🗺️", "tcode": "MMBE · LX02 · MB51"},
     ]},
-    # corso Amministrazione (Firenze): tre casi pratici di un'azienda di servizi, libro giornale proprio (non tocca erp-ft)
-    "servizi": {"slot": "lab-srv", "titolo": "Aziende di servizi — tre casi pratici", "sigla": "SRV", "esercizio": "servizi-amministrazione", "codice": "srv",
+    # corso Amministrazione (Firenze): quattro casi pratici di un'azienda di servizi, libro giornale proprio (non tocca erp-ft)
+    "servizi": {"slot": "lab-srv", "titolo": "Aziende di servizi — quattro casi pratici", "sigla": "SRV", "esercizio": "servizi-amministrazione", "codice": "srv",
                 "js": ["srv-logica.js", "srv-pagine.js", ("guida.static", "cosa-successo.js")], "pagine": [
         {"endpoint": "casi", "titolo": "Casi pratici", "icona": "🤝", "tcode": "SAL · risconti e ratei · ritenuta e F24"},
         {"endpoint": "giornale", "titolo": "Libro giornale e saldi", "icona": "📚", "tcode": "FB03 · bilancio di verifica"},
@@ -519,7 +519,7 @@ MODULI += [
     {"codice": "mag", "sigla": "MAG", "breve": "Casi di magazzino", "titolo": "Magazzino 5.0 — tre casi pratici", "icona": "📦", "colore": "laboratorio", "kpi": None,
      "descrizione": "Laboratorio di magazzino: ricevimento con difformità, picking e spedizione con sotto-scorta, trasferimento alla produzione con lotti",
      "app": [(f"casi_magazzino.{p['endpoint']}", None, p["titolo"], p["icona"], p["tcode"], None) for p in LABORATORI["casi_magazzino"]["pagine"]]},
-    {"codice": "srv", "sigla": "SRV", "breve": "Aziende di servizi", "titolo": "Aziende di servizi — tre casi pratici", "icona": "🤝", "colore": "laboratorio", "kpi": None,
+    {"codice": "srv", "sigla": "SRV", "breve": "Aziende di servizi", "titolo": "Aziende di servizi — quattro casi pratici", "icona": "🤝", "colore": "laboratorio", "kpi": None,
      "descrizione": "Laboratorio di amministrazione: consulenza con acconto e saldo (SAL), canone con risconti e ratei, parcella con cassa, ritenuta d'acconto e F24",
      "app": [(f"servizi.{p['endpoint']}", None, p["titolo"], p["icona"], p["tcode"], None) for p in LABORATORI["servizi"]["pagine"]]},
     {"codice": "s4", "sigla": "ERP", "breve": "Sistema integrato", "titolo": "Sistema integrato", "icona": "🏢", "colore": "laboratorio", "kpi": None,

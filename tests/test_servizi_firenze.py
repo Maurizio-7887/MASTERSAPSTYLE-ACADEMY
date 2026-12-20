@@ -43,3 +43,14 @@ h = m.get("/vuoto/s4/vendite/?esercizio_guida=dicembre-magazzino").get_data(as_t
 assert "cronologia.js" in h and "fasi-virgilio.js" in h, "corso di magazzino: riquadro, cronologia e Virgilio tra le fasi"
 assert "/vuoto/casi-magazzino/" not in a.get("/vuoto/").get_data(as_text=True), "i casi di magazzino sono del corso di magazzino"
 print("✅ Amministrazione Firenze: laboratorio servizi, riquadro «Cosa è successo» e cronologia caricati solo dove servono")
+
+
+def test_catalogo_quattro_casi():
+    """Il catalogo dei moduli e i titoli degli archivi riflettono il corso reale."""
+    from app.pagine import LABORATORI, LAB_SLOTS, MODULI_ARCHIVIO
+    titolo = "Aziende di servizi — quattro casi pratici"
+    assert LABORATORI["servizi"]["titolo"] == titolo
+    assert LAB_SLOTS["lab-srv"] == titolo
+    # Il catalogo ordinario integrato esclude intenzionalmente i laboratori storici.
+    assert next(m for m in MODULI_ARCHIVIO if m["codice"] == "srv")["titolo"] == titolo
+    assert "fasi-virgilio.js" in a.get("/vuoto/servizi/").get_data(as_text=True)
