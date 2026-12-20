@@ -2759,6 +2759,14 @@ window.WMGuida = (function () {
       'dove-mat': 'Scegli il codice dell’articolo da cercare: le sue ubicazioni si colorano sulla mappa e la tabella dice dove prelevare. È una lettura: non sposta niente.',
       'al-data': 'Data di oggi nella simulazione: serve solo a contare i giorni di attesa. Vuota = ultima data di lavoro registrata.',
       'ar-data': 'Data di oggi nella simulazione: il confronto con le date promesse decide rosso (in ritardo), arancio (scade oggi), giallo (entro 3 giorni). Vuota = ultima data di lavoro registrata.',
+      'fu-udc': 'Unità di carico da dividere: il frazionamento separa fisicamente una parte del carico, lo stesso lotto resta tracciato.',
+      'fu-qta': 'Quantità che passa nella nuova unità di carico, nell’unità di misura del materiale. Deve essere minore di quella presente.',
+      'fu-a': 'Ubicazione a scaffale dove metti la nuova unità di carico: compaiono solo posti liberi e non bloccati.',
+      'fu-data': 'Data in cui hai diviso fisicamente il carico. Non cambia la giacenza contabile: è un movimento interno.',
+      'au-udc': 'Unità di carico che svuoti: tutto il suo contenuto passa nell’altra.',
+      'au-dest': 'Unità di carico che riceve: stesso materiale, lotto, documento e data di entrata, e con capacità sufficiente.',
+      'au-data': 'Data dell’accorpamento. Dopo ristampa l’etichetta dell’unità di carico che ha ricevuto la merce.',
+      'monitor-data': 'Giorno operativo da guardare nel monitor: mostra arrivi, compiti e spedizioni di quella data. È una lettura: non registra niente.',
       'rf-inv': 'Codice ubicazione inclusa in un inventario attivo o in riconta, poi Invio: compaiono le righe da contare.'
     };
     radice.querySelectorAll('input, select').forEach(function (input) {
