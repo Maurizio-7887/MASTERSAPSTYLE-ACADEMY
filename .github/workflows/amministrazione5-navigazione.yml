@@ -1,0 +1,30 @@
+name: Amministrazione 5.0 - navigazione Chromium
+on:
+  push:
+    branches: [feature/amministrazione-5-navigazione-chatgpt]
+    paths:
+      - 'app/**'
+      - 'tests/**'
+      - '.github/workflows/amministrazione5-navigazione.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  navigazione:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt pytest playwright
+      - run: python -m pytest -q tests/test_amministrazione5_ingresso.py tests/test_servizi_firenze.py tests/test_ragioneria_quiz.py tests/test_ragioneria_internazionale.py
+      - run: python -m tests.test_tre_accessi_corsi
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/browser_amministrazione5.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: amministrazione5-navigazione
+          path: tests/browser-firenze-screens/amministrazione5/
