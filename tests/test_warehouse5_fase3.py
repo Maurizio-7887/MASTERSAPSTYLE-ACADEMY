@@ -151,3 +151,29 @@ class Fase3Test(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class SalvataggioOnlineSimulatoriTest(unittest.TestCase):
+    """Correzione di Claude: i sei simulatori liberi non perdono il lavoro (prima era nel browser, ora sul server)."""
+
+    def test_salva_e_ricarica_dal_server_senza_memoria_del_browser(self):
+        from app.blueprints.warehouse5 import SIMULATORI
+        uid, c = allieva("sim_online_1")
+        for nome in SIMULATORI:
+            pagina = c.get(f"/vuoto/magazzino-5-0/{nome}").get_data(as_text=True)
+            self.assertIn("window.__W5_SALVATO__=null", pagina, nome)
+            self.assertNotIn("localStorage.setItem", pagina, nome)
+            csrf = re.search(r'"csrf": "([^"]+)"', pagina)[1]
+            stato = {"v": 9, "scen": 0, "nota": "</script><script>alert(1)</script>"}
+            r = c.post(f"/api/warehouse5/simulatore/{nome}/stato", data=json.dumps(stato),
+                       headers={"X-CSRF": csrf, "Content-Type": "application/json"})
+            self.assertEqual(r.status_code, 200, nome)
+            pagina = c.get(f"/vuoto/magazzino-5-0/{nome}").get_data(as_text=True)
+            self.assertIn('"nota": "<\\/script><script>alert(1)<\\/script>"', pagina, nome)
+            self.assertEqual(c.post(f"/api/warehouse5/simulatore/{nome}/stato", data="{}",
+                                    headers={"X-CSRF": "sbagliato"}).status_code, 403)
+        with app.app_context():
+            self.assertEqual(StatoLavoro.query.filter(StatoLavoro.utente_id == uid,
+                                                      StatoLavoro.versione.like("w5sim-%")).count(), len(SIMULATORI))
+            self.assertIsNotNone(StatoLavoro.query.filter_by(utente_id=uid, versione="erp-ft").first(),
+                                 "il gestionale dell'allieva resta separato")

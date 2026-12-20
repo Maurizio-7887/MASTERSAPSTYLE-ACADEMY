@@ -149,3 +149,24 @@ motori veri** (prima ne erano collaudati 9 su 44; gli altri 35 solo su stati cos
   Il test Python verifica che il server riconosca **tutti e 44** i passi sui tre finali di Dicembre.
 
 Restano: Fase 3 (simulatori come consulenti), Fase 4 (esame nuovo). Interruttore V2 spento.
+
+## Fase 3 — lavoro di ChatGPT verificato da Claude, 20/12/2026 (ramo `feature/warehouse-5-fase3-claude`)
+
+Base: `feature/warehouse-5-fase3-chatgpt` (84aef4e), relazione in `docs/WAREHOUSE5_FASE3_chatgpt.md`.
+
+Verifica:
+- Tutti i test richiesti verdi, compresi `test_accessi` e `test_solo_integrato`, che ChatGPT dava rossi solo perché nel
+  suo ambiente mancavano i file generati (`tests/lab-*-finale.json`). Gennaio V2: 1034 controlli, 0 errori × 3 varianti.
+- Consulenti in sola lettura: contesti dai dati veri dell'allieva, firma HMAC, numeri ricalcolati dal server, nessuna
+  scrittura sul gestionale (solo la nuova tabella `w5_consulenza_risultato`); il drone non mostra il dato a libro.
+- Il dubbio di ChatGPT su Vision non c'è: l'imballo di Bau Alpen è del 21/01, Vision si apre dal passo del 22/01 prima del carico.
+
+Correzione di Claude (bloccante): ChatGPT aveva tolto il salvataggio dei sei simulatori liberi senza sostituirlo; una volta
+pubblicato, chi ricarica la pagina avrebbe perso il lavoro, compreso quello già fatto. Ora:
+- il lavoro si salva sul server per utente (StatoLavoro «w5sim-<nome>», righe nuove; nessuna riga esistente toccata),
+  automaticamente a ogni azione, ogni 30 s e all'uscita dalla pagina; nessun file, nessuna memoria del browser;
+- il lavoro rimasto nel browser da prima viene recuperato UNA volta, mandato al server e tolto dal browser;
+- il JSON salvato è scritto nella pagina con «</» neutralizzato (test con `</script>`).
+Test: `SalvataggioOnlineSimulatoriTest` (6 simulatori) e prova jsdom del recupero (6/6: recuperato, inviato, tolto).
+
+Restano: Fase 4 (esame nuovo); collaudo a mano su PC e cellulare prima di accendere V2. Interruttore V2 spento.

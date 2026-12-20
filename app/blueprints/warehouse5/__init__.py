@@ -53,6 +53,76 @@ def indice(versione):
                            preview_teacher=bool(u.docente))
 
 
+def _versione_sim(nome):
+    return ("w5sim-" + nome)[:20]
+
+
+def _salvataggio_online(html, u, nome):
+    """Il lavoro del simulatore libero si salva sul server, per utente: niente memoria del browser, niente file."""
+    import json
+    from ...db import StatoLavoro
+    row = StatoLavoro.query.filter_by(utente_id=u.id, versione=_versione_sim(nome)).first()
+    salvato = row.dati if row is not None else "null"
+    try:
+        json.loads(salvato)
+    except (TypeError, ValueError):
+        salvato = "null"
+    cfg = json.dumps({"url": url_for("warehouse5.simulatore_salva", nome=nome), "csrf": accesso.csrf_token()})
+    # «</» non può chiudere lo script: il JSON salvato è scritto dall'allievo
+    dati = salvato.replace("</", "<\\/").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    script = ("<script>window.__W5_SALVATO__=" + dati + ";window.__W5_SALVA__=" + cfg + ";</script>")
+    html = html.replace("<script>", script + "<script>", 1)
+    html = html.replace("function carica(){return null;}", _CARICA, 1)
+    html = html.replace("function salva(sil){lastSave=Date.now();}", _SALVA, 1)
+    return html
+
+
+# carica(): prima il server; se il server è vuoto, una sola volta il lavoro rimasto nel browser (prima del 20/12/2026),
+# che da quel momento passa al server e sparisce dal browser.
+_CARICA = ("function carica(){var ok=function(j){return j&&j.v===VERSIONE&&SCEN[j.scen]?j:null;};"
+           "var j=ok(window.__W5_SALVATO__);if(j)return j;"
+           "try{var v=localStorage.getItem(KEY);if(v){j=ok(JSON.parse(v));localStorage.removeItem(KEY);"
+           "if(j){window.__W5_RECUPERATO__=true;return j;}}}catch(e){}return null;}")
+_SALVA = ("function salva(sil){lastSave=Date.now();var c=window.__W5_SALVA__;if(!c||!S)return;"
+          "clearTimeout(window.__W5_T__);var invia=function(){try{fetch(c.url,{method:'POST',keepalive:true,"
+          "credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF':c.csrf},body:JSON.stringify(S)})"
+          ".then(function(r){if(!sil&&typeof toast==='function')toast(r.ok?'Lavoro salvato online.':'Salvataggio non riuscito: controlla la connessione e riprova.',r.ok);})"
+          ".catch(function(){if(!sil&&typeof toast==='function')toast('Salvataggio non riuscito: controlla la connessione e riprova.',false);});}catch(e){}};"
+          "if(sil)window.__W5_T__=setTimeout(invia,1500);else invia();}"
+          "window.addEventListener('pagehide',function(){if(window.__W5_SALVA__&&typeof S!=='undefined'&&S)salva(false);});"
+          "setInterval(function(){if(typeof S!=='undefined'&&S)salva(true);},30000);"
+          "setTimeout(function(){if(window.__W5_RECUPERATO__)salva(true);},500);")
+
+
+@bp.post("/api/warehouse5/simulatore/<nome>/stato")
+def simulatore_salva(nome):
+    import json
+    from flask import jsonify
+    from ...db import StatoLavoro, db
+    if nome not in SIMULATORI:
+        abort(404)
+    u = _autorizzato()
+    if not accesso.csrf_valido(request.headers.get("X-CSRF")):
+        return jsonify(error="La sessione è scaduta: ricarica la pagina."), 403
+    raw = request.get_data(cache=False, as_text=True) or ""
+    if len(raw) > 2_000_000:
+        return jsonify(error="Lavoro troppo grande da salvare."), 413
+    try:
+        dati = json.loads(raw)
+    except ValueError:
+        return jsonify(error="Dati non validi."), 400
+    if not isinstance(dati, dict):
+        return jsonify(error="Dati non validi."), 400
+    row = StatoLavoro.query.filter_by(utente_id=u.id, versione=_versione_sim(nome)).first()
+    testo = json.dumps(dati, ensure_ascii=False)
+    if row is None:
+        db.session.add(StatoLavoro(utente_id=u.id, versione=_versione_sim(nome), dati=testo))
+    else:
+        row.dati, row.rev = testo, (row.rev or 0) + 1
+    db.session.commit()
+    return jsonify(ok=True)
+
+
 @bp.route("/<versione>/magazzino-5-0/<nome>")
 def simulatore(versione, nome):
     if versione not in VERSIONI or nome not in SIMULATORI:
@@ -70,10 +140,11 @@ def simulatore(versione, nome):
         r.headers["Cache-Control"] = "no-store"
         return r
     html = (CARTELLA / s["file"]).read_text(encoding="utf-8")
-    # Compatibilità dei vecchi test: KEY mantiene il suffisso account, ma
-    # salva()/carica() nei sei HTML non usano più alcuna memoria locale.
+    # KEY con il suffisso account serve solo a RECUPERARE una volta il lavoro fatto prima del 20/12/2026, quando
+    # i simulatori salvavano nel browser: da allora il lavoro si salva solo sul server (StatoLavoro «w5sim-<nome>»).
     utente = "".join(ch for ch in str(getattr(u, "username", "")) if ch.isalnum() or ch in "._-")[:60]
     html = html.replace(f"KEY='{s['chiave']}'", f"KEY='{s['chiave']}_{utente}'", 1)
+    html = _salvataggio_online(html, u, nome)
     torna = url_for("warehouse5.indice", versione=versione)
     studio = url_for("warehouse5.studio", versione=versione, nome=nome)
     html = html.replace('<div class="info">', f'<div class="info"><a href="{torna}" style="color:#ffd277;font-weight:700">← Magazzino 5.0</a>'
