@@ -94,6 +94,11 @@ function apri(bp, pagina) {
     testo: () => lab.textContent};
   return P;
 }
+function dataRF(p, d) {
+  const el = p.lab.querySelector('#rf-data');
+  el.value = d;
+  el.dispatchEvent(new p.w.Event('change', {bubbles: true}));
+}
 const bene = (r, m) => ok(/ ok /.test(' ' + r.split(' ')[1] + ' ') || /lab-esito ok/.test(r), m + ' → ' + r.slice(0, 160));
 const num = S => n => n;   // segnaposto leggibile
 
@@ -273,13 +278,13 @@ p = apri('erp_acquisti', 'entrate'); bene(p.fai('mi', {ordine: x => x, data: '20
 ok(p.S().wm.compiti.filter(t => t.tipo === 'PUTAWAY').map(t => t.a).join() === 'F-02,F-03,F-03,F-04,F-04', 'strategia aggiunta a scorta: ' + p.S().wm.compiti.map(t => t.a).join());
 const rfInvio = (pp, id, v) => { const i = pp.lab.querySelector(id); i.value = v; i.dispatchEvent(new pp.w.KeyboardEvent('keydown', {key: 'Enter', bubbles: true})); return i; };
 p = apri('erp_magazzino', 'rf');
-p.lab.querySelector('#rf-data').value = '2027-03-03';
+dataRF(p, '2027-03-03');
 let t0 = p.S().wm.compiti[0];
 let campo = rfInvio(p, '#rf-da', 'F-01'); ok(campo.classList.contains('ko'), 'RF: origine sbagliata segnalata in rosso');
 p.lab.querySelector('#rf-da').value = 'GR-ZONE'; p.lab.querySelector('#rf-udc').value = t0.udc; p.lab.querySelector('#rf-a').value = 'F-05';
 p.lab.querySelector('#rf-ok').click(); ok(/destinazione sbagliata/.test(p.lab.querySelector('#rf-esito').textContent), 'RF: destinazione sbagliata rifiutata');
 for (let k = 0; k < 5; k++) {
-  p = apri('erp_magazzino', 'rf'); p.lab.querySelector('#rf-data').value = '2027-03-03';
+  p = apri('erp_magazzino', 'rf'); dataRF(p, '2027-03-03');
   const t = p.S().wm.compiti.find(x => x.stato === 'aperto');
   rfInvio(p, '#rf-da', t.da.toLowerCase()); rfInvio(p, '#rf-udc', t.udc); rfInvio(p, '#rf-a', t.a);   // l'ultimo Invio conferma da solo
   ok(t.stato === 'confermato' || p.S().wm.compiti.find(x => x.numero === t.numero).stato === 'confermato', 'RF: messa a posto ' + t.numero + ' con tre letture');
@@ -328,7 +333,7 @@ p = apri('erp_vendite', 'fatture'); ok(/nessuna consegna da fatturare/.test(p.te
 p = apri('erp_spedizione', 'prelievo'); ok(/LISTA DI PRELIEVO/.test(p.testo()) && /01-02-2/.test(p.testo()), 'lista di prelievo FIFO');
 p = apri('erp_spedizione', 'imballo'); ok(/nessuna consegna da imballare/.test(p.testo()), 'imballo bloccato prima del prelievo');
 for (let k = 0; k < 8; k++) {
-  p = apri('erp_magazzino', 'rf'); p.lab.querySelector('#rf-data').value = '2027-04-07';
+  p = apri('erp_magazzino', 'rf'); dataRF(p, '2027-04-07');
   const t = p.S().wm.compiti.find(x => x.stato === 'aperto'); if (!t) break;
   if (t.da === '01-03-2' && !t.origine) p.lab.querySelector('#rf-qta').value = '48';
   rfInvio(p, '#rf-da', t.da); rfInvio(p, '#rf-udc', t.udc); rfInvio(p, '#rf-a', t.a);
@@ -341,9 +346,9 @@ ok(p.S().sped.colli.length === 7 && p.lab.querySelectorAll('.s4-et').length >= 2
 ok(p.w.SP4.sscc(1) === '380123450000000013', 'SSCC con cifra di controllo GS1');
 p = apri('erp_spedizione', 'trasporti'); bene(p.fai('vt', {consegne: cAp('C300').numero + ', ' + cAp('C400').numero, vettore: 'V10', targa: 'FI 123 AB', autista: 'Paolo Bini', porto: 'franco', data: '2027-04-08'}), 'VT01N');
 p.fai('pt', {trasporto: x => x, data: '2027-04-08'}); ok(!p.S().sped.trasporti[0].partenza, 'partenza rifiutata senza carico');
-p = apri('erp_magazzino', 'rf'); p.lab.querySelector('.rf-schede [data-s="carico"]').click(); p.lab.querySelector('#rf-data').value = '2027-04-08';
-rfInvio(p, '#rf-sscc', '01-01-1'); ok(/sconosciuto/.test(p.lab.querySelector('#rf-ce').textContent), 'RF carico: codice non SSCC rifiutato');
-for (const x of p.S().sped.colli.slice()) { rfInvio(p, '#rf-sscc', '(00)' + x.sscc); }
+p = apri('erp_magazzino', 'rf'); p.lab.querySelector('.rf-schede [data-s="carico"]').click(); dataRF(p, '2027-04-08');
+rfInvio(p, '#rf-sscc', '01-01-1'); ok(/SSCC non valido/.test(p.lab.querySelector('#rf-ce').textContent), 'RF carico: codice non SSCC rifiutato');
+for (const x of p.S().sped.colli.slice()) { ok(p.lab.querySelector('#rf-data').value === '2027-04-08', 'RF conserva la data fra letture'); rfInvio(p, '#rf-sscc', '(00)' + x.sscc); }
 ok(p.S().sped.colli.every(x => x.caricato) && p.S().sped.trasporti[0].stato === 'caricato', 'RF: 7 colli caricati');
 p = apri('erp_spedizione', 'trasporti'); p.fai('pt', {trasporto: x => x, data: '2027-04-08'}); ok(!!p.S().sped.trasporti[0].partenza, 'partenza e uscita merci');
 ok(cAp('C300').ddt === '1' && cAp('C400').ddt === '2' && cAp('C300').pgi === '2027-04-08', 'DDT numerati');
@@ -364,7 +369,7 @@ p = apri('erp_spedizione', 'monitor'); ok(/Nessuna consegna aperta/.test(p.testo
 p = apri('erp_innovazione', 'kpi'); ok(/66,67/.test(p.testo()) && /19,25/.test(p.testo()), 'KPI di partenza: accuratezza 66,67 · 19,25 m');
 p = apri('erp_innovazione', 'slotting'); ok(/01-01-1/.test(p.testo()) && /TR-PED/.test(p.testo()), 'proposta di slotting');
 bene(p.fai('sl', {data: '2027-05-03'}), 'slotting applicato');
-for (let k = 0; k < 3; k++) { p = apri('erp_magazzino', 'rf'); p.lab.querySelector('#rf-data').value = '2027-05-03'; const t = p.S().wm.compiti.find(x => x.stato === 'aperto'); rfInvio(p, '#rf-da', t.da); rfInvio(p, '#rf-udc', t.udc); rfInvio(p, '#rf-a', t.a); }
+for (let k = 0; k < 3; k++) { p = apri('erp_magazzino', 'rf'); dataRF(p, '2027-05-03'); const t = p.S().wm.compiti.find(x => x.stato === 'aperto'); rfInvio(p, '#rf-da', t.da); rfInvio(p, '#rf-udc', t.udc); rfInvio(p, '#rf-a', t.a); }
 ok(p.S().wm.compiti.filter(t => t.tipo === 'TRASF' && t.stato === 'confermato').length === 3, 'RF: 3 trasferimenti di slotting');
 p = apri('erp_innovazione', 'ondate'); bene(p.fai('mo', {ondate: 'si', crossDock: 'no'}), 'prelievo a ondate attivo');
 p = apri('erp_vendite', 'ordini');
@@ -374,7 +379,7 @@ for (let i = 0; i < 2; i++) { p = apri('erp_vendite', 'consegne'); bene(p.fai('v
 ok(p.S().consegne.filter(c => c.ondata === 'in attesa').length === 2 && !p.S().wm.compiti.some(t => t.stato === 'aperto'), 'consegne in attesa d\'ondata, nessun compito');
 p = apri('erp_innovazione', 'ondate'); bene(p.fai('on', {data: '2027-05-06'}), 'ondata rilasciata');
 { const o = p.S().wm.ondateRilasciate[0]; ok(o.metriOnda === 22 && o.metriOrdine === 34 && o.compiti.length === 4, 'ondata: 22 m invece di 34 m, 4 compiti'); }
-for (let k = 0; k < 4; k++) { p = apri('erp_magazzino', 'rf'); p.lab.querySelector('#rf-data').value = '2027-05-07'; const t = p.w.WM4.aperti()[0];
+for (let k = 0; k < 4; k++) { p = apri('erp_magazzino', 'rf'); dataRF(p, '2027-05-07'); const t = p.w.WM4.aperti()[0];
   ok(t.seq === k + 1, 'RF: la coda segue il percorso (seq ' + t.seq + ')'); rfInvio(p, '#rf-da', t.da); rfInvio(p, '#rf-udc', t.udc); rfInvio(p, '#rf-a', t.a); }
 const mag = () => p.S().consegne.filter(c => c.wm && c.data >= '2027-05-01');
 for (const c of mag()) { p = apri('erp_spedizione', 'imballo'); bene(p.fai('im', {consegna: c.numero, imballo: 'EUR', data: '2027-05-07'}), 'imballo maggio ' + c.numero); }
@@ -445,7 +450,7 @@ const SF = JSON.parse(memoria);
 // ═══ AGOSTO — ruoli, crediti e disponibilità, storni e SdI, acquisti con approvazione, lotti e seriali · DICEMBRE — paghe ═══
 const ora = () => JSON.parse(memoria);
 const ruolo = r => { const q = apri('erp_dati', 'ruoli'); bene(q.fai('au', {attivo: 'si', ruolo: r}), 'ruolo ' + r); };
-const rfTutti = d => { ruolo('MAGAZZINIERE'); for (let k = 0; k < 20; k++) { const q = apri('erp_magazzino', 'rf'); q.lab.querySelector('#rf-data').value = d; const t = q.w.WM4.aperti()[0]; if (!t) break; rfInvio(q, '#rf-da', t.da); rfInvio(q, '#rf-udc', t.udc); rfInvio(q, '#rf-a', t.a); } };
+const rfTutti = d => { ruolo('MAGAZZINIERE'); for (let k = 0; k < 20; k++) { const q = apri('erp_magazzino', 'rf'); dataRF(q, d); const t = q.w.WM4.aperti()[0]; if (!t) break; rfInvio(q, '#rf-da', t.da); rfInvio(q, '#rf-udc', t.udc); rfInvio(q, '#rf-a', t.a); } };
 ruolo('CREDITI');
 p = apri('erp_vendite', 'crediti'); ok(/Stai lavorando come/.test(p.testo()), 'barra del ruolo in cima alla pagina');
 bene(p.fai('fd', {cliente: 'C400', fido: '5000', rischio: 'C'}), 'FD32 fido di Sigma');
