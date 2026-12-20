@@ -93,6 +93,35 @@ class Fase3Test(unittest.TestCase):
                     self.assertNotIn("888888", source)
                     self.assertNotIn('"libro"', source)
 
+    def test_scelte_per_missione_e_vision(self):
+        uid, c = prepare("fase3-operativa", scenario())
+        page = c.get("/vuoto/magazzino-5-0/robot?contesto=1")
+        self.assertNotIn("Azzera esercizio", page.get_data(as_text=True))
+        csrf = re.search(r'"csrf":\s*"([^"]+)"', page.get_data(as_text=True)).group(1)
+        headers = {"X-CSRF": csrf}
+        robot = c.get("/api/warehouse5/consulente/robot/contesto").json
+        url = "/api/warehouse5/consulente/robot/risultato"
+        data = {"data": robot["contesto"]["data"], "firma": robot["firma"],
+                "risultato": copy.deepcopy(robot["proposta"])}
+        data["risultato"]["piano"][0]["destinazione"] = "F-02"
+        r = c.post(url, json=data, headers=headers)
+        self.assertEqual(r.status_code, 422)
+        self.assertIn("01-04-1", r.json["error"])
+        data["risultato"] = copy.deepcopy(robot["proposta"])
+        data["firma"] = "é" * 64
+        self.assertEqual(c.post(url, json=data, headers=headers).status_code, 409)
+        vision = c.get("/api/warehouse5/consulente/vision/contesto").json
+        vdata = {"data": vision["contesto"]["data"], "firma": vision["firma"],
+                 "risultato": copy.deepcopy(vision["proposta"])}
+        vdata["risultato"]["piano"][0]["peso_lordo"] = 251
+        vu = "/api/warehouse5/consulente/vision/risultato"
+        self.assertEqual(c.post(vu, json=vdata, headers=headers).status_code, 422)
+        vdata["risultato"]["piano"][0]["decisione"] = "ferma"
+        self.assertEqual(c.post(vu, json=vdata, headers=headers).status_code, 200)
+        with app.app_context():
+            saved = W5ConsulenzaRisultato.query.filter_by(utente_id=uid).one()
+            self.assertEqual(json.loads(saved.risultato)["piano"][0]["decisione"], "ferma")
+
     def test_signature_count_and_erp_are_protected(self):
         s = scenario()
         uid, c = prepare("fase3-signed", s)

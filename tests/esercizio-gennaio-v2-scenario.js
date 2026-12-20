@@ -4,6 +4,11 @@ const fs = require('fs'), path = require('path');
 const T = require('./esercizio-gennaio-v2.js');
 const {apri, fai, bene, motore, rfTutti, ok, S, lab, salva} = T;
 const PF = T.PROFILO.p;
+// Fase 3: fotografie di sola lettura, immediatamente PRIMA dell'operazione
+// che il consulente deve preparare; le transazioni e gli assert restano identici.
+const consulenze = [];
+function foto(nome,data) { consulenze.push({nome,data,stato:JSON.parse(JSON.stringify(S()))}); }
+
 ok(T.PROFILO.r.length === 0, 'variante ' + T.VARIANTE + ' ammessa a Gennaio V2: ' + T.PROFILO.r.join(' | '));
 const W = () => T.w();
 // Fase 2: l'ordine in cui il collaudo spunta i passi deve essere l'ordine della guida (calendario): si registra e si controlla alla fine
@@ -125,13 +130,13 @@ bene(fai('tr', {udc: u30, a: '03-04-1', motivo: 'riordino della corsia 01', data
 rfTutti('2027-01-13', 'TRASF', 1); fatto('conferma lo spostamento');
 apri('erp_innovazione', 'slotting'); bene(fai('sl', {data: '2027-01-13'}), 'slotting'); fatto('Slotting');
 S().wm.compiti.filter(t => t.tipo === 'TRASF' && /slotting/.test(t.motivo || '') && t.creato >= '2027').forEach(t => dice('Slotting', t.a));
-rfTutti('2027-01-13', 'TRASF'); fatto('trasferimenti dello slotting');
+foto('asrs','2027-01-13'); rfTutti('2027-01-13', 'TRASF'); fatto('trasferimenti dello slotting');
 // ── 13/01 · reintegro: 01-04-1, vicino alla baia, diventa il posto di picking delle TR-STD ──
 apri('erp_magazzino', 'monitor'); nonAncora('w5v2-rep01');
 motore(() => W().WM4.salvaRegolaReintegro({ubic: '01-04-1', mat: 'TR-STD', minimo: '0', massimo: '50'}), 'regola min/max'); fatto('w5v2-rep01');
 { const pr = W().WM4.proposteReintegro('2027-01-13').find(x => x.ubic === '01-04-1'); ok(pr && pr.proposta.length === 1 && pr.quantita === 50, 'proposta: 1 pallet intero da 50 TR-STD'); }
 motore(() => W().WM4.creaReintegro({ubic: '01-04-1', data: '2027-01-13'}), 'missione di reintegro'); fatto('w5v2-rep02');
-rfTutti('2027-01-13', 'TRASF', 1); fatto('w5v2-rep03');
+foto('robot','2027-01-13'); rfTutti('2027-01-13', 'TRASF', 1); fatto('w5v2-rep03');
 ok(S().giacenze['TR-STD'] === 280, 'il reintegro non cambia la giacenza: 280 TR-STD');
 // ── ondate: Beta e Delta ──
 apri('erp_innovazione', 'ondate'); bene(fai('mo', {ondate: 'si', crossDock: 'no'}), 'ondate attive'); fatto('Attiva il prelievo a ondate');
@@ -139,7 +144,7 @@ const og = r => S().ordini.find(o => o.rif === r).numero;
 apri('erp_vendite', 'consegne'); bene(fai('vl', {ordine: og('BETA-GEN'), data: '2027-01-14'}), 'VL Beta'); fatto('consegna per Beta');
 bene(fai('vl', {ordine: og('DELTA-GEN'), data: '2027-01-14'}), 'VL Delta'); fatto('consegna per Delta');
 apri('erp_innovazione', 'ondate'); bene(fai('on', {data: '2027-01-14'}), 'ondata'); fatto('Rilascia l’ondata');
-dice('Rilascia l’ondata', S().wm.ondateRilasciate.slice(-1)[0].compiti.length + ' compiti PICK'); rfTutti('2027-01-14', 'PICK', 6); fatto('preleva i 6 pallet');
+dice('Rilascia l’ondata', S().wm.ondateRilasciate.slice(-1)[0].compiti.length + ' compiti PICK'); foto('picking','2027-01-14'); rfTutti('2027-01-14', 'PICK', 6); fatto('preleva i 6 pallet');
 const cons = r => S().consegne.find(c => c.ordine === og(r)).numero;
 apri('erp_spedizione', 'imballi');
 bene(fai('ib', {imballo: 'EUR', lung: '120', larg: '80', alt: '15', tara: '25', portata: '1000', impilabile: 'si', sopra: '700'}), 'misure EUR');
@@ -155,7 +160,7 @@ bene(fai('ps', {trasporto: tr, veicolo: 'MOTRICE', criterio: 'fermate'}), 'piano
 apri('erp_spedizione', 'trasporti'); nonAncora('w5v2-pod01');
 { const a = W().SP4.tmsAnteprima({trasporto: tr, data: '2027-01-15', ora: '14:30', sequenza: 'C100, C200', kmTratte: '38; 52; 61'}); 
   motore(() => W().SP4.tmsSalvaPiano({trasporto: tr, data: '2027-01-15', ora: '14:30', sequenza: 'C100, C200', kmTratte: '38; 52; 61', firma: a.firma}), 'giro TMS'); }
-fatto('w5v2-pod01');
+fatto('w5v2-pod01'); foto('yard','2027-01-15');
 for (const x of S().sped.colli.filter(c => c.consegna === cons('BETA-GEN'))) { apri('erp_magazzino', 'rf'); lab().querySelector('.rf-schede button[data-s="carico"]').click(); lab().querySelector('#rf-data').value = '2027-01-15'; invio('rf-sscc', x.sscc); salva(); }
 fatto('RF Carico');
 apri('erp_innovazione', 'rfid'); bene(fai('rf', {trasporto: tr, data: '2027-01-15'}), 'varco RFID'); fatto('Varco RFID');
@@ -202,7 +207,7 @@ fatto('w5v2-cyc01');
 { const d = S().wm.inventari.slice(-1)[0]; ok(d.righe.length === 1 && d.righe[0].ubic === PF.ubicKit && d.righe[0].libro === PF.kitW100, 'una riga: ' + PF.kitW100 + ' kit in ' + PF.ubicKit + ' → ' + JSON.stringify(d.righe.map(r => [r.ubic, r.mat, r.libro]))); }
 const ncy = S().wm.inventari.slice(-1)[0].numero;
 motore(() => CY().activate({numero: ncy, operatore: 'Responsabile magazzino', data: '2027-01-21'}), 'attiva');
-motore(() => CY().count({numero: ncy, data: '2027-01-21', contatore: 'Allieva', r0: String(PF.kitW100 - 1)}), 'conta cieca');
+foto('drone','2027-01-21'); motore(() => CY().count({numero: ncy, data: '2027-01-21', contatore: 'Allieva', r0: String(PF.kitW100 - 1)}), 'conta cieca');
 ok(S().wm.inventari.slice(-1)[0].stato === 'riconta', 'manca un kit: riconta obbligatoria');
 motore(() => CY().count({numero: ncy, data: '2027-01-21', contatore: 'Secondo operatore', r0: String(PF.kitW100 - 1)}), 'riconta'); fatto('w5v2-cyc02');
 motore(() => CY().approve({numero: ncy, approvatore: 'Capo reparto', data: '2027-01-21', motivo: 'kit usato a Dicembre per riparare una transenna senza registrare il prelievo'}), 'approvazione');
@@ -219,9 +224,9 @@ apri('erp_vendite', 'consegne'); nonAncora('w5v2-cross01'); bene(fai('vl', {ordi
 rfTutti('2027-01-21', 'PICK', 1); fatto('w5v2-cross02');
 ok(!W().WM4.aperti().length, 'nessuna messa a scaffale: le 19 transenne non hanno mai toccato uno scaffale');
 apri('erp_innovazione', 'ondate'); bene(fai('mo', {ondate: 'no', crossDock: 'no'}), 'cross-docking spento');
-apri('erp_spedizione', 'imballo'); bene(fai('im', {consegna: cons('BAU-ALPEN-GEN'), imballo: 'EUR', perCollo: '50', data: '2027-01-21'}), 'imballo Bau Alpen');
+apri('erp_spedizione', 'imballo'); bene(fai('im', {consegna: cons('BAU-ALPEN-GEN'), imballo: 'EUR', perCollo: '50', data: '2027-01-21'}), 'imballo Bau Alpen'); foto('vision','2027-01-21');
 apri('erp_spedizione', 'trasporti'); bene(fai('vt', {consegne: cons('BAU-ALPEN-GEN'), vettore: 'V20', targa: 'EF789GH', autista: 'Karl Beispiel', porto: 'franco', data: '2027-01-22'}), 'VT Bau Alpen');
-const tb = S().sped.trasporti.slice(-1)[0].numero;
+const tb = S().sped.trasporti.slice(-1)[0].numero; foto('yard','2027-01-22');
 for (const x of S().sped.colli.filter(c => c.consegna === cons('BAU-ALPEN-GEN'))) { apri('erp_spedizione', 'trasporti'); bene(fai('ca', {sscc: x.sscc, data: '2027-01-22'}), 'carico Bau Alpen'); }
 apri('erp_spedizione', 'trasporti'); bene(fai('pt', {trasporto: tb, data: '2027-01-22'}), 'partenza Bau Alpen'); fatto('w5v2-cross03');
 apri('erp_spedizione', 'ddt'); const IN = () => W().W5_INTERNATIONAL;
@@ -253,7 +258,7 @@ apri('erp_magazzino', 'depositi'); bene(fai('er', {trasferimento: ubn, qta: '', 
 // ── inventario ──
 apri('erp_inventario', 'documenti'); bene(fai('in', {tipo: 'ubicazioni', selezione: 'F-01, F-03, ' + PF.ubicKit, tolleranza: '10', data: '2027-01-27'}), 'LI01N'); fatto('LI01N'); ok(S().wm.inventari[S().wm.inventari.length - 1].righe.map(r => r.ubic + ':' + r.libro).join(' ') === 'F-01:0 F-03:' + PF.dopoTerzista + ' ' + PF.ubicKit + ':0', 'documento d’inventario come dice la guida');
 const di = S().wm.inventari.length - 1;
-apri('erp_inventario', 'documenti'); fai('ia', {data: '2027-01-27'}); fatto('Attiva l’inventario');
+apri('erp_inventario', 'documenti'); fai('ia', {data: '2027-01-27'}); fatto('Attiva l’inventario'); foto('drone','2027-01-27');
 apri('erp_magazzino', 'rf'); lab().querySelector('.rf-schede button[data-s="inventario"]').click(); invio('rf-inv', 'F-01');
 { const d = S().wm.inventari[di]; d.righe.forEach((r, k) => { const c = lab().querySelector('#rf-c' + k); if (c) c.value = String(r.libro); }); lab().querySelector('#rf-conta').click(); salva(); }
 fatto('RF Inventario');
@@ -278,6 +283,9 @@ ok(T.passi().slice(2).filter(p => p.pannelloAutomatico && p.gennaioV2 === undefi
 const out = process.env.MSA_GENNAIO_V2_FINALE;
 if (out) fs.writeFileSync(out, JSON.stringify({prima, dopo: S()}));
 { const ps = T.passi(); for (let k = 1; k < sequenza.length; k++) if (sequenza[k] < sequenza[k - 1]) ok(false, 'ordine: «' + ps[sequenza[k]].titolo + '» (' + ps[sequenza[k]].data + ') viene fatto dopo «' + ps[sequenza[k - 1]].titolo + '» (' + ps[sequenza[k - 1]].data + ') ma nella guida viene prima'); }
+const verify = require('child_process').spawnSync(process.env.PYTHON || 'python3', ['-m','tests.w5_consulente_scenario'], {input:JSON.stringify(consulenze),encoding:'utf8',maxBuffer:10*1024*1024});
+ok(verify.status===0, 'consulenti sulle fotografie reali: ' + verify.stdout + verify.stderr);
+if(verify.status===0)console.log(verify.stdout.trim());
 const {controlli, errori} = T.fine();
 console.log((errori ? '✗ ' : '✓ ') + 'Gennaio V2 dai saldi reali di Dicembre [' + T.VARIANTE + ']: ' + controlli + ' controlli, ' + errori + ' errori');
 process.exit(errori ? 1 : 0);

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ simulatore.titolo }} · Consulenza Gennaio V2</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#162c3c;font:16px/1.5 system-ui,sans-serif}
+header{background:#18354b;color:white;padding:18px max(16px,calc((100% - 1120px)/2));}
+h1{font-size:clamp(20px,3vw,30px);margin:0 0 6px}header a{color:#ffd277}
+main{max-width:1120px;margin:auto;padding:16px}button,input,select{font:inherit}
+#w5-consulente{display:grid;gap:14px} .w5-card{border:1px solid #cbd6df;background:white;padding:16px;border-radius:10px;overflow-wrap:anywhere}
+.w5-card h2,.w5-card h3{margin:0 0 10px}.w5-card p{margin:6px 0 12px}.w5-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+.w5-row{border:1px solid #cbd6df;border-left:4px solid #185d80;border-radius:8px;padding:12px;background:#f8fafc}.w5-row dl{display:grid;grid-template-columns:minmax(90px,1fr) 1.1fr;gap:4px 8px;margin:0;font-size:14px}.w5-row dd{margin:0;font-weight:600}
+.w5-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px}
+.w5-form label{display:flex;flex-direction:column;gap:4px;font-weight:600}.w5-form input,.w5-form select{min-width:0;width:100%;padding:8px;border:1px solid #7890a3;border-radius:5px;background:white;color:#162c3c}
+button{border:0;border-radius:6px;padding:10px 15px;background:#185d80;color:white;cursor:pointer}button:disabled{opacity:.5;cursor:default}button.secondary{color:#185d80;background:#e6edf2}
+.w5-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.w5-progress{height:8px;background:#e6edf2;border-radius:8px;overflow:hidden}.w5-progress span{display:block;height:100%;background:#16745b}.w5-feedback{padding:10px;border-radius:6px;background:#edf4f9}.w5-error{background:#fff0eb;color:#8a2918}.w5-ok{background:#e8f6ef;color:#185c3d}
+@media(max-width:600px){main{padding:10px}.w5-card{padding:12px}}
+</style>
+</head>
+<body><header><h1>{{ simulatore.titolo }}</h1><p>Gennaio V2 · Esercitazione consultiva sui dati salvati nel gestionale</p><a href="{{ torna }}">Magazzino 5.0</a></header>
+<main><section id="w5-consulente" aria-live="polite"><div class="w5-card">Caricamento dei dati reali…</div></section><noscript>Attiva JavaScript per utilizzare il consulente online.</noscript></main>
+<script>window.W5_CONSULENTE={{ cfg|tojson }};</script><script src="{{ url_for('guida.static',filename='warehouse5-consulente.js') }}"></script>
+</body></html>

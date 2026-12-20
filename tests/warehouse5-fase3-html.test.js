@@ -18,19 +18,21 @@ for(const name of ['robot_wms','asrs','smart_picking','yard_management','vision_
 }
 console.log('OK: 6 simulatori senza import/export JSON, file locali o persistenza browser');
 
-const before=[{data:'13/01/2027',titolo:'Reintegro posto di prelievo'},
- {data:'13/01/2027',titolo:'Slotting dei pallet'},
- {data:'14/01/2027',titolo:'Ondata dei prelievi'},
- {data:'15/01/2027',titolo:'Trasporto Beta'},
- {data:'22/01/2027',titolo:'Camion Bau Alpen'},
- {data:'21/01/2027',titolo:'Controllo colli SSCC'},
- {data:'21/01/2027',titolo:'Inventario ciclico'},
- {data:'27/01/2027',titolo:'Inventario ferro'}];
-globalThis.MSA_ESERCIZIO={codice:'magazziniere-5-v2',passi:before};
-globalThis.MSA_GUIDA={versione:'vuoto'};
-const unchanged=JSON.stringify(before);
-require('../app/blueprints/guida/static/esercizi/magazziniere-5-v2-consulenti.js');
-const found=before.map(p=>globalThis.MSA_V2_CONSULENTI.render(p,x=>String(x)));
-assert.deepEqual(found.map(s=>s.includes('Chiedi al consulente')),Array(8).fill(true));
-assert.equal(JSON.stringify(before),unchanged,'Non modificare gli 8 passi, né le loro date');
-console.log('OK: 8 collegamenti nei giorni giusti, nessun passo modificato; sintassi HTML valida');
+// Caricare i 126 passi reali: vietato collegare Vision a inventario o
+// un consulente a documenti già chiusi.
+const context=vm.createContext({console});
+context.window=context;context.globalThis=context;
+const dir=path.join(__dirname,'..','app','blueprints','guida','static','esercizi');
+for(const f of ['magazziniere-5.js','magazziniere-5-v2-gennaio.js','magazziniere-5-v2-operazioni.js','magazziniere-5-v2.js'])
+ vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8'),context);
+const before=JSON.stringify(context.MSA_ESERCIZIO.passi);
+vm.runInContext(fs.readFileSync(path.join(dir,'magazziniere-5-v2-consulenti.js'),'utf8'),context);
+const passi=context.MSA_ESERCIZIO.passi;
+assert.equal(passi.length,126);
+const links=passi.map(p=>({p,html:context.MSA_V2_CONSULENTI.render(p,x=>String(x))})).filter(x=>x.html);
+const unique=new Set(links.flatMap(x=>[...x.html.matchAll(/magazzino-5-0\/(\w+)\?contesto=1&data=([0-9-]+)/g)].map(m=>m[1]+':'+m[2])));
+assert.deepEqual([...unique].sort(),['asrs:2027-01-13','drone:2027-01-21','drone:2027-01-27','picking:2027-01-14','robot:2027-01-13','vision:2027-01-21','yard:2027-01-15','yard:2027-01-22']);
+assert.ok(links.find(x=>x.p.id==='w5v2-cross03').html.includes('/vision?'));
+assert.ok(!links.find(x=>x.p.id==='w5v2-cyc02').html.includes('/vision?'));
+assert.equal(JSON.stringify(passi),before);
+console.log('OK: 8 abbinamenti verificati sui 126 passi effettivi, nessun passo modificato; sintassi HTML valida');

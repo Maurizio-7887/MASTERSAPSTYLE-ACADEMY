@@ -3,9 +3,8 @@
 Solo la tabella delle consulenze registra gli esiti; i motori ERP non vengono modificati.
 """
 from pathlib import Path
-import json
 
-from flask import Blueprint, abort, render_template, url_for, make_response
+from flask import Blueprint, abort, render_template, url_for, make_response, request
 
 from ... import accesso
 from ...pagine import VERSIONI
@@ -60,20 +59,21 @@ def simulatore(versione, nome):
         abort(404)
     u = _autorizzato()
     s = SIMULATORI[nome]
+    if request.args.get("contesto") == "1":
+        from ...accesso import csrf_token
+        from .january_v2_step_routes import _assegnata
+        if not u.docente and not _assegnata(u.id):
+            abort(403, "Il percorso Gennaio V2 non è assegnato.")
+        r = make_response(render_template("warehouse5/consulente.html", simulatore=s,
+            cfg={"nome": nome, "csrf": csrf_token()},
+            torna=url_for("warehouse5.indice", versione=versione)))
+        r.headers["Cache-Control"] = "no-store"
+        return r
     html = (CARTELLA / s["file"]).read_text(encoding="utf-8")
     # Compatibilità dei vecchi test: KEY mantiene il suffisso account, ma
     # salva()/carica() nei sei HTML non usano più alcuna memoria locale.
     utente = "".join(ch for ch in str(getattr(u, "username", "")) if ch.isalnum() or ch in "._-")[:60]
     html = html.replace(f"KEY='{s['chiave']}'", f"KEY='{s['chiave']}_{utente}'", 1)
-    # Nessun salvataggio browser: anche sui PC condivisi non rimangono dati personali.
-    from ...accesso import csrf_token
-    cfg = {"nome": nome, "csrf": csrf_token()}
-    bridge = ('<script>window.W5_CONSULENTE=' +
-              json.dumps(cfg, ensure_ascii=False).replace("<", "\\u003c") +
-              ';</script><script src="' +
-              url_for("guida.static", filename="warehouse5-consulente.js") +
-              '"></script>')
-    html = html.replace("</body>", bridge + "</body>", 1)
     torna = url_for("warehouse5.indice", versione=versione)
     studio = url_for("warehouse5.studio", versione=versione, nome=nome)
     html = html.replace('<div class="info">', f'<div class="info"><a href="{torna}" style="color:#ffd277;font-weight:700">← Magazzino 5.0</a>'
