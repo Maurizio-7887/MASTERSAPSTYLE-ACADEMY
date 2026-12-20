@@ -117,6 +117,8 @@ function apri(bp, pagina) {
   if (memoria) w.localStorage.setItem(CHIAVE, memoria);
   w.confirm = () => true;
   w.LAB_PAGINA = {chiave: CHIAVE, pagina: pagina, slot: 'erp-ft'};
+  // audit della guida luminosa (tests/audit-luce-ragioneria.js): fotografia del lavoro a ogni schermata aperta
+  if (typeof process !== 'undefined' && process.env.MSA_S4_FOTO) fs.appendFileSync(process.env.MSA_S4_FOTO, JSON.stringify({ep: bp + '.' + pagina, stato: memoria}) + '\n');
   LOGICA.concat(['app/blueprints/guida/static/ragioneria.js', 'app/blueprints/' + bp + '/static/' + PAGINE[bp]]).forEach(f => w.eval(R(f)));
   const lab = w.document.getElementById('lab');
   const P = {w, lab, S: () => w.MSA_STATO_CORRENTE(),

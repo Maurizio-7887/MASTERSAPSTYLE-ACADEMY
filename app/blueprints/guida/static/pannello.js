@@ -1181,7 +1181,7 @@
     return parole.length > 1 && parole.every(function (w) { return (' ' + t + ' ').indexOf(' ' + w + ' ') >= 0; }) ? 1 : 0;
   }
   function trovaTesto(d, k, passo) {
-    var best = null, score = 0;
+    var best = null, score = 0, ip = passo ? PASSI.indexOf(passo) : pos; if (ip < 0) ip = pos;
     if (d.modulo && d.fine) {
       // 1) un pulsante che si chiama come l'ultima voce del percorso («Paga la rata», «Versa con F24 (1040)»)
       var nf = normT(d.fine);
@@ -1227,6 +1227,10 @@
       var ne = normT(d.etichetta); if (!ne) return null;
       [].forEach.call(document.querySelectorAll('label'), function (l) {
         var c = l.querySelector('input,select,textarea'); if (!visibileP(c)) return;
+        // una casella già assegnata a un ALTRO punto dello stesso passo non si riusa: «Ore» non deve finire
+        // in «Ore di attrezzaggio» se «Attrezzaggio» l'ha già presa (deve andare in «Ore di lavorazione»)
+        var gia = c.getAttribute('data-msa-g'), mio = E.codice + '-' + ip + '-';
+        if (gia && gia.indexOf(mio) === 0 && gia !== mio + k) return;
         var sp = l.querySelector('span'), t = normT(sp ? sp.textContent : l.textContent); if (!t) return;
         var s = somiglia(t, ne, 4);
         if (s) { s += nelRiquadro(c, d.riquadro); if (s > score) { score = s; best = c; } }
@@ -1246,7 +1250,7 @@
         });
       }
     }
-    if (best) { var id = E.codice + '-' + pos + '-' + k; best.setAttribute('data-msa-g', id); d.sel = '[data-msa-g="' + id + '"]'; }
+    if (best) { var id = E.codice + '-' + ip + '-' + k; best.setAttribute('data-msa-g', id); d.sel = '[data-msa-g="' + id + '"]'; }
     return best;
   }
   function elementoP(d, k) {
@@ -1481,7 +1485,16 @@
       // I controlli CPM con esito di stato non si possono scavalcare con
       // un vecchio flag di sessione: se il dato cambia tornano da correggere.
       // d.ripeti: punto che si rifà a ogni giro (pistola RF: un compito dopo l'altro), quindi non resta spuntato
-      return {d:d,k:k,el:el,fatto: (p.cpmVerificato || d.verificaValore || d.ripeti || (E.codice==='dicembre-magazzino' && /^CO11N: dichiara .* (Taglio|Piegatura|Saldatura)$/.test(p.titolo) && !stati[pos])) ? ok : (ok || !!memP('ok')[key])};
+      // Rete di sicurezza per i punti generati in automatico (luce-automatica): se sulla schermata GIUSTA la casella
+      // non si trova per più di 2,5 secondi (indicazione descrittiva, riga creata solo dopo una lettura RF…), il
+      // suggeritore non resta bloccato su «Non vedo questa schermata»: l'indicazione resta scritta nel pannello e la
+      // luce passa al punto seguente. Il passo si spunta comunque solo quando l'operazione è davvero registrata.
+      var manca = tickPunti.manca || (tickPunti.manca = {}), saltato = false;
+      if (d.auto && !el && d.t !== 'leggi' && !d.soloSeManca && suQuestaPagina(p)) {
+        if (!manca[key]) manca[key] = Date.now();
+        saltato = Date.now() - manca[key] > 2500;
+      } else if (manca[key]) delete manca[key];
+      return {d:d,k:k,el:el,saltato:saltato,fatto: saltato || ((p.cpmVerificato || d.verificaValore || d.ripeti || (E.codice==='dicembre-magazzino' && /^CO11N: dichiara .* (Taglio|Piegatura|Saldatura)$/.test(p.titolo) && !stati[pos])) ? ok : (ok || !!memP('ok')[key]))};
     });
     // Nei passi CPM la scelta del centro e le caselle valgono finché il loro salvataggio è verificato:
     // senza questo, dopo aver salvato 4210 e scelto 4220 il tutor richiedeva di nuovo 4210 (e così via, all'infinito).
@@ -1500,6 +1513,10 @@
       var fatti = elenco.filter(function (x) { return x.fatto; }).length;
       var h2 = '<div class="msa-g-ora"><div class="msa-g-ora-t">🎯 ' + (ora ? 'ORA TOCCA A TE' : 'TUTTI I PUNTI FATTI') + '<small>' + (ora && p.punti[0] && p.punti[0].auto ? 'riga ' + (ora.k + 1) + ' di ' + elenco.length + ' · fatte ' + fatti : 'punto ' + Math.min(fatti + 1, elenco.length) + ' di ' + elenco.length) + '</small></div>' +
         '<div class="msa-g-ora-barra"><span style="width:' + Math.round(fatti / elenco.length * 100) + '%"></span></div>';
+      var saltati = elenco.filter(function (x) { return x.saltato; });
+      if (saltati.length) h2 += '<div class="msa-g-ora-dove">📝 <b>Nella pagina fai anche:</b> ' + saltati.map(function (x) {
+        var v = x.d.testo || x.d.valore; return '«' + esc(x.d.etichetta || x.d.nome || '') + '»' + (v !== undefined && v !== '' ? ': <b>' + esc(v) + '</b>' : '');
+      }).join(' · ') + ' <small>(qui non c’è una sola casella da far brillare: segui l’indicazione)</small></div>';
       if (ora) {
         var d = ora.d;
         h2 += '<button type="button" class="msa-g-sugg-off" title="Per chi non ne ha bisogno: lo puoi riaccendere quando vuoi">🙈 Spegni il suggeritore</button>';
@@ -1693,5 +1710,5 @@
   setInterval(function () { tickPunti(); }, 450);
 
   window.MSA_GUIDA_API = {stati: function () { return esiti(); }, vaiA: vaiA, apri: apri, passo: function () { return pos; },
-    trova: function (d, passo) { return trovaTesto(d, 0, passo); }};   // per i test: la casella che il suggeritore farebbe brillare
+    trova: function (d, passo, k) { return trovaTesto(d, k || 0, passo); }};   // per i test: la casella che il suggeritore farebbe brillare
 })();

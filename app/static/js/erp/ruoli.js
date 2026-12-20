@@ -78,6 +78,23 @@ window.AU4 = (function () {
   }
   if (typeof document !== 'undefined') document.addEventListener('change', function (e) { if (e.target && e.target.id === 'au-barra-ruolo') { imposta({ruolo: e.target.value}); if (window.location && window.location.reload) window.location.reload(); } });
   installa();
+  // Pagine che non usano l'intestazione comune (pistola RF, compiti WMS, ondate…): senza questa riga l'allieva non
+  // poteva cambiare ruolo proprio dove la guida le chiede «Ruolo: Magazziniere». Se le autorizzazioni sono attive e
+  // la barra manca, la si mette in cima alla pagina (solo visualizzazione: il ruolo si salva come sempre al cambio).
+  function barraMancante() {
+    var lab = typeof document !== 'undefined' && document.getElementById('lab');
+    if (!lab || document.getElementById('au-barra-ruolo')) return;
+    var h = ''; try { h = barra(); } catch (e) { return; }
+    if (h) lab.insertAdjacentHTML('afterbegin', h);
+  }
+  if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {
+    var avviaBarra = function () {
+      var lab = document.getElementById('lab'); if (!lab) return;
+      barraMancante();
+      new MutationObserver(function () { barraMancante(); }).observe(lab, {childList: true});
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', avviaBarra); else setTimeout(avviaBarra, 0);
+  }
   if (window.S4UI && !window.S4UI.__au) { var av = window.S4UI.avviso; window.S4UI.avviso = function (s) { return barra() + av(s); }; window.S4UI.__au = true; }
-  return {RUOLI: RUOLI, A: A, imposta: imposta, verifica: verifica, puo: puo, barra: barra, stato: X, installa: installa};
+  return {RUOLI: RUOLI, A: A, imposta: imposta, verifica: verifica, puo: puo, barra: barra, stato: X, installa: installa, barraMancante: barraMancante};
 })();

@@ -36,7 +36,8 @@
     "test:studio": "python3 -m pytest -q -p no:cacheprovider tests/test_studio_privato.py && node tests/studio-app.js",
     "test:warehouse-traditional": "node --test tests/wm_riconfezionamento.test.cjs tests/wm_rf_recupero.test.cjs tests/wm_inventario.test.cjs tests/wm_spedizioni.test.cjs tests/wm_monitor_baie.test.cjs tests/wm_yard_risorse.test.cjs tests/wm_tragitti_slotting.test.cjs tests/wm_flussi.test.cjs tests/wm_control_tower.test.cjs tests/wm_reintegro.test.cjs tests/wm_priorita_picking.test.cjs tests/wm_wave_management.test.cjs tests/wm_staging_spedizioni.test.cjs tests/wm_consolidamento_trasporti.test.cjs tests/wm_tms.test.cjs tests/wm_reverse.test.cjs tests/wm_qm_operativo.test.cjs tests/wm_supplier_quality.test.cjs tests/wm_trace_recall.test.cjs tests/wm_inventory_optimization.test.cjs tests/wm_sop.test.cjs",
     "test:percorso": "node tests/percorso.js",
-    "test:servizi": "node tests/servizi.js && node tests/servizi-caso4-compat.js && python3 -m tests.test_servizi_firenze"
+    "test:servizi": "node tests/servizi.js && node tests/servizi-caso4-compat.js && python3 -m tests.test_servizi_firenze",
+    "test:audit-luce": "rm -f /tmp/msa-foto-s4.jsonl /tmp/msa-foto-dic.jsonl /tmp/msa-foto-rag.jsonl && MSA_S4_FOTO=/tmp/msa-foto-s4.jsonl node tests/s4.js && MSA_S4_FOTO=/tmp/msa-foto-dic.jsonl node tests/esercizio-dicembre-wms.js && MSA_S4_FOTO=/tmp/msa-foto-rag.jsonl node tests/esercizio-ragioneria-wms.js && MSA_S4_FOTO=/tmp/msa-foto-rag.jsonl node tests/esercizio-ragioneria-chiusura.js && node --max-old-space-size=6000 tests/audit-luce-ragioneria.js s4-integrato=/tmp/msa-foto-s4.jsonl dicembre-wms=/tmp/msa-foto-dic.jsonl ragioneria-wms=/tmp/msa-foto-rag.jsonl"
   },
   "devDependencies": {
     "jsdom": "24.1.3"

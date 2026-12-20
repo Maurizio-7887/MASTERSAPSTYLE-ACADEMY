@@ -57,6 +57,9 @@
     nome = String(nome || ''); v = v == null ? '' : String(v);
     // «Data documento e di registrazione» = due caselle con la stessa data
     // «Simula / Verifica, poi Registra documento» = due pulsanti, uno dopo l'altro
+    // «Ruolo» = il menu «👤 Stai lavorando come» della barra in alto (autorizzazioni): non è nel riquadro del modulo
+    if (p.fatto && /^Ruolo$/i.test(nome) && v) return {auto: true, t: 'campo', sel: '#au-barra-ruolo', etichetta: 'Stai lavorando come', nome: 'Ruolo («👤 Stai lavorando come», in alto)',
+      testo: v.split(/\s*[,(]/)[0].trim(), serve: 'Prima di tutto scegli il ruolo in alto, nel menu «👤 Stai lavorando come»: l’ERP ti lascia fare solo le operazioni permesse a quel ruolo (' + v + ').'};
     if (/^(Pulsante|Premi|Poi premi)$/i.test(nome) && /,\s*poi\s+/i.test(v)) return v.split(/,\s*poi\s+/i).map(function (x) { return daCampo(p, nome, x.replace(/^premi\s+/i, '')); });
     if (p.fatto && /^Data documento e di registrazione$/i.test(nome)) return [daCampo(p, 'Data documento', v), daCampo(p, 'Data registrazione', v)];
     // testo libero da SCRIVERE (testata, descrizione, causale): anche se è lungo è una casella da compilare, non da leggere
@@ -66,8 +69,15 @@
       var b = v.split(/[;:—]| NON |→/)[0].trim();
       return {auto: true, t: 'pulsante', nome: b, bottone: b, serve: 'Premi «' + b + '» una volta sola: è lui che registra.' + (v.length > b.length ? ' (' + v + ')' : '')};
     }
-    if (!p.fatto || v.length > 45 || /[;=«]|^(vuoto|quell[ao]|prima|il |la |le |lo |gli |dal |no$|sì$)/i.test(v) || /\s\(/.test(v) && !/^[A-Z0-9-]+\s/.test(v))
+    // indicazioni descrittive («uno alla volta, tutti e quattro», «3 colli: 50 · 50 · 20», «200 kg il 04/08»): da leggere,
+    // non un valore da scrivere in una casella (prima finivano anche in caselle data o in menu che non le contengono)
+    if ((/^Ordini$/i.test(nome) || /,\s+\D|\s·\s|:\s|\balla volta\b|\s(il|dal|al)\s\d/i.test(v)) && !/^[\d.,]+$/.test(v))
+      return {auto: true, t: 'leggi', etichetta: nome, nome: nome + ': ' + v, serve: nome + ': ' + v};
+    if (!p.fatto || v.length > 45 || /[;=«]|^(vuoto|quell[ao]|prima|il |la |le |lo |gli |i |tutti |tutte |dal |no$|sì$)/i.test(v) || /\s\(/.test(v) && !/^[A-Z0-9-]+\s/.test(v))
       return {auto: true, t: 'leggi', etichetta: nome, nome: nome + ': ' + v, serve: nome};
+    // «300 (oppure vuoto)»: si scrive il numero, la parentesi resta come spiegazione
+    var np = /^([\d.,]+)\s+\((.+)\)$/.exec(v);
+    if (np) return {auto: true, t: 'campo', etichetta: nome, nome: nome, valore: np[1], serve: nome + ': ' + v};
     return {auto: true, t: 'campo', etichetta: nome, nome: nome, valore: iso(v), serve: nome + ': ' + v};
   }
 
@@ -90,7 +100,7 @@
     // passo di sola lettura (si spunta a mano): niente caselle da compilare, solo cose da guardare
     if (!p.fatto) out.forEach(function (d) { if (d.t === 'campo') { d.t = 'leggi'; d.nome = d.etichetta + (d.valore !== undefined ? ': ' + d.valore : d.testo ? ': ' + d.testo : ''); } });
     // operazione senza il nome del pulsante: brilla il pulsante principale del riquadro dove stanno le caselle
-    if (p.fatto && !out.some(function (d) { return d.t === 'pulsante'; }) && out.some(function (d) { return d.etichetta; }))
+    if (p.fatto && !out.some(function (d) { return d.t === 'pulsante'; }) && out.some(function (d) { return d.etichetta && d.t === 'campo'; }))
       out.push({auto: true, t: 'pulsante', modulo: true, fine: fine, riquadro: fine, nome: 'il pulsante che registra', serve: 'È il pulsante blu in fondo allo stesso riquadro delle caselle qui sopra: premilo una volta sola.'});
     if (!out.length) out.push({auto: true, t: 'leggi', nome: p.titolo, serve: 'Leggi «Cosa devi vedere» qui sotto, poi premi «✓ Fatto».'});
     return out;

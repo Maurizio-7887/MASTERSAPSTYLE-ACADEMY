@@ -18,6 +18,7 @@ function apri(bp, pagina, query) {
   if (memoria) w.localStorage.setItem(CHIAVE, memoria);
   w.confirm = () => true;
   w.LAB_PAGINA = {chiave: CHIAVE, pagina: pagina, slot: 'erp-ft'};
+  if (process.env.MSA_S4_FOTO) require('fs').appendFileSync(process.env.MSA_S4_FOTO, JSON.stringify({ep: bp + '.' + pagina, stato: memoria}) + '\n');   // audit della guida luminosa
   LOGICA.concat(['app/blueprints/' + bp + '/static/' + PAGINE[bp]]).forEach(f => w.eval(R(f)));
   w.MSA_GUIDA = {esercizio:'dicembre-wms', chiave:CHIAVE, versione:'vuoto', url:{}};
   w.eval(R('app/blueprints/guida/static/esercizi/dicembre-wms-legacy.js'));

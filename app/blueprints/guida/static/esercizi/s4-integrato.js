@@ -550,4 +550,101 @@
       ];
     }
   });
+
+  // AUDIT 20/12/2026 (tests/audit-luce-ragioneria.js): in questi passi la luce automatica non trovava la casella
+  // giusta (righe numerate o descrittive, quattro tassi nello stesso modulo, il ruolo nella barra in alto, due
+  // moduli con le stesse etichette nella stessa pagina). Qui indichiamo il modulo esatto. Titoli, controlli di
+  // completamento e dati del caso restano quelli di prima.
+  function ruolo(v, perche) {
+    return {t: 'campo', sel: '#au-barra-ruolo', nome: 'Ruolo («👤 Stai lavorando come», in alto)', testo: v,
+      serve: perche || 'Prima scegli il ruolo in alto: l’ERP lascia fare a ogni ruolo solo le sue transazioni (separazione dei compiti).'};
+  }
+  function leggi(nome, perche) { return {t: 'leggi', nome: nome, serve: perche}; }
+  var ESATTI = {
+    'CK24: marca e rilascia i nuovi standard': [
+      campo('#cr-data', 'Data di rilascio', '2027-02-01', 'Dal 1° febbraio il costo standard nuovo valorizza magazzino e produzione.'),
+      premi('[data-prefisso="cr"] [data-azione="marca"]', 'Marca tutte le stime calcolate', 'Prima si «marca»: le stime calcolate diventano candidate a costo standard.'),
+      registra('cr', 'Rilascia')],
+    'CKMLCP: chiusura del Material Ledger': [
+      campo('#cm-periodo', 'Periodo', '2027-02', 'Il mese da chiudere: le differenze di prezzo di febbraio vanno sui materiali e sul venduto.'),
+      campo('#cm-data', 'Data', '2027-02-28', 'Ultimo giorno del mese chiuso.'),
+      registra('cm', 'Esegui la chiusura')],
+    "Crea il documento d'inventario a rotazione (classe A)": [
+      campo('#in-tipo', 'Tipo', 'rotazione', 'A rotazione si contano a turno solo alcuni articoli, non tutto il magazzino.'),
+      campo('#in-selezione', 'Classe ABC', 'A', 'Si parte dagli articoli di classe A: quelli di valore più alto.'),
+      campo('#in-tolleranza', 'Tolleranza di riconta (€)', '20', 'Sotto i 20 € di differenza non si riconta: non conviene.'),
+      campo('#in-data', 'Data', '2027-03-10', 'Il giorno della conta.'),
+      registra('in', 'Crea documento')],
+    'Maggio — imballo delle due consegne': [
+      leggi('Una consegna alla volta: Beta in 3 colli (50 · 50 · 20), poi Delta in 1 collo da 20', 'Ogni collo riceve il suo SSCC: è l’etichetta che il trasportatore leggerà.'),
+      registra('im', 'Crea i colli (SSCC)')],
+    'OB08: inserisci i tassi del dollaro': [campo('#tx-valuta', 'Valuta', 'USD', 'I tassi sono del dollaro USA.')].concat(
+      [['2027-07-01', '1,10'], ['2027-07-20', '1,08'], ['2027-07-25', '1,09'], ['2027-07-31', '1,12']].reduce(function (a, r) {
+        return a.concat([campo('#tx-data', 'Valido dal', r[0], 'Un tasso per ogni giorno di cui hai bisogno: fatture, incasso e fine mese.'),
+          campo('#tx-tasso', '1 EUR = … USD', r[1], '1 euro vale ' + r[1] + ' dollari quel giorno.'),
+          premi('[data-prefisso="tx"] [data-azione="tx"]', 'Salva tasso', 'Salva questo tasso, poi inserisci il successivo.')]);
+      }, [])),
+    'Approvvigiona la linea: 200 kg di ferro': [
+      ruolo('🏭 Capo reparto produzione'),
+      campo('#sg-kg', 'Ferro kg', '200', 'Il fabbisogno dell’ordine delle transenne alte.'),
+      campo('#sg-data', 'Data', '2027-08-04', 'Il giorno in cui la linea deve avere il ferro.'),
+      registra('sg', 'Crea compiti (FIFO)')],
+    'RF: porta il ferro alla linea': [
+      ruolo('👷 Magazziniere', 'La pistola RF la usa il magazziniere.'),
+      leggi('Nella pistola apri «📦 Compiti» e conferma il compito di approvvigionamento verso PSA-L1', 'Il ferro si sposta fisicamente solo quando il magazziniere conferma il compito.')],
+    '261, CO11N e 101: le 20 transenne alte': [
+      ruolo('🏭 Capo reparto produzione'),
+      campo('#pr-kg', 'Quantità del componente (ferro kg)', '200', '261: il ferro esce dal magazzino e va sull’ordine di produzione.'),
+      campo('#pr-data', 'Data', '2027-08-04', 'Il giorno del prelievo.'),
+      registra('pr', 'Registra prelievo'),
+      campo('#cf-attrezzaggio', 'Ore di attrezzaggio', '3', 'CO11N: il tempo per preparare la macchina.'),
+      campo('#cf-ore', 'Ore di lavorazione', '16', 'Il tempo di lavoro sui pezzi.'),
+      campo('#cf-data', 'Data', '2027-08-05', 'Il giorno della conferma.'),
+      registra('cf', 'Conferma'),
+      campo('#en-qta', 'Pezzi', '20', '101: le transenne finite entrano a magazzino.'),
+      campo('#en-data', 'Data', '2027-08-05', 'Il giorno dell’entrata.'),
+      registra('en', 'Registra entrata')],
+    'Conferma automatica: Delta ora ha 30 su 30': [
+      leggi('Ordine di Delta: ora confermati 30 su 30', 'All’entrata di produzione il sistema riassegna la disponibilità (V_V2) a chi ha ordinato prima.')],
+    'VA01 G2: richiesta di nota di credito per Delta': [
+      ruolo('📝 Addetto vendite'),
+      leggi('Fattura di riferimento: quella di Delta (menu «Con riferimento alla fattura» del riquadro abbuono)'),
+      campo('#ab-importo', 'Abbuono (imponibile €)', '200', 'Lo sconto riconosciuto a Delta per le 2 transenne graffiate.'),
+      campo('#ab-motivo', 'Motivo', '2 transenne graffiate', 'Il motivo resta nel documento e spiega la nota di credito.'),
+      campo('#ab-data', 'Data', '2027-08-09', 'Il giorno della richiesta.'),
+      registra('ab', 'Crea richiesta')],
+    'Approva la richiesta e emetti la nota di credito': [
+      ruolo('💳 Responsabile crediti', 'Approva chi non l’ha chiesta: il responsabile crediti.'),
+      registra('ap', 'Togli il blocco fatturazione'),
+      ruolo('📝 Addetto vendite', 'La nota di credito la emette l’addetto vendite.'),
+      campo('#ng-data', 'Data', '2027-08-09', 'Il giorno della nota di credito.'),
+      registra('ng', 'Crea nota di credito')],
+    'MIGO: prima consegna di 4.000 kg, colata COL-0816': [
+      ruolo('🏬 Capo magazzino'),
+      campo('#mi-qta', 'Quantità contata', '4000', 'Consegna parziale: arriva solo una parte dell’ordine.'),
+      campo('#mi-ddt', 'DDT fornitore', 'AU-0816', 'Il numero del documento di trasporto del fornitore.'),
+      campo('#mi-lotto', 'Lotto / colata', 'COL-0816', 'La colata permette di rintracciare il ferro fino al prodotto finito.'),
+      campo('#mi-danneggiati', 'Di cui danneggiati', '1000', 'Un fascio piegato: va in quarantena, non a scaffale.'),
+      campo('#mi-danno', 'Descrizione del danno', 'fascio piegato in scarico', 'Serve per il reclamo al fornitore.'),
+      campo('#mi-data', 'Data', '2027-08-16', 'Il giorno dell’entrata merci.'),
+      registra('mi', 'Registra entrata')],
+    'Quarantena: rottama il fascio piegato': [
+      ruolo('🏬 Capo magazzino'),
+      leggi('Unità di carico: quella in Q-ZONE (1.000 kg FERRO), nel riquadro «Decisione»'),
+      campo('#dq-motivo', 'Esito del controllo / motivo', 'tubi piegati, non raddrizzabili', 'Il motivo giustifica la rottamazione.'),
+      campo('#dq-data', 'Data', '2027-08-17', 'Il giorno della decisione.'),
+      premi('[data-prefisso="dq"] [data-azione="ro"]', 'Rottama: da buttare (555)', 'Movimento 555: il ferro esce dal magazzino come perdita.')],
+    'Controllo: è integro, sbloccalo e rimettilo a scaffale': [
+      ruolo('🏬 Capo magazzino', 'Lo sblocco lo decide il capo magazzino; dopo, la messa a scaffale la fa il magazziniere con la pistola.'),
+      campo('#dq-motivo', 'Esito del controllo / motivo', 'controllato: integro', 'Scrivi l’esito del controllo.'),
+      campo('#dq-data', 'Data', '2027-08-19', 'Il giorno del controllo.'),
+      premi('[data-prefisso="dq"] [data-azione="sb"]', 'Sblocca: è buona (343)', 'Movimento 343: la merce torna disponibile.'),
+      leggi('Poi come 👷 Magazziniere, nella pistola RF, conferma il compito che la rimette a scaffale')],
+    'Calcola le paghe da luglio a dicembre': [ruolo('🧾 Addetto paghe')].concat(
+      ['2027-07', '2027-08', '2027-09', '2027-10', '2027-11', '2027-12'].reduce(function (a, m) {
+        return a.concat([campo('#ca-periodo', 'Periodo', m, 'Un mese alla volta, in ordine: ogni cedolino riparte dai progressivi del mese prima.'),
+          premi('[data-prefisso="ca"] [data-azione="ca"]', 'Calcola i cedolini', 'Calcola i cedolini di questo mese, poi passa al successivo.')]);
+      }, []))
+  };
+  window.MSA_ESERCIZIO.passi.forEach(function (p) { if (ESATTI[p.titolo] && !p.punti) p.punti = ESATTI[p.titolo]; });
 })();
