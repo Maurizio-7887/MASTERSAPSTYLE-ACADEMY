@@ -20,5 +20,12 @@ Base remota esatta: `main` a `6fdd1b07b469c05882a5a41464a09b0ccc92568e` (include
 - `node tests/servizi.js`: 4 casi superati seguendo la guida (33 passi), correzione formativa e cronologia.
 - `node tests/servizi-caso4-compat.js`: stato precedente riaperto senza perdite, caso 4 completabile, passi 1–3 invariati.
 - `node tests/percorso.js`: 43 controlli.
-- Test browser `tests/browser_amministrazione5.py` e workflow dedicato: login allievo temporaneo, PC e telefono, quattro immagini, click e ritorni, layout della sola pagina nuova, assenza errori console; screenshot come artifact. Chromium locale non eseguibile: `/usr/lib/chromium/chromium` mancante, quindi esito remoto da verificare. Non dichiarare verde finché il workflow non completa. Il collaudo non ricertifica tutti i moduli in tutte le risoluzioni.
+- Test browser `tests/browser_amministrazione5.py` e workflow dedicato: login allievo temporaneo, PC e telefono, quattro immagini, click e ritorni, layout della sola pagina nuova, assenza errori console; screenshot come artifact. Chromium locale non eseguibile: `/usr/lib/chromium/chromium` mancante, collaudo remoto terminato con successo (vedi sotto). Il collaudo non ricertifica tutti i moduli in tutte le risoluzioni.
 - Anteprima HTML autonoma consegnata al docente (grafica resa dal template Flask, immagini inline, pannelli dimostrativi; nessun dato, nessuna richiesta server). Non è un sito pubblicato né un esercizio operativo.
+
+## Verifica remota conclusa
+
+- `node tests/guida-completa.js`: 3.374 controlli su 412 passi; poi `PYTHONPATH=. python3 tests/test_guida_completa.py`: 239 controlli superati (i file generati mancanti sono stati prodotti dal collaudo, non modificando fixture).
+- GitHub Actions [run 50692455754](https://github.com/Maurizio-7887/MASTERSAPSTYLE-ACADEMY/actions/runs/50692455754), commit `40fd7f9df0287487e6e08a7ed99458f4c0d2d49b`: **success**. Chromium headless, PC 1366×768 e telefono 390×844, quattro immagini caricate, otto accessi e otto ritorni, assenza di errori JS in console e overflow orizzontale nella pagina nuova.
+- [Artifact delle dieci schermate](https://github.com/Maurizio-7887/MASTERSAPSTYLE-ACADEMY/actions/runs/50692455754/artifacts/17392987494). Controllo visivo: sul PC griglia 2×2, sul telefono colonna singola, testo leggibile e pulsanti visibili; quattro colori e immagini originali. Le schermate dei moduli documentano il raggiungimento degli accessi, non un nuovo collaudo integrale delle operazioni.
+- Resta la revisione di Claude prima di un eventuale rilascio. Nessun aggiornamento del sito di produzione.
