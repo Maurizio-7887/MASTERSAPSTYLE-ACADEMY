@@ -31,7 +31,8 @@ for url in ("/", "/vuoto/"):
         assert c.get(target).status_code == 200, target
     course_page = c.get("/vuoto/magazziniere").get_data(as_text=True)
     assert 'id="tile-lezioni"' in course_page and "Indice delle lezioni" not in course_page
-    assert 'id="mappa"' in course_page and 'id="apri-simulatore-erp"' in course_page
+    assert 'id="mappa"' not in course_page and 'id="apri-simulatore-erp"' in course_page
+    assert 'id="mappa"' in c.get("/vuoto/magazziniere?tappa=3").get_data(as_text=True)
     theory_page = c.get("/vuoto/magazziniere?lezione=fondamenti").get_data(as_text=True)
     assert "Indice delle lezioni" in theory_page and 'id="mappa"' not in theory_page
     assert 'id="torna-al-corso"' in theory_page and 'id="apri-simulatore-erp"' in theory_page
