@@ -95,3 +95,6 @@ from . import final_exam_routes  # noqa: E402,F401
 
 # Validazione dei 44 passi sul server, soltanto dopo assegnazione V2.
 from . import january_v2_step_routes  # noqa: E402,F401
+
+# Pannello docente V2 e riapertura delle prove, separato dal progresso storico.
+from . import january_v2_teacher  # noqa: E402,F401

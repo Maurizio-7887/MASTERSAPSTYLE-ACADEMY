@@ -160,6 +160,19 @@ class W5GennaioBase(db.Model):
     creato = db.Column(db.DateTime, default=adesso, nullable=False)
 
 
+class W5GennaioRiapertura(db.Model):
+    """Richiesta docente: si rifa SOLO la prova del passo successivamente."""
+    __tablename__ = "w5_gennaio_riapertura"
+    id = db.Column(db.Integer, primary_key=True)
+    utente_id = db.Column(db.Integer, db.ForeignKey("utente.id", ondelete="CASCADE"),
+                          nullable=False, index=True)
+    docente_id = db.Column(db.Integer, db.ForeignKey("utente.id"), nullable=False)
+    passo = db.Column(db.String(80), nullable=False, index=True)
+    base = db.Column(db.Text, nullable=False)
+    motivo = db.Column(db.String(500), nullable=False)
+    creato = db.Column(db.DateTime, default=adesso, nullable=False)
+
+
 class W5GennaioTentativo(db.Model):
     """Traccia append-only dei controlli, anche quando il risultato è negativo."""
     __tablename__ = "w5_gennaio_tentativo"

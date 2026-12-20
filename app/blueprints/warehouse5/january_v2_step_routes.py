@@ -4,7 +4,7 @@ import json
 from flask import abort, jsonify, request
 
 from ...accesso import csrf_valido
-from ...db import (StatoLavoro, W5GennaioBase, W5GennaioTentativo,
+from ...db import (StatoLavoro, W5GennaioBase, W5GennaioTentativo, W5GennaioRiapertura,
                    Impostazione, db)
 from . import bp, _autorizzato
 from .january_v2_activation import NEW, version_key
@@ -30,6 +30,19 @@ def _state(uid):
         return data if isinstance(data, dict) else None
     except (ValueError, TypeError):
         return None
+
+
+def _riferimento_passo(uid, id_passo, base_originale):
+    """Se il docente ha riaperto il passo, richiedi una prova NUOVA da allora."""
+    reopen = (W5GennaioRiapertura.query.filter_by(utente_id=uid, passo=id_passo)
+              .order_by(W5GennaioRiapertura.id.desc()).first())
+    if reopen is None:
+        return base_originale
+    try:
+        snap = json.loads(reopen.base)
+        return snap if isinstance(snap, dict) else base_originale
+    except (TypeError, ValueError):
+        return base_originale
 
 
 @bp.get("/api/warehouse5/january-v2/fasi")
@@ -59,6 +72,14 @@ def january_v2_stato():
     except (ValueError, TypeError):
         return jsonify(error="Fotografia iniziale non leggibile."), 409
     quadro = stato_gennaio(prima, dopo)
+    for item in quadro["passi"]:
+        p = passo(item["id"])
+        before = _riferimento_passo(u.id, p.id, prima)
+        try:
+            item["superato"] = bool(set(p.prova(dopo)) - set(p.prova(before)))
+        except Exception:
+            item["superato"] = False
+    quadro["superati"] = sum(1 for item in quadro["passi"] if item["superato"])
     tentativi = W5GennaioTentativo.query.filter_by(utente_id=u.id).order_by(W5GennaioTentativo.id).all()
     ultimi = {}
     for item in tentativi:
@@ -104,7 +125,8 @@ def january_v2_verifica():
     # azzerare il livello dell'aiuto inviando sempre tentativo=1.
     tentativi = W5GennaioTentativo.query.filter_by(utente_id=u.id, passo=p.id).count()
     numero = tentativi + 1
-    esito = valuta_passo(p.id, prima, dopo, numero, data.get("aiuto", False))
+    prima_passo = _riferimento_passo(u.id, p.id, prima)
+    esito = valuta_passo(p.id, prima_passo, dopo, numero, data.get("aiuto", False))
     db.session.add(W5GennaioTentativo(
         utente_id=u.id, passo=p.id, tentativo=numero,
         superato=bool(esito.superato), livello_aiuto=esito.livello_aiuto

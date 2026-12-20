@@ -1,0 +1,36 @@
+{% extends "academy/base.html" %}
+{% block titolo %}Master Campus — Magazzino 5.0 Gennaio V2 docente{% endblock %}
+{% block contenuto %}
+<h1>Magazzino 5.0 — controllo docente di Gennaio V2</h1>
+<p>Solo allieve assegnate al nuovo percorso. Le registrazioni ERP e le fotografie iniziali restano immutate.</p>
+{% if not allieve %}<p>Nessuna allieva assegnata a Gennaio V2.</p>{% endif %}
+{% for a in allieve %}
+<section id="allieva-{{ a.u.id }}" class="msa-card" style="margin:15px 0;padding:16px">
+  <h2>{{ a.u.nome }} — {{ a.u.username }}</h2>
+  {% set v = a.risultati %}
+  {% if v.errore is defined %}<p style="color:#9e3f2a">{{ v.errore }}</p>{% endif %}
+  <p><b>{{ v.superati }} / {{ v.totale }} passi superati</b> ·
+    {{ v.tentativi or 0 }} tentativi · {{ v.aiuti or 0 }} aiuti richiesti ·
+    {{ ((v.tempo_collegamento_secondi or 0) / 60)|round|int }} minuti di collegamento complessivo all'Academy
+    (può includere altri corsi).
+  </p>
+  <p><a href="{{ url_for('warehouse5.january_v2_piano', uid=a.u.id) }}" target="_blank" rel="noopener">Piano di continuità dai saldi Dicembre</a> ·
+    <a href="{{ url_for('warehouse5.esame_verbale', uid=a.u.id) }}" target="_blank" rel="noopener">Verbale esame (se iniziato)</a></p>
+  {% if v.passi %}
+  <div class="msa-scroll"><table class="msa-tab">
+    <tr><th>Fase e operazione</th><th>Verificata</th><th>Tentativi</th><th>Aiuti</th><th>Ultima verifica</th><th>Riapri per correzione</th></tr>
+    {% for p in v.passi %}
+    <tr>
+      <td>{{ p.fase }} — {{ p.titolo }}</td><td>{{ '✅ Sì' if p.superato else 'Da eseguire' }}</td>
+      <td>{{ p.tentativi }}</td><td>{{ p.aiuti }}</td><td>{{ ora_italiana(p.ultimo) }}</td>
+      <td><form method="post" action="{{ url_for('warehouse5.january_v2_riapri',uid=a.u.id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="passo" value="{{ p.id }}">
+        <input name="motivo" maxlength="500" required placeholder="Perché rifare questa prova" aria-label="Motivazione della riapertura di {{ p.titolo }}">
+        <button type="submit" onclick="return confirm('Riaprire questo passo? Le registrazioni restano, ma servirà una nuova prova.')">Riapri</button>
+      </form></td>
+    </tr>{% endfor %}
+  </table></div>{% endif %}
+</section>
+{% endfor %}
+{% endblock %}

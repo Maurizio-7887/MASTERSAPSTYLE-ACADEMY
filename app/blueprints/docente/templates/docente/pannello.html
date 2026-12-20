@@ -3,6 +3,9 @@
 {% block contenuto %}
 <h1>Pannello docente</h1>
 {% include "docente/_menu.html" %}
+<p><a href="{{ url_for('warehouse5.january_v2_docente', versione='vuoto') }}"
+   style="display:inline-block;background:#126883;color:white;padding:11px 15px;border-radius:8px;font-weight:700">
+   📦 Magazzino 5.0 — report dei 44 passi, aiuti e correzioni Gennaio V2</a></p>
 {% if fico_attivo %}
 <p><a href="{{ url_for('fico_ponte.entra') }}" style="display:inline-block;background:#173d64;color:#fff;padding:10px 15px;border-radius:8px;text-decoration:none;font-weight:700">📘 FI/CO — la mia esercitazione e avanzamento della classe</a></p>
 {% endif %}

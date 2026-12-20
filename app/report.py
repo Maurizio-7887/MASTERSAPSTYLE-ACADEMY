@@ -530,3 +530,61 @@ def esito_automatico(r, nome=""):
         righe += ["", f"Valutazione proposta: {voto} (numeri esatti" + ("" if quadra else ", meno 1 punto per le scritture non quadrate") + ")."]
     righe += ["", "— Correzione generata dal correttore digitale e rivista dal docente. Commento del docente:", ""]
     return "\n".join(righe), voto
+
+# ---------------------------------------------------------------------------
+# Report Warehouse 5.0 — docente; usa soltanto fotografie e stati già salvati.
+# ---------------------------------------------------------------------------
+
+def report_w5_gennaio(uid):
+    """44 passi verificati più tentativi, aiuti, tempo e riaperture docente."""
+    from .db import (StatoLavoro, W5GennaioBase, W5GennaioTentativo,
+                     W5GennaioRiapertura, Sessione, db)
+    from .blueprints.warehouse5.january_v2_validators import stato_gennaio, passo
+    from .blueprints.warehouse5.january_v2_step_routes import _riferimento_passo
+    base = db.session.get(W5GennaioBase, uid)
+    current = StatoLavoro.query.filter_by(utente_id=uid, versione="erp-ft").first()
+    if base is None or current is None:
+        return {"errore": "Fotografia iniziale o gestionale non ancora disponibile",
+                "totale": 44, "superati": 0, "passi": [], "tentativi": 0,
+                "aiuti": 0, "tempo_collegamento_secondi": 0}
+    try:
+        prima, dopo = json.loads(base.base), json.loads(current.dati)
+        if not isinstance(prima, dict) or not isinstance(dopo, dict):
+            raise ValueError("invalid state")
+    except (TypeError, ValueError):
+        return {"errore": "I dati ERP non sono leggibili", "totale": 44,
+                "superati": 0, "passi": []}
+    quadro = stato_gennaio(prima, dopo)
+    rows = (W5GennaioTentativo.query.filter_by(utente_id=uid)
+            .order_by(W5GennaioTentativo.id).all())
+    logs = {}
+    for item in rows:
+        rec = logs.setdefault(item.passo, {"tentativi": 0, "aiuti": 0,
+                                           "ultimo": None})
+        rec["tentativi"] += 1
+        rec["aiuti"] += int(item.livello_aiuto > 0)
+        rec["ultimo"] = item.data
+    reopened = (W5GennaioRiapertura.query.filter_by(utente_id=uid)
+                .order_by(W5GennaioRiapertura.id).all())
+    count_reopens = {}
+    for item in reopened:
+        count_reopens[item.passo] = count_reopens.get(item.passo, 0) + 1
+    for row in quadro["passi"]:
+        p = passo(row["id"])
+        before = _riferimento_passo(uid, p.id, prima)
+        try:
+            row["superato"] = bool(set(p.prova(dopo)) - set(p.prova(before)))
+        except Exception:
+            row["superato"] = False
+        row.update(logs.get(p.id, {"tentativi": 0, "aiuti": 0, "ultimo": None}))
+        row["riaperture"] = count_reopens.get(p.id, 0)
+    quadro["superati"] = sum(int(x["superato"]) for x in quadro["passi"])
+    quadro["tentativi"] = len(rows)
+    quadro["aiuti"] = sum(int(x.livello_aiuto > 0) for x in rows)
+    # Tempo realmente collegato all'Academy (può includere altri corsi).
+    quadro["tempo_collegamento_secondi"] = int(
+        db.session.query(db.func.coalesce(db.func.sum(Sessione.secondi_attivi), 0))
+        .filter(Sessione.utente_id == uid).scalar() or 0
+    )
+    quadro["riaperture"] = len(reopened)
+    return quadro
