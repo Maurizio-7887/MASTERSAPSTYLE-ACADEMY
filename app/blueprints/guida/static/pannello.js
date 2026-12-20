@@ -286,6 +286,7 @@
     if (p.dove.esercizio) url.searchParams.set('esercizio', p.dove.esercizio);
     if (p.dove.sd) url.searchParams.set('sd', p.dove.sd);
     if (p.dove.pp) url.searchParams.set('pp', p.dove.pp);
+    if (E.codice === 'magazziniere-5-v2' && p.dove.query) Object.keys(p.dove.query).forEach(function(k){url.searchParams.set(k,p.dove.query[k]);});
     // La selezione esplicita appartiene alla scheda del corso, non alla
     // sessione condivisa con altre schede del docente.
     if (E.codice === 'magazziniere-5' || E.codice === 'firenze-30' || E.codice === 'dicembre-magazzino' || E.codice === 'dicembre-magazzino-30')
@@ -338,7 +339,7 @@
     var u = urlPasso(p);
     if (!u) return true;
     var a = document.createElement('a'); a.href = u;
-    return a.pathname === location.pathname;
+    return a.pathname === location.pathname && (E.codice !== 'magazziniere-5-v2' || ['vista','w5_lab'].every(function(k){return new URL(a.href).searchParams.get(k) === new URL(location.href).searchParams.get(k);}));
   }
   function vai(p) {
     var u = urlPasso(p);
