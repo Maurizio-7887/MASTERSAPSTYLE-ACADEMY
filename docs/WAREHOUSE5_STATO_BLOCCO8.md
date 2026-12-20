@@ -1,11 +1,10 @@
 # WAREHOUSE 5.0 — STATO BLOCCO 8
 
-- **Ramo esclusivo**: `feature/warehouse-5-block8-chatgpt`.
-- **Tappa in corso**: 6 — attivazione controllata soltanto per nuove allieve, collaudo CI.
-- **Tappe completate**: 1 baseline `4cda8d1`; 2 POST verifica `8bb5552`; 3 guida server `582152a`; 4 Virgilio fasi `98e3edc`; 5 report e riaperture `d6e201c`, tutti con CI verde.
-- **File di questa tappa**: `app/blueprints/warehouse5/january_v2_activation.py`, `app/accesso.py`, `app/blueprints/guida/__init__.py`, `app/blueprints/guida/static/pannello.js`, `app/blueprints/guida/static/esercizi/magazziniere-5-v2.js`, `app/blueprints/guida/static/warehouse5-v2-server.js`, `app/blueprints/warehouse5/january_v2_step_routes.py`, test e workflow.
-- **Realizzato**: flag obbligatoria, consenso solo nuove allieve con Dicembre concluso, nessun progresso V1 iniziato, `piano_continuita.fattibile` con spiegazione ordini scoperti, blocco transazionale per utente, assegnazione stabile e fotografia nello stesso commit, zero reset ERP. La guida si sblocca dall'assegnazione persistente; i primi due passaggi di raccordo hanno prova server.
-- **Test**: stage 5 CI verde; stage 6 in verifica.
-- **Problemi aperti**: le 82 operazioni storiche hanno vincoli di scenario e quantità da verificare end-to-end con l'azienda di Dicembre; tappa 7 deve eseguire regressioni generali, full suite e campioni PostgreSQL.
-- **Prossima azione**: verificare CI tappa 6, poi tappa 7: batterie di test richieste, sistemare anomalie e documentare eventuali blocchi prima di merge.
-- **Sicurezza**: nessun merge, nessun deploy, nessun accesso a dati reali.
+- **Ramo esclusivo**: `feature/warehouse-5-block8-chatgpt`, creato sul commit Claude `55835d6`.
+- **Tappa in corso**: 7 — regressione globale, controlli manuali di integrazione ancora da effettuare.
+- **Tappe completate**: 1 baseline `4cda8d1`; 2 validatore + log `8bb5552`; 3 tutor legato al server `582152a`; 4 Virgilio fasi `98e3edc`; 5 report docente `d6e201c`; 6 attivazione controllata `db8aac2`. CI dedicata verde per ciascuna tappa dopo eventuali correzioni.
+- **File di questa tappa**: `.github/workflows/warehouse5-block8-full.yml`, `docs/WAREHOUSE5_BLOCCO8_COLLAUDO.md`, questo stato.
+- **Test svolti**: le verifiche di tappa 1–6 sono verdi. Workflow completo dei test Python `tests/test_rotte.py`, `test_accessi.py`, `test_warehouse5_*.py`, `test_dicembre_magazzino.py`, `test_magazzino_lezioni.py` e JavaScript `tests/warehouse5-*.test.js` in esecuzione.
+- **Problemi aperti**: l'azienda di Dicembre necessita un test operativo completo delle 82 attività storiche di Gennaio; non abilitiamo ancora il flag di Railway; verificare report in un browser reale e su cellulare.
+- **Prossima azione esatta**: leggere le eventuali tracce CI, correggere regressioni senza toccare fixture o progressi, aggiornare questo file e ripetere la pipeline. A test verdi, inviare a Claude il ramo e il report per assemblaggio.
+- **Nessun merge/deploy su main/Railway**.

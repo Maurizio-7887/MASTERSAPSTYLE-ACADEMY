@@ -1,0 +1,49 @@
+name: Warehouse 5.0 Block 8 — complete regression suite
+on:
+  push:
+    branches:
+      - feature/warehouse-5-block8-chatgpt
+jobs:
+  all-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies and pytest
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install pytest
+      - name: All Block 8 Python tests
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m pytest -q tests/test_warehouse5_block8_base.py \
+            tests/test_warehouse5_block8_verifica.py \
+            tests/test_warehouse5_block8_teacher.py \
+            tests/test_warehouse5_block8_activate.py
+      - name: Existing routes, access, Warehouse 5, December and warehouse lessons
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m pytest -q tests/test_rotte.py tests/test_accessi.py \
+            tests/test_warehouse5_*.py tests/test_dicembre_magazzino.py \
+            tests/test_magazzino_lezioni.py
+      - name: All prior warehouse JavaScript regressions
+        run: |
+          set -e
+          for test in tests/warehouse5-*.test.js; do
+            echo "Checking $test"
+            node "$test"
+          done
+      - name: Restore December fixture after every outcome
+        if: always()
+        run: |
+          git restore -- tests/fixtures/dicembre-magazzino-finale.json || true
+          git status --short tests/fixtures/dicembre-magazzino-finale.json
