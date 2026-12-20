@@ -73,7 +73,8 @@ assert "Indice delle lezioni" not in base and "Domande per controllare" not in b
 assert base.count('id="apri-simulatore-erp"') == 1
 assert "semilavorati in corso (WIP)" in base and "Ordini clienti (SD)" in base
 mappa = base.split('<section id="mappa" class="mc">', 1)[1]
-assert "/s4/dati/" not in mappa, "la tile ERP non va duplicata nella mappa"
+assert 'href="/vuoto/s4/dati/?esercizio_guida=dicembre-magazzino' not in mappa, "il primo simulatore non va duplicato nella mappa"
+assert 'id="magazzino-avanzato"' in mappa and 'esercizio_guida=magazziniere-5-v2' in mappa, "il secondo simulatore ha un accesso distinto"
 # La tile apre la prima lezione in una pagina distinta, non scorre sotto il catalogo.
 first = c.get(f"{url}?lezione={ordine[0]}").get_data(as_text=True)
 assert 'id="lezioni"' in first and 'id="mappa"' not in first
