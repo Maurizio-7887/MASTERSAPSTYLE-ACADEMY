@@ -50,12 +50,27 @@ const dare = (r, c) => r.righe.filter(x => x.conto === c && x.dareAvere === 'DAR
   });
 }
 
+
+// Fase 4 (Claude): i passi nuovi si fanno dalle SCHERMATE vere, non chiamando il motore. Così un modulo rotto
+// (come il reso fornitore e il POD, il cui campo «esito» non veniva letto) fa fallire il collaudo.
+const schermata = (host, kind, file, action, vals) => {
+  const w = W(), R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const d = w.document.createElement('div'); d.id = host; if (kind) d.dataset.kind = kind; w.document.body.append(d);
+  w.eval(R(file));
+  const f = d.querySelector('form[data-action="' + action + '"]'); ok(!!f, 'modulo ' + host + '/' + action);
+  if (!f) { d.remove(); return ''; }
+  for (const [k, v] of Object.entries(vals)) { const el = f.elements.namedItem(k); ok(!!el, 'campo ' + action + '.' + k); if (el) { el.value = String(v); el.dispatchEvent(new w.Event('change', {bubbles: true})); } }
+  f.dispatchEvent(new w.Event('submit', {bubbles: true, cancelable: true})); salva();
+  const t = (d.querySelector('[role="status"]') || d).textContent; d.remove(); return t;
+};
+const ops = (kind, action, vals) => { const t = schermata('w5-ops', kind, 'app/blueprints/erp_magazzino/static/w5-operations-ui.js', action, vals); ok(/^REGISTRATO/.test(t), kind + '/' + action + ' dalla schermata: ' + t.slice(0, 300)); };
+const ciclo = (action, vals) => { const t = schermata('w5-cycle', null, 'app/blueprints/erp_inventario/static/w5-cycle-ui.js', action, vals); ok(/verificata e salvata/.test(t), 'inventario ciclico/' + action + ' dalla schermata: ' + t.slice(0, 300)); };
 // ── 04/01 · sicurezza del turno (Monitor WMS) ──
 apri('erp_magazzino', 'monitor'); const SF = () => W().W5_SAFETY;
-motore(() => SF().check({tipo: 'DPI', data: '2027-01-04', turno: '1', oggetto: 'corsie 01-03', operatore: 'Allieva', esito: 'idoneo', dettagli: 'scarpe S3, guanti, gilet ad alta visibilità'}), 'check DPI'); fatto('w5v2-safe01');
-motore(() => SF().check({tipo: 'CARRELLO', data: '2027-01-04', turno: '1', oggetto: 'C01', operatore: 'Allieva', esito: 'idoneo', dettagli: 'forche, catene, freni, clacson, luci, batteria all’80%'}), 'preuso C01'); fatto('w5v2-safe02');
-motore(() => SF().check({tipo: 'PORTATA', data: '2027-01-04', turno: '1', oggetto: PF.ubicKit, operatore: 'Allieva', esito: 'idoneo', dettagli: 'cartello di portata leggibile, montanti integri', caricoKg: 775, portataKg: 1000}), 'portata'); fatto('w5v2-safe03');
-motore(() => SF().check({tipo: 'PEDONI', data: '2027-01-04', turno: '1', oggetto: 'corsia pedonale parete est', operatore: 'Allieva', esito: 'idoneo', dettagli: 'strisce gialle integre, specchio all’incrocio'}), 'pedoni'); fatto('w5v2-safe05');
+ops('safety', 'check', {tipo: 'DPI', data: '2027-01-04', turno: '1', oggetto: 'corsie 01-03', operatore: 'Allieva', esito: 'idoneo', dettagli: 'scarpe S3, guanti, gilet ad alta visibilità'}); fatto('w5v2-safe01');
+ops('safety', 'check', {tipo: 'CARRELLO', data: '2027-01-04', turno: '1', oggetto: 'C01', operatore: 'Allieva', esito: 'idoneo', dettagli: 'forche, catene, freni, clacson, luci, batteria all’80%'}); fatto('w5v2-safe02');
+ops('safety', 'check', {tipo: 'PORTATA', data: '2027-01-04', turno: '1', oggetto: PF.ubicKit, operatore: 'Allieva', esito: 'idoneo', dettagli: 'cartello di portata leggibile, montanti integri', caricoKg: 775, portataKg: 1000}); fatto('w5v2-safe03');
+ops('safety', 'check', {tipo: 'PEDONI', data: '2027-01-04', turno: '1', oggetto: 'corsia pedonale parete est', operatore: 'Allieva', esito: 'idoneo', dettagli: 'strisce gialle integre, specchio all’incrocio'}); fatto('w5v2-safe05');
 nonAncora('w5v2-safe04'); nonAncora('w5v2-safe06');
 // ── ordini clienti ──
 apri('erp_vendite', 'ordini');
@@ -74,11 +89,11 @@ apri('erp_qualita', 'lotti'); bene(fai('rs', {lotto: lq, data: '2027-01-07', esa
 apri('erp_qualita', 'decisione'); bene(fai('ud', {lotto: lq, data: '2027-01-07', codice: 'RP', rifiutata: '100', motivo: 'tubi piegati nel trasporto', cernita: 'cernita integrale dei fasci: 100 kg piegati, resto conforme'}, 'ud'), 'QA11 rifiuto parziale'); fatto('w5v2-qm04');
 rfTutti('2027-01-07', 'PUTAWAY', 3); fatto('w5v2-qm05'); fatto('il ricevimento è vuoto');
 apri('erp_qualita', 'decisione');
-motore(() => W().QM4.sqApri({lotto: lq, qta: '100', movimento: '122', esito: 'rimborso', data: '2027-01-08', scadenza: '2027-01-15', motivo: 'tubi piegati: reso al fornitore', autorizzazione: 'RMA AU-0107'}), 'pratica di reso 122'); fatto('w5v2-ret01');
+bene(fai('sqap', {lotto: lq, qta: '100', movimento: '122', accordo: 'rimborso', data: '2027-01-08', scadenza: '2027-01-15', motivo: 'tubi piegati: reso al fornitore', autorizzazione: 'RMA AU-0107'}, 'ap'), 'pratica di reso 122 dal modulo'); fatto('w5v2-ret01');
 rfTutti('2027-01-08', 'RESO', 1); fatto('w5v2-ret02');
 apri('erp_qualita', 'decisione'); const sq = W().QM4.sqCasi().slice(-1)[0].id;
-motore(() => W().QM4.sqDDT({pratica: sq, data: '2027-01-08', ddt: 'DR-2027-001'}), 'DDT di reso'); fatto('w5v2-ret03');
-motore(() => W().QM4.sqSpedisci({pratica: sq, data: '2027-01-08'}), 'uscita 122'); fatto('w5v2-ret04');
+apri('erp_qualita', 'decisione'); bene(fai('sqdd', {ddt: 'DR-2027-001'}, 'dd'), 'DDT di reso dalla schermata'); fatto('w5v2-ret03');
+apri('erp_qualita', 'decisione'); bene(fai('sqsp', {}, 'sp'), 'uscita 122 dalla schermata'); fatto('w5v2-ret04');
 dice('MIRO', '3.608,76'); ok(S().giacenze.FERRO === PF.dopoReso, 'ferro dopo il reso: ' + PF.dopoReso + ' kg');
 fatto('Avviso qualità Q2');
 apri('erp_acquisti', 'fatture'); bene(fai('mr', {ordine: oa, rif: 'FR-2027-014', qta: '2900', prezzo: '1,02', accetta: true, data: '2027-01-08'}), 'MIRO 2.900 kg'); fatto('MIRO');
@@ -121,8 +136,8 @@ apri('erp_magazzino', 'bloccato'); const alta = S().wm.quant.find(q => q.mat ===
 bene(fai('bl', {udc: alta, qta: '', motivo: 'pallet urtato dal carrello, da controllare', data: '2027-01-13'}), 'blocco 344'); fatto('Blocca un pallet di TR-ALTA');
 rfTutti('2027-01-13', 'BLOCCO', 1); fatto('porta il pallet in quarantena');
 apri('erp_magazzino', 'monitor');
-motore(() => SF().check({tipo: 'CARRELLO', data: '2027-01-13', turno: '1', oggetto: 'C01', operatore: 'Allieva', esito: 'non_idoneo', dettagli: 'controllo dopo l’urto contro il pallet di TR-ALTA', difetti: ['punta della forca sinistra piegata']}), 'C01 non idoneo'); fatto('w5v2-safe04');
-motore(() => SF().handover({data: '2027-01-13', turno: '1', autore: 'Allieva', ricevente: 'Responsabile turno 2', note: 'Carrello C01 fermo: forca sinistra piegata, usare C02. Pallet TR-ALTA ' + alta + ' in quarantena in attesa del controllo.'}), 'passaggio consegne'); fatto('w5v2-safe06');
+ops('safety', 'check', {tipo: 'CARRELLO', data: '2027-01-13', turno: '1', oggetto: 'C01', operatore: 'Allieva', esito: 'non_idoneo', dettagli: 'controllo dopo l’urto contro il pallet di TR-ALTA', difetti: 'punta della forca sinistra piegata'}); fatto('w5v2-safe04');
+ops('safety', 'handover', {data: '2027-01-13', turno: '1', autore: 'Allieva', ricevente: 'Responsabile turno 2', note: 'Carrello C01 fermo: forca sinistra piegata, usare C02. Pallet TR-ALTA ' + alta + ' in quarantena in attesa del controllo.'}); fatto('w5v2-safe06');
 apri('erp_magazzino', 'bloccato'); bene(fai('dq', {udc: alta, motivo: 'imballo integro, merce buona', data: '2027-01-13'}, 'sb'), 'sblocco 343'); fatto('sblocca il pallet');
 rfTutti('2027-01-13', 'PUTAWAY', 1); fatto('rimetti a scaffale il pallet sbloccato');
 apri('erp_magazzino', 'compiti'); const u30 = S().wm.quant.find(q => q.mat === 'TR-STD' && q.qta === 30).udc;
@@ -133,9 +148,9 @@ S().wm.compiti.filter(t => t.tipo === 'TRASF' && /slotting/.test(t.motivo || '')
 foto('asrs','2027-01-13'); rfTutti('2027-01-13', 'TRASF'); fatto('trasferimenti dello slotting');
 // ── 13/01 · reintegro: 01-04-1, vicino alla baia, diventa il posto di picking delle TR-STD ──
 apri('erp_magazzino', 'monitor'); nonAncora('w5v2-rep01');
-motore(() => W().WM4.salvaRegolaReintegro({ubic: '01-04-1', mat: 'TR-STD', minimo: '0', massimo: '50'}), 'regola min/max'); fatto('w5v2-rep01');
+apri('erp_magazzino', 'monitor', 'vista=reintegro'); bene(fai('wpr', {ubic: '01-04-1', mat: 'TR-STD', minimo: '0', massimo: '50'}), 'regola min/max dalla schermata'); fatto('w5v2-rep01');
 { const pr = W().WM4.proposteReintegro('2027-01-13').find(x => x.ubic === '01-04-1'); ok(pr && pr.proposta.length === 1 && pr.quantita === 50, 'proposta: 1 pallet intero da 50 TR-STD'); }
-motore(() => W().WM4.creaReintegro({ubic: '01-04-1', data: '2027-01-13'}), 'missione di reintegro'); fatto('w5v2-rep02');
+apri('erp_magazzino', 'monitor', 'vista=reintegro'); bene(fai('wpc', {ubic: '01-04-1', data: '2027-01-13'}), 'missione di reintegro dalla schermata'); fatto('w5v2-rep02');
 foto('robot','2027-01-13'); rfTutti('2027-01-13', 'TRASF', 1); fatto('w5v2-rep03');
 ok(S().giacenze['TR-STD'] === 280, 'il reintegro non cambia la giacenza: 280 TR-STD');
 // ── ondate: Beta e Delta ──
@@ -157,32 +172,37 @@ apri('erp_spedizione', 'piano'); { const m = W().SP4.calcolaPiano({trasporto: tr
   ok(m.kpi.caricati === 6 && m.kpi.posti === 4 && m.kpi.pile === 2 && f.kpi.caricati === 1, 'piano: motrice 6 colli in 4 posti, furgone 1 collo'); }
 bene(fai('ps', {trasporto: tr, veicolo: 'MOTRICE', criterio: 'fermate'}), 'piano di carico'); fatto('quale camion');
 // ── 15/01 · TMS: il giro del camion prima del carico ──
-apri('erp_spedizione', 'trasporti'); nonAncora('w5v2-pod01');
-{ const a = W().SP4.tmsAnteprima({trasporto: tr, data: '2027-01-15', ora: '14:30', sequenza: 'C100, C200', kmTratte: '38; 52; 61'}); 
-  motore(() => W().SP4.tmsSalvaPiano({trasporto: tr, data: '2027-01-15', ora: '14:30', sequenza: 'C100, C200', kmTratte: '38; 52; 61', firma: a.firma}), 'giro TMS'); }
+// dal modulo vero: WMS → Monitor · Transportation Management (prima «Calcola / aggiorna giro», poi «Salva piano TMS»)
+apri('erp_magazzino', 'monitor', 'vista=tms'); nonAncora('w5v2-pod01');
+{ const giro = {vettore: 'V10', veicolo: 'MOTRICE', data: '2027-01-15', ora: '14:30', sequenza: 'C100, C200', kmTratte: '38; 52; 61'};
+  fai('tpl', giro, 'sim'); // «Calcola» ridisegna la pagina con il giro: nessun messaggio, si legge la tabella
+  bene(fai('tpl', giro, 'save'), 'giro TMS salvato dal modulo'); }
 fatto('w5v2-pod01'); foto('yard','2027-01-15');
 for (const x of S().sped.colli.filter(c => c.consegna === cons('BETA-GEN'))) { apri('erp_magazzino', 'rf'); lab().querySelector('.rf-schede button[data-s="carico"]').click(); lab().querySelector('#rf-data').value = '2027-01-15'; invio('rf-sscc', x.sscc); salva(); }
 fatto('RF Carico');
 apri('erp_innovazione', 'rfid'); bene(fai('rf', {trasporto: tr, data: '2027-01-15'}), 'varco RFID'); fatto('Varco RFID');
 apri('erp_spedizione', 'trasporti'); bene(fai('pt', {trasporto: tr, data: '2027-01-15'}), 'partenza 601'); fatto('Partenza: uscita merci'); regJan('USCITA_MERCI').forEach(r => dice('Partenza: uscita merci', it(dare(r, '41'))));
 // ── 15/01 · viaggio, POD e pallet EPAL ──
-apri('erp_spedizione', 'trasporti'); const SP = () => W().SP4, ddt = r => S().consegne.find(c => c.numero === cons(r)).ddt;
-motore(() => SP().tmsRegistraEvento({trasporto: tr, tipo: 'ARRIVO', fermata: 'C100', data: '2027-01-15', ora: '16:30'}), 'arrivo da Beta'); fatto('w5v2-pod02');
-motore(() => SP().tmsRegistraPOD({trasporto: tr, consegna: cons('BETA-GEN'), esito: 'consegnata', qta: '200', ricevente: 'Paolo, capocantiere Beta', riferimento: 'DDT ' + ddt('BETA-GEN') + ' firmato', motivo: 'firmato con riserva: 10 transenne con saldatura da verificare', data: '2027-01-15', ora: '16:50'}), 'POD Beta'); fatto('w5v2-pod03');
-motore(() => SP().tmsRegistraEvento({trasporto: tr, tipo: 'RIPARTENZA', fermata: 'C100', data: '2027-01-15', ora: '17:00'}), 'ripartenza');
-motore(() => SP().tmsRegistraEvento({trasporto: tr, tipo: 'ARRIVO', fermata: 'C200', data: '2027-01-15', ora: '18:10'}), 'arrivo da Delta');
-motore(() => SP().tmsRegistraPOD({trasporto: tr, consegna: cons('DELTA-GEN'), esito: 'consegnata', qta: '100', ricevente: 'magazzino Delta', riferimento: 'DDT ' + ddt('DELTA-GEN') + ' firmato', data: '2027-01-15', ora: '18:30'}), 'POD Delta');
-motore(() => SP().tmsRegistraEvento({trasporto: tr, tipo: 'RIPARTENZA', fermata: 'C200', data: '2027-01-15', ora: '18:40'}), 'ripartenza');
-motore(() => SP().tmsRegistraEvento({trasporto: tr, tipo: 'RIENTRO', data: '2027-01-15', ora: '19:50', km: '151'}), 'rientro');
+const SP = () => W().SP4, ddt = r => S().consegne.find(c => c.numero === cons(r)).ddt;
+const tms = () => apri('erp_magazzino', 'monitor', 'vista=tms');
+tms(); bene(fai('tevt', {tipo: 'ARRIVO', fermata: 'C100', data: '2027-01-15', ora: '16:30'}, 'add'), 'arrivo da Beta'); fatto('w5v2-pod02');
+tms(); fai('tpod', {consegna: cons('BETA-GEN'), riscontro: 'consegnata', qta: '200', ricevente: 'Paolo, capocantiere Beta', riferimento: 'DDT ' + ddt('BETA-GEN') + ' firmato', motivo: 'firmato con riserva: 10 transenne con saldatura da verificare', data: '2027-01-15', ora: '16:50'}, 'pod');
+const podDi = r => S().sped.trasporti.find(t => t.numero === tr).tms.fermate.flatMap(f => f.pod || []).find(p => p.consegna === cons(r));
+ok(podDi('BETA-GEN') && podDi('BETA-GEN').esito === 'consegnata', 'POD Beta registrato dal modulo'); fatto('w5v2-pod03');
+tms(); bene(fai('tevt', {tipo: 'RIPARTENZA', fermata: 'C100', data: '2027-01-15', ora: '17:00'}, 'add'), 'ripartenza');
+tms(); bene(fai('tevt', {tipo: 'ARRIVO', fermata: 'C200', data: '2027-01-15', ora: '18:10'}, 'add'), 'arrivo da Delta');
+tms(); fai('tpod', {consegna: cons('DELTA-GEN'), riscontro: 'consegnata', qta: '100', ricevente: 'magazzino Delta', riferimento: 'DDT ' + ddt('DELTA-GEN') + ' firmato', data: '2027-01-15', ora: '18:30'}, 'pod'); ok(podDi('DELTA-GEN'), 'POD Delta registrato dal modulo');
+tms(); bene(fai('tevt', {tipo: 'RIPARTENZA', fermata: 'C200', data: '2027-01-15', ora: '18:40'}, 'add'), 'ripartenza');
+tms(); fai('tevt', {tipo: 'RIENTRO', data: '2027-01-15', ora: '19:50', km: '151'}, 'add'); ok(S().sped.trasporti.find(t => t.numero === tr).tms.stato === 'rientrato', 'rientro registrato dal modulo');
 apri('erp_spedizione', 'imballi'); const EP = () => W().W5_EPAL;
-motore(() => EP().uscita({vettore: 'V10', trasporto: tr, ddt: ddt('BETA-GEN'), qta: 4, data: '2027-01-15', rif: 'EPAL-BETA-0115'}), 'EPAL Beta');
-motore(() => EP().uscita({vettore: 'V10', trasporto: tr, ddt: ddt('DELTA-GEN'), qta: 2, data: '2027-01-15', rif: 'EPAL-DELTA-0115'}), 'EPAL Delta'); fatto('w5v2-epal01'); dice('w5v2-epal01', S().sped.scambioPallet.filter(x => x.tipo === 'uscita').reduce((a, x) => a + x.qta, 0) + ' EPAL');
+ops('epal', 'uscita', {vettore: 'V10', trasporto: tr, ddt: ddt('BETA-GEN'), qta: 4, data: '2027-01-15', rif: 'EPAL-BETA-0115'});
+ops('epal', 'uscita', {vettore: 'V10', trasporto: tr, ddt: ddt('DELTA-GEN'), qta: 2, data: '2027-01-15', rif: 'EPAL-DELTA-0115'}); fatto('w5v2-epal01'); dice('w5v2-epal01', S().sped.scambioPallet.filter(x => x.tipo === 'uscita').reduce((a, x) => a + x.qta, 0) + ' EPAL');
 apri('erp_vendite', 'fatture'); bene(fai('vf', {consegna: cons('BETA-GEN'), data: '2027-01-15'}), 'VF01 Beta'); fatto('fattura Beta');
 // ── resi ──
 apri('erp_vendite', 'resi'); bene(fai('re', {fattura: S().fatture.slice(-1)[0].numero, qta: '10', motivo: 'transenne con saldatura difettosa', data: '2027-01-18'}), 'reso cliente'); fatto('rende 10 transenne');
 fatto('w5v2-pod04');
-apri('erp_spedizione', 'trasporti'); nonAncora('w5v2-pod05');
-motore(() => SP().tmsConsuntivo({trasporto: tr, vettore: '380', carburante: '0', pedaggi: '24,60', accessori: '0', data: '2027-01-18', ora: '09:00'}), 'consuntivo del viaggio'); fatto('w5v2-pod05'); dice('w5v2-pod05', it(S().sped.trasporti.find(t => t.numero === tr).tms.consuntivo.totale, 2) + ' €');
+tms(); nonAncora('w5v2-pod05');
+bene(fai('tcost', {vettore: '380', carburante: '0', pedaggi: '24,60', accessori: '0', data: '2027-01-18', ora: '09:00'}, 'close'), 'consuntivo del viaggio dal modulo'); fatto('w5v2-pod05'); dice('w5v2-pod05', it(S().sped.trasporti.find(t => t.numero === tr).tms.consuntivo.totale, 2) + ' €');
 apri('erp_vendite', 'resi'); bene(fai('er', {reso: S().ordini.filter(o => o.tipo === 'RE').slice(-1)[0].numero, data: '2027-01-19'}), 'entrata 651'); fatto('Entrata del reso');
 rfTutti('2027-01-19', 'PUTAWAY', 1); fatto('metti a posto il reso');
 apri('erp_magazzino', 'bloccato'); const ur = S().wm.quant.find(q => q.mat === 'TR-STD' && q.qta === 10).udc;
@@ -202,17 +222,17 @@ apri('erp_spedizione', 'trasporti'); bene(fai('pt', {trasporto: tg, data: '2027-
 ok(S().giacenze['TR-STD'] === 0 && S().giacenze['TR-ALTA'] === 0, 'tutte le transenne spedite');
 // ── 21/01 · inventario a rotazione della classe C: i kit SL-TAGLIO ──
 apri('erp_inventario', 'documenti'); const CY = () => W().W5_CYCLE; nonAncora('w5v2-cyc01');
-const cy = motore(() => CY().create({classe: 'C', data: '2027-01-21', addetto: 'Responsabile magazzino', tolleranza: '10'}), 'piano classe C');
+ciclo('create', {classe: 'C', data: '2027-01-21', addetto: 'Responsabile magazzino', tolleranza: '10'});
 fatto('w5v2-cyc01');
 { const d = S().wm.inventari.slice(-1)[0]; ok(d.righe.length === 1 && d.righe[0].ubic === PF.ubicKit && d.righe[0].libro === PF.kitW100, 'una riga: ' + PF.kitW100 + ' kit in ' + PF.ubicKit + ' → ' + JSON.stringify(d.righe.map(r => [r.ubic, r.mat, r.libro]))); }
 const ncy = S().wm.inventari.slice(-1)[0].numero;
-motore(() => CY().activate({numero: ncy, operatore: 'Responsabile magazzino', data: '2027-01-21'}), 'attiva');
-foto('drone','2027-01-21'); motore(() => CY().count({numero: ncy, data: '2027-01-21', contatore: 'Allieva', r0: String(PF.kitW100 - 1)}), 'conta cieca');
+ciclo('activate', {operatore: 'Responsabile magazzino', data: '2027-01-21'});
+foto('drone','2027-01-21'); ciclo('count', {data: '2027-01-21', contatore: 'Allieva', r0: String(PF.kitW100 - 1)});
 ok(S().wm.inventari.slice(-1)[0].stato === 'riconta', 'manca un kit: riconta obbligatoria');
-motore(() => CY().count({numero: ncy, data: '2027-01-21', contatore: 'Secondo operatore', r0: String(PF.kitW100 - 1)}), 'riconta'); fatto('w5v2-cyc02');
-motore(() => CY().approve({numero: ncy, approvatore: 'Capo reparto', data: '2027-01-21', motivo: 'kit usato a Dicembre per riparare una transenna senza registrare il prelievo'}), 'approvazione');
-motore(() => CY().close({numero: ncy, operatore: 'Responsabile magazzino', data: '2027-01-21'}), 'LI20');
-motore(() => CY().post({numero: ncy, operatore: 'Responsabile magazzino', data: '2027-01-21'}), 'LI21'); fatto('w5v2-cyc03');
+ciclo('count', {data: '2027-01-21', contatore: 'Secondo operatore', r0: String(PF.kitW100 - 1)}); fatto('w5v2-cyc02');
+ciclo('approve', {approvatore: 'Capo reparto', data: '2027-01-21', motivo: 'kit usato a Dicembre per riparare una transenna senza registrare il prelievo'});
+ciclo('close', {operatore: 'Responsabile magazzino', data: '2027-01-21'});
+ciclo('post', {operatore: 'Responsabile magazzino', data: '2027-01-21'}); fatto('w5v2-cyc03');
 ok(S().giacenze['SL-TAGLIO'] === PF.kitW100 - 1 + PF.kitD200, 'kit dopo la conta: ' + (PF.kitW100 - 1) + ' in W100');
 dice('w5v2-cyc01', S().wm.inventari.find(d => d.numero === ncy).righe[0].libro + ' kit'); dice('w5v2-cyc03', it(dare(regJan('DIFFERENZA_INVENTARIO')[0], '65'), 2) + ' €', 'a ' + S().giacenze['SL-TAGLIO'] + '.');
 // ── 21/01 · l'Officina Tosi consegna le 19 transenne: vanno dritte in spedizione (cross-docking) ──
@@ -230,23 +250,23 @@ const tb = S().sped.trasporti.slice(-1)[0].numero; foto('yard','2027-01-22');
 for (const x of S().sped.colli.filter(c => c.consegna === cons('BAU-ALPEN-GEN'))) { apri('erp_spedizione', 'trasporti'); bene(fai('ca', {sscc: x.sscc, data: '2027-01-22'}), 'carico Bau Alpen'); }
 apri('erp_spedizione', 'trasporti'); bene(fai('pt', {trasporto: tb, data: '2027-01-22'}), 'partenza Bau Alpen'); fatto('w5v2-cross03');
 apri('erp_spedizione', 'ddt'); const IN = () => W().W5_INTERNATIONAL;
-motore(() => IN().cmr({numero: 'CMR-2027-001', data: '2027-01-22', trasporto: tb, ddt: ddt('BAU-ALPEN-GEN'), mittente: 'Ferro & Transenne Srl', destinatario: 'Bau Alpen GmbH, Innsbruck', vettore: 'V20', paeseOrigine: 'IT', paeseDestinazione: 'AT', colli: 1, massaKg: 253, descrizioneMerce: '19 transenne standard in acciaio su 1 pallet EUR'}), 'CMR'); fatto('w5v2-int01'); dice('w5v2-int01', S().sped.colli.filter(c => c.consegna === cons('BAU-ALPEN-GEN')).reduce((a, c) => a + c.pesoLordo, 0) + ' kg');
-motore(() => IN().adr({rif: tb, data: '2027-01-22', responsabile: 'Allieva', esito: 'non_applicabile', categoria: 'MERCE_ORDINARIA', motivo: 'solo transenne in acciaio verniciato: nessuna merce pericolosa nel carico'}), 'ADR'); fatto('w5v2-int02');
+ops('international', 'cmr', {numero: 'CMR-2027-001', data: '2027-01-22', trasporto: tb, ddt: ddt('BAU-ALPEN-GEN'), mittente: 'Ferro & Transenne Srl', destinatario: 'Bau Alpen GmbH, Innsbruck', vettore: 'V20', paeseOrigine: 'IT', paeseDestinazione: 'AT', colli: 1, massaKg: 253, descrizioneMerce: '19 transenne standard in acciaio su 1 pallet EUR'}); fatto('w5v2-int01'); dice('w5v2-int01', S().sped.colli.filter(c => c.consegna === cons('BAU-ALPEN-GEN')).reduce((a, c) => a + c.pesoLordo, 0) + ' kg');
+ops('international', 'adr', {rif: tb, data: '2027-01-22', responsabile: 'Allieva', esito: 'non_applicabile', categoria: 'MERCE_ORDINARIA', motivo: 'solo transenne in acciaio verniciato: nessuna merce pericolosa nel carico'}); fatto('w5v2-int02');
 ok(S().giacenze['TR-STD'] === 0, 'anche le 19 di Bau Alpen sono partite');
 // ── 22/01 · il fornitore richiama una colata di Dicembre ──
 apri('erp_qualita', 'report'); const QM = () => W().QM4, COLATA = PF.lotti[PF.lotti.length - 1].lotto; nonAncora('w5v2-fefo01');
 { const r = QM().trPreview({materiale: 'FERRO', lotto: COLATA}); ok(r.clienti.map(c => c.cliente).sort().join() === 'C100,C300' && !r.stock.length, 'la colata ' + COLATA + ' è finita nelle transenne di Beta e Gamma: ' + JSON.stringify(r.clienti.map(c => [c.cliente, c.qta]))); }
-motore(() => QM().trOpen({materiale: 'FERRO', lotto: COLATA, data: '2027-01-22', motivo: 'avviso del fornitore F100: certificato 3.1 della colata con carbonio fuori tolleranza'}), 'richiamo aperto'); fatto('w5v2-fefo01');
+bene(fai('trp', {materiale: 'FERRO', lotto: COLATA, data: '2027-01-22', motivo: 'avviso del fornitore F100: certificato 3.1 della colata con carbonio fuori tolleranza'}, 'open'), 'richiamo aperto dalla schermata'); fatto('w5v2-fefo01');
 const rec = S().tracciabilita.richiami.slice(-1)[0].id, cl = r => QM().trMonitor('2027-01-22').richiami.find(c => c.id === rec).report.clienti.find(c => c.cliente === r).consegna;
-motore(() => QM().trContact({pratica: rec, consegna: cl('C100'), data: '2027-01-22', esito: 'contattato', nota: 'telefonato a Paolo (Beta): transenne in uso in un cantiere stradale, le segnano'}), 'Beta avvisata'); fatto('w5v2-fefo02');
-motore(() => QM().trContact({pratica: rec, consegna: cl('C300'), data: '2027-01-22', esito: 'contattato', nota: 'mail all’ufficio tecnico del Comune di Gamma'}), 'Gamma avvisata'); fatto('w5v2-fefo03');
+apri('erp_qualita', 'report'); bene(fai('trcontact', {pratica: rec, consegna: cl('C100'), data: '2027-01-22', riscontro: 'contattato', nota: 'telefonato a Paolo (Beta): transenne in uso in un cantiere stradale, le segnano'}, 'contact'), 'riscontro dalla schermata'); fatto('w5v2-fefo02');
+apri('erp_qualita', 'report'); bene(fai('trcontact', {pratica: rec, consegna: cl('C300'), data: '2027-01-22', riscontro: 'contattato', nota: 'mail all’ufficio tecnico del Comune di Gamma'}, 'contact'), 'riscontro dalla schermata'); fatto('w5v2-fefo03');
 apri('erp_spedizione', 'imballi');
-motore(() => EP().rientro({vettore: 'V10', qta: 4, data: '2027-01-22', rif: 'BUONO-V10-0122'}), 'EPAL rientrati'); fatto('w5v2-epal02');
-motore(() => EP().confermaSaldo({vettore: 'V10', data: '2027-01-22', verificatore: 'Allieva'}), 'saldo V10'); fatto('w5v2-epal03'); { const x = S().sped.saldoPallet.slice(-1)[0]; dice('w5v2-epal03', x.usciti + ' usciti − ' + x.rientrati + ' rientrati = ' + x.daRientrare); }
+ops('epal', 'rientro', {vettore: 'V10', qta: 4, data: '2027-01-22', rif: 'BUONO-V10-0122'}); fatto('w5v2-epal02');
+ops('epal', 'confermaSaldo', {vettore: 'V10', data: '2027-01-22', verificatore: 'Allieva'}); fatto('w5v2-epal03'); { const x = S().sped.saldoPallet.slice(-1)[0]; dice('w5v2-epal03', x.usciti + ' usciti − ' + x.rientrati + ' rientrati = ' + x.daRientrare); }
 // ── 25/01 · i clienti confermano ──
 apri('erp_qualita', 'report');
-motore(() => QM().trContact({pratica: rec, consegna: cl('C100'), data: '2027-01-25', esito: 'confermato', nota: 'Beta conferma per scritto: 190 transenne isolate in cantiere in attesa del ritiro'}), 'Beta conferma');
-motore(() => QM().trContact({pratica: rec, consegna: cl('C300'), data: '2027-01-25', esito: 'confermato', nota: 'il Comune conferma: 80 transenne in deposito comunale, non usate'}), 'Gamma conferma'); fatto('w5v2-fefo04');
+apri('erp_qualita', 'report'); bene(fai('trcontact', {pratica: rec, consegna: cl('C100'), data: '2027-01-25', riscontro: 'confermato', nota: 'Beta conferma per scritto: 190 transenne isolate in cantiere in attesa del ritiro'}, 'contact'), 'riscontro dalla schermata');
+apri('erp_qualita', 'report'); bene(fai('trcontact', {pratica: rec, consegna: cl('C300'), data: '2027-01-25', riscontro: 'confermato', nota: 'il Comune conferma: 80 transenne in deposito comunale, non usate'}, 'contact'), 'riscontro dalla schermata'); fatto('w5v2-fefo04');
 ok(S().tracciabilita.richiami.slice(-1)[0].stato === 'aperto', 'il richiamo resta aperto finché le transenne non rientrano');
 // ── deposito esterno ──
 apri('erp_magazzino', 'depositi'); bene(fai('ub', {da: 'W100', materiale: 'SL-TAGLIO', qta: String(PF.kitDep), data: '2027-01-25', consegna: '2027-01-26'}), 'UB kit SL-TAGLIO'); fatto(PF.kitDep + ' kit SL-TAGLIO');
@@ -275,7 +295,7 @@ ok(S().giacenze.FERRO === PF.conta && Math.abs((vc('12') - vc12) - (PF.conta - P
 ok(W().WM4.quadratura().every(x => x.ok), 'IM = WMS a fine mese');
 // ── 28/01 · i 2 EPAL non rientrati si contestano ──
 apri('erp_spedizione', 'imballi'); nonAncora('w5v2-epal04');
-motore(() => EP().contestazione({vettore: 'V10', data: '2027-01-28', qta: 2, rif: 'EPAL-DIFF-V10-01', motivo: 'EPAL usciti il 15/01 e non rientrati dopo il saldo del 22/01'}), 'contestazione EPAL'); fatto('w5v2-epal04');
+ops('epal', 'contestazione', {vettore: 'V10', data: '2027-01-28', qta: 2, rif: 'EPAL-DIFF-V10-01', motivo: 'EPAL usciti il 15/01 e non rientrati dopo il saldo del 22/01'}); fatto('w5v2-epal04');
 { const t = S().registrazioni.reduce((v, r) => { r.righe.forEach(x => v[x.dareAvere] += x.importo); return v; }, {DARE: 0, AVERE: 0}); ok(Math.abs(t.DARE - t.AVERE) < 0.006, 'libro giornale in quadratura'); }
 apri('erp_dati', 'avvio');
 T.passi().slice(2).filter(p => p.fatto).forEach(p => ok(p.fatto({S: S()}), 'a fine mese è spuntato: ' + p.titolo));

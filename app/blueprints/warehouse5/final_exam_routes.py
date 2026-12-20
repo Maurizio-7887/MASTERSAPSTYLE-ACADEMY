@@ -124,16 +124,31 @@ def esame_inizia():
         stato = stato_gennaio(apertura, erp)  # prerequisito, mai prova d'esame
         profilo = profilo_gennaio(apertura)
         foto = v2.fotografia(erp, profilo)
+        if not foto["parametri"]["proposta"]:
+            return jsonify(error="Il ferro non è sotto la scorta minima: l'esame del 29/01 parte dal riordino. "
+                                 "Controlla con il docente la chiusura di Gennaio (inventario del 27/01)."), 409
         p = foto["parametri"]
-        if (stato["superati"] != stato["totale"] or p["conta"] != erp.get("giacenze", {}).get("FERRO")
-                or p["proposta"] != p["max"] - p["conta"] or not p["prezzo"] or not p["beta"]
-                or not p["piano"] or p["stock_sigma"] != 0
-                or any(erp.get("giacenze", {}).get(m) != 0 for m in ("TR-ALTA", "TR-PED"))
-                or any(r.get("data", "") >= v2.D for path in (("ordini",), ("acquisti",), ("produzione",),
-                    ("consegne",), ("qm", "lotti"), ("wm", "sicurezza", "checklist"),
-                    ("wm", "sicurezza", "handover"), ("sped", "colli")) for r in v2.lista(erp, *path))
-                or any(t.get("stato") not in ("confermato", "annullato") for t in erp["wm"].get("compiti", []))):
-            return jsonify(error="Gennaio non è ancora chiuso con i saldi e le prove previsti. Avvisa il docente."), 409
+        g = erp.get("giacenze", {})
+        motivi = []
+        if stato["superati"] != stato["totale"]:
+            motivi.append(f"in Gennaio V2 risultano {stato['superati']} passi verificati su {stato['totale']}")
+        if p["conta"] != g.get("FERRO") or p["proposta"] != p["max"] - p["conta"]:
+            motivi.append("il ferro ha merce bloccata, fuori sede o ordini aperti: il riordino non sarebbe pulito")
+        if not p["prezzo"] or not p["piano"]:
+            motivi.append("manca l'ordine di Gennaio alle Acciaierie Umbre o il piano qualità del ferro")
+        if not p["beta"]:
+            motivi.append("manca il richiamo aperto con il riscontro di Beta")
+        if p["stock_sigma"] != 0 or any(g.get(m) != 0 for m in ("TR-ALTA", "TR-PED")):
+            motivi.append("a magazzino restano transenne finite che dovevano essere spedite")
+        if any(r.get("data", "") >= v2.D for path in (("ordini",), ("acquisti",), ("produzione",),
+               ("consegne",), ("qm", "lotti"), ("wm", "sicurezza", "checklist"),
+               ("wm", "sicurezza", "handover"), ("sped", "colli")) for r in v2.lista(erp, *path)):
+            motivi.append("ci sono già documenti con data 29/01: la giornata d'esame deve partire vuota")
+        if any(t.get("stato") not in ("confermato", "annullato") for t in erp["wm"].get("compiti", [])):
+            motivi.append("ci sono missioni RF ancora aperte")
+        if motivi:
+            return jsonify(error="L'esame non può partire perché " + "; ".join(motivi) +
+                           ". Avvisa il docente: lo vede anche nel pannello di Gennaio V2.", motivi=motivi), 409
     except (ValueError, KeyError, TypeError):
         return jsonify(error="Fotografia di Gennaio non compatibile. Avvisa il docente."), 409
     db.session.add(W5EsamePratico(utente_id=u.id, base=json.dumps(foto, ensure_ascii=False)))

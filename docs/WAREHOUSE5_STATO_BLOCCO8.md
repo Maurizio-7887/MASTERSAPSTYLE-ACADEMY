@@ -170,3 +170,32 @@ pubblicato, chi ricarica la pagina avrebbe perso il lavoro, compreso quello già
 Test: `SalvataggioOnlineSimulatoriTest` (6 simulatori) e prova jsdom del recupero (6/6: recuperato, inviato, tolto).
 
 Restano: Fase 4 (esame nuovo); collaudo a mano su PC e cellulare prima di accendere V2. Interruttore V2 spento.
+
+## Fase 4 — esame del 29/01 di ChatGPT verificato da Claude, 20/12/2026 (ramo `feature/warehouse-5-fase4-claude`)
+
+Base: `feature/warehouse-5-fase4-chatgpt` (bf7b7ff), relazione `docs/WAREHOUSE5_FASE4_chatgpt.md`.
+
+Verificato: giornata nuova del 29/01 con prove solo su documenti nuovi del giorno (nessuna prova di Gennaio conta),
+pesi 25/20/20/15/10/10, soglia 75; bocciatura per credito aggirato, collo discordante caricato, DPI/C02 mancanti,
+merce rifiutata nello stock libero, giacenze negative. Collaudo sui motori veri dalle schermate: 69 controlli × 3 varianti,
+100/100 per l'allieva perfetta, 0 per quella che non fa nulla. `test_accessi` e `test_solo_integrato` sono verdi
+(ChatGPT li dava rossi per file generati mancanti nel suo ambiente).
+
+Corretto da Claude:
+- **Riordino dalla fotografia reale**, non dal profilo teorico (`scorta_ferro`, stessa formula di WM4.scorte): se a
+  Gennaio l'allieva ha fatto qualcosa di diverso, l'esame resta coerente con il suo monitor. L'esame non parte se il
+  ferro non è sotto la minima.
+- **Motivi di blocco all'avvio scritti uno per uno** (prima «Gennaio non è chiuso, avvisa il docente» senza dire perché).
+- **Percorsi delle schermate** nei briefing e nei 44 passi allineati ai titoli veri del gestionale (es. il viaggio, i POD e
+  il consuntivo sono in «WMS → Monitor del magazzino · Transportation Management», non in Spedizione → Trasporti).
+- **Due moduli rotti anche in produzione** (stesso difetto del modulo del richiamo trovato da ChatGPT: un campo chiamato
+  «esito» ha lo stesso id del riquadro del messaggio e il gestionale non lo legge):
+  · QM → Supplier Quality, «Apri pratica di reso»: rifiutava sempre («Scegli movimento 122/161 e accordo»);
+  · WMS → Monitor → Transportation Management, «Registra prova di consegna (POD)»: rifiutava sempre.
+  Campi rinominati («accordo», «riscontro») e passati al motore come esito. Provato: con il codice precedente il collaudo
+  fallisce, con la correzione passa.
+- **Il collaudo di Gennaio ora usa le schermate vere** per tutti i passi nuovi (sicurezza, reso fornitore, reintegro, TMS
+  e POD, EPAL, inventario a rotazione, CMR/ADR, richiamo): 1158 controlli, 0 errori × 3 varianti. Prima molti passi
+  chiamavano direttamente il motore, ed è così che i due moduli rotti non erano emersi.
+
+Restano: prova a mano in un browser vero (PC e cellulare) con un'allieva di prova; durata reale dell'esame. Interruttore V2 spento.

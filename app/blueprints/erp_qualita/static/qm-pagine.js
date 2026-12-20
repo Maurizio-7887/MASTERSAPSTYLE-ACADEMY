@@ -87,7 +87,7 @@
   }
   function sqOperativo(){
     var m=QM.sqMonitor(),ls=QM.Q().lotti.filter(l=>l.operativo&&l.origine==='01'&&l.decisione&&l.decisione.rifiutata),qta=l=>window.WM4.quanti(q=>q.qm===l.numero&&q.qmInEsame&&q.ubic==='Q-ZONE'&&!q.sq&&!l.rilavorazioni.some(r=>r.udc===q.udc&&r.stato==='in corso')).reduce((s,q)=>s+q.qta,0),possibili=ls.filter(l=>qta(l)>0),l=possibili.find(l=>l.numero===radice.dataset.sqLotto)||possibili[0],aperte=m.casi.filter(c=>!c.chiuso&&!c.annullato),c=aperte.find(c=>c.id===radice.dataset.sqPratica)||aperte.at(-1),d=oggi();
-    var form=l?L.modulo('sqap',[['lotto','Lotto QM rifiutato','select',l.numero,possibili.map(x=>[x.numero,x.numero+' · '+x.mat+' · disponibile al reso '+n0(qta(x))])],['qta','Quantità da rendere','num',qta(l)],['movimento','Movimento di uscita','select','122',[['122','122 · reso sul ricevimento originario'],['161','161 · ordine di reso dedicato']]],['esito','Accordo di risoluzione','select','sostituzione',[['sostituzione','Sostituzione con nuovo ricevimento 101'],['rimborso','Credito/annullamento quantità ordinata']]],['motivo','Difetto contestato','text',''],['autorizzazione','Riferimento accordo del fornitore','text',''],['data','Data apertura','date',d],['scadenza','Termine concordato','date',d]],[['ap','Apri pratica e prepara RF']]):'<p class="lab-nota">Nessun residuo di acquisto rifiutato disponibile: esegui prima il controllo e la decisione QA11.</p>';
+    var form=l?L.modulo('sqap',[['lotto','Lotto QM rifiutato','select',l.numero,possibili.map(x=>[x.numero,x.numero+' · '+x.mat+' · disponibile al reso '+n0(qta(x))])],['qta','Quantità da rendere','num',qta(l)],['movimento','Movimento di uscita','select','122',[['122','122 · reso sul ricevimento originario'],['161','161 · ordine di reso dedicato']]],['accordo','Accordo di risoluzione','select','sostituzione',[['sostituzione','Sostituzione con nuovo ricevimento 101'],['rimborso','Credito/annullamento quantità ordinata']]],['motivo','Difetto contestato','text',''],['autorizzazione','Riferimento accordo del fornitore','text',''],['data','Data apertura','date',d],['scadenza','Termine concordato','date',d]],[['ap','Apri pratica e prepara RF']]):'<p class="lab-nota">Nessun residuo di acquisto rifiutato disponibile: esegui prima il controllo e la decisione QA11.</p>';
     var lavoro='';
     if(c){
       var a=c.resoDoc||{},fase=c.fase,base=[['pratica','Pratica','select',c.id,[[c.id,c.id]]],['data','Data operativa','date',d]],rf=(S().wm?.compiti||[]).filter(t=>t.sq===c.id);
@@ -111,7 +111,9 @@
   function collegaSQ(){
     var sl=radice.querySelector('#sqap-lotto');if(sl)sl.onchange=function(){radice.dataset.sqLotto=this.value;rendi();};
     var sp=radice.querySelector('#sqsel-pratica');if(sp)sp.onchange=function(){radice.dataset.sqPratica=this.value;rendi();};
-    [['sqap','ap',QM.sqApri],['sqan','an',QM.sqAnnulla],['sqdd','dd',QM.sqDDT],['sqsp','sp',QM.sqSpedisci],['sqnc','nc',QM.sqCredito],['sqri','ri',QM.sqRicevi],['sqco','co',QM.sqCosti],['sqch','ch',QM.sqChiudi]].forEach(x=>{var a={};a[x[1]]=x[2];L.collega(radice,x[0],conEsito(x[0],a),rendi);});
+    // Il campo «esito» avrebbe lo stesso id del riquadro del messaggio (sqap-esito): il gestionale non lo leggeva
+    // e la pratica di reso dal modulo veniva rifiutata. Il campo si chiama «accordo» e si passa al motore come esito.
+    [['sqap','ap',i=>QM.sqApri({...i,esito:i.accordo})],['sqan','an',QM.sqAnnulla],['sqdd','dd',QM.sqDDT],['sqsp','sp',QM.sqSpedisci],['sqnc','nc',QM.sqCredito],['sqri','ri',QM.sqRicevi],['sqco','co',QM.sqCosti],['sqch','ch',QM.sqChiudi]].forEach(x=>{var a={};a[x[1]]=x[2];L.collega(radice,x[0],conEsito(x[0],a),rendi);});
   }
   function sqReport(q){
     var s=q.supplier,k=q.kpi,c=s.costi,fmt=v=>v==null?'—':v+'%';

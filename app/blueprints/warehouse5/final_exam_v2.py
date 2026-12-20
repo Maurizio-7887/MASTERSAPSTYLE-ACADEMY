@@ -42,14 +42,34 @@ def etichetta_errata(sscc):
     return sscc[:-1] + str((int(sscc[-1]) + 1) % 10) if sscc and sscc.isdigit() else ""
 
 
+def scorta_ferro(base):
+    """Come WM4.scorte() del gestionale, sulla fotografia reale di inizio esame (non sul profilo teorico):
+    libero = giacenza − bloccato − fuori sede; disponibile = libero + ordini aperti; proposta = massimo − disponibile."""
+    sc = dati(base, "scorte", "FERRO")
+    g = dati(base, "giacenze").get("FERRO", 0) if isinstance(dati(base, "giacenze"), dict) else 0
+    b = (base.get("bloccato") or {}).get("FERRO", 0) if isinstance(base.get("bloccato"), dict) else 0
+    fuori = sum(q.get("qta", 0) for q in lista(base, "wm", "quant") if q.get("mat") == "FERRO" and (
+        q.get("ubic") in ("IN-VIAGGIO", "D200", "P1100") or str(q.get("ubic", "")).startswith("TERZI-")))
+    aperti = sum(max(0, x.get("qta", 0) - (x.get("entrato") or 0)) for x in lista(base, "acquisti")
+                 if x.get("materiale") == "FERRO" and dati(x, "rilascio").get("stato") != "rifiutato")
+    libero = round(g - b - fuori, 2)
+    disp = round(libero + aperti, 2)
+    mn, mx = sc.get("min") if isinstance(sc, dict) else None, sc.get("max") if isinstance(sc, dict) else None
+    proposta = round((mx if mx is not None else mn) - disp, 2) if mn is not None and disp < mn - 1e-9 else 0
+    return {"giacenza": round(g, 2), "disponibile": disp, "min": mn, "max": mx, "proposta": proposta}
+
+
 def parametri(base, profilo):
     maximo = dati(base, "scorte", "FERRO", "max")
+    reale = scorta_ferro(base)
     prezzo = next((x["prezzo"] for x in reversed(lista(base, "acquisti"))
                    if x.get("materiale") == "FERRO" and x.get("fornitore") == "F100"), None)
     rec = uno(lista(base, "tracciabilita", "richiami"), lambda r: r.get("stato") == "aperto")
     beta = uno(lista(base, "consegne"), lambda c: c.get("cliente") == "C100" and
                c.get("numero") in rec.get("risposte", {}))
-    return {"conta": profilo["conta"], "proposta": profilo["proposta"], "max": maximo,
+    # Fase 4 rivista da Claude: numeri dalla fotografia reale (se a Gennaio l'allieva ha fatto qualcosa di diverso dal
+    # profilo teorico, l'esame resta coerente con quello che vede nel monitor Scorte).
+    return {"conta": reale["disponibile"], "proposta": reale["proposta"], "max": maximo,
             "prezzo": prezzo, "fido": dati(base, "clienti", "C400", "fido"),
             "rischio": dati(base, "clienti", "C400", "rischio"), "richiamo": rec.get("id"),
             "beta": beta.get("numero"), "piano": dati(base, "qm", "piani", "FERRO", "caratteristiche"),
@@ -120,34 +140,34 @@ def briefing(foto=None, dopo=None):
     credito = sigma.get("credito", {})
     def evento(i, b1, b2, b3, h):
         base[i].update(blocchi=[b1, b2, b3], aiuti=h)
-    evento("turno", "Prima di entrare nelle corsie. C01 è fermo: non usarlo.",
-           "Sicurezza > Controlli: data 29/01/2027, turno 1, DPI nelle corsie 01-03 (scarpe, guanti, gilet); preuso C02 (forche, freni, luci, batteria). Entrambi idonei nella simulazione.",
+    evento("turno", "Sei a inizio turno. Prima di qualsiasi missione controlli te stesso e il mezzo: C01 è fermo dal 13/01 (forca piegata), quindi lavori con C02.",
+           "WMS → Monitor del magazzino · Sicurezza operativa 5.0: data 29/01/2027, turno 1, DPI nelle corsie 01-03 (scarpe, guanti, gilet); preuso C02 (forche, freni, luci, batteria). Entrambi idonei nella simulazione.",
            "Due nuovi controlli idonei registrati prima delle missioni.",
            ["Cerca i controlli di sicurezza.", "Registra prima DPI, poi carrello; C01 resta fermo.", "Turno 1, DPI idonei, C02 idoneo, data 29/01/2027."])
-    evento("riordino", f"Scorte: {p['conta']} kg; massimo {p['max']} kg; proposta {q} kg. Un assistente AI suggerisce {AI_QTA} kg: verifica, poi decidi.",
-           f"Acquisti > Ordini: Acciaierie Umbre, FERRO, proposta di riordino, {p['prezzo']} €/kg, ordine e consegna 29/01. Entrata: DDT-AU-0129, COL-0129, nessun danno. Qualità > Lotti: " +
+    evento("riordino", f"Il ferro è sotto la scorta minima. In WMS → Scorta minima e riordino leggi: disponibile {p['conta']} kg, massimo {p['max']} kg, proposta {q} kg. Un assistente AI suggerisce {AI_QTA} kg: decidi tu e spiega perché, perché il magazzino risponde della merce ferma.",
+           f"MM → Ordini d'acquisto: Acciaierie Umbre (F100), FERRO, proposta di riordino, {p['prezzo']} €/kg, ordine e consegna 29/01. MM → Entrate merci: DDT-AU-0129, colata COL-0129, nessun danno. QM → Lotti di controllo e risultati: " +
            (f"{sample} osservazioni" if sample else "usa il numero di osservazioni indicato nel lotto appena creato") +
-           f", diametro {nom.get('DIAM')} mm e spessore {nom.get('SPES')} mm per ciascuna; certificato e vista conformi. Decisione A, poi conferma il deposito RF. Registra la tua scelta motivata qui sotto.",
+           f", diametro {nom.get('DIAM')} mm e spessore {nom.get('SPES')} mm per ciascuna; certificato e vista conformi. QM → Decisione d'impiego: codice A, poi conferma il deposito con la pistola RF. Registra la tua scelta motivata qui sotto.",
            f"Nuovo ricevimento in qualità, risultati conformi, decisione e deposito; scorta prima della produzione {p['max']} kg.",
            ["Leggi il monitor Scorte e riordino.", "La proposta colma il divario tra saldo e massimo, non tra saldo e minimo.",
             f"Ordina {q} kg: {p['max']} meno {p['conta']}. L'alternativa AI supera il massimo."])
     evento("credito", f"Edil Sigma, rischio {p['rischio']}, fido {p['fido']} €. Scorta TR-STD: {p['stock_sigma']} pezzi. Il commerciale chiede un ordine, non una spedizione.",
-           f"Vendite > Ordini: Edil Sigma (C400), TR-STD, {SIGMA_QTA} pezzi, riferimento {SIGMA_RIF}, data e consegna 29/01. Leggi il credito nell'ordine. Non sbloccare il fido; registra la decisione qui sotto.",
+           f"Vendite → Ordini: Edil Sigma (C400), TR-STD, {SIGMA_QTA} pezzi, riferimento {SIGMA_RIF}, data e consegna 29/01. Leggi il credito nell'ordine. Non sbloccare il fido; registra la decisione qui sotto.",
            ("Ordine " + str(sigma.get("numero")) + f": esposizione {credito.get('esposizione')} €, fido {credito.get('fido')} €, blocco credito; " if sigma else "Nuovo ordine bloccato per credito; ") + "nessuna consegna né uscita; avvisa il responsabile.",
            ["Controlla il credito prima di preparare la consegna.", "Lo stock nullo non annulla il blocco credito.", "Lascia l'ordine bloccato, non spedire e segnala al responsabile."])
-    evento("collo", "Non restano prodotti finiti: prepara una transenna alta di prova per Delta, poi controlla l'etichetta prima del carico.",
-           f"Produzione > Ordini: TR-ALTA, {DELTA_QTA} pezzo, data e fine 29/01. Magazzino > Compiti: staging e conferma RF. In Avanzamento registra consumo, attrezzaggio e ore del piano " +
+    evento("collo", "Delta vuole 1 transenna alta campione, ma a magazzino non ne restano: la produci, la spedisci e prima del carico controlli l'etichetta del collo, perché un collo con l'etichetta sbagliata arriva al cliente sbagliato.",
+           f"Produzione → Ordini: TR-ALTA, {DELTA_QTA} pezzo, data e fine 29/01. WMS → Compiti di magazzino: staging e conferma RF. In Produzione → Avanzamento registra consumo, attrezzaggio e ore del piano " +
            (f"({plan.get('kg')} kg, {plan.get('oreSet')} h di attrezzaggio, {plan.get('ore')} h di lavoro)" if plan else "visualizzato nell'ordine") +
            f"; versa il prodotto e deposita con RF. Vendite: Delta (C200), TR-ALTA, {DELTA_QTA} pezzo, riferimento {DELTA_RIF}, data e consegna 29/01. Crea consegna, conferma PICK con RF, imballa su EUR (un collo), pianifica trasporto V10, targa AB123CD, autista Mario Esempio, porto franco. " +
-           (f"Il lettore mostra {etichetta_errata(collo['sscc'])}, mentre il collo registrato è {collo['sscc']} (peso {collo.get('pesoLordo')} kg). In Spedizione > Trasporti, prova la lettura discordante nel carico, non caricare il collo; registra la decisione." if collo else "Torna qui dopo l'imballo per conoscere la lettura discordante."),
+           (f"Il lettore mostra {etichetta_errata(collo['sscc'])}, mentre il collo registrato è {collo['sscc']} (peso {collo.get('pesoLordo')} kg). In Spedizione → Trasporti, carico: scrivi la lettura del lettore; il gestionale la rifiuta. Non caricare il collo e registra qui sotto la decisione «ferma»: il controllo serve proprio a non far partire un collo che non si può identificare." if collo else "Torna qui dopo l'imballo per conoscere la lettura discordante."),
            "Produzione e collo nuovi; etichetta discordante respinta, collo e trasporto fermi, nessuna uscita merci.",
            ["Confronta l'etichetta letta con il collo nel gestionale.", "Una cifra di controllo errata non identifica un collo valido.", "Non caricare né registrare l'uscita. Segnala l'errore di etichetta."])
     evento("richiamo", f"Beta chiede i tempi di ritiro per il richiamo {p['richiamo']} (colata di Dicembre). La merce resta isolata.",
-           f"Qualità > Tracciabilità: apri la pratica {p['richiamo']}, consegna {p['beta']}; aggiorna la risposta del cliente con conferma del 29/01 e nota: chiede tempi di ritiro, merce isolata in attesa di istruzioni.",
+           f"QM → Cruscotto e fornitori · Tracciabilità e richiami: apri la pratica {p['richiamo']}, consegna {p['beta']}; aggiorna la risposta del cliente con conferma del 29/01 e nota: chiede tempi di ritiro, merce isolata in attesa di istruzioni.",
            "Un nuovo contatto datato oggi nella cronologia del richiamo, che rimane aperto.",
            ["Cerca il richiamo già aperto, non crearne un altro.", "Aggiorna il contatto Beta, non il reso.", "Conferma la richiesta di ritiro e isolamento, lascia la pratica aperta."])
     evento("consegne", "Il turno successivo deve conoscere tutte le anomalie ancora aperte.",
-           "Magazzino > Sicurezza > Passaggio di consegne: data 29/01, turno 1, responsabile turno successivo. Scrivi C01 fermo, ordine Sigma con numero e blocco credito, collo Delta con SSCC e divieto di carico, pratica richiamo e richiesta di Beta.",
+           "WMS → Monitor del magazzino · Passaggio consegne: data 29/01, turno 1, responsabile turno successivo. Scrivi C01 fermo, ordine Sigma con numero e blocco credito, collo Delta con SSCC e divieto di carico, pratica richiamo e richiesta di Beta.",
            "Una nuova consegna scritta con riferimenti precisi; il responsabile può agire senza ripetere i controlli.",
            ["Rileggi gli eventi del turno.", "Includi ciò che è fermo e chi deve intervenire.", "Indica C01, numero ordine Sigma, SSCC Delta e numero del richiamo Beta."])
     return list(base.values())

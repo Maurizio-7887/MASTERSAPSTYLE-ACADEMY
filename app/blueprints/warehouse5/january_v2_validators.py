@@ -406,36 +406,36 @@ def _p(id, fase, titolo, dove, perche, cosa, sol, manca, prova):
 
 PASSI: List[Passo] = [
     # ── 04/01 e 13/01 · Sicurezza ──
-    _p("safe01", "Sicurezza", "Controlla i DPI prima della prima missione", "WMS → Monitor · Controlli sicurezza",
+    _p("safe01", "Sicurezza", "Controlla i DPI prima della prima missione", "WMS → Monitor del magazzino · Sicurezza operativa 5.0",
        "Il controllo dei dispositivi di protezione va fatto prima della prima missione RF del turno.",
        "tipo DPI, data 04/01, turno 1, la zona (corsie 01–03), che cosa hai controllato, esito idoneo.",
        "registra una checklist DPI con esito «idoneo» per il turno del 04/01: senza scarpe, guanti e gilet "
        "nessuno sale sul carrello, quindi il controllo viene prima del lavoro.",
        "Non trovo una nuova checklist DPI con esito idoneo.", _p_check("DPI")),
-    _p("safe02", "Sicurezza", "Controllo preuso del carrello C01", "WMS → Monitor · Controlli sicurezza",
+    _p("safe02", "Sicurezza", "Controllo preuso del carrello C01", "WMS → Monitor del magazzino · Sicurezza operativa 5.0",
        "Il carrello si controlla prima di usarlo e il controllo va registrato, non solo fatto a voce.",
        "tipo Carrello, carrello C01, forche, catene, freni, clacson, luci, batteria, esito.",
        "registra il preuso del carrello C01 con esito «idoneo»; se trovi un difetto l'esito è «non idoneo» e "
        "il carrello resta fermo.",
        "Non trovo un nuovo controllo preuso carrello idoneo.", _p_check("CARRELLO")),
-    _p("safe03", "Sicurezza", "Verifica la portata della cella dei kit", "WMS → Monitor · Controlli sicurezza",
+    _p("safe03", "Sicurezza", "Verifica la portata della cella dei kit", "WMS → Monitor del magazzino · Sicurezza operativa 5.0",
        "Una cella caricata oltre la portata è un rischio di crollo: va verificata prima di stoccare.",
        "tipo Portata, la cella dei kit SL-TAGLIO, portata 1.000 kg dal cartello, carico più pesante 775 kg.",
        "775 kg stanno sotto i 1.000 kg della cella: l'esito è «idoneo». Il programma rifiuta l'idoneità se il "
        "carico supera la portata, proprio come farebbe un responsabile.",
        "Non trovo una nuova verifica di portata idonea.", _p_check("PORTATA")),
-    _p("safe04", "Sicurezza", "Ferma il carrello che ha urtato il pallet", "WMS → Monitor · Controlli sicurezza",
+    _p("safe04", "Sicurezza", "Ferma il carrello che ha urtato il pallet", "WMS → Monitor del magazzino · Sicurezza operativa 5.0",
        "Dopo un urto il carrello si ricontrolla: con un difetto l'esito è «non idoneo» e il carrello si ferma.",
        "tipo Carrello, carrello C01, data 13/01, esito non idoneo, difetto «punta della forca sinistra piegata».",
        "registra il controllo del C01 dopo l'urto con esito «non idoneo» e il difetto trovato: un carrello con la "
        "forca piegata può far cadere il prossimo pallet, quindi resta fermo finché non lo ripara la manutenzione.",
        "Non trovo un nuovo controllo con esito non idoneo e il difetto scritto.", p_safe04),
-    _p("safe05", "Sicurezza", "Verifica i percorsi pedonali", "WMS → Monitor · Controlli sicurezza",
+    _p("safe05", "Sicurezza", "Verifica i percorsi pedonali", "WMS → Monitor del magazzino · Sicurezza operativa 5.0",
        "Pedoni e carrelli non devono incrociarsi: la separazione delle corsie viene prima della velocità.",
        "tipo Pedoni, corsia pedonale lungo la parete est, strisce e specchio all'incrocio, esito.",
        "registra il controllo delle corsie pedonali con esito «idoneo» se la segnaletica è integra.",
        "Non trovo una nuova verifica dei percorsi pedonali.", _p_check("PEDONI")),
-    _p("safe06", "Sicurezza", "Passa le consegne al turno 2", "WMS → Monitor · Passaggio consegne",
+    _p("safe06", "Sicurezza", "Passa le consegne al turno 2", "WMS → Monitor del magazzino · Passaggio consegne",
        "A fine turno le anomalie aperte passano a chi arriva, per iscritto.",
        "data 13/01, turno 1, il tuo nome, un ricevente diverso da te, carrello fermo e pallet in quarantena.",
        "scrivi il passaggio di consegne: chi arriva deve sapere che il C01 è fermo e che il pallet di TR-ALTA è "
@@ -531,13 +531,13 @@ PASSI: List[Passo] = [
        "Non trovo un 543 collegato all'ordine di conto lavoro.", p_sub05),
 
     # ── 13/01 · Reintegro del posto di picking ──
-    _p("rep01", "Reintegro picking", "Rendi 01-04-1 posto di picking delle TR-STD", "WMS → Monitor · Reintegro picking",
+    _p("rep01", "Reintegro picking", "Rendi 01-04-1 posto di picking delle TR-STD", "WMS → Monitor del magazzino · Reintegro picking",
        "La regola di reintegro si salva prima che l'ubicazione resti vuota.",
        "ubicazione 01-04-1 (vicina alla baia), materiale TR-STD, minimo 0, massimo 50.",
        "salva minimo e massimo su 01-04-1: quando la scorta prevista scende al minimo il sistema propone un "
        "pallet intero dalla riserva.",
        "Non trovo una regola di reintegro salvata.", p_rep01),
-    _p("rep02", "Reintegro picking", "Crea la missione di reintegro", "WMS → Monitor · Reintegro picking",
+    _p("rep02", "Reintegro picking", "Crea la missione di reintegro", "WMS → Monitor del magazzino · Reintegro picking",
        "La missione deve dire da dove, verso dove e quanto.",
        "ubicazione da reintegrare 01-04-1, data 13/01.",
        "crea il compito proposto: un pallet da 50 TR-STD dalla riserva a 01-04-1. È uno spostamento interno, "
@@ -550,30 +550,30 @@ PASSI: List[Passo] = [
        "Non trovo una missione di reintegro confermata.", p_rep03),
 
     # ── 15/01–18/01 · Viaggio di Beta e Delta ──
-    _p("pod01", "Trasporti", "TMS: pianifica il giro del camion di Beta e Delta", "Spedizione → Trasporti · Giro TMS",
+    _p("pod01", "Trasporti", "TMS: pianifica il giro del camion di Beta e Delta", "WMS → Monitor del magazzino · Transportation Management",
        "Il giro si pianifica prima del carico: dopo, il camion è già impegnato.",
        "il trasporto di Beta e Delta, partenza 15/01 ore 14:30, sequenza Beta poi Delta, km delle tratte, targa.",
        "salva il giro con le due fermate nell'ordine di consegna: il sistema calcola orari previsti e "
        "preventivo del vettore.",
        "Non trovo un nuovo viaggio pianificato con vettore e fermate.", p_pod01),
-    _p("pod02", "Trasporti", "Registra l'arrivo da Beta", "Spedizione → Trasporti · Monitor viaggio",
+    _p("pod02", "Trasporti", "Registra l'arrivo da Beta", "WMS → Monitor del magazzino · Transportation Management",
        "Le ore effettive servono per misurare la puntualità.",
        "evento Arrivo, fermata Beta, 15/01 ore 16:30.",
        "segna l'arrivo effettivo alla prima fermata: senza ore reali il servizio non si misura.",
        "Non trovo un nuovo arrivo effettivo registrato.", p_pod02),
-    _p("pod03", "Trasporti", "Registra le prove di consegna (POD)", "Spedizione → Trasporti · Monitor viaggio",
+    _p("pod03", "Trasporti", "Registra le prove di consegna (POD)", "WMS → Monitor del magazzino · Transportation Management",
        "La firma del cliente dimostra che la merce è arrivata, ed eventuali riserve.",
        "consegna di Beta, esito consegnata 200, ricevente, DDT firmato, riserva sulle 10 saldature; poi Delta.",
        "registra il POD di Beta con la riserva scritta: sarà la prova del reclamo del 18/01. Poi completa il giro: "
        "ripartenza, arrivo e POD di Delta, rientro.",
        "Non trovo una nuova prova di consegna con DDT ed esito.", p_pod03),
-    _p("pod04", "Trasporti", "Collega il reso di Beta alla sua prova di consegna", "Spedizione → Trasporti · Monitor viaggio",
+    _p("pod04", "Trasporti", "Collega il reso di Beta alla sua prova di consegna", "WMS → Monitor del magazzino · Transportation Management",
        "Il reclamo parte da una consegna con prova firmata, non da una telefonata.",
        "il reso di Beta del 18/01 (10 TR-STD) e la riserva scritta sul POD del 15/01.",
        "apri il reso dalla fattura di Beta: il sistema lo collega a quella consegna, che ha il POD firmato con la "
        "riserva sulle saldature. Senza la riserva scritta il cliente avrebbe più difficoltà a contestare.",
        "Non trovo un reso cliente su una consegna con prova di consegna.", p_pod04),
-    _p("pod05", "Trasporti", "Chiudi il viaggio a consuntivo", "Spedizione → Trasporti · Consuntivo",
+    _p("pod05", "Trasporti", "Chiudi il viaggio a consuntivo", "WMS → Monitor del magazzino · Transportation Management",
        "Costo e puntualità si misurano solo a viaggio rientrato.",
        "trasporto del 15/01, costo del vettore, pedaggi, data 18/01.",
        "registra il consuntivo: il sistema confronta il costo con il preventivo e la puntualità con le ore "
@@ -581,40 +581,40 @@ PASSI: List[Passo] = [
        "Non trovo un viaggio chiuso a consuntivo con POD.", p_pod05),
 
     # ── 15/01–28/01 · Pallet EPAL con il vettore V10 ──
-    _p("epal01", "EPAL", "Registra i 6 EPAL usciti con V10", "Spedizioni → Imballi · Interscambio pallet",
+    _p("epal01", "EPAL", "Registra i 6 EPAL usciti con V10", "Spedizioni → Imballi, regole e veicoli · Interscambio bancali EPAL",
        "I bancali EPAL a rendere sono un credito verso il vettore.",
        "vettore V10, il trasporto del 15/01, una riga per DDT: Beta 4 EPAL, Delta 2 EPAL.",
        "registra gli EPAL usciti collegandoli al trasporto e al DDT: da ora V10 ce ne deve 6.",
        "Non trovo una nuova uscita EPAL con vettore e DDT.", p_epal01),
-    _p("epal02", "EPAL", "Registra i 4 EPAL rientrati", "Spedizioni → Imballi · Interscambio pallet",
+    _p("epal02", "EPAL", "Registra i 4 EPAL rientrati", "Spedizioni → Imballi, regole e veicoli · Interscambio bancali EPAL",
        "Solo un rientro documentato riduce il credito.",
        "vettore V10, 4 EPAL, buono pallet del 22/01.",
        "registra i pallet rientrati: il programma non ti fa registrare più pallet di quelli dovuti.",
        "Non trovo un nuovo rientro EPAL.", p_epal02),
-    _p("epal03", "EPAL", "Conferma il saldo pallet di V10", "Spedizioni → Imballi · Saldo pallet",
+    _p("epal03", "EPAL", "Conferma il saldo pallet di V10", "Spedizioni → Imballi, regole e veicoli · Conferma saldo",
        "Usciti meno rientrati = pallet ancora da recuperare.",
        "vettore V10, data 22/01, verificato da te.",
        "conferma il saldo: 6 usciti − 4 rientrati = 2 EPAL ancora da recuperare.",
        "Non trovo un nuovo saldo EPAL confermato e quadrato.", p_epal03),
-    _p("epal04", "EPAL", "Contesta i 2 EPAL mancanti", "Spedizioni → Imballi · Contestazioni",
+    _p("epal04", "EPAL", "Contesta i 2 EPAL mancanti", "Spedizioni → Imballi, regole e veicoli · Contesta una differenza",
        "Una differenza si contesta con una pratica e un interlocutore.",
        "vettore V10, 2 EPAL, numero pratica, motivo, data 28/01.",
        "apri la contestazione per i 2 pallet: a un mese dall'uscita o rientrano o si addebitano al vettore.",
        "Non trovo una nuova contestazione EPAL.", p_epal04),
 
     # ── 21/01 · Inventario a rotazione dei kit ──
-    _p("cyc01", "Inventario ciclico", "Inventario a rotazione: pianifica la classe C", "Inventario → Documenti · Inventario ciclico 5.0",
+    _p("cyc01", "Inventario ciclico", "Inventario a rotazione: pianifica la classe C", "Inventario → Documenti d'inventario · Inventario ciclico 5.0",
        "Si conta a rotazione una classe ABC senza fermare il magazzino.",
        "classe C, data 21/01, addetto alla pianificazione, tolleranza 10.",
        "crea il documento della classe C: oggi l'unico articolo di classe C a scaffale sono i kit SL-TAGLIO.",
        "Non trovo un nuovo documento di inventario a rotazione.", p_cyc01),
-    _p("cyc02", "Inventario ciclico", "Conta cieca dei kit e riconta di un collega", "Inventario → Documenti · Inventario ciclico 5.0",
+    _p("cyc02", "Inventario ciclico", "Conta cieca dei kit e riconta di un collega", "Inventario → Documenti d'inventario · Inventario ciclico 5.0",
        "Chi riconta deve essere una persona diversa da chi ha contato.",
        "attiva il documento; prima conta (il tuo nome) e riconta (un collega) dei kit nella loro cella.",
        "conti un kit in meno del libro, il sistema chiede la riconta e un collega conferma: due persone diverse "
        "riducono errori e favori.",
        "Non trovo una conta con riconta di un secondo operatore.", p_cyc02),
-    _p("cyc03", "Inventario ciclico", "Fai approvare e registra la differenza (711)", "Inventario → Documenti · Inventario ciclico 5.0",
+    _p("cyc03", "Inventario ciclico", "Fai approvare e registra la differenza (711)", "Inventario → Documenti d'inventario · Inventario ciclico 5.0",
        "La rettifica si registra solo dopo l'approvazione di qualcuno diverso dai contatori.",
        "approvatore diverso da chi ha pianificato e contato, motivo, chiusura LI20, registrazione LI21.",
        "fai approvare con il motivo (kit usato a Dicembre per una riparazione senza registrarlo), chiudi e "
@@ -622,7 +622,7 @@ PASSI: List[Passo] = [
        "Non trovo un inventario a rotazione chiuso, approvato e registrato.", p_cyc03),
 
     # ── 21/01–22/01 · Cross-docking e spedizione in Austria ──
-    _p("cross01", "Cross docking", "Cross-docking: consegna per Bau Alpen dalla zona ricevimento", "Innovazione → Ondate · poi Vendite → Consegne",
+    _p("cross01", "Cross docking", "Cross-docking: consegna per Bau Alpen dalla zona ricevimento", "Innovazione → Prelievo a ondate e cross-docking · poi Vendite → Consegne",
        "La merce in arrivo per una consegna già venduta non passa dallo scaffale.",
        "cross-docking sì (ondate no); poi la consegna dell'ordine di Bau Alpen, data 21/01.",
        "attiva il cross-docking e crea la consegna: il sistema prende le 19 transenne appena arrivate in "
@@ -640,13 +640,13 @@ PASSI: List[Passo] = [
        "imballa le 19 transenne, crea il trasporto, carica e registra la partenza: uscita merci 601 e DDT della "
        "consegna di Bau Alpen.",
        "Non trovo una consegna con DDT e uscita merci collegata a un cross-dock.", p_cross03),
-    _p("int01", "Estero", "Compila la lettera di vettura CMR", "Spedizioni → Monitor DDT · Documenti estero",
+    _p("int01", "Estero", "Compila la lettera di vettura CMR", "Spedizioni → Documento di trasporto (DDT) · CMR e ADR",
        "Per i trasporti internazionali su strada serve la CMR.",
        "CMR-2027-001, trasporto e DDT di Bau Alpen, mittente, destinatario a Innsbruck, vettore V20, IT → AT, "
        "1 collo, 253 kg, descrizione della merce.",
        "compila la CMR collegata al DDT: ogni campo vuoto la rende contestabile alla frontiera o alla consegna.",
        "Non trovo una nuova CMR completa.", p_int01),
-    _p("int02", "Estero", "Verifica ADR del carico", "Spedizioni → Monitor DDT · Documenti estero",
+    _p("int02", "Estero", "Verifica ADR del carico", "Spedizioni → Documento di trasporto (DDT) · CMR e ADR",
        "La verifica ADR si fa e si scrive sempre; riconoscere un obbligo non abilita al trasporto.",
        "trasporto di Bau Alpen, data 22/01, responsabile, esito «non applicabile», merce ordinaria, motivo.",
        "registra che nel carico ci sono solo transenne in acciaio, merce ordinaria: se ci fosse merce "
@@ -654,24 +654,24 @@ PASSI: List[Passo] = [
        "Non trovo una nuova verifica ADR.", p_int02),
 
     # ── 22/01–25/01 · Richiamo della colata di Dicembre (ID storici fefo01–04) ──
-    _p("fefo01", "Richiamo lotto", "Apri il richiamo della colata di Dicembre", "QM → Cruscotto qualità · Tracciabilità e richiami",
+    _p("fefo01", "Richiamo lotto", "Apri il richiamo della colata di Dicembre", "QM → Cruscotto e fornitori · Tracciabilità e richiami",
        "Prima si guarda dove è finita la colata, poi si apre il richiamo che blocca tutti i lotti collegati.",
        "materiale FERRO, la colata indicata dalla guida, data 22/01, motivo dell'avviso del fornitore.",
        "analizza la tracciabilità (la colata è diventata transenne di Beta e del Comune di Gamma) e apri il "
        "richiamo con il motivo scritto: il blocco vale per tutti i lotti a valle.",
        "Non trovo un nuovo richiamo con motivo.", p_fefo01),
-    _p("fefo02", "Richiamo lotto", "Avvisa Beta del richiamo", "QM → Cruscotto qualità · Tracciabilità e richiami",
+    _p("fefo02", "Richiamo lotto", "Avvisa Beta del richiamo", "QM → Cruscotto e fornitori · Tracciabilità e richiami",
        "Ogni cliente coinvolto va avvisato e l'avviso va scritto nella pratica.",
        "il richiamo appena aperto, la consegna di Beta, esito «contattato», nota della telefonata, data 22/01.",
        "registra il contatto con Beta: chi, come e che cosa ti ha risposto. Una telefonata non scritta non "
        "esiste per un controllo.",
        "Non trovo un nuovo riscontro su un richiamo.", p_fefo02),
-    _p("fefo03", "Richiamo lotto", "Avvisa il Comune di Gamma", "QM → Cruscotto qualità · Tracciabilità e richiami",
+    _p("fefo03", "Richiamo lotto", "Avvisa il Comune di Gamma", "QM → Cruscotto e fornitori · Tracciabilità e richiami",
        "Il richiamo è completo solo quando tutti i clienti della tracciabilità sono avvisati.",
        "lo stesso richiamo, la consegna del Comune di Gamma, esito «contattato», nota, data 22/01.",
        "registra il contatto con il Comune: ora tutte e due le consegne della tracciabilità hanno un riscontro.",
        "Non trovo i riscontri di tutti i clienti del richiamo.", p_fefo03),
-    _p("fefo04", "Richiamo lotto", "Registra le conferme scritte dei clienti", "QM → Cruscotto qualità · Tracciabilità e richiami",
+    _p("fefo04", "Richiamo lotto", "Registra le conferme scritte dei clienti", "QM → Cruscotto e fornitori · Tracciabilità e richiami",
        "Il cliente deve confermare per scritto che ha isolato la merce.",
        "per Beta e per il Comune: esito «confermato», nota con dove sono isolate le transenne, data 25/01.",
        "registra le due conferme: il richiamo resta aperto finché le transenne non rientrano con un reso "

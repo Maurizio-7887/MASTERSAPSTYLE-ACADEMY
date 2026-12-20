@@ -29,9 +29,9 @@ const PROFILO = JSON.parse(execFileSync(process.env.PYTHON || 'python3', ['-c',
   'import json,sys; sys.path.insert(0,"."); from app.blueprints.warehouse5.continuity_audit import profilo_gennaio, requisiti_gennaio; '
   + 'S=json.loads(sys.stdin.read()); print(json.dumps({"p": profilo_gennaio(S), "r": requisiti_gennaio(S)}))'], {cwd: root, input: memoria}).toString());
 let w = null;
-function apri(bp, pagina) {
+function apri(bp, pagina, query) {
   if (w) { memoria = w.localStorage.getItem(CHIAVE) || memoria; w.close(); }
-  w = new JSDOM('<!doctype html><body><div id="lab"></div></body>', {url: 'https://sim.local/vuoto/s4/x/' + pagina, runScripts: 'outside-only'}).window;
+  w = new JSDOM('<!doctype html><body><div id="lab"></div></body>', {url: 'https://sim.local/vuoto/s4/x/' + pagina + (query ? '?' + query : ''), runScripts: 'outside-only'}).window;
   w.localStorage.setItem(CHIAVE, memoria);
   w.confirm = () => true; w.alert = () => {};
   w.LAB_PAGINA = {chiave: CHIAVE, pagina: pagina, slot: 'erp-ft'};
