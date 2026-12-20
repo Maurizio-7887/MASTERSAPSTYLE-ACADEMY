@@ -13,6 +13,10 @@
 {% if es in ['dicembre-magazzino', 'dicembre-magazzino-30'] %}<script src="{{ url_for('guida.static', filename='esercizi/dicembre-wms.js') }}"></script>
 <script src="{{ url_for('guida.static', filename='esercizi/dicembre-wms-semplice.js') }}"></script>{% endif %}
 {% if es == 'dicembre-magazzino-30' %}<script src="{{ url_for('guida.static', filename='esercizi/dicembre-magazzino.js') }}"></script>{% endif %}
+{% if es == 'servizi-amministrazione' %}
+<script src="{{ url_for('static', filename='js/lab-motore.js') }}"></script>
+<script src="{{ url_for('servizi.static', versione='vuoto', filename='srv-logica.js') }}"></script>
+{% endif %}
 <script src="{{ url_for('guida.static', filename='esercizi/' ~ es ~ '.js') }}"></script>
 {% if es == 'dicembre-wms' %}<script src="{{ url_for('guida.static', filename='esercizi/dicembre-wms-semplice.js') }}"></script>{% endif %}
 {% if es in ['dicembre-magazzino', 'dicembre-magazzino-30'] %}<script src="{{ url_for('guida.static', filename='esercizi/scena-magazzino.js') }}"></script>{% endif %}

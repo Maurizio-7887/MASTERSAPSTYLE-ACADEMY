@@ -245,7 +245,10 @@ def monitoraggio(uid):
     u = _allievo(uid)
     guide = AvanzamentoGuida.query.filter_by(utente_id=uid).order_by(
         AvanzamentoGuida.aggiornato.desc()).all()
-    lavoro = StatoLavoro.query.filter_by(utente_id=uid, versione="erp-ft").first()
+    # I casi di servizi hanno un giornale autonomo: non attribuire loro i dati ERP.
+    servizi = bool(guide and guide[0].esercizio == "servizi-amministrazione")
+    lavoro = StatoLavoro.query.filter_by(utente_id=uid, versione="lab-srv" if servizi else "erp-ft").first()
+    tempo_servizi = tempi().get(uid, {}).get("secondi", 0) if servizi else None
     verifica = None
     if lavoro:
         try:
@@ -274,7 +277,8 @@ def monitoraggio(uid):
     diario = (DiarioAzione.query.filter_by(utente_id=uid)
               .order_by(DiarioAzione.quando.desc(), DiarioAzione.id.desc()).limit(400).all())
     return render_template("docente/monitoraggio.html", u=u, dettagli=dettagli,
-                           lavoro=lavoro, verifica=verifica, diario=diario)
+                           lavoro=lavoro, verifica=verifica, diario=diario,
+                           servizi=servizi, tempo_servizi=tempo_servizi)
 
 
 @bp.route("/allievo/<int:uid>/check")
@@ -284,8 +288,11 @@ def check(uid):
     guide = AvanzamentoGuida.query.filter_by(utente_id=uid).order_by(AvanzamentoGuida.aggiornato.desc()).all()
     scelta = request.args.get("esercizio")
     g = next((x for x in guide if x.esercizio == scelta), guide[0] if guide else None)
-    lavoro = StatoLavoro.query.filter_by(utente_id=uid, versione=(g.versione if g and g.versione else "erp-ft")).first() \
-        or StatoLavoro.query.filter_by(utente_id=uid, versione="erp-ft").first()
+    if g and g.esercizio == "servizi-amministrazione":
+        lavoro = StatoLavoro.query.filter_by(utente_id=uid, versione="lab-srv").first()
+    else:
+        lavoro = StatoLavoro.query.filter_by(utente_id=uid, versione=(g.versione if g and g.versione else "erp-ft")).first() \
+            or StatoLavoro.query.filter_by(utente_id=uid, versione="erp-ft").first()
     diario = (DiarioAzione.query.filter_by(utente_id=uid)
               .order_by(DiarioAzione.quando.desc(), DiarioAzione.id.desc()).limit(300).all())
     ck = {"esercizio": g.esercizio if g else None, "pos": g.posizione if g else 0, "massimo": g.posizione_massima if g else 0,
