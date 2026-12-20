@@ -51,6 +51,15 @@ body{margin:0;background:#eef2f6;font-family:"72","Segoe UI",system-ui,Arial,san
   </a>
   <p style="font-size:.87rem">Laboratorio sperimentale, separato dalla guida Gennaio attiva. Non certifica ancora le operazioni al server.</p>
 </div>
+<div class="w5-info" style="border-left-color:#1b7a52">
+  <h2 style="margin:0 0 7px">🎓 BLOCCO 7 · Esame pratico finale</h2>
+  <p>Una giornata aziendale simulata nel gestionale vero: merce difforme, reso al fornitore, pallet danneggiato, ordine urgente,
+  conta a rotazione, spedizione con EPAL e CMR. Il punteggio su 100 si misura da quello che registri, con bocciatura per errori di sicurezza.</p>
+  <a href="{{ url_for('warehouse5.esame_pagina', versione=versione) }}"
+     style="display:inline-block;padding:10px 16px;background:#1b7a52;color:white;border-radius:8px;font-weight:700">
+    {{ 'Verbali e briefing dell’esame →' if preview_teacher else 'Apri l’esame finale →' }}
+  </a>
+</div>
 {% if preview_teacher %}
 <div class="w5-info" style="border-left-color:#ac7026">
   <h2>🧪 BLOCCO 5 · Gennaio V2 — anteprima per docenti</h2>

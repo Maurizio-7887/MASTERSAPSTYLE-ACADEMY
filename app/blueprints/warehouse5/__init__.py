@@ -89,3 +89,6 @@ from . import decision_lab_routes  # noqa: E402,F401
 
 # Read-only eligibility for the future January V2: activation stays hard-locked.
 from . import january_v2_activation  # noqa: E402,F401
+
+# Esame pratico finale e piano di continuità (l'esame resta chiuso alle allieve finché V2 è disattivato).
+from . import final_exam_routes  # noqa: E402,F401

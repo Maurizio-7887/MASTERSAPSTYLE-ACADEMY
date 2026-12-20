@@ -1,0 +1,110 @@
+"""Blocco 6: controlli server dei 44 passi e continuità Dicembre → Gennaio sui dati reali."""
+import copy
+import json
+import unittest
+from pathlib import Path
+
+from app.blueprints.warehouse5.continuity_audit import piano_continuita, saldi_iniziali_gennaio
+from app.blueprints.warehouse5 import january_v2_config as cfg
+from app.blueprints.warehouse5.january_v2_validators import PASSI, passo, stato_gennaio, valuta_passo
+from tests.w5_giornata import dicembre, giornata_completa
+
+MANIFEST = Path(__file__).resolve().parent.parent / "app/blueprints/warehouse5/january_v2_44_steps_manifest.json"
+
+
+class ContinuitaTest(unittest.TestCase):
+    def test_saldi_letti_dai_dati_reali(self):
+        b = saldi_iniziali_gennaio(dicembre())
+        self.assertEqual(b["giacenze"]["FERRO"], 728)
+        self.assertEqual([l["lotto"] for l in b["lotti_ferro"]], ["COL-1204", "COL-1206"])
+
+    def test_gennaio_fattibile_e_lotti_vecchi_per_primi(self):
+        s = dicembre()
+        prima = copy.deepcopy(s)
+        p = piano_continuita(s)
+        self.assertEqual(s, prima, "il piano non deve modificare lo stato")
+        self.assertTrue(p["fattibile"], p["scoperti"])
+        self.assertFalse(p["safe_to_switch"])
+        self.assertEqual(p["ferro_finale_kg"], 40)
+        self.assertEqual([x["lotto"] for x in p["consumo_lotti"]], ["COL-1204", "COL-1206", "COL-0107"])
+        beta = next(x for x in p["passi"] if "BETA" in x["passo"])
+        self.assertEqual(beta["da_semilavorati"], 19)
+
+    def test_segnala_il_passo_scoperto(self):
+        s = dicembre()
+        s["giacenze"]["FERRO"] = 0
+        for q in s["wm"]["quant"]:
+            if q["mat"] == "FERRO":
+                q["qta"] = 0
+        p = piano_continuita(s)
+        self.assertFalse(p["fattibile"])
+        self.assertEqual(p["scoperti"][0]["ordine"], "DELTA-GEN")  # 2400 - 1448 = 952 < 1000
+
+    def test_numeri_solo_in_configurazione(self):
+        self.assertEqual(sum(o["qta"] for o in cfg.ORDINI_CLIENTI), 380)
+        self.assertEqual(set(cfg.FASI_VIRGILIO), {p.fase for p in PASSI})
+
+
+class ValidatoriTest(unittest.TestCase):
+    def test_44_passi_con_id_guida_e_manifest(self):
+        self.assertEqual(len(PASSI), 44)
+        ids = [s["id"] for s in json.loads(MANIFEST.read_text())["steps"]]
+        self.assertEqual([p.id_manifest for p in PASSI], ids)
+        for i in ids:
+            self.assertIsNotNone(passo(i))
+            self.assertIsNotNone(passo(i.replace("w5-", "w5v2-").replace("-", "", 2).replace("w5v2", "w5v2-")))
+
+    def test_aiuti_formativi_senza_codice(self):
+        for p in PASSI:
+            a = p.aiuti()
+            self.assertEqual(len(a), 3)
+            self.assertTrue(a[2].startswith("Soluzione:"))
+            self.assertNotIn("S[", "".join(a), p.id)
+            self.assertNotIn("['", "".join(a), p.id)
+
+    def test_dicembre_da_solo_non_supera_nulla(self):
+        s = dicembre()
+        self.assertEqual(stato_gennaio(s, s)["superati"], 0)
+
+    def test_prova_gia_presente_prima_non_vale(self):
+        g = giornata_completa()
+        self.assertFalse(valuta_passo("w5v2-ret04", g, g).superato)
+        self.assertTrue(valuta_passo("w5v2-ret04", dicembre(), g).superato)
+
+    def test_122_con_quantita_sbagliata_non_passa(self):
+        g = giornata_completa()
+        next(m for m in g["movimenti"] if m["tipo"] == "122")["qta"] = -90
+        e = valuta_passo("w5-ret-04", dicembre(), g, tentativo=3)
+        self.assertFalse(e.superato)
+        self.assertTrue(e.aiuto.startswith("Soluzione:"))
+        self.assertIn("stesso lotto", e.aiuto)
+
+    def test_122_doppio_non_passa(self):
+        g = giornata_completa()
+        g["movimenti"].append(dict(next(m for m in g["movimenti"] if m["tipo"] == "122")))
+        self.assertFalse(valuta_passo("w5v2-ret04", dicembre(), g).superato)
+
+    def test_cosa_e_successo_mostra_le_giacenze(self):
+        e = valuta_passo("w5v2-ret04", dicembre(), giornata_completa())
+        self.assertEqual(e.cosa_e_successo["giacenze"][0]["materiale"], "FERRO")
+        self.assertEqual(e.cosa_e_successo["giacenze"][0]["differenza"], 2400)
+
+    def test_passo_sconosciuto_non_penalizza(self):
+        e = valuta_passo("w5v2-zzz", {}, {})
+        self.assertTrue(e.errore_tecnico)
+        self.assertFalse(e.superato)
+
+    def test_giornata_completa_supera_i_passi_attesi(self):
+        st = stato_gennaio(dicembre(), giornata_completa())
+        fatti = {r["id"] for r in st["passi"] if r["superato"]}
+        for pid in ["w5v2-safe01", "w5v2-safe02", "w5v2-safe04", "w5v2-safe05", "w5v2-safe06",
+                    "w5v2-qm02", "w5v2-qm03", "w5v2-qm04", "w5v2-qm05", "w5v2-ret01", "w5v2-ret02",
+                    "w5v2-ret03", "w5v2-ret04", "w5v2-fefo02", "w5v2-fefo03", "w5v2-cross01",
+                    "w5v2-cross02", "w5v2-cross03", "w5v2-rep02", "w5v2-rep03", "w5v2-cyc01",
+                    "w5v2-cyc02", "w5v2-cyc03", "w5v2-pod01", "w5v2-pod02", "w5v2-pod03", "w5v2-pod04",
+                    "w5v2-pod05", "w5v2-epal01", "w5v2-epal03", "w5v2-int01"]:
+            self.assertIn(pid, fatti, pid)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

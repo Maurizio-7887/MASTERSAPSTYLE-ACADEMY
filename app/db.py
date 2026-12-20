@@ -151,6 +151,20 @@ class EventoGuida(db.Model):
     variazioni = db.Column(db.JSON, nullable=False, default=list)
 
 
+class W5EsamePratico(db.Model):
+    """Esame pratico finale Magazziniere 5.0: fotografia ERP all'inizio, esito alla consegna.
+    Tabella nuova e separata: non tocca StatoLavoro né l'avanzamento delle guide."""
+    __tablename__ = "w5_esame_pratico"
+    id = db.Column(db.Integer, primary_key=True)
+    utente_id = db.Column(db.Integer, db.ForeignKey("utente.id", ondelete="CASCADE"), nullable=False, unique=True, index=True)
+    base = db.Column(db.Text, nullable=False)                 # stato ERP all'avvio dell'esame (sola lettura)
+    iniziato = db.Column(db.DateTime, default=adesso, nullable=False)
+    consegnato = db.Column(db.DateTime, nullable=True)
+    aiuti = db.Column(db.Integer, default=0, nullable=False)
+    aiuti_soluzione = db.Column(db.Integer, default=0, nullable=False)
+    esito = db.Column(db.Text, default="")                   # json del verbale
+
+
 class ArchivioLavoro(db.Model):
     """Copia di sicurezza del lavoro di un utente, salvata prima che il docente lo sostituisca."""
     id = db.Column(db.Integer, primary_key=True)
