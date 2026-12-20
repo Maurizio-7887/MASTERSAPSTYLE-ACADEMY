@@ -151,6 +151,28 @@ class EventoGuida(db.Model):
     variazioni = db.Column(db.JSON, nullable=False, default=list)
 
 
+class W5GennaioBase(db.Model):
+    """Fotografia immodificabile ERP alla prima assegnazione a Gennaio V2."""
+    __tablename__ = "w5_gennaio_base"
+    utente_id = db.Column(db.Integer, db.ForeignKey("utente.id", ondelete="CASCADE"),
+                          primary_key=True)
+    base = db.Column(db.Text, nullable=False)
+    creato = db.Column(db.DateTime, default=adesso, nullable=False)
+
+
+class W5GennaioTentativo(db.Model):
+    """Traccia append-only dei controlli, anche quando il risultato è negativo."""
+    __tablename__ = "w5_gennaio_tentativo"
+    id = db.Column(db.Integer, primary_key=True)
+    utente_id = db.Column(db.Integer, db.ForeignKey("utente.id", ondelete="CASCADE"),
+                          nullable=False, index=True)
+    passo = db.Column(db.String(80), nullable=False, index=True)
+    tentativo = db.Column(db.Integer, nullable=False)
+    superato = db.Column(db.Boolean, nullable=False, default=False)
+    livello_aiuto = db.Column(db.Integer, nullable=False, default=0)
+    data = db.Column(db.DateTime, default=adesso, nullable=False)
+
+
 class W5EsamePratico(db.Model):
     """Esame pratico finale Magazziniere 5.0: fotografia ERP all'inizio, esito alla consegna.
     Tabella nuova e separata: non tocca StatoLavoro né l'avanzamento delle guide."""

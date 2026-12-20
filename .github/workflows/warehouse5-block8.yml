@@ -1,0 +1,24 @@
+name: Warehouse 5.0 Block 8 — incremental validation
+on:
+  push:
+    branches:
+      - feature/warehouse-5-block8-chatgpt
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install -r requirements.txt
+      - name: Baseline immutabile
+        run: PYTHONPATH=. python -m tests.test_warehouse5_block8_base
+      - name: Validatori già presenti
+        run: PYTHONPATH=. python -m tests.test_warehouse5_block6_validators
+      - name: Esame già presente
+        run: PYTHONPATH=. python -m tests.test_warehouse5_block7_exam
