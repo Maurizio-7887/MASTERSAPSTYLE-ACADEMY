@@ -327,6 +327,14 @@ class Lavoro:
                 # spese generali di dicembre (corriere, telefono, hotel, carburante, rappresentanza, manutenzione, registro)
                 "dc_spese_generali": round(sum(s26(c) for c in ("57.10", "54.10", "54.40", "54.30", "54.50", "54.20", "87.10")), 2),
                 "dc_rappresentanza": s26("54.50"), "dc_carburante": s26("54.30"),
+                # operazioni 2027-2028 dopo il bilancio (capitoli 17-19): servono solo ai lavori che le contengono
+                "d7_anticipi_sbf": -sc("36", fino="2028-12-31"), "d7_perdita_crediti": sc("62", fino="2028-12-31"),
+                "d7_sopravvenienza_passiva": sc("85", fino="2028-12-31"), "d7_capitale_soci": -sc("30.20", fino="2028-12-31"),
+                "d7_finanziamento_soci": -sc("37.20", fino="2028-12-31"), "d7_anticipi_dipendenti": sc("09.40", fino="2028-12-31"),
+                "d7_carta": -sc("38.20", fino="2028-12-31"), "d7_fondo_garanzia": -sc("39.50", fino="2028-12-31"),
+                "d7_acconti_ires": sc("17.10", fino="2028-12-31"), "d7_acconti_irap": sc("17.20", fino="2028-12-31"),
+                "d7_erario_ires": -sc("23", fino="2028-12-31"), "d7_erario_irap": -sc("35", fino="2028-12-31"),
+                "d7_sostitutiva_tfr": -sc("29.20", fino="2028-12-31"),
             })
             # «Dicembre in magazzino» (magazzinieri, senza ragioneria): solo quantità e documenti, nessun conto
             mov = s.get("movimenti") or []

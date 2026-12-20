@@ -486,8 +486,10 @@ _DICEMBRE_SPESE_NUOVI = [
 
 
 def _dicembre_con_spese(stato):
+    # solo le spese generali di DICEMBRE 2026: la nota spese del 2027 (cena di rappresentanza, 54.50) non le deve accendere
     return any((x or {}).get("conto") in ("54.50", "57.10")
-               for r in ((stato or {}).get("registrazioni") or []) for x in ((r or {}).get("righe") or []))
+               for r in ((stato or {}).get("registrazioni") or []) if ((r or {}).get("data") or "") <= "2026-12-31"
+               for x in ((r or {}).get("righe") or []))
 
 
 def _dicembre_con_finanza(stato):
@@ -541,6 +543,11 @@ def attesi_esercizio(codice, stato=None):
                   else (k, label, v, tol) for k, label, v, tol in attesi] + _DICEMBRE_SPESE_NUOVI
     if codice == "dicembre-wms" and stato is not None and _dicembre_con_ammanco_ferro(stato):
         attesi = [_ammanco_ferro(*a) for a in attesi] + _DICEMBRE_AMMANCO_NUOVI
+    if codice == "dicembre-wms" and stato is not None:
+        # operazioni 2027-2028 dopo il bilancio: controlli in più SOLO se nel lavoro c'è l'operazione (nessun numero 2026 cambia)
+        nuovi_2027 = _dicembre_2027_attesi(stato)
+        if nuovi_2027:   # senza le operazioni 2027 resta la stessa lista di prima, non una copia
+            attesi = attesi + nuovi_2027
     if codice == "s4-innovazione" and stato is not None and _s4_slotting_storico(stato):
         # lavori salvati prima del 20/12/2026: lo slotting proponeva 3 trasferimenti e l'ondata misurava 22 m contro 34 m.
         # Quei lavori erano corretti con le regole di allora: li confrontiamo con i numeri di allora (nessuna migrazione).
@@ -565,6 +572,63 @@ _DICEMBRE_AMMANCO_DELTA = {"dc_rimanenze": -11.40, "dc_differenza_inventario": 1
 _DICEMBRE_AMMANCO_NUOVI = [
     ("dc_ammanco_ferro", "Ammanco di ferro all'inventario (kg, colata COL-1206)", 12, 0),
 ]
+
+
+# Operazioni 2027-2028 aggiunte in coda a «Dicembre» (dic 2026, capitoli 17-19): tutte con data da maggio 2027, quindi
+# i numeri del 2026 (s26) non cambiano. Ogni controllo compare solo se nel lavoro c'è il conto dell'operazione; un lavoro
+# salvato prima non ha nessuno di questi conti e il suo report resta identico.
+_DICEMBRE_2027 = [
+    ("36", "d7_anticipi_sbf", "Anticipi Ri.Ba. salvo buon fine chiusi (buon fine e insoluto)", 0.00),
+    ("62", "d7_perdita_crediti", None, None),
+    ("85", "d7_sopravvenienza_passiva", "Sopravvenienza passiva (trasporto 2026 fatturato nel 2027)", 150.00),
+    ("30.20", "d7_capitale_soci", "Versamenti dei soci in conto capitale (patrimonio netto)", 10000.00),
+    ("37.20", "d7_finanziamento_soci", "Finanziamento soci (debito)", 15000.00),
+    ("09.40", "d7_anticipi_dipendenti", "Anticipi trasferta giustificati con la nota spese", 0.00),
+    ("38.20", "d7_carta", "Carta di credito aziendale riconciliata", 0.00),
+    ("39.50", "d7_fondo_garanzia", "Fondo garanzia prodotti dopo la riparazione (2% delle vendite 2027 − 80)", None),
+    # F24 2027: debiti IRES e IRAP 2026 chiusi (saldo il 30/06, IRAP col ravvedimento il 10/07), acconti 2027 = 100% delle imposte 2026
+    ("17.10", "d7_acconti_ires", None, None),
+    ("17.20", "d7_acconti_irap", None, None),
+    ("17.10", "d7_erario_ires", "Debito IRES 2026 chiuso con l'F24 del 30/06/2027", 0.00),
+    ("85.10", "d7_erario_irap", "Debito IRAP 2026 chiuso con il ravvedimento del 10/07/2027", 0.00),
+    ("29.20", "d7_sostitutiva_tfr", "Imposta sostitutiva sul TFR versata a saldo il 16/02/2028", 0.00),
+]
+
+
+def _acconto_storico(imposta):
+    """Acconto 2027 col metodo storico: 100% dell'imposta 2026, non dovuto fino a 20,66 € (art. 17 DPR 435/2001)."""
+    return round(imposta, 2) if imposta > 20.66 else 0.0
+
+
+def _dicembre_2027_attesi(stato):
+    regs = [r for r in ((stato or {}).get("registrazioni") or []) if (r or {}).get("data", "") >= "2027-05-01"]
+    conti = {(x or {}).get("conto") for r in regs for x in ((r or {}).get("righe") or [])}
+    out = []
+    for conto, chiave, label, valore in _DICEMBRE_2027:
+        if conto not in conti:
+            continue
+        if chiave == "d7_perdita_crediti":
+            # imponibile 1.500 meno il fondo svalutazione accantonato a dicembre 2026 (0,5%, se c'è)
+            fondo = -round(sum((1 if x.get("dareAvere") == "DARE" else -1) * (x.get("importo") or 0)
+                               for r in ((stato or {}).get("registrazioni") or []) if (r.get("data") or "") <= "2026-12-31"
+                               and r.get("chiusura") not in ("epilogo", "stato patrimoniale", "riapertura")
+                               for x in r.get("righe") or [] if x.get("conto") == "11.90"), 2)
+            out.append((chiave, "Perdita su crediti Usato Epsilon (1.500 − fondo svalutazione %s)" % f"{fondo:.2f}".replace(".", ","),
+                        round(1500 - min(max(fondo, 0), 1500), 2), 0.005))
+        elif chiave in ("d7_acconti_ires", "d7_acconti_irap"):
+            imp = next((x for x in (((stato or {}).get("chiusura") or {}).get("imposte") or []) if str(x.get("anno")) == "2026"), {})
+            quale = "ires" if chiave == "d7_acconti_ires" else "irap"
+            out.append((chiave, "Acconti %s 2027 versati (metodo storico: 100%% del %s 2026)" % (quale.upper(), quale.upper()),
+                        _acconto_storico(imp.get(quale) or 0), 0.005))
+        elif chiave == "d7_fondo_garanzia":
+            ricavi = -round(sum((1 if x.get("dareAvere") == "DARE" else -1) * (x.get("importo") or 0) for r in regs + [
+                r for r in ((stato or {}).get("registrazioni") or []) if "2027-01-01" <= (r.get("data") or "") < "2027-05-01"]
+                if (r.get("data") or "") <= "2027-12-31" and not r.get("chiusura") for x in r.get("righe") or [] if x.get("conto") == "40"), 2)
+            riparato = any(x.get("conto") == "39.50" and x.get("dareAvere") == "DARE" for r in regs for x in r.get("righe") or [])
+            out.append((chiave, label, round(ricavi * 0.02 - (80 if riparato else 0), 2), 0.005))
+        else:
+            out.append((chiave, label, valore, 0.005))
+    return out
 
 
 def _dicembre_con_ammanco_ferro(stato):
