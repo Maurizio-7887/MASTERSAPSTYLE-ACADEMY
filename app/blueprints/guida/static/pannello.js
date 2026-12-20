@@ -530,7 +530,8 @@
       }
     }
     // annuncio dell'esercizio (es. «under construction» quando si aggiungono argomenti nuovi)
-    if (E.annuncio) h += '<div class="msa-g-annuncio" role="note">' + E.annuncio + '</div>';
+    // sui passi nuovissimi basta il loro cartello «UNDER CONSTRUCTION»: due cartelli spingevano «ORA TOCCA A TE» fuori dallo schermo
+    if (E.annuncio && !p.cantiere) h += '<div class="msa-g-annuncio" role="note">' + E.annuncio + '</div>';
     if (p.cantiere) h += '<div class="msa-g-cantiere" role="note">🚧 <b>UNDER CONSTRUCTION 😈</b> Passo nuovissimo, aggiunto dopo la consegna: lo stiamo ancora rifinendo. Se qualcosa non torna non è colpa tua: avvisa il docente e vai avanti.</div>';
     if (p.nuovo) h += '<div class="msa-g-nuovo">🆕 Passo nuovo: aggiunto per la tua preparazione. Se il tutor ti ha riportato qui da più avanti non hai sbagliato niente: fai questi passi e poi torni dov’eri.</div>';
     // Per Firenze e Pistoia i collegamenti a teoria e UF9 sono nella

@@ -284,3 +284,8 @@ input.msa-g-brilla,select.msa-g-brilla,textarea.msa-g-brilla{background-color:#F
 .msa-sc-fai .msa-sc-att b{color:#8a4b00}
 .msa-sc-ris li{list-style:none;margin-left:-18px}
 .msa-sc-controlla{margin:8px 0 4px!important}
+
+/* Menu «Continua o ripeti l'esercitazione» (fisso in alto a destra): con il pannello della guida aperto copriva
+   «🕘 Cronologia passaggi» e Virgilio. Il pannello ha già «↻ RICOMINCIA ESERCITAZIONE DA ZERO»: lì il menu non serve.
+   Con il pannello chiuso il menu resta dov'era. */
+html.msa-guida-aperta #msa-ripeti-menu{display:none}
