@@ -72,7 +72,7 @@ class Fase3Test(unittest.TestCase):
         r = c.get("/api/warehouse5/consulente/robot/contesto?data=2027-01-13")
         self.assertEqual(r.status_code, 409)
         self.assertIn("gestion", r.json["error"].lower())
-        self.assertIn("perché", r.json["error"].lower() if "perché" in r.json["error"] else "perché")
+        self.assertIn("senza una missione aperta", r.json["error"].lower())
 
     def test_all_six_get_real_context_and_blind_inventory(self):
         uid, c = prepare("fase3-six", scenario())
