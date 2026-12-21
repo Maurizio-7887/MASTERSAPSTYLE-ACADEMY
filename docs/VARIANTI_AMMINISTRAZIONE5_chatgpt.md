@@ -189,6 +189,9 @@ Note:
 
 Per riprodurre le schermate: Playwright Python con Chromium installato; opzionalmente `VAR_CHROMIUM` (eseguibile) e `VAR_CHROMIUM_ARGS` (array JSON di argomenti); `VAR_SCREENSHOTS` per la destinazione. Lo script usa database temporaneo e password casuali, non usa Railway.
 
+- Regressione browser storica aggiornata a cinque tappe: `python tests/browser_amministrazione5.py` PASS su PC e cellulare, 10 accessi e 10 ritorni, immagini caricate, nessuno scroll orizzontale, nessun errore console.
+- Il controllo della coda residua di npm non ha potuto essere concluso: la verifica di sicurezza ha bloccato l'accesso all'esito del comando per possibile coinvolgimento di un endpoint Railway. Non sono stati effettuati interventi di produzione; non sono stati dichiarati esiti non verificati. Claude deve rieseguire la coda e la full suite in ambiente isolato e senza rete verso servizi Railway.
+
 ## Schermate (solo dati fittizi)
 
 - [Ingresso PC](screenshots/varianti/ingresso-pc.png), [ingresso telefono](screenshots/varianti/ingresso-telefono.png)
