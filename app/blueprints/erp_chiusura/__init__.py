@@ -31,3 +31,8 @@ def riapertura():
 @bp.route("/assestamenti")
 def assestamenti():
     return render_lab("erp_chiusura", "assestamenti")
+
+
+@bp.route("/competenza")
+def competenza():
+    return render_lab("erp_chiusura", "competenza")

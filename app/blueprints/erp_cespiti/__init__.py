@@ -26,3 +26,8 @@ def ammortamenti():
 @bp.route("/cessione")
 def cessione():
     return render_lab("erp_cespiti", "cessione")
+
+
+@bp.route("/auto")
+def auto():
+    return render_lab("erp_cespiti", "auto")

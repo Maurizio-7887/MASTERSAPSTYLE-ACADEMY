@@ -13,6 +13,7 @@ from datetime import timedelta
 from ...db import ArchivioLavoro, DiarioAzione, Sessione, StatoLavoro, adesso, db
 from ...pagine import LAB_SLOTS, VERSIONI
 from ..docente.pulizia import marca
+from ..varianti.convalida import cancella_lavoro, difetto
 
 SLOT_VALIDI = set(VERSIONI) | set(LAB_SLOTS) | {
     "erp-ft-doc-pistoia", "erp-ft-doc-firenze", "erp-ft-doc-dic-pistoia", "erp-ft-doc-dic-firenze", "erp-ft-doc-pianificazione", "erp-ft-doc-mrp", "erp-ft-doc-ewm"
@@ -166,6 +167,10 @@ def stato(versione):
         json.loads(dati)
     except ValueError:
         return jsonify(errore="stato non valido"), 400
+    if versione == "lab-var":
+        guasto = difetto(dati)
+        if guasto:      # scritture non quadrate, operazioni o crediti usati due volte: non si salva, resta il lavoro di prima
+            return jsonify(errore=f"lavoro non coerente ({guasto}): non è stato salvato", rev=s.rev if s else 0, stato=s.dati if s else None), 409
     if s is None:
         s = StatoLavoro(utente_id=u.id, versione=versione, dati=dati, rev=1)
         db.session.add(s)
@@ -173,6 +178,10 @@ def stato(versione):
         # il docente ha fatto ripartire l'allievo da zero: una pagina rimasta aperta con l'azienda di prima non la rimette
         db.session.rollback()
         return jsonify(errore="il docente ti ha fatto ripartire da zero: ricarica la pagina", rev=s.rev, stato=s.dati), 409
+    elif versione == "lab-var" and s.dati != dati and corpo.get("azzera") is not True and cancella_lavoro(s.dati, dati):
+        # due dispositivi: quello rimasto indietro non cancella le operazioni registrate dall'altro
+        db.session.rollback()
+        return jsonify(errore="lavoro più recente su un altro dispositivo: ricarica la pagina", rev=s.rev, stato=s.dati), 409
     elif s.dati != dati:
         # il docente ha corretto il lavoro sul server: una pagina rimasta aperta con i dati di prima non lo sovrascrive
         m = marca(s.dati)

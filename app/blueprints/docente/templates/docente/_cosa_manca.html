@@ -27,7 +27,7 @@
 {% if es == 'dicembre-magazzino-30' %}<script src="{{ url_for('guida.static', filename='esercizi/dicembre-magazzino.js') }}"></script>{% endif %}
 {% if es == 'varianti-amministrazione' %}
 <script src="{{ url_for('static', filename='js/lab-motore.js') }}"></script>
-{% for f in ['var-parametri.js','var-conti.js','var-professionisti.js','var-catalogo.js','var-iva.js','var-banca.js','var-personale.js','var-estero.js','var-cespiti.js','var-bilancio.js','var-perfezionamenti.js','var-motore.js'] %}<script src="{{ url_for('varianti.static', versione='vuoto', filename=f) }}"></script>{% endfor %}
+{% for f in ['var-parametri.js','var-conti.js','var-professionisti.js','var-catalogo.js','var-iva.js','var-banca.js','var-personale.js','var-estero.js','var-cespiti.js','var-bilancio.js','var-perfezionamenti.js','var-didattica.js','var-motore.js'] %}<script src="{{ url_for('varianti.static', versione='vuoto', filename=f) }}"></script>{% endfor %}
 {% endif %}
 {% if es == 'servizi-amministrazione' %}
 <script src="{{ url_for('static', filename='js/lab-motore.js') }}"></script>

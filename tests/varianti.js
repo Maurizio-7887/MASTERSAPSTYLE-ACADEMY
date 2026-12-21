@@ -3,7 +3,7 @@ const w=new JSDOM('<!doctype html><body><main id="lab"></main></body>',{url:'htt
 const B='app/blueprints/varianti/static/', G='app/blueprints/guida/static/';
 const load=p=>w.eval(fs.readFileSync(p,'utf8'));
 load('app/static/js/lab-motore.js');
-['var-parametri.js','var-conti.js','var-professionisti.js','var-motore.js'].forEach(f=>load(B+f));
+['var-parametri.js','var-conti.js','var-professionisti.js','var-didattica.js','var-documenti.js','var-motore.js'].forEach(f=>load(B+f));
 const X=w.VAR,key='ferro-transenne-fi-2026-lab-var-civilistico';
 const expected=[
 [80,457.6,2537.6,400,0,2137.6],[40,448.8,2488.8,400,0,2088.8],[100,462,2562,400,0,2162],
@@ -40,3 +40,4 @@ X.avvia(key);assert.equal(Object.keys(X.X().verificati).length,18);
 pagina('giornale');assert.match(w.document.querySelector('#lab').textContent,/Bilancio di verifica/);
 if (process.env.VAR_FIXTURE) fs.writeFileSync(process.env.VAR_FIXTURE, JSON.stringify(S));
 console.log('OK varianti: 16 confronti al centesimo, 18 casi indipendenti seguendo la guida, '+S.registrazioni.length+' scritture quadrate, rollback e ripresa, archivi storici identici.');
+w.close();   // ferma il contatore del tempo della pagina

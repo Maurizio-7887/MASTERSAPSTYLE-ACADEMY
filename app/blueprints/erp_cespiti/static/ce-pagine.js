@@ -34,6 +34,17 @@
       L.tabella(['Data', 'Tipo', 'Intervento simulato'], (c.manutenzioni || []).slice().sort(function (a, b) { return b.data.localeCompare(a.data); }).map(function (m) { return [fd(m.data), e(m.tipo), e(m.nota)]; }), 'Nessun intervento didattico.'));
   }
   var PAGINE = {
+    auto: function () {
+      var lista = CE.auto(), a = radice.dataset.anno || S().registrazioni.reduce(function (d, r) { return r.data > d ? r.data : d; }, S().avviato || '2027-01-01').slice(0, 4), scelta = lista.map(function (c) { return [c.codice, etC(c)]; });
+      radice.innerHTML = U.avviso(S()) + '<p class="lab-nota">⚠️ <b>Funzione in più, fuori dall’esercizio di Dicembre.</b> Se lo stai ancora svolgendo non registrare qui: i tuoi totali non coinciderebbero più con quelli attesi. Per esercitarti usa «Ragioneria avanzata».</p>' + '<div class="lab-filtro"><label>Anno <input id="anno" type="text" value="' + e(a) + '"></label></div><div class="lab-griglia">' +
+        L.scheda('🚗', 'Come si costruisce il fascicolo', 'quattro passaggi', '<ol class="lab-elenco"><li><b>Acquisto</b>: Cespiti → Acquisto, classe «Autovetture a uso promiscuo». L’IVA si detrae al ' + CE.AUTO.iva + '%, il resto entra nel costo.</li><li><b>Carburante, officina, assicurazione</b>: FI → Fatture passive, conti 54.30, 54.20 e 83.</li><li><b>Collega</b> ogni fattura all’auto, qui accanto.</li><li><b>31 dicembre</b>: Cespiti → Ammortamenti. Poi torna qui a leggere quanto è deducibile.</li></ol>') +
+        L.scheda('🔗', 'Collega una fattura già registrata', 'nessuna nuova scrittura', L.modulo('fa', [['cespite', 'Auto', 'select', '', scelta.length ? scelta : [['', '— nessuna auto —']]], ['fattura', 'Fattura', 'select', '', U.lista(CE.collegabili(), function (f) { return f.rif + ' · ' + f.testo + ' · ' + eur(f.imponibile + f.ivaIndetraibile); }, '— nessuna fattura da collegare —', function (f) { return f.contabile; })]], [['fa', 'Collega al fascicolo']])) + '</div>' +
+        CE.autoFiscale(a).map(function (x) {
+          return L.scheda('📁', 'Fascicolo ' + x.codice + ' · ' + e(x.descrizione), 'anno ' + e(a), L.tabella(['Voce', 'Documento', 'Costo in bilancio›', 'Deducibile›'], [['Ammortamento', 'AFAB ' + e(a), eur(x.ammortamento), eur(x.dedAmmortamento)]].concat(x.costi.map(function (c) { return [e(c.testo), e(c.rif) + ' · ' + fd(c.data), eur(c.importo), eur(c.importo * CE.AUTO.deducibile / 100)]; })).concat([{cls: 'tot', celle: ['Totale', '', eur(x.totale), eur(x.deducibile)]}])) +
+            '<p class="lab-nota">In bilancio i costi restano interi. Il Fisco riconosce il ' + CE.AUTO.deducibile + '%, e conta il costo dell’auto solo fino a ' + eur(CE.AUTO.tetto) + ' €. La differenza entra da sola tra le variazioni in aumento quando calcoli l’IRES.</p>'); }).join('') + (lista.length ? '' : '<p class="lab-vuoto">Non ci sono autovetture nel registro.</p>');
+      radice.querySelector('#anno').onchange = function () { radice.dataset.anno = this.value; rendi(); };
+      L.collega(radice, 'fa', {fa: CE.collegaCosto}, rendi);
+    },
     registro: function () {
       var r = CE.registro(radice.dataset.alla || undefined), tot = r.reduce(function (t, c) { return {costo: t.costo + (c.cessione ? 0 : c.costo), fondo: t.fondo + c.fondo, netto: t.netto + c.netto}; }, {costo: 0, fondo: 0, netto: 0});
       radice.innerHTML = U.avviso(S()) + L.scheda('🏭', 'Registro dei beni ammortizzabili', 'AW01N · AR01 · simulazione didattica',
@@ -52,7 +63,7 @@
     acquisto: function () {
       radice.innerHTML = U.avviso(S()) + '<div class="lab-griglia">' +
         L.scheda('🆕', 'Nuovo cespite con la fattura del fornitore', 'AS01 + F-90', L.modulo('ac', [['descrizione', 'Descrizione del bene', 'text'], ['classe', 'Classe', 'select', S().negozio ? 'ARR' : 'IMP', Object.keys(CE.CLASSI).filter(function (k) { return !!CE.CLASSI[k].negozio === !!S().negozio; }).map(function (k) { return [k, CE.CLASSI[k].nome + ' (' + CE.CLASSI[k].aliquota + '%)']; })],
-          ['fornitore', 'Fornitore', 'select', 'F300', U.fornitori(S())], ['rif', 'Numero fattura del fornitore', 'text'], ['importo', 'Costo (imponibile) €', 'num'], ['iva', 'IVA %', 'num', 22],
+          ['fornitore', 'Fornitore', 'select', 'F300', U.fornitori(S())], ['rif', 'Numero fattura del fornitore', 'text'], ['importo', 'Costo (imponibile) €', 'num'], ['iva', 'IVA %', 'num', 22], ['detraibile', 'IVA detraibile % (vuoto = 100; auto a uso promiscuo 40)', 'num'],
           ['aliquota', 'Aliquota civilistica annua % (vuoto = classe; massimo 100)', 'num'], ['inFunzione', 'Entrata in funzione', 'date'], ['data', 'Data della fattura', 'date']].concat(campiMacchina()), [['ac', 'Registra il cespite e la fattura']]) +
           '<p class="lab-nota">D 01 / 03 bene al costo (con gli oneri accessori) · D 14 IVA a credito / A 20 fornitore. L\'ammortamento parte dal mese di entrata in funzione, non dalla data della fattura.</p>') +
         L.scheda('📚', 'Classi e coefficienti', 'valori didattici · non consulenza fiscale', '<ul class="lab-elenco"><li><b>Impianti e macchinari</b>: aliquota civile predefinita 10%; coefficiente fiscale simulato 10%.</li><li><b>Mezzi di movimentazione interna</b>: aliquota civile predefinita 20%; coefficiente fiscale simulato 20%.</li>' +

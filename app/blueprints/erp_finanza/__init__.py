@@ -8,7 +8,7 @@ from ...simulatore import collega_versione
 bp = Blueprint("erp_finanza", __name__, template_folder="templates", static_folder="static", url_prefix="/<versione>/s4/finanza")
 collega_versione(bp)
 
-PAGINE = ("cambiali", "assegni", "mutui", "leasing", "ritenute", "bolli", "crediti", "intra")
+PAGINE = ("cambiali", "assegni", "mutui", "leasing", "ritenute", "bolli", "crediti", "intra", "intento")
 
 
 def _pagina(nome):

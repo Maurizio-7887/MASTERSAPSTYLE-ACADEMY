@@ -27,5 +27,6 @@ window.VAR_CONTI = [
   ['84.10','Quota contributi conto impianti','RICAVO'], ['89.30','Svalutazione durevole cespiti','COSTO'],
   ['22','Fatture da ricevere','PASSIVO'], ['11.50','Fatture da emettere','ATTIVO'], ['39.60','Fondo rischi contenzioso','PASSIVO'], ['89.40','Accantonamento fondo rischi','COSTO'],
   ['32','Utile o perdita di esercizio','PASSIVO'], ['33','Riserva legale','PASSIVO'], ['30.10','Riserva disponibile','PASSIVO'], ['30.20','Versamenti soci in conto capitale','PASSIVO'], ['32.10','Perdite portate a nuovo','PASSIVO'], ['27.30','Debiti per dividendi','PASSIVO'], ['29.30','Erario ritenute dividendi','PASSIVO'], ['51','Imposte differite','COSTO'], ['39.70','Fondo imposte differite','PASSIVO'],
-  ['83','Assicurazioni','COSTO'], ['57.10','Trasporti','COSTO'], ['87.20','Dazi doganali','COSTO']
+  ['83','Assicurazioni','COSTO'], ['57.10','Trasporti','COSTO'], ['87.20','Dazi doganali','COSTO'],
+  ['54.20','Manutenzioni e riparazioni','COSTO'], ['87.30','Tassa automobilistica','COSTO'], ['39.80','Debiti verso banche per interessi maturati','PASSIVO']
 ];

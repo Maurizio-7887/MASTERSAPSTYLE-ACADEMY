@@ -102,6 +102,8 @@ window.CH4 = (function () {
     var art = function (vecchio, nuovoArt, resto) { return nuovo ? 'art. ' + nuovoArt + resto + ', Testo unico D.Lgs. 117/2026' : 'art. ' + vecchio + resto + ', TUIR'; };
     // 20%: auto aziendale NON assegnata (lett. b). Se fosse concessa in uso promiscuo a un dipendente la quota deducibile sarebbe il 70% (lett. b-bis).
     if (v('54.30') > 0.004) out.push(['Carburante dell’auto aziendale non assegnata a dipendenti: deducibile solo il 20% (' + art(164, 168, ', c. 1, lett. b') + '; 70% se concessa in uso promiscuo a un dipendente)', r2(v('54.30') * 0.8)]);
+    // autovetture nel registro cespiti: ammortamento oltre il limite e altri costi collegati al fascicolo
+    if (window.CE4 && window.CE4.autoFiscale) window.CE4.autoFiscale(anno).forEach(function (x) { if (x.variazione > 0.004) out.push(['Auto ' + x.codice + ': ammortamento e costi collegati deducibili al 20%, con tetto sul costo (' + art(164, 168, ', c. 1, lett. b') + ')', x.variazione]); });
     if (v('54.10') > 0.004) out.push(['Spese telefoniche: deducibili all’80% (' + art(102, 111, ', c. 9') + ')', r2(v('54.10') * 0.2)]);
     if (v('54.50') > 0.004) {
       var ricavi = r2(-(v('40') + v('47') + v('48') + v('49') + v('44'))), tetto = r2(Math.max(0, ricavi) * 0.015);

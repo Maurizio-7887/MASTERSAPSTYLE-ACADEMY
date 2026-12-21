@@ -145,6 +145,21 @@
     L.collega(radice, 'bv', {bv: function (v) { v.trimestre = b.periodo; return F.versaBolloVirtuale(v); }}, rendi);
   };
 
+  // ─────────────── DICHIARAZIONI D'INTENTO ───────────────
+  PAGINE.intento = function () {
+    var I = window.INT4, el = I.elenco(), nomeCli = function (k) { return U.nome(S(), k); };
+    var aperte = U.lista(el.filter(function (d) { return !d.revocata; }), function (d) { return nomeCli(d.cliente) + ' · ' + d.anno + ' · disponibili ' + eur(I.residuo(d)); }, '— nessuna dichiarazione —', function (d) { return d.protocollo; });
+    radice.innerHTML = U.avviso(S()) + '<p class="lab-nota">⚠️ <b>Funzione in più, fuori dall’esercizio di Dicembre.</b> Se lo stai ancora svolgendo non registrare qui: i tuoi totali non coinciderebbero più con quelli attesi. Per esercitarti usa «Ragioneria avanzata».</p>' + '<div class="lab-griglia">' +
+      L.scheda('📥', 'Ricevuta della dichiarazione d’intento', 'prima della fattura', L.modulo('di', [['cliente', 'Cliente esportatore abituale', 'select', '', clienti(function (c) { return !c.regime && !c.ue && (!c.valuta || c.valuta === 'EUR'); })], ['protocollo', 'Protocollo di ricezione (17 cifre - 6 cifre)', 'text'], ['ricevuta', 'Data della ricevuta', 'date'], ['anno', 'Anno di validità', 'text', ultima().slice(0, 4)], ['importo', 'Importo dichiarato €', 'num'], ['usatoPrima', 'Già utilizzato €', 'num', 0]], [['di', 'Registra la dichiarazione']]) +
+        nota('Il cliente che esporta molto può comprare senza IVA fino all’importo che ha dichiarato all’Agenzia delle Entrate. Prima di fatturare si controlla la ricevuta: senza, l’IVA è dovuta.')) +
+      L.scheda('🧾', 'Fattura non imponibile N3.5', 'FB70', L.modulo('fi', [['protocollo', 'Dichiarazione', 'select', '', aperte], ['testo', 'Che cosa vendi', 'text'], ['imponibile', 'Imponibile €', 'num'], ['scadenza', 'Scadenza', 'date'], ['data', 'Data della fattura', 'date']], [['fi', 'Emetti la fattura']]) +
+        nota('<b>D 11 Cliente / A 44 Ricavi</b>, senza IVA. Se la fattura supera la capienza il programma la blocca. Oltre 77,47 € serve il bollo da 2 €: lo trovi in «Imposta di bollo».')) +
+      L.scheda('⛔', 'Revoca', 'il cliente cambia idea', L.modulo('rv', [['protocollo', 'Dichiarazione', 'select', '', aperte], ['data', 'Dal giorno', 'date']], [['rv', 'Registra la revoca']])) + '</div>' +
+      L.scheda('📋', 'Dichiarazioni e capienza', '', L.tabella(['Cliente', 'Protocollo', 'Anno', 'Dichiarato›', 'Usato›', 'Disponibile›', 'Fatture', 'Stato'], el.map(function (d) {
+        return [e(nomeCli(d.cliente)), e(d.protocollo), d.anno, eur(d.importo), eur(I.usato(d)), '<b>' + eur(I.residuo(d)) + '</b>', I.fatture(d).map(function (f) { return f.numero; }).join(', ') || '—', d.revocata ? 'revocata dal ' + fd(d.revocata) : 'valida']; }), 'Nessuna dichiarazione.'));
+    L.collega(radice, 'di', {di: I.registra}, rendi); L.collega(radice, 'fi', {fi: I.fattura}, rendi); L.collega(radice, 'rv', {rv: I.revoca}, rendi);
+  };
+
   // ─────────────── CREDITI DUBBI ───────────────
   PAGINE.crediti = function () {
     var a = ultima().slice(0, 4), l = F.limiteSvalutazione(a), cr = F.crediteInesigibili(ultima());

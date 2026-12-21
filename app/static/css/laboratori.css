@@ -135,3 +135,23 @@ body.rf-pieno .msa-lp{padding-top:6px}
 .var-lab-link.attivo{border:2px solid #185abd;background:#e8f4fd}
 .var-lab-link small{color:#365875}
 @media(max-width:560px){.var-laboratori{grid-template-columns:repeat(2,minmax(0,1fr))}.var-lab-link{padding:8px;font-size:14px}}
+
+/* Ragioneria avanzata: i documenti del fascicolo come carte vere. */
+.var-doc{background:#fffef8;border:1px solid #c9c4ae;border-top:5px solid #23425f;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.14);padding:14px 16px;margin:10px 0 14px;color:#1c2b3d;max-width:860px}
+.var-doc header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;border-bottom:1px solid #d8d3bd;padding-bottom:8px;background:none}
+.var-doc-tipo{display:block;font-size:17px;letter-spacing:.02em}
+.var-doc small{color:#4d5a68;font-size:13px}
+.var-doc-timbro{border:2px solid #a33;color:#a33;font-weight:700;font-size:11px;padding:3px 7px;border-radius:3px;white-space:nowrap}
+.var-doc-parti{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:14px;line-height:1.4}
+.var-doc-parti p{margin:10px 0}.var-doc-parti small{display:block}
+.var-doc-tab{width:100%;border-collapse:collapse;margin:6px 0;font-size:15px}
+.var-doc-tab th{text-align:left;background:#ece8d8;padding:6px 8px;font-size:13px}
+.var-doc-tab td{padding:7px 8px;border-bottom:1px solid #e5e1d0;overflow-wrap:anywhere}
+.var-doc-calc{color:#8a4b00;background:#fff1d6;padding:1px 6px;border-radius:3px;font-style:normal;font-size:13px;white-space:nowrap}
+.var-doc-dati{margin:8px 0 0;font-size:14px}.var-doc-dati div{display:grid;grid-template-columns:190px 1fr;gap:8px;padding:4px 0;border-bottom:1px dotted #d8d3bd}
+.var-doc-dati dt{font-weight:700}.var-doc-dati dd{margin:0;overflow-wrap:anywhere}
+.var-prima-nota{width:100%;border-collapse:collapse;margin:8px 0}
+.var-prima-nota td,.var-prima-nota th{padding:4px;text-align:left}
+.var-prima-nota select,.var-prima-nota input{width:100%;min-width:0;box-sizing:border-box;font-size:15px;padding:7px}
+.var-storia{background:#eef6fd;border-left:5px solid #185abd;padding:10px 14px;margin:8px 0;font-size:16px;line-height:1.5}
+@media(max-width:560px){.var-doc{padding:10px}.var-doc-parti,.var-doc-dati div{grid-template-columns:1fr;gap:2px}.var-doc-tab{font-size:14px}.var-prima-nota tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #cdd6df;padding:6px 0}.var-prima-nota td:first-child{grid-column:1/-1}.var-prima-nota th{display:none}}

@@ -96,6 +96,21 @@
       return '<!--info--><p class="lab-nota">' + c.nome + ': ' + c.formula + ' — conto ' + c.contoSP + ' ' + e(S().pianoDeiConti.find(function (x) { return x.codice === c.contoSP; }).nome) + '.</p>'; }}, rendi);
     L.collega(radice, 'st', {st: CH.stornaAssestamenti}, rendi);
   };
+  PAGINE.competenza = function () {
+    var F = window.FDE4, el = F.elenco(), a = anno(), conti = function (t) { return S().pianoDeiConti.filter(function (c) { return c.tipo === t; }).sort(function (x, y) { return x.codice.localeCompare(y.codice, 'it', {numeric: true}); }).map(function (c) { return [c.codice, c.codice + ' ' + c.nome]; }); };
+    var aperti = function (t) { return U.lista(el.filter(function (x) { return x.tipo === t && F.stato(x) === 'aperto'; }), function (x) { return F.nomePartner(x) + ' · ' + x.testo + ' · ' + eur(x.importo); }, '— nessuno stanziamento aperto —', function (x) { return x.contabile; }); };
+    radice.innerHTML = U.avviso(S()) + '<p class="lab-nota">⚠️ <b>Funzione in più, fuori dall’esercizio di Dicembre.</b> Se lo stai ancora svolgendo non registrare qui: i tuoi totali non coinciderebbero più con quelli attesi. Per esercitarti usa «Ragioneria avanzata».</p>' + '<div class="lab-griglia">' +
+      L.scheda('📤', 'Servizio reso, fattura da emettere', '31 dicembre', L.modulo('fe', [['cliente', 'Cliente', 'select', '', U.clienti(S())], ['conto', 'Conto di ricavo', 'select', '44', conti('RICAVO')], ['testo', 'Quale servizio', 'text'], ['importo', 'Importo senza IVA €', 'num'], ['data', 'Data', 'date', a + '-12-31']], [['fe', 'Rileva il ricavo']]) +
+        '<p class="lab-nota"><b>D 11.50 Fatture da emettere / A ricavo</b>. L’IVA non c’è ancora: nasce con la fattura.</p>') +
+      L.scheda('📥', 'Servizio ricevuto, fattura da ricevere', '31 dicembre', L.modulo('fr', [['fornitore', 'Fornitore', 'select', '', U.fornitori(S())], ['conto', 'Conto di costo', 'select', '54', conti('COSTO')], ['testo', 'Quale servizio', 'text'], ['importo', 'Importo senza IVA €', 'num'], ['data', 'Data', 'date', a + '-12-31']], [['fr', 'Rileva il costo']]) +
+        '<p class="lab-nota"><b>D costo / A 22.10 Fatture da ricevere</b>. Per la merce entrata senza fattura c’è già il conto 22 (MIGO).</p>') +
+      L.scheda('🔗', 'Arriva il momento della fattura: emetti', 'FB70 collegata', L.modulo('ce', [['stanziamento', 'Servizio da fatturare', 'select', '', aperti('emettere')], ['imponibile', 'Imponibile della fattura €', 'num'], ['iva', 'IVA %', 'num', 22], ['scadenza', 'Scadenza', 'date'], ['data', 'Data della fattura', 'date']], [['ce', 'Emetti e collega']])) +
+      L.scheda('🔗', 'È arrivata la fattura del fornitore', 'FB60 collegata', L.modulo('cr', [['stanziamento', 'Servizio già rilevato', 'select', '', aperti('ricevere')], ['rif', 'Numero della fattura', 'text'], ['imponibile', 'Imponibile della fattura €', 'num'], ['iva', 'IVA %', 'num', 22], ['scadenza', 'Scadenza', 'date'], ['data', 'Data della fattura', 'date']], [['cr', 'Registra e collega']]) +
+        '<p class="lab-nota">Il costo è già nell’anno prima: qui si chiude lo stanziamento e nascono IVA e debito. Se la fattura è più alta o più bassa della stima, solo la differenza va nel nuovo anno.</p>') + '</div>' +
+      L.scheda('📋', 'Stanziamenti e fatture collegate', '', L.tabella(['Tipo', 'Cliente o fornitore', 'Servizio', 'Conto', 'Importo›', 'Stato', 'Fattura', 'Differenza›'], el.map(function (x) { return [F.TIPI[x.tipo].nome, e(F.nomePartner(x)), e(x.testo), x.conto, eur(x.importo), F.stato(x), F.stato(x) === 'collegato' ? e(x.fattura) : '—', F.stato(x) === 'collegato' ? eur(x.differenza) : '']; }), 'Nessuno stanziamento.'));
+    var con = function (t, f) { return function (v) { return f(Object.assign({tipo: t}, v)); }; };
+    L.collega(radice, 'fe', {fe: con('emettere', F.rileva)}, rendi); L.collega(radice, 'fr', {fr: con('ricevere', F.rileva)}, rendi); L.collega(radice, 'ce', {ce: F.collega}, rendi); L.collega(radice, 'cr', {cr: F.collega}, rendi);
+  };
   function rendi() { (PAGINE[C.pagina] || PAGINE.iva)(); }
   rendi();
 })();

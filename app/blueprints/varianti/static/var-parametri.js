@@ -21,6 +21,7 @@
     sogliaRimborsoIVA:p(30000,'https://www.agenziaentrate.gov.it/','Verificare requisiti rimborso e garanzie; ipotesi dichiarate.'),
     commissionePOS:p(1,'https://www.bancaditalia.it/','Contratto didattico, non tariffa di legge.'),
     tassoFido:p(6,'https://www.bancaditalia.it/','Tasso convenzionale annuo del contratto simulato.'),
+    commissioneFidoMax:p(0.5,'https://www.bancaditalia.it/','Tetto per trimestre sull’importo dell’affidamento (art. 117-bis TUB, DM 644/2012).'),
     baseGiorniFido:p(365,'https://www.bancaditalia.it/','Convenzione ACT/365 del contratto didattico.'),
     dividendi:p(26,'https://www.normattiva.it/','Persona fisica residente, fuori impresa, caso ordinario.'),
     riservaLegale:p(5,'https://www.normattiva.it/','Art. 2430 c.c.; fino a un quinto del capitale, caso ordinario.'),

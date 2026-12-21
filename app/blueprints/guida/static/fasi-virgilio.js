@@ -77,7 +77,6 @@
       '15 · Fine anno': 'È il 31 dicembre: ammortamenti dell\'anno, IVA del quarto trimestre, doppio binario civilistico/fiscale, IRES, IRAP e imposte anticipate, poi la chiusura dell\'esercizio.',
       '16 · Riapertura': 'Il 1° gennaio 2028 si riaprono i conti: verifica il bilancio di apertura e consegna la seconda parte.'
     },
-    'varianti-amministrazione': {'Prima di cominciare': 'Lavora su documenti simulati indipendenti. Prima riconosci il profilo, poi registra il documento, paga e chiudi i debiti. Ogni caso riparte da un saldo di apertura proprio.'},
     'servizi-amministrazione': {
       'Prima di cominciare': 'Oggi lavori nell\'amministrazione di Studio Delta Servizi, una società di consulenza. Niente magazzino né produzione: in un\'azienda di servizi i momenti chiave sono quando il servizio è reso, quando si fattura e quando si incassa o si paga. Vedrai che non coincidono quasi mai.',
       'Caso 1 · Consulenza con acconto e saldo (SAL)': 'Primo caso: un contratto di consulenza. La successione è questa: alla firma il cliente anticipa il 30% (fattura d\'acconto e incasso: è un debito verso il cliente, non ancora un ricavo); a lavoro finito si emette la fattura finale che chiude l\'acconto e fa nascere tutto il ricavo; infine il cliente paga in due rate.',
@@ -146,7 +145,7 @@
     var b = BLOCCHI[k], T = TESTI[E.codice] || {}, n = function (x) { return String(x).replace(/[’‘]/g, '\''); };   // apostrofo tipografico o dritto
     var t = T[n(b.chiave)] || T[n(b.g)] || T[n(titoloFase(b.g)) + (b.chiave.indexOf('#') > 0 ? b.chiave.slice(b.chiave.indexOf('#')) : '')] || T[n(titoloFase(b.g))];
     if (t) return t;
-    if (E.codice === "varianti-amministrazione") return "Ogni caso è indipendente: puoi iniziare da questo documento senza avere completato il precedente. Riconosci il profilo, registra e paga; poi controlla che i debiti siano chiusi.";
+    if (PASSI[b.inizio] && PASSI[b.inizio].virgilio) return PASSI[b.inizio].virgilio;   // il primo passo del gruppo porta già il racconto (Ragioneria avanzata)
     // ponte costruito dai passi: fine della fase precedente → prima azione di questa
     var p = PASSI[b.inizio], prima = k > 0 ? BLOCCHI[k - 1] : null;
     return (prima ? 'Adesso che hai concluso «' + pulisci(prima.g) + '» (ultimo passo: ' + testo(PASSI[prima.fine].titolo) + '), ' : 'Cominciamo: ') +

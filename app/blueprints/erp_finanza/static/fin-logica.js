@@ -321,7 +321,9 @@ window.FIN4 = (function () {
   function fattureConBollo(dal, al) {
     // fatture emesse dei vari cicli (vendite, servizi, valuta, cessione di cespiti); le cessioni intracomunitarie non scontano bollo
     var TIPI = {FATTURA: 1, FATTURA_SERVIZI: 1, FATTURA_VALUTA: 1, CESSIONE_CESPITE: 1};
-    return S().registrazioni.filter(function (r) { return r.data >= dal && r.data <= al && !r.chiusura && !r.stornato && !r.stornoDi && TIPI[r.tipo] && r.righe.some(function (x) { return x.conto === '11' && x.dareAvere === 'DARE'; }); })
+    // esportazioni (N3.1) e cessioni UE (N3.2) sono esenti da bollo; la vendita con dichiarazione d'intento (N3.5) no
+    var esente = {}; (S().fatture || []).forEach(function (f) { if (f.natura === 'N3.1' || f.natura === 'N3.2') esente[f.contabile] = 1; });
+    return S().registrazioni.filter(function (r) { return r.data >= dal && r.data <= al && !esente[r.numero] && !r.chiusura && !r.stornato && !r.stornoDi && TIPI[r.tipo] && r.righe.some(function (x) { return x.conto === '11' && x.dareAvere === 'DARE'; }); })
       .map(function (r) { var cli = r.righe.find(function (x) { return x.conto === '11' && x.dareAvere === 'DARE'; }), iva = r.righe.filter(function (x) { return x.conto === '21'; }).reduce(function (t, x) { return t + (x.dareAvere === 'AVERE' ? x.importo : -x.importo); }, 0);
         return {doc: r.rif || r.numero, data: r.data, cliente: cli.partner, totale: cli.importo, iva: r2(iva), senzaIva: iva <= 0.004 ? cli.importo : 0, descrizione: r.descrizione}; })
       .filter(function (f) { return f.senzaIva > SOGLIA_BOLLO; });

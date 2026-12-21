@@ -11,7 +11,7 @@
     return {registro:registro,td:td,natura:natura||'',base:L.r2(base),imposta:L.r2(imposta),detraibile:L.r2(detraibile||0),aliquota:aliquota||0};
   }
   function op(s) {
-    return Object.assign({},s,{stato:s.stato||['Da registrare','Registrato'],campi:[campo('data','Data documento (AAAA-MM-GG)',s.data,'Copia la data del documento.')].concat(s.campi||[]),
+    return Object.assign({},s,{stato:s.stato||['Da registrare','Registrato'],campi:[campo('data','Data',s.data,'Copia la data scritta sul documento: decide il mese dell’IVA, dei versamenti e l’esercizio di competenza.')].concat(s.campi||[]),
       righe:function(){return (s.righe||[]).filter(function(y){return y[2]!==0;});}});
   }
   // Nei fascicoli brevi una terza attività autentica riconcilia la documentazione.
@@ -21,7 +21,7 @@
       21:['2027-06-15','Verifica imposta esposta nel registro','Registro vendite: cessione rottami, N6.1, incassati 2.400.','natura','Natura del documento','N6.1'],
       23:['2027-06-15','Verifica qualificazione del contratto','Contratto in fascicolo: rapporto subappalto edile tra soggetti IVA, fattura senza IVA.','natura','Natura registrata','N6.3'],
       26:['2027-07-20','Riconcilia materiale gratuito','DDT omaggio interamente consumato; confronta il residuo in magazzino locale.','residuo','Valore materiale residuo',0],
-      27:['2027-08-16','Riconcilia anticipazione documentata','Documento spesa anticipata in nome e per conto: 100; verifica quota esclusa dalla base.','esclusa','Importo fuori base IVA',100],
+      27:['2027-08-16','Riconcilia gli importi fuori IVA','Spesa anticipata in nome e per conto 100 e bollo riaddebitato 2: verifica quanto è rimasto fuori dalla base IVA.','esclusa','Importo totale fuori base IVA',102],
       30:['2027-03-07','Verifica il credito residuo verso il gestore','Estratto gestore: tutti i movimenti POS del caso sono stati accreditati.','residuo','Credito acquirer residuo',0],
       33:['2027-09-10','Riconcilia il credito IVA ancora disponibile','Dichiarazione 8.000; accredito rimborso 6.000.','residuo','Credito libero residuo',2000],
       59:['2027-11-15','Riconcilia il credito acquirer e il debito socio','Confronta contabili e mastrini dopo i due movimenti.','residuo','Somma dei due residui',0]
@@ -50,7 +50,7 @@
       var nome=(window.VAR_CONTI.find(function(x){return x[0]===c;})||[c,c])[1];
       return [c,saldi[c]>0?'DARE':saldi[c]<0?'AVERE':null,Math.abs(saldi[c]),extra?extra[2]:nome,extra?extra[3]:'Confronta le scritture del caso con il saldo contabile.'];
     });
-    var c=Object.assign({},s,{codice:codice,cliente:s.cliente||'Ferro & Transenne · documenti DID',icona:s.icona||'🧾',livello:s.livello||'BASE',briefing:s.briefing+' Scenario didattico 2027: parametri 2026 o ipotesi dichiarate, da approvare.',
+    var c=Object.assign({},s,{codice:codice,cliente:s.cliente||'Ferro & Transenne · documenti DID',icona:s.icona||'🧾',livello:s.livello||'BASE',briefing:s.briefing,
       apertura:apertura,aperturaRighe:righeApertura,partenza:s.partenza||[],operazioni:ops,verifiche:verifiche});
     if(catalogo.some(function(x){return x.n===c.n;}))throw Error('Caso duplicato '+c.n);
     catalogo.push(c);return c;

@@ -7,6 +7,8 @@ window.CE4 = (function () {
   var L = window.LabMotore, r2 = L.r2;
   var N = function () { return window.SD4.N; }, S = function () { return N().S; };
   var CLASSI = {IMP: {nome: 'Impianti e macchinari', conto: '01', fondo: '02', aliquota: 10}, MEZ: {nome: 'Mezzi di movimentazione interna (carrelli)', conto: '03', fondo: '04', aliquota: 20},
+    // auto a uso promiscuo non assegnata a un dipendente: IVA detraibile al 40%, costi deducibili al 20% con tetto sul costo
+    AUT: {nome: 'Autovetture a uso promiscuo', conto: '01.20', fondo: '02.20', aliquota: 20, coeffFiscale: 25, auto: true, conti: [['01.20', 'Autovetture'], ['02.20', 'Fondo ammortamento autovetture']]},
     // negozio (Executive Assistant): coefficienti ministeriali del commercio; stessi conti 01-04, che nel negozio hanno questi nomi
     ARR: {nome: 'Mobili e arredi del negozio', conto: '01', fondo: '02', aliquota: 15, negozio: true}, EDP: {nome: 'Macchine d’ufficio elettroniche (computer, registratore di cassa)', conto: '03', fondo: '04', aliquota: 20, negozio: true}};
   // Una cessione rifiutata a metà (bug delle versioni precedenti) lasciava il bene «ceduto» senza scrittura: non si vedeva più
@@ -62,15 +64,21 @@ window.CE4 = (function () {
     var f = n.fornitore(i.fornitore), costo = L.num(i.importo, 'Costo (imponibile)', 0.01), aliq = i.aliquota == null || i.aliquota === '' ? cl.aliquota : L.num(i.aliquota, 'Aliquota di ammortamento %', 0.01);
     if (aliq > 100) throw Error('L’aliquota civilistica non può superare il 100%.');
     var macchina = datiMacchina(i);
-    var ivaP = i.iva == null || i.iva === '' ? 22 : L.num(i.iva, 'IVA %', 0), iva = r2(costo * ivaP / 100), funz = i.inFunzione ? L.dataOk(i.inFunzione) : data;
+    var ivaP = i.iva == null || i.iva === '' ? 22 : L.num(i.iva, 'IVA %', 0), iva = r2(costo * ivaP / 100);
+    var detr = i.detraibile == null || i.detraibile === '' ? (cl.auto ? AUTO.iva : 100) : L.num(i.detraibile, 'IVA detraibile %', 0);
+    if (detr > 100) throw Error('La percentuale di IVA detraibile non può superare 100.');
+    if (cl.auto && detr > AUTO.iva) throw Error('Auto usata anche fuori dal lavoro: l’IVA si detrae solo al ' + AUTO.iva + '%. La parte che non si detrae entra nel costo dell’auto.');
+    var ivaDetr = r2(iva * detr / 100), totale = r2(costo + iva); costo = r2(costo + iva - ivaDetr);
+    var funz = i.inFunzione ? L.dataOk(i.inFunzione) : data;
     if (funz < data) throw Error('Il bene non può entrare in funzione prima dell\'acquisto.');
     var cod;
     do { cod = 'CE-' + String(n.numero('cespite')).padStart(4, '0'); } while (C().some(function (c) { return c.codice === cod; }));
     var rif = String(i.rif || '').trim() || cod;
+    (cl.conti || []).forEach(function (k) { if (!S().pianoDeiConti.some(function (x) { return x.codice === k[0]; })) S().pianoDeiConti.push({codice: k[0], nome: k[1], tipo: 'ATTIVO'}); });
     var r = n.post({data: data, tipo: 'FATTURA_CESPITE', rif: rif, descrizione: 'F-90 acquisto cespite ' + cod + ' «' + desc + '» da ' + f.nome + ' — fattura ' + rif,
-      righe: [{conto: cl.conto, dareAvere: 'DARE', importo: costo, testo: cod + ' ' + desc}, {conto: '14', dareAvere: 'DARE', importo: iva, testo: 'IVA ' + ivaP + '%'},
-              {conto: '20', dareAvere: 'AVERE', importo: r2(costo + iva), partner: i.fornitore, testo: 'fattura ' + rif}]});
-    C().push(Object.assign({codice: cod, descrizione: desc, classe: i.classe, costo: costo, aliquota: aliq, coeffFiscale: cl.aliquota, acquisto: data, inFunzione: funz, fornitore: i.fornitore, fattura: rif, contabile: r.numero, ammortamenti: [], cessione: null, manutenzioni: []}, macchina));
+      righe: [{conto: cl.conto, dareAvere: 'DARE', importo: costo, testo: cod + ' ' + desc}, {conto: '14', dareAvere: 'DARE', importo: ivaDetr, testo: 'IVA ' + ivaP + '%' + (detr < 100 ? ' detraibile al ' + detr + '%' : '')},
+              {conto: '20', dareAvere: 'AVERE', importo: totale, partner: i.fornitore, testo: 'fattura ' + rif}]});
+    C().push(Object.assign({codice: cod, descrizione: desc, classe: i.classe, costo: costo, aliquota: aliq, coeffFiscale: cl.coeffFiscale || cl.aliquota, acquisto: data, inFunzione: funz, fornitore: i.fornitore, fattura: rif, contabile: r.numero, ammortamenti: [], cessione: null, manutenzioni: []}, macchina));
     n.salva(); return r;
   }
   // AFAB: ammortamento di tutti i cespiti attivi fino alla data (di solito il 31/12)
@@ -144,6 +152,7 @@ window.CE4 = (function () {
   function fiscale(anno) {
     anno = +anno; var righe = [], tot = {civile: 0, deducibile: 0, aumento: 0, diminuzione: 0, recuperoCessione: 0, eccedenzaFine: 0, eccedenzaInizio: 0};
     C().forEach(function (c) {
+      if (CLASSI[c.classe].auto) return;   // limite permanente, non differenza temporanea: vedi autoFiscale
       var primo = +c.inFunzione.slice(0, 4); if (primo > anno) return;
       var ecc = 0, riga = null;
       for (var y = primo; y <= anno; y++) {
@@ -161,5 +170,33 @@ window.CE4 = (function () {
     });
     return {anno: anno, righe: righe, totali: tot};
   }
-  return {CLASSI: CLASSI, acquista: acquista, ammortizza: ammortizza, cedi: cedi, registro: registro, quota: quota, trova: trova, elenco: C, fiscale: fiscale, coeff: coeff, aggiornaMacchina: aggiornaMacchina, manutenzione: manutenzione};
+  // ── fascicolo dell'auto: costi collegati e parte deducibile ──
+  var AUTO = {iva: 40, deducibile: 20, tetto: 18075.99, conti: ['54.30', '54.20', '83']};
+  var auto = function () { return C().filter(function (c) { return CLASSI[c.classe].auto; }); };
+  var passiva = function (numero) { return (S().fatturePassive || []).find(function (f) { return f.contabile === numero && !f.stornata; }); };
+  function collegabili() {
+    var usate = {}; auto().forEach(function (c) { (c.fascicolo || []).forEach(function (k) { usate[k] = 1; }); });
+    return (S().fatturePassive || []).filter(function (f) { return !f.stornata && AUTO.conti.indexOf(f.conto) >= 0 && !usate[f.contabile]; });
+  }
+  function collegaCosto(i) {
+    var c = trova(i.cespite), f = passiva(String(i.fattura)); if (!CLASSI[c.classe].auto) throw Error('Il fascicolo dei costi serve solo per le autovetture.');
+    if (!f || !collegabili().some(function (x) { return x.contabile === f.contabile; })) throw Error('Scegli una fattura di carburante, manutenzione o assicurazione non ancora collegata.');
+    c.fascicolo = (c.fascicolo || []).concat([f.contabile]); N().salva();
+    return '<p class="lab-nota">Fattura ' + L.esc(f.rif) + ' collegata all’auto ' + c.codice + '. Nessuna nuova scrittura: il costo era già registrato.</p>';
+  }
+  // quota deducibile dell'anno: ammortamento entro il coefficiente fiscale, sul costo entro il tetto, al 20%; stessi 20% sui costi di gestione
+  function autoFiscale(anno) {
+    anno = +anno;
+    return auto().filter(function (c) { return +c.inFunzione.slice(0, 4) <= anno; }).map(function (c) {
+      var amm = r2(c.ammortamenti.filter(function (a) { return a.anno === anno; }).reduce(function (t, a) { return t + a.importo; }, 0));
+      var massimo = r2(c.costo * coeff(c) / 100 * (+c.inFunzione.slice(0, 4) === anno ? 0.5 : 1)), quota = Math.min(1, AUTO.tetto / c.costo);
+      var dedAmm = r2(Math.min(amm, massimo) * quota * AUTO.deducibile / 100);
+      var costi = (c.fascicolo || []).map(passiva).filter(function (f) { return f && +f.data.slice(0, 4) === anno; }).map(function (f) { return {rif: f.rif, conto: f.conto, data: f.data, testo: f.testo, importo: r2(f.imponibile + f.ivaIndetraibile)}; });
+      var gest = r2(costi.reduce(function (t, x) { return t + x.importo; }, 0)), dedGest = r2(gest * AUTO.deducibile / 100);
+      // il carburante (54.30) è già ripreso a tassazione da CH4.limitate: qui si riprendono solo gli altri costi collegati
+      var altri = r2(costi.filter(function (x) { return x.conto !== '54.30'; }).reduce(function (t, x) { return t + x.importo; }, 0));
+      return {codice: c.codice, descrizione: c.descrizione, costo: c.costo, ammortamento: amm, dedAmmortamento: dedAmm, costi: costi, gestione: gest, dedGestione: dedGest, totale: r2(amm + gest), deducibile: r2(dedAmm + dedGest), variazione: r2(amm - dedAmm + altri * (1 - AUTO.deducibile / 100))};
+    });
+  }
+  return {AUTO: AUTO, auto: auto, collegabili: collegabili, collegaCosto: collegaCosto, autoFiscale: autoFiscale, CLASSI: CLASSI, acquista: acquista, ammortizza: ammortizza, cedi: cedi, registro: registro, quota: quota, trova: trova, elenco: C, fiscale: fiscale, coeff: coeff, aggiornaMacchina: aggiornaMacchina, manutenzione: manutenzione};
 })();
