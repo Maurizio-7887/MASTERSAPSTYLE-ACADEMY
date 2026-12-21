@@ -43,7 +43,7 @@ for url in ("/", "/vuoto/"):
     assert "FIRENZE · MAGAZZINO 30 ORE" not in landing and "PISTOIA · MAGAZZINO 80 ORE" not in landing
     assert "AMMINISTRAZIONE 5.0" in landing
     admin_page = c.get("/vuoto/amministrazione-5-0").get_data(as_text=True)
-    assert admin_page.count('data-tappa-amministrazione=') == 4
+    assert admin_page.count('data-tappa-amministrazione=') == 5
     assert "/vuoto/s4/dati/?esercizio_guida=dicembre-wms" in admin_page
     assert "Cambiare pulsante" in landing or "Cambiare guida" in landing
     if url == "/":

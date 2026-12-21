@@ -1,13 +1,13 @@
 # Consegna a Claude – Amministrazione 5.0 Firenze (Ragioneria avanzata)
 
-**21/12/2026 • checkpoint di sviluppo, non rilascio**  
-Repository Maurizio-7887/MASTERSAPSTYLE-ACADEMY. Base: main `88b01fdf5591d229d21182a7a39b822d2c3da6e4`. Ramo: `feature/amministrazione5-varianti-chatgpt`. 
+**21/12/2026 • checkpoint di sviluppo, non rilascio**
+Repository Maurizio-7887/MASTERSAPSTYLE-ACADEMY. Base: main `88b01fdf5591d229d21182a7a39b822d2c3da6e4`. Ramo: `feature/amministrazione5-varianti-chatgpt`.
 Nessun merge, PR, deploy, intervento Railway o accesso ai dati reali. Test locali con utenti, documenti e database fittizi.
 
 ## Implementazione
 
-- Pacchetto 0, commit `0fbbfc3`: raccordo normativo centralizzato `app/static/js/erp/norme-fiscali.js`, funzione legata alla data, applicazione ai testi esplicativi della guida Dicembre e ai riferimenti del docente; scheda di raccordo nei moduli ERP. Non modificato il file originale dei passi di Dicembre, né controlli, importi, ordine, titoli o documenti salvati. Il raccordo puntuale nei testi statici dei moduli ERP, oltre alla scheda generale, rimane da rifinire; il testo fiscale 2027 richiede approvazione.
-- Pacchetto 1, checkpoint: laboratorio autonomo 18 casi, 16 numeri obbligatori più amministratore e bollo a carico del professionista. Slot `lab-var`, 18 aperture indipendenti di 10.000 euro in banca/capitale, giornale e bilancio separati. Motore con validazione per campo, blocco fuori sequenza, duplicati e rollback locale, verifica dei saldi dei singoli casi. 76 passi di guida (comprensivi di introduzione), operazioni per caso, tre blocchi, correzione formativa e codice transazione. Ricevute e fatture sintetiche, non documenti da inviare.
+- Pacchetto 0, commit remoto `547225c` (tree identico al commit locale `0fbbfc3`): raccordo normativo centralizzato `app/static/js/erp/norme-fiscali.js`, funzione legata alla data, applicazione ai testi esplicativi della guida Dicembre e ai riferimenti del docente; scheda di raccordo nei moduli ERP. Non modificato il file originale dei passi di Dicembre, né controlli, importi, ordine, titoli o documenti salvati. Il raccordo puntuale nei testi statici dei moduli ERP, oltre alla scheda generale, rimane da rifinire; il testo fiscale 2027 richiede approvazione.
+- Pacchetto 1, checkpoint remoto `1c48ead` (tree identico al commit locale `5b60531`): laboratorio autonomo 18 casi, 16 numeri obbligatori più amministratore e bollo a carico del professionista. Slot `lab-var`, 18 aperture indipendenti di 10.000 euro in banca/capitale, giornale e bilancio separati. Motore con validazione per campo, blocco fuori sequenza, duplicati e rollback locale, verifica dei saldi dei singoli casi. 76 passi di guida (comprensivi di introduzione), operazioni per caso, tre blocchi, correzione formativa e codice transazione. Ricevute e fatture sintetiche, non documenti da inviare.
 - Accesso quinto nella pagina Amministrazione 5.0 (immagine esistente riutilizzata provvisoriamente); nuove route `/vuoto/varianti/` e `/vuoto/varianti/giornale`, solo per utenti autorizzati a ragioneria. Salvataggio standard del portale, nessun import/export; rifiuto operazioni offline lato client. Report docente e progressi collegati esclusivamente al nuovo slot: 36 risultati attesi (controllo e banca per ciascun caso).
 - FIN: rivalsa opzionale separata dalla cassa; calcolo ritenuta sul compenso + rivalsa, cassa esclusa; nessuna ritenuta da versare a zero e nessuna descrizione F24 nel pagamento senza ritenuta. Logica precedente di parcella ordinaria preservata nelle regressioni.
 - Stato dettagliato delle 41 casistiche in [VARIANTI_STATO.md](VARIANTI_STATO.md), fonti e ipotesi da validare in [VARIANTI_DA_APPROVARE.md](VARIANTI_DA_APPROVARE.md).
@@ -156,7 +156,7 @@ Ogni caso inizia con **10 Dare 10.000,00 / 30 Avere 10.000,00**. Seguono le scri
 
 - Nuovi: `app/blueprints/varianti/__init__.py`, `templates/varianti/{casi,giornale}.html`, `static/var-{parametri,conti,professionisti,motore,pagine}.js`, `app/blueprints/guida/static/esercizi/varianti-amministrazione.js`, `app/static/js/erp/norme-fiscali.js`, test nuovi sotto `tests/`.
 - Aggiornati: registrazione blueprint (`app/__init__.py`), `app/{accesso,esercizi,pagine,report}.py`, sincronia, docente (route, monitoraggio, cosa manca, caricamento guida), guida (route suggeritore e fasi Virgilio), shell, base laboratori, portale e CSS di ingresso/laboratorio, FIN logica e pagine.
-- Test storico aggiornato esclusivamente per cinque tappe invece di quattro: `tests/test_amministrazione5_ingresso.py`. Gli altri test storici sono rimasti intatti.
+- Test storici aggiornati esclusivamente per cinque tappe invece di quattro: `tests/test_amministrazione5_ingresso.py`, `tests/test_tre_accessi_corsi.py` e la navigazione `tests/browser_amministrazione5.py`. Gli altri controlli, incluse quattro tessere dei corsi sulla home, restano invariati.
 - Nessun file in WMS, warehouse5, magazziniere, casi_magazzino, dicembre-magazzino, dicembre-wms o servizi-amministrazione è stato modificato.
 
 ## Verifiche realmente eseguite
@@ -179,12 +179,12 @@ Dipendenze Python e Node installate nel workspace; su questo ambiente, dalla roo
 | python tests/test_rotte.py | — | — | PASS, 429 rotte |
 | python tests/test_accessi.py | — | — | PASS, 125 controlli, dopo generazione fixture preesistente con node tests/casi-magazzino.js |
 | python tests/browser_varianti.py | — | — | PASS Chromium 1366×768 e 390×844, nessun pageerror, errore su profilo, registrazione, ripresa nuova sessione da server, docente |
-| npm test | — | — | Primo tentativo interrotto per fixture preesistente tests/lab-mag-finale.json mancante, corretta con il suo generatore; test accessi passato separatamente. Ripetizione avviata, non attestata come interamente verde a questo checkpoint. |
+| npm test | — | — | Primo tentativo interrotto per fixture preesistente tests/lab-mag-finale.json mancante, corretta con il suo generatore; test accessi passato separatamente. Secondo tentativo ha raggiunto il test magazziniere, fermandosi soltanto sul vecchio conteggio di quattro tappe in test_tre_accessi_corsi.py. Aggiornato a cinque come autorizzato; test_tre_accessi_corsi, test_chiudi_firenze e magazzino-integrazione passati singolarmente. La coda restante è stata avviata separatamente; full suite da rieseguire in blocco e non attestata come interamente verde. |
 
 Note:
-- Un primo pytest comprensivo di `tests/test_rotte.py` non è raccoglibile (script con sys.exit al caricamento): eseguito separatamente con successo. 
+- Un primo pytest comprensivo di `tests/test_rotte.py` non è raccoglibile (script con sys.exit al caricamento): eseguito separatamente con successo.
 - Esecuzione browser iniziale: Chromium di sistema mancante; usato Chromium headless installato nel workspace. Prima prova del secondo clic con forza fallita (posizione dopo scroll), corretta la procedura di automazione ripopolando i campi e attivando il pulsante DOM; la registrazione è stata verificata anche in database locale. Il collaudo non è una prova estesa di tutti i casi nei due viewport: questi sono verificati da jsdom seguendo la guida.
-- Test del report con fixture completa: 36 risultati esatti su 36, quadratura del giornale. 
+- Test del report con fixture completa: 36 risultati esatti su 36, quadratura del giornale.
 - Rollback verificato per errore sincrono di salvataggio locale; non promette atomicità su interruzioni HTTP o due browser contemporanei. La sincronizzazione segue il comportamento standard del portale.
 
 Per riprodurre le schermate: Playwright Python con Chromium installato; opzionalmente `VAR_CHROMIUM` (eseguibile) e `VAR_CHROMIUM_ARGS` (array JSON di argomenti); `VAR_SCREENSHOTS` per la destinazione. Lo script usa database temporaneo e password casuali, non usa Railway.
@@ -196,5 +196,7 @@ Per riprodurre le schermate: Playwright Python con Chromium installato; opzional
 - [Errore spiegato](screenshots/varianti/errore-pc.png), [registrazione corretta](screenshots/varianti/registrazione-pc.png), [monitoraggio docente](screenshots/varianti/docente.png)
 
 ## Limiti e prossime operazioni per Claude
+
+Il push HTTPS da terminale non aveva credenziali; i commit sono stati ricreati via GitHub API verificando l’identità dei due alberi Git, e pubblicati sul ramo dedicato.
 
 Questa è una base funzionante ma NON un pacchetto completo da pubblicare. Da completare P0 (tutti i testi ERP applicabili), P1 (prova finale mista in autonomia senza tutor, questionario sequenziale di riconoscimento del profilo invece della tabella di codici, documenti dettagliati e comunicazione occasionale, massimali/minimali Enasarco, verifica annuale CU, verifica motore/guida Virgilio su ogni caso, valutazione finale docente e interruzioni di rete). I controlli finali del singolo caso esistono ma non sostituiscono la prova finale. La scheda confronto usa i casi superati, non una seconda anagrafica o contabilizzazione. Nessun motore dei pacchetti 2–7 ancora realizzato: vedi 41 righe della matrice. Completare in ordine e collaudare poi tutto; non creare schede finte. Confermare i parametri fiscali e le scadenze con Maurizio. Ottenere l'intera regressione npm verde prima di consegnare per un eventuale rilascio.
