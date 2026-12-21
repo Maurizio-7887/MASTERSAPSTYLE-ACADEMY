@@ -122,4 +122,3 @@ Serve la versione di jsdom scritta in `package.json` (24.1.3): con la 31 il test
 - La guida è stata seguita in Chromium sui primi due casi; gli altri sono controllati per intero dai test automatici, ma non a occhio uno per uno.
 - Non sono stati provati Safari, Firefox o un telefono vero.
 - I passi «una alla volta» della guida non accompagnano le tre pagine nuove del gestionale: lì ci sono le spiegazioni nella pagina.
-- Il pulsante «Ricomincia» che azzera Dicembre c'è ancora in Aziende di servizi, non toccato per il vincolo.

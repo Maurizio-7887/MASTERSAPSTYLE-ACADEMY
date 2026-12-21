@@ -7,9 +7,9 @@ Situazione al 21/12/2026. I casi sono ambientati nel 2027. Tutte le percentuali 
 | N. | Decisione | Che cosa c'è adesso | Proposta |
 |---|---|---|---|
 | 1 | Valori 2027 di INPS Gestione separata ed Enasarco/FIRR | Quelli del 2026: INPS 35,03 / 33,72 / 26,07%; Enasarco 17%, minimali 515 e 1.026, massimali 30.478 e 45.717 | Tenere i valori 2026 e sostituirli quando escono le circolari (di solito a febbraio) |
-| 2 | Causale INPS nel percorso di **Dicembre** (compenso dell'amministratore) | Il testo dice **C10** con aliquota 35,03%. Per chi non ha altra copertura la causale è **CXX**; C10 è per chi è già assicurato o pensionato (24%) | Correggere solo il testo in CXX: importi e passi non cambiano. Non toccato perché il percorso è vincolato |
-| 3 | Credito d'imposta per investimenti (caso 46) | 20% inventato, dichiarato come ipotesi | Tenerlo così, oppure scegliere un incentivo vero dopo l'approvazione della legge di bilancio |
-| 4 | Pulsante «Ricomincia esercitazione da zero» in **Aziende di servizi** | Porta all'azzeramento del gestionale di Dicembre, che da lì non c'entra. In Ragioneria avanzata è stato tolto | Toglierlo anche in Aziende di servizi |
+| 2 | Causale INPS nel percorso di **Dicembre** (compenso dell'amministratore) | Il testo dice **C10** con aliquota 35,03%. Per chi non ha altra copertura la causale è **CXX**; C10 è per chi è già assicurato o pensionato (24%) | **Fatto il 21/12/2026**: testo corretto in CXX, importi e passi invariati |
+| 3 | Credito d'imposta per investimenti (caso 46) | 20% inventato, dichiarato come ipotesi | Tenuto come esempio dichiarato: titolo «caso ipotetico» e testo che dice che non è un incentivo vero |
+| 4 | Pulsante «Ricomincia esercitazione da zero» in **Aziende di servizi** | Porta all'azzeramento del gestionale di Dicembre, che da lì non c'entra. In Ragioneria avanzata è stato tolto | **Fatto il 21/12/2026**: tolto anche in Aziende di servizi |
 
 ## 2. Legge di bilancio 2027: non applicata
 
