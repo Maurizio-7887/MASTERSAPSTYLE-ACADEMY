@@ -203,3 +203,32 @@ Per riprodurre le schermate: Playwright Python con Chromium installato; opzional
 Il push HTTPS da terminale non aveva credenziali; i commit sono stati ricreati via GitHub API verificando l’identità dei due alberi Git, e pubblicati sul ramo dedicato.
 
 Questa è una base funzionante ma NON un pacchetto completo da pubblicare. Da completare P0 (tutti i testi ERP applicabili), P1 (prova finale mista in autonomia senza tutor, questionario sequenziale di riconoscimento del profilo invece della tabella di codici, documenti dettagliati e comunicazione occasionale, massimali/minimali Enasarco, verifica annuale CU, verifica motore/guida Virgilio su ogni caso, valutazione finale docente e interruzioni di rete). I controlli finali del singolo caso esistono ma non sostituiscono la prova finale. La scheda confronto usa i casi superati, non una seconda anagrafica o contabilizzazione. Nessun motore dei pacchetti 2–7 ancora realizzato: vedi 41 righe della matrice. Completare in ordine e collaudare poi tutto; non creare schede finte. Confermare i parametri fiscali e le scadenze con Maurizio. Ottenere l'intera regressione npm verde prima di consegnare per un eventuale rilascio.
+
+# Seconda tranche — P0–P7 (21/12/2026)
+
+**Sostituisce lo stato del checkpoint precedente** sopra riportato. L'intero percorso dei sei laboratori è ora navigabile, con 58 casi guidati e 6 prove miste indipendenti. La matrice contiene 36 righe fatto, 5 parziale, 0 non fatto; non è una certificazione di conformità fiscale o di rilascio.
+
+- Professionisti: questionario opzionale progressivo di riconoscimento del profilo, caso 63 comunicazione occasionale simulata, caso 64 massimale Enasarco/scaglioni FIRR con versamenti distinti.
+- IVA ed estero: 13 casi, natura e aliquote, intento con residuo/blocco, reverse charge, omaggi, fattura mista, auto e acconto, integrazione TD17 UE in EUR e dogana. Extra UE TD17 resta nel percorso preesistente; è richiamato nel fascicolo.
+- Banca: 5 casi, POS, fido, compensazione, rimborso, prestito soci.
+- Personale: 8 casi, ratei e ferie, INAIL, TFR, trasferte, malattia/maternità, fringe.
+- Cespiti: 5 casi, distruzione, incentivo ipotetico, contributo, capex e OIC 9, registro dalla contabilità.
+- Bilancio: 7 casi, assestamenti, fondi, dividendi, differite, perdita, LIPE/schema annuale.
+- Prove in autonomia: 6 scenari aggiuntivi, soluzioni e tutor nascosti fino alla chiusura, tentativi non corretti nel monitoraggio (non esame proctorizzato).
+- Motore: aperture distinte, eventi senza scritture, controllo campi e ordine, importi normalizzati dopo verifica, registri IVA/cespiti ricavati dalle scritture, rollback locale. Un solo archivio lab-var; nessun export/import o invio effettivo.
+- Docente: contratto di riferimento versionato (attesi.json, generato con tests/genera-varianti-attesi.js), confronto in centesimi delle scritture, date, documenti, valori, eventi, IVA, cespiti e saldi, 128 indicatori complessivi, riepilogo delle prove. Resoconto esattezza e correzione/voto sfruttano il report esistente. Tempi sono quelli del portale, non una durata misurata per singolo caso.
+- P0: aggiunto raccordo ex art. 83/106 TUIR → art. 92/115 D.Lgs. 117/2026, affinati testi FIN/FI/chiusura. Titoli guida storici, ordine e validatori di Dicembre rimasti inalterati. Alcuni testi storici nelle altre aree richiedono comunque revisione puntuale.
+
+## File e collaudo
+I sette file var-iva, var-banca, var-personale, var-estero, var-cespiti, var-bilancio, var-perfezionamenti sono i fascicoli separati. Var-catalogo, var-motore, var-parametri, var-conti, var-pagine integrano i nuovi scenari; blueprint, template, pagine, guida ed esiti docente collegano i sei accessi. Nessun nuovo modello o tabella database; non modificare gli stati esistenti. I dati dei test sono locali e fittizi. Vedi VARIANTI_CASI_19_64.md per ogni scrittura, VARIANTI_STATO.md per i limiti e VARIANTI_DA_APPROVARE.md per la validazione fiscale.
+
+Esiti della seconda tranche:
+- 64 casi completati automaticamente via DOM/guida (58 guidati + 6 prove), 256 passi, 268 scritture quadrate e 13 controlli documentali; controlli espliciti su IVA, acconto 3.520, POS 603,90, dividendi 7.400/2.600, dogana 2.420, svalutazione e saldi. I controlli documentali non generano scritture.
+- Report sul libro completo: 128/128, quadrato; test di manomissione di scritture, evento e registro IVA rifiutati.
+- Regressioni mirate tutte verdi: dicembre 18.571, finanza, servizi, nuove operazioni 2027, S4/storni, ragioneria/IVA mensile; 16 test Python del comando regressioni. Rotte: 429 verificate.
+- Chromium: 14 viste a 1366×768 e 390×844, nessun errore JS/overflow; prova senza soluzione iniziale. Il test browser storico per il profilo ha richiesto il click DOM del bottone (click forzato intercettato dal tutor flottante); ripetuto e passato con rifiuto del dato errato, salvataggio, ripresa su telefono e monitoraggio docente. Da confermare UX del click manuale e comportamento sulle reti instabili.
+- Suite npm generale non certificata: non ripeterla fuori da una copia isolata finché non è escluso qualunque accesso/configurazione di produzione. Non è stato eseguito alcun deploy. I test qui sopra sono eseguiti localmente.
+
+Schermate aggiuntive: [IVA PC](screenshots/varianti/completo-iva-pc.png), [IVA telefono](screenshots/varianti/completo-iva-telefono.png), [prova PC](screenshots/varianti/completo-prova-pc.png), [prova telefono](screenshots/varianti/completo-prova-telefono.png).
+
+**Consegna per Claude:** partire dal ramo dedicato, rivedere le cinque righe parziali, verificare norme/parametri 2027 con Maurizio e le regole specifiche, completare regressione generale e verifica del tutor/rete. Nessun merge o deploy automatico, dati allievi intatti. Non considerare gli importi ipotetici un'applicazione fiscale reale.
