@@ -16,6 +16,7 @@ LAVORI = {'erp-ft': 'Sistema integrato', **{v: 'Archivio storico · ' + v for v 
 from ...report import report as report_lavoro
 from ...esercizi import ESERCIZI
 from ...report import esito_automatico, report
+from .varianti_quadro import quadro as quadro_varianti
 
 bp = Blueprint("docente", __name__, url_prefix="/docente", template_folder="templates")
 bp.before_request(solo_docente(lambda: None))
@@ -277,8 +278,17 @@ def monitoraggio(uid):
                              da_fare=sum(not x["stato"] for x in righe)))
     diario = (DiarioAzione.query.filter_by(utente_id=uid)
               .order_by(DiarioAzione.quando.desc(), DiarioAzione.id.desc()).limit(400).all())
+    # Ragioneria avanzata: il quadro resta visibile anche quando l'allieva sta lavorando su un altro percorso.
+    avanzata = lavoro if varianti else StatoLavoro.query.filter_by(utente_id=uid, versione="lab-var").first()
+    quadro = None
+    if avanzata:
+        try:
+            quadro = quadro_varianti(avanzata.dati, verifica if varianti else report(avanzata.dati, "varianti-amministrazione"))
+        except (ValueError, KeyError, TypeError, AttributeError):
+            quadro = None
+    consegne_varianti = Consegna.query.filter_by(utente_id=uid, esercizio="varianti-amministrazione").order_by(Consegna.id.desc()).all()
     return render_template("docente/monitoraggio.html", u=u, dettagli=dettagli,
-                           lavoro=lavoro, verifica=verifica, diario=diario,
+                           lavoro=lavoro, verifica=verifica, diario=diario, quadro=quadro, consegne_varianti=consegne_varianti,
                            servizi=servizi, varianti=varianti, tempo_servizi=tempo_servizi)
 
 

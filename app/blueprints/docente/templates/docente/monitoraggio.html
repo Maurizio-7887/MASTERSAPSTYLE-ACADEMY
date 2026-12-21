@@ -21,6 +21,7 @@
     {% if not servizi and not varianti %}<a href="{{ url_for('docente.monitoraggio_backup', uid=u.id) }}">⬇ Scarica fotografia JSON</a>{% endif %}</p>
   {% else %}<p>{{ 'Nessun libro delle varianti ancora salvato.' if varianti else 'Nessun libro dei servizi ancora salvato.' if servizi else 'Nessuno stato contabile ERP ancora salvato.' }}</p>{% endif %}
 </div>
+{% include "docente/_varianti.html" %}
 {% if verifica %}
 <div class="msa-card">
   <h2>Verifica dei dati realmente registrati</h2>
@@ -29,14 +30,6 @@
   Quadratura: <b>{{ 'OK' if verifica.controlli.quadra else 'Da controllare' }}</b>.</p>
   {% if verifica.controlli.non_quadrate %}
     <p style="color:#a22">Attenzione: {{ verifica.controlli.non_quadrate|length }} scritture non quadrate.</p>
-  {% endif %}
-  {% if varianti %}
-  <h3>Prove in autonomia</h3>
-  <div class="msa-scroll"><table class="msa-tab"><tr><th>Laboratorio</th><th>Verifica</th><th>Tentativi non corretti</th></tr>
-  {% for n, nome in [(57,'Professionisti'),(58,'IVA/estero'),(59,'Banca'),(60,'Personale'),(61,'Cespiti'),(62,'Bilancio')] %}
-  <tr><td>{{ nome }}</td><td>{{ 'Superata' if verifica.indicatori.get('var_caso' ~ n) == 'sì' else 'Da completare' }}</td><td>{{ verifica.indicatori.get('var_tentativi' ~ n, 0) }}</td></tr>
-  {% endfor %}
-  </table></div>
   {% endif %}
   {% if verifica.confronto %}
   <details><summary>Apri i controlli di confronto</summary>

@@ -25,7 +25,7 @@ def stato_completo():
 def test_report_varianti_nuove():
     s = stato_completo()
     r = report(s, "varianti-amministrazione")
-    assert len(r["confronto"]) == 128 and r["esatti"] == 92
+    assert len(r["confronto"]) == 132 and r["esatti"] == 96
     assert r["controlli"]["quadra"]
     assert report({"lab":"var"}, "varianti-amministrazione")["esatti"] == 0
     alterato = deepcopy(s)

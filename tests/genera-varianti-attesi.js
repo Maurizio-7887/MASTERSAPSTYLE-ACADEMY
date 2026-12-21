@@ -1,5 +1,6 @@
 /* Genera, dai casi versionati:
    - attesi.json          confronto lato docente e controllo delle prove (letto SOLO dal server);
+   - elenco.json          titoli dei casi e delle operazioni, per il pannello docente;
    - static/var-prove.js  le prove come le vede il browser: documenti e caselle, SENZA risultati.
    Uso: node tests/genera-varianti-attesi.js   (con --check verifica soltanto che i file siano aggiornati) */
 const fs=require('fs'),assert=require('assert'),{JSDOM}=require('jsdom');
@@ -21,7 +22,9 @@ const casi=tutti.map(c=>{
 const tipo=v=>typeof v==='number'?'num':/^\d{4}-\d{2}-\d{2}$/.test(v)?'date':'text';
 const pubbliche=tutti.filter(c=>c.prova).map(c=>({n:c.n,gruppo:c.gruppo,prova:true,titolo:c.titolo,codice:c.codice,cliente:c.cliente,icona:'📝',livello:c.livello,briefing:c.briefing,partenza:c.partenza,apertura:c.apertura,aperturaRighe:c.aperturaRighe,verifiche:[],
   operazioni:c.operazioni.map(o=>({id:o.id,titolo:o.titolo,tcode:o.tcode,doc:o.doc,dati:o.dati,evento:!!o.evento,cosa:'',data:o.data,stato:['Da registrare','Registrato'],campi:o.campi.map(f=>[f[0],f[1],null,'',tipo(f[2])])}))}));
-const uscite={[BASE+'attesi.json']:'[\n'+casi.map(c=>JSON.stringify(c)).join(',\n')+'\n]\n',
+const elenco=w.VAR_PROFESSIONISTI.CASI.concat(w.VAR_CATALOGO.CASI).sort((a,b)=>a.n-b.n).map(c=>({n:c.n,titolo:c.titolo,gruppo:c.gruppo||'casi',prova:!!c.prova,operazioni:c.operazioni.map(o=>({id:o.id,titolo:o.titolo.replace(/^Caso \d+ · /,'')}))}));
+const uscite={[BASE+'elenco.json']:'[\n'+elenco.map(c=>JSON.stringify(c)).join(',\n')+'\n]\n',
+ [BASE+'attesi.json']:'[\n'+casi.map(c=>JSON.stringify(c)).join(',\n')+'\n]\n',
  [B+'var-prove.js']:'/* GENERATO da tests/genera-varianti-attesi.js: non modificare a mano. Le prove senza le soluzioni, che stanno solo sul server. */\nwindow.VAR_PROVE='+JSON.stringify(pubbliche,null,1)+';\n'};
 for(const [f,testo] of Object.entries(uscite)) if(process.argv.includes('--check')) assert.strictEqual(fs.readFileSync(f,'utf8'),testo,f+' non è aggiornato'); else fs.writeFileSync(f,testo);
 console.log('OK '+casi.length+' casi, '+pubbliche.length+' prove senza soluzioni nel browser');

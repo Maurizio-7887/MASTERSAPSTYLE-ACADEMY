@@ -9,6 +9,8 @@ from .prove import controlla
 
 bp = Blueprint("varianti", __name__, template_folder="templates", static_folder="static", url_prefix="/<versione>/varianti")
 collega_versione(bp)
+# fuori dal prefisso delle pagine: gli indirizzi /api/ controllano da soli il gettone inviato in JSON
+api = Blueprint("varianti_api", __name__, url_prefix="/api/varianti")
 
 def pagina(nome):
     if not utente_corrente() or not guida_autorizzata(utente_corrente(), "varianti-amministrazione"):
@@ -48,7 +50,7 @@ def prova():
     return pagina("prova")
 
 
-@bp.route("/api/prova", methods=["POST"])
+@api.route("/prova", methods=["POST"])
 def api_prova():
     """Controlla una operazione delle prove finali. Non salva il lavoro: annota solo il tentativo nel diario."""
     u = utente_corrente()

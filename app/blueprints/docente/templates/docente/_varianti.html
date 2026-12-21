@@ -1,0 +1,35 @@
+{# Ragioneria avanzata: laboratori, casi, importi attesi e ottenuti, errori, tentativi, tempi, consegne. Sola lettura. #}
+{% if quadro %}
+<section class="msa-card" id="ragioneria-avanzata">
+  <h2>Ragioneria avanzata: laboratori, casi e prove</h2>
+  <p>Casi superati <b>{{ quadro.superati }} su {{ quadro.casi }}</b> · errori corretti lungo la strada <b>{{ quadro.errori }}</b> · tempo passato sui casi <b>{{ durata(quadro.secondi) }}</b>.</p>
+  {% if quadro.difficili %}
+  <p>I casi su cui ha sbagliato di più: {% for c in quadro.difficili %}<b>{{ c.n }}</b> {{ c.titolo }} ({{ c.errori }}){{ ', ' if not loop.last }}{% endfor %}.</p>
+  {% endif %}
+  {% for lab in quadro.laboratori %}
+  <details {{ 'open' if lab.fatte }}>
+    <summary><b>{{ lab.nome }}</b> — superati {{ lab.superati }}/{{ lab.casi|length }}, operazioni {{ lab.fatte }}/{{ lab.totale }}, errori {{ lab.errori }}, tempo {{ durata(lab.secondi) }}</summary>
+    <div class="msa-scroll"><table class="msa-tab">
+      <tr><th>Caso</th><th>Esito</th><th>Operazioni</th><th>Importo atteso</th><th>Importo ottenuto</th><th>Errori</th>{% if lab.codice == 'prova' %}<th>Tentativi non riusciti</th>{% endif %}<th>Tempo</th></tr>
+      {% for c in lab.casi if c.stato != 'Mai aperto' %}
+      <tr>
+        <td><b>{{ c.n }}</b> {{ c.titolo }}</td>
+        <td><span class="msa-stato {{ 'corretta' if c.superato else 'da_correggere' if c.stato == 'Da controllare' else '' }}">{{ c.stato }}</span></td>
+        <td>{{ c.fatte }}/{{ c.totale }}
+          <details><summary>Vedi</summary><ul>{% for o in c.operazioni %}<li>{{ '✓' if o.fatta else '○' }} {{ o.titolo }}{% if o.errori %}<br><small>{{ o.errori }} error{{ 'e' if o.errori == 1 else 'i' }}. Ultimo: {{ o.ultimo }}</small>{% endif %}</li>{% endfor %}</ul></details></td>
+        <td>{{ c.atteso | euro if c.atteso is number else '—' }}<br><small>{{ c.voce }}</small></td>
+        <td>{% if c.ottenuto is number %}<span style="{{ '' if c.ok else 'color:#a22;font-weight:600' }}">{{ c.ottenuto | euro }}</span>{% else %}—{% endif %}</td>
+        <td>{{ c.errori }}</td>{% if lab.codice == 'prova' %}<td>{{ c.tentativi }}</td>{% endif %}
+        <td>{{ durata(c.secondi) }}</td>
+      </tr>
+      {% endfor %}
+      {% set nuovi = lab.casi | selectattr('stato', 'equalto', 'Mai aperto') | list %}
+      {% if nuovi %}<tr><td colspan="{{ 8 if lab.codice == 'prova' else 7 }}">Mai aperti: {% for c in nuovi %}{{ c.n }}{{ ', ' if not loop.last }}{% endfor %}</td></tr>{% endif %}
+    </table></div>
+  </details>
+  {% endfor %}
+  <h3>Consegne e valutazioni</h3>
+  {% if consegne_varianti %}<ul>{% for c in consegne_varianti %}<li><a href="{{ url_for('docente.consegna', cid=c.id) }}">Consegna del {{ ora_italiana(c.consegnata) }}</a> — {{ 'corretta' if c.stato == 'corretta' else 'da correggere' }}{% if c.voto %}, valutazione <b>{{ c.voto }}</b>{% endif %}</li>{% endfor %}</ul>
+  {% else %}<p>Nessuna consegna. Quando l’allieva consegna, da qui apri la correzione e scrivi la valutazione. Le note sul singolo passo si scrivono più sotto.</p>{% endif %}
+</section>
+{% endif %}

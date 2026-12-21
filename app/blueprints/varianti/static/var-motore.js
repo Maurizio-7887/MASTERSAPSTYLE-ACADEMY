@@ -151,9 +151,9 @@ window.VAR = (function () {
   }
   function chiediProva(corpo) {
     if (typeof window.VAR_PROVA_SERVER === 'function') return Promise.resolve(window.VAR_PROVA_SERVER(corpo));   // collaudo senza rete
-    var url = location.pathname.replace(/\/varianti(?:\/[^/]*)?\/?$/, '/varianti/api/prova'), csrf = (window.MSA_SYNC || {}).csrf || '';
-    return fetch(url, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF': csrf}, body: JSON.stringify(Object.assign({csrf: csrf}, corpo))})
-      .then(function (r) { return r.json(); }, function () { throw Error('Connessione assente: la prova non è stata registrata. Riprova.'); });
+    var csrf = (window.MSA_SYNC || {}).csrf || '';
+    return fetch('/api/varianti/prova', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF': csrf}, body: JSON.stringify(Object.assign({csrf: csrf}, corpo))})
+      .then(function (r) { return r.json().catch(function () { throw Error('Il portale non ha risposto bene: ricarica la pagina e riprova. Non è stato registrato nulla.'); }); }, function () { throw Error('Connessione assente: la prova non è stata registrata. Riprova.'); });
   }
   // tempo di lavoro sul singolo caso: si conta solo con la pagina visibile e l'allieva attiva
   function aggiungiTempo(n, secondi) { var x = X(); x.tempi[n] = Math.round((x.tempi[n] || 0) + secondi); }
