@@ -39,6 +39,8 @@ with sync_playwright() as pw:
             if capito.count() and capito.first.is_visible():
                 capito.first.click(); p.wait_for_timeout(500)
             x = p.evaluate(COPERTO)
+            if x and (x['coperto'] or x['fuori']):   # la pagina sta ancora scorrendo verso la casella: si giudica a scorrimento finito
+                p.wait_for_timeout(1500); x = p.evaluate(COPERTO)
             if VERBOSO: print(nome, giro, x)
             if x is None:
                 avanti = p.locator('#msa-guida button', has_text=re.compile('Prossimo'))
@@ -52,19 +54,21 @@ with sync_playwright() as pw:
                 continue
             visti += 1
             if x['bolla'] and p.evaluate(SOPRA_DOC): coperti.append((nome, x['cosa'], 'la nuvoletta copre il documento'))
-            if x["coperto"] and not x["pannello"] and not x["fuori"]: coperti.append((nome, x["cosa"], x["sopra"]))
+            if (x["coperto"] or x["fuori"]) and not x["pannello"]: coperti.append((nome, x["cosa"], x["sopra"]))
             if giro in (1, 2, 4, 5, 9): p.screenshot(path=str(out / f"guida-{nome}-{giro}.png"))
             el = p.locator(".msa-g-brilla:visible").first
             if x["cosa"] == prima: fermo += 1
             else: fermo, prima = 0, x["cosa"]
             if fermo > 4: break
             try:
-                if x["tag"] in ("INPUT", "TEXTAREA") and x["valore"] is not None: el.fill(str(x["valore"])); el.press("Tab")
+                if x["tag"] in ("INPUT", "TEXTAREA") and x["valore"] is not None: el.fill(str(x["valore"])); p.keyboard.press("Tab")   # Tab dalla casella appena scritta, come farebbe l'allieva
                 elif x["tag"] == "SELECT": el.select_option(str(x["valore"]))
                 else:
                     try: el.click(timeout=2500)
-                    except Exception: p.wait_for_timeout(800); p.locator(".msa-g-brilla:visible").first.click(timeout=4000)
-            except Exception as err: coperti.append((nome, x["cosa"], "clic non riuscito: " + str(err).splitlines()[0]))
+                    except Exception:
+                        if p.locator('.msa-fv-modale:visible').count(): continue   # si è aperta la spiegazione di Virgilio: si legge e si chiude al giro dopo
+                        p.wait_for_timeout(800); p.locator(".msa-g-brilla:visible").first.click(timeout=4000)
+            except Exception as err: coperti.append((nome, x["cosa"], "clic non riuscito: " + ' / '.join(z.strip() for z in str(err).splitlines() if 'intercepts' in z or 'viewport' in z or 'Timeout' in z)[:400]))
             p.wait_for_timeout(600)
         print(nome, "operazioni fatte seguendo la luce:", p.evaluate("Object.keys(window.VAR.X().fatte).length"))
         # prova finale: compilata a mano nella pagina, controllata dal server vero

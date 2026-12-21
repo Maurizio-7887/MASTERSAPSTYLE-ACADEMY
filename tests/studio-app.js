@@ -39,7 +39,7 @@ const attendi = (ms) => new Promise(r => setTimeout(r, ms || 30));
   rad.querySelector('#st-ragione').click();
   ok(S.stato().voci[b.id].streak === 1, '«Avevo ragione» la conta giusta');
   // tre volte giusta = imparata
-  const c = D.find(x => x.r[0] === 'VF04'); ['', '', ''].forEach(() => S.registra(c, true)); ok(S.stato().voci[c.id].streak === 3, 'tre giuste di fila: imparata');
+  const c = D.find(x => x.m === 'SD' && x.id !== a.id && x.id !== b.id);   /* mai una già risposta sopra: l'estrazione è casuale */ ['', '', ''].forEach(() => S.registra(c, true)); ok(S.stato().voci[c.id].streak === 3, 'tre giuste di fila: imparata');
   // le dovute vengono prima
   const d = D.find(x => x.r[0] === 'VL01N'); S.registra(d, false);
   S.stato().filtro.moduli = ['SD']; S.stato().filtro.tipi = ['P']; ok(S.scegli()[0] === d || S.scegli()[0].id === d.id || S.scegli().slice(0, 3).some(x => x.id === d.id), 'la domanda sbagliata è fra le prime della prossima sessione');

@@ -12,6 +12,7 @@ os.environ.setdefault("ACADEMY_DATI", tempfile.mkdtemp(prefix="msa-test-"))
 os.environ.setdefault("DOCENTE_USERNAME", "docente")
 os.environ.setdefault("DOCENTE_PASSWORD", "docente-di-prova")
 os.environ.setdefault("SECRET_KEY", "chiave-di-prova")
+os.environ.setdefault("EXECUTIVE_URL", "http://127.0.0.1:9")   # i test non chiamano mai il servizio pubblicato
 
 from wsgi import app  # noqa: E402
 
