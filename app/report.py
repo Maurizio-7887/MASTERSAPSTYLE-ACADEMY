@@ -5,9 +5,10 @@ saldi, bilancio di verifica, controlli formali e il confronto con i numeri attes
 """
 import json
 from datetime import date
-from collections import defaultdict
+from collections import defaultdict, Counter
 
 from .esercizi import ESERCIZI, attesi_esercizio
+from .varianti_attesi import CASI_NUOVI
 
 TECNICHE = {"CHIUSURA_CE", "CHIUSURA_SP", "APERTURA_SP", "EPILOGO", "RISULTATO", "RIAPERTURA"}
 
@@ -155,6 +156,36 @@ class Lavoro:
                 chiusi = all(saldo_caso(c) == 0 for c in ("20","26","27.10","28","28.10","28.20","29","29.10"))
                 base[f"var_caso{n}"] = "sì" if (ver.get(str(n)) or ver.get(n)) and len(regs) >= 2 and chiusi else "no"
                 base[f"var_banca{n}"] = -saldo_caso("10") if regs else None
+            # Verifica indipendente delle scritture, degli eventi e dei saldi dei nuovi casi.
+            v = s.get("var") or {}
+            fatte, eventi = v.get("fatte") or {}, v.get("eventi") or {}
+            for c in CASI_NUOVI:
+                n = c["n"]
+                regs = [r for r in self.regs if r.get("caso") == n]
+                saldi = defaultdict(int)
+                for r in regs:
+                    for x in r.get("righe") or []:
+                        saldi[x.get("conto")] += (1 if x.get("dareAvere") == "DARE" else -1) * _c(x.get("importo"))
+                def righe(r):
+                    return Counter((x.get("conto"), x.get("dareAvere"), _c(x.get("importo"))) for x in r.get("righe") or [])
+                def attese(rows):
+                    return Counter((k, segno, _c(imp)) for k, segno, imp in rows)
+                apertura = [r for r in regs if r.get("tipo") == "VAR_APERTURA"]
+                ok = bool(ver.get(str(n)) or ver.get(n)) and len(apertura) == 1 and righe(apertura[0]) == attese(c["apertura"])
+                ok = ok and len(regs) == 1 + sum(not o["evento"] for o in c["operazioni"])
+                for o in c["operazioni"]:
+                    ident = o["id"]
+                    if o["evento"]:
+                        e = eventi.get(ident) or {}
+                        ok = ok and fatte.get(ident) == e.get("id") == "ev:" + ident and e.get("caso") == n and e.get("data") == o["data"] and e.get("documento") == o["doc"] and e.get("valori") == o["valori"]
+                    else:
+                        rr = [r for r in regs if r.get("operazione") == ident]
+                        ok = ok and len(rr) == 1 and fatte.get(ident) == rr[0].get("id") and rr[0].get("data") == o["data"] and rr[0].get("documento") == o["doc"] and righe(rr[0]) == attese(o["righe"]) and rr[0].get("valori") == o["valori"] and (rr[0].get("iva") or []) == o["iva"] and (rr[0].get("cespite") or None) == o["cespite"]
+                ok = ok and all(saldi[k] == _c(imp) for k, imp in c["saldi"].items()) and all(k in c["saldi"] or imp == 0 for k, imp in saldi.items())
+                base[f"var_caso{n}"] = "sì" if ok else "no"
+                base[f"var_saldo{n}"] = saldi[c["principale"]] / 100 if regs else None
+                if c["prova"]:
+                    base[f"var_tentativi{n}"] = (v.get("tentativi") or {}).get(str(n), 0)
         elif lab == "srv":
             # laboratorio Aziende di servizi: saldi per caso (le scritture portano il numero del caso)
             srv = s.get("srv") or {}

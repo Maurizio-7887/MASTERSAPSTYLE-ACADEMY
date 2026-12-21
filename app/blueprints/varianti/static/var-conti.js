@@ -1,12 +1,31 @@
 /* Piano dei conti del solo laboratorio, codici coerenti con nucleo.js.
    28.10 e 28.20 e 81.10/81.20 sono sottoconti locali, non installati nell'ERP. */
 window.VAR_CONTI = [
-  ['10','Banca c/c','ATTIVO'], ['14','IVA a credito','ATTIVO'], ['20','Debiti verso fornitori','PASSIVO'],
+  ['10','Banca c/c','ATTIVO'], ['14','IVA a credito','ATTIVO'], ['20','Debiti verso fornitori','PASSIVO'], ['20.30','Debiti per anticipazioni spedizioniere','PASSIVO'],
   ['26','Debiti verso agenti','PASSIVO'], ['27.10','Debiti verso amministratori','PASSIVO'],
   ['28','Debiti verso INPS','PASSIVO'], ['28.10','Debiti verso Enasarco','PASSIVO'],
   ['28.20','Debiti FIRR verso Enasarco','PASSIVO'], ['29','Erario c/ritenute IRPEF','PASSIVO'],
   ['29.10','Erario c/ritenute lavoro autonomo','PASSIVO'], ['30','Capitale e riserve','PASSIVO'],
   ['54','Consulenze e servizi','COSTO'], ['57','Provvigioni passive','COSTO'], ['80.40','Compensi amministratori','COSTO'],
   ['81','Oneri sociali','COSTO'], ['81.10','Contributi Enasarco a carico azienda','COSTO'],
-  ['81.20','Accantonamento FIRR','COSTO'], ['81.40','Contributi INPS amministratori','COSTO'], ['87','Imposta di bollo','COSTO']
+  ['81.20','Accantonamento FIRR','COSTO'], ['81.40','Contributi INPS amministratori','COSTO'], ['87','Imposta di bollo','COSTO'],
+  ['11','Crediti verso clienti','ATTIVO'], ['11.40','Crediti verso acquirer POS','ATTIVO'],
+  ['12','Magazzino materie prime','ATTIVO'], ['13','Magazzino prodotti finiti','ATTIVO'],
+  ['21','IVA a debito','PASSIVO'], ['25','Erario c/IVA','PASSIVO'], ['25.10','Acconto IVA','ATTIVO'], ['25.20','Credito IVA annuale disponibile','ATTIVO'], ['25.30','Credito IVA chiesto a rimborso','ATTIVO'],
+  ['14.10','Credito IVA destinato a compensazione','ATTIVO'],
+  ['40','Ricavi di vendita','RICAVO'], ['44','Ricavi per servizi','RICAVO'], ['41','Costo del venduto','COSTO'],
+  ['54.50','Spese di rappresentanza','COSTO'], ['54.60','Materiali di consumo','COSTO'], ['54.30','Carburanti','COSTO'],
+  ['58','Commissioni e spese bancarie','COSTO'], ['60','Interessi passivi bancari','COSTO'], ['37.20','Debiti verso soci per finanziamenti','PASSIVO'], ['36.10','Banca c/fido utilizzato','PASSIVO'],
+  ['23','Erario c/IRES','PASSIVO'], ['24','Debiti verso INAIL','PASSIVO'], ['24.10','Acconto INAIL','ATTIVO'],
+  ['27','Debiti verso dipendenti','PASSIVO'], ['27.20','Debiti per ratei retributivi e ferie','PASSIVO'], ['31','Fondo TFR','PASSIVO'],
+  ['80','Salari e stipendi','COSTO'], ['82','Trattamento di fine rapporto','COSTO'], ['09.40','Anticipi a dipendenti per trasferte','ATTIVO'], ['09.50','Crediti verso INPS per prestazioni anticipate','ATTIVO'],
+  ['54.40','Trasferte e soggiorni','COSTO'], ['80.20','Buoni pasto e welfare','COSTO'], ['80.30','Fringe benefit in natura','COSTO'],
+  ['01','Impianti e macchinari','ATTIVO'], ['02','Fondo ammortamento impianti e macchinari','ATTIVO'],
+  ['01.20','Autovetture','ATTIVO'], ['02.20','Fondo ammortamento autovetture','ATTIVO'], ['02.90','Fondo svalutazione cespiti','ATTIVO'],
+  ['09','Crediti verso assicurazioni','ATTIVO'], ['50','Ammortamenti','COSTO'], ['85','Sopravvenienze passive','COSTO'], ['84','Sopravvenienze attive','RICAVO'],
+  ['34','Risconti passivi','PASSIVO'], ['09.60','Crediti per contributi pubblici','ATTIVO'], ['09.70','Anticipazioni in nome e per conto clienti','ATTIVO'], ['17.30','Credito imposta investimenti ipotetico','ATTIVO'],
+  ['84.10','Quota contributi conto impianti','RICAVO'], ['89.30','Svalutazione durevole cespiti','COSTO'],
+  ['22','Fatture da ricevere','PASSIVO'], ['11.50','Fatture da emettere','ATTIVO'], ['39.60','Fondo rischi contenzioso','PASSIVO'], ['89.40','Accantonamento fondo rischi','COSTO'],
+  ['32','Utile o perdita di esercizio','PASSIVO'], ['33','Riserva legale','PASSIVO'], ['30.10','Riserva disponibile','PASSIVO'], ['30.20','Versamenti soci in conto capitale','PASSIVO'], ['32.10','Perdite portate a nuovo','PASSIVO'], ['27.30','Debiti per dividendi','PASSIVO'], ['29.30','Erario ritenute dividendi','PASSIVO'], ['51','Imposte differite','COSTO'], ['39.70','Fondo imposte differite','PASSIVO'],
+  ['83','Assicurazioni','COSTO'], ['57.10','Trasporti','COSTO'], ['87.20','Dazi doganali','COSTO']
 ];

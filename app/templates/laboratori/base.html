@@ -25,9 +25,9 @@
   <span class="msa-percorso">{% if corso_selezionato in ['dicembre-wms', 'servizi-amministrazione', 'varianti-amministrazione'] %}Amministrazione 5.0{% elif corso_selezionato == 'pianificazione-forecast' %}Controllo di Gestione 5.0{% else %}<a href="{{ url_for('portale.ingresso', versione=versione) }}">Launchpad</a>{% endif %}
     › <a href="{{ url_for('portale.modulo_lp', versione=versione, codice=modulo_attivo.codice) }}"><b class="msa-sigla sap">{{ modulo_attivo.sigla }}</b> {{ modulo_attivo.titolo }}</a>
     {% if lab.area %}› {{ lab.area }} {% endif %}› <b>{{ pagina.titolo }}</b></span>
-  <nav class="msa-pagine" aria-label="Pagine del laboratorio">
+  {% if blueprint != 'varianti' %}<nav class="msa-pagine" aria-label="Pagine del laboratorio">
     {% for p in lab.nav %}<a href="{{ url_for(p.ep) }}" class="{{ 'attivo' if p.ep == pagina.ep }}">{{ p.icona }} {{ p.titolo }}</a>{% endfor %}
-  </nav>
+  </nav>{% endif %}
 </div></div>
 {% endif %}
 <main class="msa-lp">
@@ -77,7 +77,7 @@
 <script src="{{ url_for('erp_costi.static', filename='mensile-pagine.js') }}"></script>
 {% endif %}
 <script src="{{ url_for('static', filename='js/erp/tutor-laterale.js', v='sop-virgilio-1') if missione_sop else url_for('static', filename='js/erp/tutor-laterale.js') }}"></script>
-{% if not missione_sop %}{% include "guida/_pannello.html" %}{% endif %}
+{% if not missione_sop and not (blueprint == "varianti" and config.pagina == "prova") %}{% include "guida/_pannello.html" %}{% endif %}
 <script src="{{ url_for('static', filename='js/codici-sap.js') }}" defer></script>
 </body>
 </html>

@@ -19,3 +19,27 @@ def casi():
 @bp.route("/giornale")
 def giornale():
     return pagina("giornale")
+
+@bp.route("/iva")
+def iva():
+    return pagina("iva")
+
+@bp.route("/banca")
+def banca():
+    return pagina("banca")
+
+@bp.route("/personale")
+def personale():
+    return pagina("personale")
+
+@bp.route("/cespiti")
+def cespiti():
+    return pagina("cespiti")
+
+@bp.route("/bilancio")
+def bilancio():
+    return pagina("bilancio")
+
+@bp.route("/prova")
+def prova():
+    return pagina("prova")

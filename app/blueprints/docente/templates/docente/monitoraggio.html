@@ -30,6 +30,14 @@
   {% if verifica.controlli.non_quadrate %}
     <p style="color:#a22">Attenzione: {{ verifica.controlli.non_quadrate|length }} scritture non quadrate.</p>
   {% endif %}
+  {% if varianti %}
+  <h3>Prove in autonomia</h3>
+  <div class="msa-scroll"><table class="msa-tab"><tr><th>Laboratorio</th><th>Verifica</th><th>Tentativi non corretti</th></tr>
+  {% for n, nome in [(57,'Professionisti'),(58,'IVA/estero'),(59,'Banca'),(60,'Personale'),(61,'Cespiti'),(62,'Bilancio')] %}
+  <tr><td>{{ nome }}</td><td>{{ 'Superata' if verifica.indicatori.get('var_caso' ~ n) == 'sì' else 'Da completare' }}</td><td>{{ verifica.indicatori.get('var_tentativi' ~ n, 0) }}</td></tr>
+  {% endfor %}
+  </table></div>
+  {% endif %}
   {% if verifica.confronto %}
   <details><summary>Apri i controlli di confronto</summary>
   <div class="msa-scroll"><table class="msa-tab"><tr><th>Controllo</th><th>Atteso</th><th>Rilevato</th><th>Esito</th></tr>
