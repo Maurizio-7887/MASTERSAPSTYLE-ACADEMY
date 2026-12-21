@@ -30,6 +30,10 @@
 <script src="{{ url_for('servizi.static', versione='vuoto', filename='srv-logica.js') }}"></script>
 {% endif %}
 <script src="{{ url_for('guida.static', filename='esercizi/' ~ es ~ '.js') }}"></script>
+{% if es == 'dicembre-wms' %}
+<script src="{{ url_for('static', filename='js/erp/norme-fiscali.js') }}"></script>
+<script>window.MSA_NORME.aggiornaDicembre(window.MSA_ESERCIZIO);</script>
+{% endif %}
 {% if es == 'dicembre-wms' %}<script src="{{ url_for('guida.static', filename='esercizi/dicembre-wms-semplice.js') }}"></script>{% endif %}
 <script>
 (function () {

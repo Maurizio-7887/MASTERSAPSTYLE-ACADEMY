@@ -44,6 +44,10 @@
 {% else %}
 <script src="{{ url_for('guida.static', filename='esercizi/' ~ guida.esercizio ~ '.js') }}"></script>
 {% endif %}
+{% if guida.esercizio == 'dicembre-wms' %}
+<script src="{{ url_for('static', filename='js/erp/norme-fiscali.js') }}"></script>
+<script>window.MSA_NORME.aggiornaDicembre(window.MSA_ESERCIZIO);</script>
+{% endif %}
 {% if guida.esercizio == 'dicembre-wms' %}<script src="{{ url_for('guida.static', filename='esercizi/dicembre-wms-semplice.js') }}"></script>{% endif %}
 {# «cosa stiamo facendo»: spiegazione scritta a mano per ogni passo degli esercizi che non l'avevano #}
 {% set spieg = {'s4-integrato':'s4-integrato','guidato-dic-2026':'guidato-dic-2026','executive-assistant':'executive-assistant','hmlv-disaccoppiamento':'laboratori-produzione','rem-trattore':'laboratori-produzione','pianificazione-forecast':'pianificazione-forecast'} %}

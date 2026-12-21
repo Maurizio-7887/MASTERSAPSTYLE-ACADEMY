@@ -1,0 +1,12 @@
+const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm');
+const w = {window:{}}; vm.createContext(w); vm.runInContext(fs.readFileSync('app/static/js/erp/norme-fiscali.js','utf8'),w);
+const N=w.window.MSA_NORME;
+assert.equal(N.norma('export','31/12/2026'),'art. 8 DPR 633/72');
+assert.equal(N.norma('export','01/01/2027'),'art. 45 D.Lgs. 10/2026 (ex art. 8 DPR 633/72)');
+assert.match(N.norma('td18','2027-01-01'),/97-98/);
+assert.throws(()=>N.norma('export',''));
+const passi=[{data:'01/02/2027',titolo:'art. 8 DPR 633/72',id:'vecchio',nota:'art. 8 DPR 633/72',campi:[['Dato','art. 8 DPR 633/72']],fatto:()=>true},{data:'01/12/2026',nota:'art. 8 DPR 633/72'}];
+N.aggiornaDicembre({codice:'dicembre-wms',passi});
+assert.match(passi[0].nota,/art. 45/); assert.equal(passi[0].titolo,'art. 8 DPR 633/72'); assert.equal(passi[0].campi[0][1],'art. 8 DPR 633/72'); assert.equal(passi[0].id,'vecchio'); assert.equal(passi[0].fatto(),true);
+assert.equal(passi[1].nota,'art. 8 DPR 633/72');
+console.log('OK raccordo 2027: data, testi, titoli, campi e controlli invariati');

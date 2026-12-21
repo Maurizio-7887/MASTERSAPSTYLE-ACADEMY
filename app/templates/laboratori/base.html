@@ -55,6 +55,11 @@
     <span style="font-size:.86rem;color:#345b75">Segui il tutor a destra: il corso è già selezionato, senza altre scelte. Non azzerare il lavoro.</span>
   </nav>
   {% endif %}
+  {% if corso_selezionato == 'dicembre-wms' and blueprint in ['erp_finanza','erp_fi','erp_valute','erp_vendite','erp_chiusura','erp_acquisti'] %}
+  <details class="lab-nota"><summary>Riferimenti fiscali: dal 1° gennaio 2027</summary><p>Le operazioni fino al 31/12/2026 mantengono le norme precedenti. Per i documenti del 2027 e 2028 consulta il raccordo; i titoli storici e le partite già registrate non cambiano.</p><div id="msa-raccordo-norme"></div></details>
+  <script src="{{ url_for('static', filename='js/erp/norme-fiscali.js') }}"></script>
+  <script>(function(){var n=window.MSA_NORME, box=document.getElementById('msa-raccordo-norme'); Object.keys(n.tabella).forEach(function(k){var p=document.createElement('p');p.textContent=n.norma(k,'2026-12-31')+' → '+n.norma(k,'2027-01-01');box.appendChild(p);});})();</script>
+  {% endif %}
   <div id="lab" class="lab"></div>
   <p class="msa-lp-nota">{% block nota %}Laboratorio della Ferro &amp; Transenne con un proprio libro giornale: non modifica il simulatore principale. Il lavoro si salva sul portale e si consegna dalla tua area.{% endblock %}</p>
 </main>
