@@ -1,4 +1,4 @@
-"""Three distinct visible course-access tiles, sharing one existing ERP engine."""
+"""Four distinct visible course-access tiles, sharing one existing ERP engine."""
 from html.parser import HTMLParser
 from tests._client import docente
 from app.pagine import VERSIONI
@@ -16,6 +16,7 @@ c = docente()
 expected = {
     "magazziniere-5": "/vuoto/magazziniere",
     "firenze-amministrazione": "/vuoto/amministrazione-5-0",
+    "controllo-gestione-5": "/vuoto/controllo-gestione-5-0",
     "executive-assistant": "/vuoto/s4/dati/?esercizio_guida=executive-assistant",
 }
 for url in ("/", "/vuoto/"):
@@ -25,7 +26,7 @@ for url in ("/", "/vuoto/"):
     parser = Tiles()
     parser.feed(landing)
     actual = dict(parser.found)
-    assert len(parser.found) == 3, (url, parser.found)
+    assert len(parser.found) == 4, (url, parser.found)
     assert actual == expected, (url, actual)
     for _, target in parser.found:
         assert c.get(target).status_code == 200, target
@@ -48,5 +49,5 @@ for url in ("/", "/vuoto/"):
     if url == "/":
         for obsolete in ("Entra nel sistema integrato", "Avvio e ripresa del lavoro", "Corso FORMAS Pistoia"):
             assert obsolete not in landing, obsolete
-        assert landing.count('data-corso="') == 3
-print("OK: three separate course tiles with correct guided access on Home and Launchpad")
+        assert landing.count('data-corso="') == 4
+print("OK: four separate course tiles with correct guided access on Home and Launchpad")

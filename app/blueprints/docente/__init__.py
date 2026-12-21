@@ -429,7 +429,7 @@ def monitoraggio_backup(uid):
                              "Cache-Control": "no-store"})
 
 
-CORSI_AULA = {"magazzino-unico": "Magazzino 5.0 · corso unico (guida completa ex Pistoia)", "magazzino-pistoia": "Magazzino 5.0 · Pistoia (guida completa)", "ragioneria": "Ragioneria e bilancio", "executive": "Executive Assistant (segreteria)"}
+CORSI_AULA = {"magazzino-unico": "Magazzino 5.0 · corso unico (guida completa ex Pistoia)", "magazzino-pistoia": "Magazzino 5.0 · Pistoia (guida completa)", "ragioneria": "Ragioneria e bilancio", "executive": "Executive Assistant (segreteria)", "controllo-gestione": "Controllo di Gestione 5.0 · Corporate & PMI"}
 NUOVO_INIZIO = '{"lab":"nuovo-inizio-magazzino-5"}'   # lab diverso da «erp»: il simulatore riparte da un'azienda vuota
 
 

@@ -204,7 +204,7 @@ def config_guida(versione, esercizio=None, chiave=None):
             esercizio = "dicembre-wms"
         corsi = corsi_assegnati(utente_corrente())
         if corsi is not None and not guida_autorizzata(utente_corrente(), esercizio):
-            preferite = ["dicembre-magazzino-30", "dicembre-magazzino", "dicembre-wms"]
+            preferite = ["dicembre-magazzino-30", "dicembre-magazzino", "dicembre-wms", "pianificazione-forecast"]
             esercizio = next((e for e in preferite if guida_autorizzata(utente_corrente(), e)), None)
             if esercizio:
                 session["guida_integrata"] = esercizio

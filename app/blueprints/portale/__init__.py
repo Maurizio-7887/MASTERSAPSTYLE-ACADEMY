@@ -3,7 +3,7 @@ import json
 
 from flask import Blueprint, Response, abort, g, jsonify, redirect, render_template, request, send_from_directory, url_for, session
 
-from ...accesso import corsi_assegnati, utente_corrente
+from ...accesso import corsi_assegnati, guida_autorizzata, utente_corrente
 from ...pagine import ATTIVITA, MODULI, VERSIONI, app_modulo, modulo
 from ...simulatore import STATIC, mappa_url, meta
 
@@ -41,7 +41,8 @@ SCHEDE_TUTTO = [("impostazioni", "impostazioni"), ("pianificazione", "budget"), 
 
 @bp.route("/")
 def home():
-    return render_template("portale/home.html", versioni=VERSIONI, attivita=ATTIVITA, materiali=[])
+    return render_template("portale/home.html", versioni=VERSIONI, attivita=ATTIVITA, materiali=[],
+                           corsi_visibili=corsi_assegnati(utente_corrente()))
 
 
 def _lp(versione, **extra):
@@ -67,6 +68,17 @@ def amministrazione_5(versione):
         abort(403, "Corso non autorizzato dal docente.")
     return render_template("portale/amministrazione_5.html", versione=versione,
                            navigazione_corso_amministrazione=True)
+
+
+@bp.route("/<versione>/controllo-gestione-5-0")
+def controllo_gestione_5(versione):
+    """Ingresso illustrato in sola lettura: usa la guida controller esistente."""
+    if versione not in VERSIONI:
+        abort(404)
+    if not guida_autorizzata(utente_corrente(), "pianificazione-forecast"):
+        abort(403, "Corso non autorizzato dal docente.")
+    return render_template("portale/controllo_gestione_5.html", versione=versione,
+                           navigazione_corso_controllo=True)
 
 
 @bp.route("/<versione>/m/<codice>")

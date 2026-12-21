@@ -37,7 +37,7 @@
   {% endif %}
   <section aria-labelledby="scelta-corsi" style="margin:24px 0">
     <h2 class="msa-gruppo" id="scelta-corsi">🎓 SCEGLI IL TUO CORSO</h2>
-    <p style="margin:0 0 14px">Tre accessi separati alla stessa piattaforma. <strong>Seleziona il corso per accedere al tuo percorso di studio e alle esercitazioni.</strong></p>
+    <p style="margin:0 0 14px">Accessi ai corsi della stessa piattaforma. <strong>Seleziona il corso per accedere al tuo percorso di studio e alle esercitazioni.</strong></p>
     <div class="msa-tiles" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:15px">
       <a class="msa-tile grande g-magazzino" data-corso="magazziniere-5" href="{{ url_for('portale.lezioni_magazzino',versione='vuoto') }}" style="border:2px solid #1d8168;border-radius:14px">
         <span class="ic" aria-hidden="true">📦</span>
@@ -52,6 +52,14 @@
         <p>Firenze · Ragioneria, ERP, quattro casi aziendali di servizi e amministrazione internazionale IFRS/OIC.</p>
         <strong>APRI IL CORSO — LE QUATTRO TAPPE →</strong>
       </a>
+      {% if corsi_visibili is none or 'controllo-gestione' in corsi_visibili %}
+      <a class="msa-tile grande g-impostazioni" data-corso="controllo-gestione-5" href="{{ url_for('portale.controllo_gestione_5', versione='vuoto') }}" style="border:2px solid #ed850d;border-radius:14px">
+        <span class="ic" aria-hidden="true">📊</span>
+        <b>CONTROLLO DI GESTIONE 5.0 · CORPORATE &amp; PMI</b>
+        <p>Budget, costi, centri di costo, consuntivi e forecast: entra nel percorso del controller.</p>
+        <strong>APRI IL CORSO →</strong>
+      </a>
+      {% endif %}
       <a class="msa-tile grande g-impostazioni" data-corso="executive-assistant" href="{{ url_for('erp_dati.avvio',versione='vuoto',esercizio_guida='executive-assistant') }}" style="border:2px solid #c9a227;border-radius:14px">
         <span class="ic" aria-hidden="true">🖥️</span>
         <b>EXECUTIVE ASSISTANT · SEGRETERIA</b>
@@ -59,7 +67,7 @@
         <strong>ENTRA NELL'ESERCITAZIONE EXECUTIVE →</strong>
       </a>
     </div>
-    <p style="margin-top:12px;font-size:.9rem"><strong>Importante:</strong> i tre corsi usano la stessa applicazione. Cambiare pulsante non separa automaticamente i dati dello stesso account: usa credenziali distinte per le classi e non azzerare il lavoro.</p>
+    <p style="margin-top:12px;font-size:.9rem"><strong>Importante:</strong> i corsi usano la stessa applicazione. Cambiare pulsante non separa automaticamente i dati dello stesso account: usa credenziali distinte per le classi e non azzerare il lavoro.</p>
   </section>
   <p class="msa-lp-nota">Ogni allievo ha il suo accesso: il lavoro del sistema integrato si salva sul portale, e il docente riceve le consegne da correggere. Tutti i moduli visibili condividono gli stessi dati integrati. Programma didattico ispirato ai grandi ERP: non è un gestionale commerciale e non sostituisce adempimenti fiscali o consulenza professionale.</p>
 </main>

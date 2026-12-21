@@ -1,0 +1,38 @@
+/* Pagina illustrata del controller. Nessun effetto sulle pagine del gestionale. */
+body.cg5-ingresso { min-height:100vh; margin:0; background:#061d36; color:#f3f8ff; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
+.cg5-ingresso .msa-shell { background:#081a30; border-bottom:1px solid #315679; }
+.cg5-ingresso .msa-shell .msa-riga,.cg5-ingresso .msa-shell .msa-dx { flex-wrap:wrap; min-width:0; }
+.cg5-main { box-sizing:border-box; max-width:min(1440px, max(800px, calc((100svh - 90px) * 1.7768 + 48px))); margin:auto; padding:16px clamp(10px,2vw,24px) 20px; }
+.cg5-sr,.cg5-entra span { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+.cg5-poster { position:relative; border-radius:14px; overflow:hidden; box-shadow:0 12px 35px #0005; }
+.cg5-locandina { width:100%; height:auto; display:block; }
+.cg5-mobile { display:none; }
+.cg5-entra { position:absolute; left:60.65%; top:82.9%; width:36%; height:12.2%; display:block; border-radius:999px; cursor:pointer; }
+.cg5-entra:hover { box-shadow:0 0 0 3px #fff,0 0 26px #ff9a40; }
+.cg5-entra:focus-visible { outline:4px solid #fff; outline-offset:3px; }
+.cg5-nota { font-size:.88rem; line-height:1.55; color:#c9dced; margin:14px 0 0; }
+.cg5-nota strong { color:#fff; }
+@media (max-width:760px) {
+  .cg5-main { max-width:1440px; padding-top:10px; }
+  .cg5-ingresso .msa-shell .msa-titolo { white-space:normal; overflow-wrap:anywhere; }
+  .cg5-poster { box-shadow:none; border-radius:10px; }
+  /* Mostriamo la testata originale e riutilizziamo le sei illustrazioni con testo leggibile. */
+  .cg5-locandina { aspect-ratio:1672 / 412; object-fit:cover; object-position:top; height:auto; }
+  .cg5-mobile { display:block; margin-top:15px; }
+  .cg5-mobile h2 { margin:0 0 12px; color:#fff; font-size:1.25rem; }
+  .cg5-attivita { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .cg5-tappa { overflow:hidden; min-width:0; background:#eef4fc; color:#08223a; border-radius:10px; border:1px solid #92b5d4; }
+  .cg5-foto { aspect-ratio:250 / 124; background-image:url('../img/controllo5/ingresso.webp'); background-size:668.8% auto; background-position-y:50.4%; }
+  .cg5-foto-1 { background-position-x:3%; }
+  .cg5-foto-2 { background-position-x:22.4%; }
+  .cg5-foto-3 { background-position-x:41.3%; }
+  .cg5-foto-4 { background-position-x:59.7%; }
+  .cg5-foto-5 { background-position-x:78.7%; }
+  .cg5-foto-6 { background-position-x:97%; }
+  .cg5-testo { padding:9px; }
+  .cg5-testo h3 { font-size:1rem; line-height:1.15; margin:0 0 5px; }
+  .cg5-testo p { font-size:.83rem; line-height:1.35; margin:0; }
+  .cg5-entra { position:static; width:auto; height:auto; min-height:48px; margin:16px 3px 4px; display:flex; align-items:center; justify-content:center; padding:10px; box-sizing:border-box; background:linear-gradient(180deg,#ff9e14,#e65003); border:2px solid #ffca59; color:#fff; text-align:center; text-decoration:none; font-size:1.2rem; font-weight:800; }
+  .cg5-entra span { position:static; width:auto; height:auto; overflow:visible; clip:auto; white-space:normal; }
+  .cg5-entra:hover { color:white; text-decoration:none; }
+}

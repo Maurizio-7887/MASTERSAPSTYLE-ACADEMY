@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Controllo di Gestione 5.0 · MASTERSAPSTYLE Academy</title>
+  <meta name="description" content="Il percorso del controller: pianificazione, costi, contabilità analitica, KPI, scostamenti e BI.">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/fiori.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/controllo5-ingresso.css') }}">
+</head>
+<body class="cg5-ingresso">
+{% include "simulatore/_shell.html" %}
+<main class="cg5-main" id="cg5-corso">
+  <h1 class="cg5-sr">Controllo di Gestione 5.0 · Corporate &amp; PMI</h1>
+  <div class="cg5-poster">
+    <img class="cg5-locandina" src="{{ url_for('static', filename='img/controllo5/ingresso.webp') }}" width="1672" height="941" alt="Dai dati aziendali alle decisioni: pianificazione e budget, analisi dei costi, contabilità analitica, KPI e cruscotti, scostamenti e azioni, BI e intelligenza artificiale.">
+    <section class="cg5-mobile" aria-label="Le attività del corso">
+      <h2>Cosa troverai nel corso</h2>
+      <div class="cg5-attivita">
+        {% for titolo, testo in [
+          ('Pianificazione e budget', 'Definire obiettivi, risorse e target.'),
+          ('Analisi dei costi', 'Costi fissi, variabili, produzione e commesse.'),
+          ('Contabilità analitica', 'Rilevare, allocare e confrontare i costi.'),
+          ('KPI e cruscotti', 'Misurare le performance con indicatori chiave.'),
+          ('Scostamenti e azioni', 'Confrontare budget e consuntivo e decidere le azioni.'),
+          ('BI e intelligenza artificiale', 'Previsioni, simulazioni e supporto alle decisioni.')
+        ] %}
+        <article class="cg5-tappa"><div class="cg5-foto cg5-foto-{{ loop.index }}" aria-hidden="true"></div>
+          <div class="cg5-testo"><h3>{{ titolo }}</h3><p>{{ testo }}</p></div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    <a id="cg5-entra" class="cg5-entra" data-ingresso-controllo="1" href="{{ url_for('erp_dati.avvio', versione=versione, esercizio_guida='pianificazione-forecast') }}"><span>Entra nel corso</span></a>
+  </div>
+  <p class="cg5-nota"><strong>Il percorso guidato disponibile:</strong> Pianificazione e forecast 2027, con budget dei sei centri di costo, consuntivi e forecast trimestrali. La locandina presenta gli obiettivi formativi complessivi, inclusi BI e AI. Usa un account dedicato al corso: il pulsante apre la guida esistente, senza azzerare il lavoro.</p>
+</main>
+{% if utente_corrente() %}{% include "sincronia/_battito.html" %}{% endif %}
+</body>
+</html>

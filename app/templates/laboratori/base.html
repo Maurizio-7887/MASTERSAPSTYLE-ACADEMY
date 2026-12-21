@@ -22,7 +22,7 @@
 {% set corso_barra = corso_selezionato %}
 {% if corso_barra not in ['firenze-30', 'magazziniere-5', 'dicembre-magazzino', 'dicembre-magazzino-30'] %}
 <div class="msa-sottobarra"><div class="msa-riga">
-  <span class="msa-percorso">{% if corso_selezionato in ['dicembre-wms', 'servizi-amministrazione'] %}Amministrazione 5.0{% else %}<a href="{{ url_for('portale.ingresso', versione=versione) }}">Launchpad</a>{% endif %}
+  <span class="msa-percorso">{% if corso_selezionato in ['dicembre-wms', 'servizi-amministrazione'] %}Amministrazione 5.0{% elif corso_selezionato == 'pianificazione-forecast' %}Controllo di Gestione 5.0{% else %}<a href="{{ url_for('portale.ingresso', versione=versione) }}">Launchpad</a>{% endif %}
     › <a href="{{ url_for('portale.modulo_lp', versione=versione, codice=modulo_attivo.codice) }}"><b class="msa-sigla sap">{{ modulo_attivo.sigla }}</b> {{ modulo_attivo.titolo }}</a>
     {% if lab.area %}› {{ lab.area }} {% endif %}› <b>{{ pagina.titolo }}</b></span>
   <nav class="msa-pagine" aria-label="Pagine del laboratorio">
