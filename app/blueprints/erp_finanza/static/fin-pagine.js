@@ -113,19 +113,19 @@
   // ─────────────── RITENUTE ───────────────
   PAGINE.ritenute = function () {
     var X = F.X(), daPagare = X.parcelle.filter(function (p) { return !p.pagata; }), mesi = {};
-    X.parcelle.filter(function (p) { return p.pagata && !p.versata; }).forEach(function (p) { mesi[p.pagata.slice(0, 7)] = 1; });
+    X.parcelle.filter(function (p) { return p.pagata && !p.versata && p.ritenuta > 0; }).forEach(function (p) { mesi[p.pagata.slice(0, 7)] = 1; });
     var meseDef = Object.keys(mesi).sort()[0] || ultima().slice(0, 7);
     radice.innerHTML = U.avviso(S()) + '<div class="lab-griglia">' +
       L.scheda('🧑‍💼', 'Registra la parcella del professionista', 'onorario · cassa · IVA · ritenuta', L.modulo('rp', [['professionista', 'Professionista', 'select', 'F800', fornitori(function (f) { return f.professionista; })], ['rif', 'Numero della parcella', 'text'], ['testo', 'Prestazione', 'text', 'assistenza alla costituzione della società'],
-        ['onorario', 'Onorario €', 'num'], ['cassa', 'Contributo cassa previdenza %', 'num', 4], ['iva', 'IVA %', 'num', 22], ['ritenuta', 'Ritenuta d\'acconto %', 'num', 20], ['data', 'Data della parcella', 'date']], [['rp', 'Registra la parcella']]) +
-        nota('Il costo è onorario + cassa (D 54); l\'IVA si calcola anche sulla cassa. Il debito verso il professionista è il <b>totale</b>: D 54 + D 14 / A 20. La ritenuta (20% del solo onorario, non della cassa né dell\'IVA) si toglie <b>quando si paga</b>.')) +
+        ['onorario', 'Onorario €', 'num'], ['cassa', 'Contributo cassa previdenza %', 'num', 4], ['rivalsa', 'Rivalsa INPS % (facoltativa, cassa a zero)', 'num', 0], ['iva', 'IVA %', 'num', 22], ['ritenuta', 'Ritenuta d\'acconto %', 'num', 20], ['data', 'Data della parcella', 'date']], [['rp', 'Registra la parcella']]) +
+        nota('Il costo è onorario + cassa oppure rivalsa (D 54); l\'IVA si calcola anche su queste voci. La rivalsa INPS entra anche nella base della ritenuta. Il debito verso il professionista è il <b>totale</b>: D 54 + D 14 / A 20. La ritenuta (sull’onorario e sull’eventuale rivalsa, non su cassa né IVA) si toglie <b>quando si paga</b>.')) +
       L.scheda('💸', 'Paga la parcella al netto', 'sostituto d\'imposta', L.modulo('pp', [['parcella', 'Parcella da pagare', 'select', '', U.lista(daPagare, function (p) { return p.rif + ' · ' + p.nome + ' · totale ' + eur(p.totale) + ' · netto ' + eur(p.netto); }, '— nessuna parcella da pagare —', function (p) { return p.rif; })],
         ['mezzo', 'Mezzo di pagamento', 'select', 'bonifico', [['bonifico', 'bonifico'], ['assegno', 'assegno bancario']]], ['numero', 'Numero dell\'assegno', 'text'], ['banca', 'Conto', 'select', '10', banche()], ['data', 'Data del pagamento', 'date']], [['pp', 'Paga la parcella']]) +
         nota('L\'azienda fa da <b>sostituto d\'imposta</b>: paga al professionista il netto e trattiene la ritenuta per conto dello Stato. <b>D 20 totale / A 29.10 Erario c/ritenute / A 10 netto</b> (con l\'assegno: A 18.10).') +
         L.modulo('vr', [['mese', 'Mese dei pagamenti (AAAA-MM)', 'text', meseDef], ['banca', 'Conto', 'select', '10', banche()], ['data', 'Data del versamento', 'date']], [['vr', 'Versa con F24 (1040)']]) +
         nota('Entro il <b>16 del mese dopo il pagamento</b> la ritenuta si versa con F24, codice tributo <b>1040</b>: D 29.10 / A 10. Nella Certificazione Unica di marzo si certifica al professionista.')) + '</div>' +
-      L.scheda('📋', 'Parcelle e ritenute', '', L.tabella(['Parcella', 'Professionista', 'Data', 'Onorario›', 'Cassa›', 'IVA›', 'Totale›', 'Ritenuta›', 'Netto›', 'Pagata', 'F24 1040'], X.parcelle.map(function (p) {
-        return [p.rif, e(p.nome), fd(p.data), eur(p.onorario), eur(p.cassa), eur(p.iva), eur(p.totale), eur(p.ritenuta), eur(p.netto), p.pagata ? fd(p.pagata) + ' (' + p.mezzo + ')' : '', p.versata ? fd(p.versata) : p.pagata ? 'entro il ' + fd(F.scadenzaF24(p.pagata.slice(0, 7))) : '']; }), 'Nessuna parcella.') +
+      L.scheda('📋', 'Parcelle e ritenute', '', L.tabella(['Parcella', 'Professionista', 'Data', 'Onorario›', 'Cassa›', 'Rivalsa›', 'IVA›', 'Totale›', 'Ritenuta›', 'Netto›', 'Pagata', 'F24 1040'], X.parcelle.map(function (p) {
+        return [p.rif, e(p.nome), fd(p.data), eur(p.onorario), eur(p.cassa), eur(p.rivalsa || 0), eur(p.iva), eur(p.totale), eur(p.ritenuta), eur(p.netto), p.pagata ? fd(p.pagata) + ' (' + p.mezzo + ')' : '', p.ritenuta <= 0 ? 'Non dovuto' : p.versata ? fd(p.versata) : p.pagata ? 'entro il ' + fd(F.scadenzaF24(p.pagata.slice(0, 7))) : '']; }), 'Nessuna parcella.') +
         nota('Erario c/ritenute lavoro autonomo (29.10): ' + eur(-N.saldo('29.10')) + ' €.'));
     L.collega(radice, 'rp', {rp: F.registraParcella}, rendi); L.collega(radice, 'pp', {pp: F.pagaParcella}, rendi); L.collega(radice, 'vr', {vr: F.versaRitenute}, rendi);
   };

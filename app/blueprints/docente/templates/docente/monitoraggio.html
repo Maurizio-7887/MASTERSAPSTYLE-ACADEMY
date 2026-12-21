@@ -9,14 +9,17 @@
   Le spunte <b>automatiche</b> indicano controlli del tutor soddisfatti; quelle <b>manuali</b> vanno
   verificate dal docente. Un passo non completato non è automaticamente un errore.
   Le tue annotazioni non modificano il libro giornale dell'allievo.</p>
-  {% if servizi %}
+  {% if varianti %}
+    <h2>Ragioneria avanzata — Ferro &amp; Transenne</h2>
+    <p>Tempo attivo complessivo sul portale: <b>{{ durata(tempo_servizi) }}</b> (non solo in questo laboratorio).</p>
+  {% elif servizi %}
     <h2>Aziende di servizi — Studio Delta</h2>
     <p>Tempo attivo complessivo sul portale: <b>{{ durata(tempo_servizi) }}</b> (non solo in questo laboratorio).</p>
   {% endif %}
   {% if lavoro %}
-    <p>{{ 'Libro dei servizi' if servizi else 'Stato ERP' }} salvato: <b>revisione {{ lavoro.rev }}</b>, aggiornato {{ ora_italiana(lavoro.aggiornato) }}.
-    {% if not servizi %}<a href="{{ url_for('docente.monitoraggio_backup', uid=u.id) }}">⬇ Scarica fotografia JSON</a>{% endif %}</p>
-  {% else %}<p>{{ 'Nessun libro dei servizi ancora salvato.' if servizi else 'Nessuno stato contabile ERP ancora salvato.' }}</p>{% endif %}
+    <p>{{ 'Libro delle varianti' if varianti else 'Libro dei servizi' if servizi else 'Stato ERP' }} salvato: <b>revisione {{ lavoro.rev }}</b>, aggiornato {{ ora_italiana(lavoro.aggiornato) }}.
+    {% if not servizi and not varianti %}<a href="{{ url_for('docente.monitoraggio_backup', uid=u.id) }}">⬇ Scarica fotografia JSON</a>{% endif %}</p>
+  {% else %}<p>{{ 'Nessun libro delle varianti ancora salvato.' if varianti else 'Nessun libro dei servizi ancora salvato.' if servizi else 'Nessuno stato contabile ERP ancora salvato.' }}</p>{% endif %}
 </div>
 {% if verifica %}
 <div class="msa-card">

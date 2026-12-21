@@ -6,7 +6,7 @@
     <a class="msa-titolo" href="{{ url_for('portale.ingresso', versione=versione) if versione else url_for('portale.home') }}"><b>MASTERSAPSTYLE Academy</b>{% if not navigazione_corso_amministrazione and not navigazione_corso_controllo %} · Ferro &amp; Transenne S.r.l.{% endif %}</a>
     {% if versione %}
       {% if navigazione_corso_amministrazione or navigazione_corso_controllo %}<a class="msa-home" href="{{ url_for('portale.ingresso', versione=versione) }}">Tutti i corsi</a>
-      {% elif corso_selezionato in ['dicembre-wms', 'servizi-amministrazione'] %}<a class="msa-home" data-ritorno-amministrazione="1" href="{{ url_for('portale.amministrazione_5', versione=versione) }}">← Amministrazione 5.0</a>
+      {% elif corso_selezionato in ['dicembre-wms', 'servizi-amministrazione', 'varianti-amministrazione'] %}<a class="msa-home" data-ritorno-amministrazione="1" href="{{ url_for('portale.amministrazione_5', versione=versione) }}">← Amministrazione 5.0</a>
       {% elif corso_selezionato == 'pianificazione-forecast' %}<a class="msa-home" data-ritorno-controllo="1" href="{{ url_for('portale.controllo_gestione_5', versione=versione) }}">← Controllo di Gestione 5.0</a>
       {% else %}<a class="msa-home" href="{{ url_for('portale.ingresso', versione=versione) }}">🏠 Launchpad</a>{% endif %}
     {% endif %}

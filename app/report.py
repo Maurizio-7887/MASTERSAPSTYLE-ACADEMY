@@ -145,6 +145,16 @@ class Lavoro:
             base.update({"mag_caso1": "sì" if ver.get("1") or ver.get(1) else "no", "mag_tubo_libero": g.get("TUBO-30", 0), "mag_tubo_bloccato": b.get("TUBO-30", 0),
                          "mag_caso2": "sì" if ver.get("2") or ver.get(2) else "no", "mag_trstd": g.get("TR-STD", 0), "mag_cogs": self.saldo("41"),
                          "mag_caso3": "sì" if ver.get("3") or ver.get(3) else "no", "mag_ferro": g.get("FERRO", 0), "mag_wip": self.saldo("15")})
+        elif lab == "var":
+            ver = (s.get("var") or {}).get("verificati") or {}
+            for n in range(1, 19):
+                regs = [r for r in self.regs if r.get("caso") == n and r.get("operazione")]
+                def saldo_caso(conto):
+                    return round(sum((1 if x.get("dareAvere") == "DARE" else -1) * (x.get("importo") or 0)
+                                     for r in regs for x in r.get("righe") or [] if x.get("conto") == conto), 2)
+                chiusi = all(saldo_caso(c) == 0 for c in ("20","26","27.10","28","28.10","28.20","29","29.10"))
+                base[f"var_caso{n}"] = "sì" if (ver.get(str(n)) or ver.get(n)) and len(regs) >= 2 and chiusi else "no"
+                base[f"var_banca{n}"] = -saldo_caso("10") if regs else None
         elif lab == "srv":
             # laboratorio Aziende di servizi: saldi per caso (le scritture portano il numero del caso)
             srv = s.get("srv") or {}

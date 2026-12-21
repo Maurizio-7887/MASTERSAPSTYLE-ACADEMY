@@ -247,8 +247,9 @@ def monitoraggio(uid):
         AvanzamentoGuida.aggiornato.desc()).all()
     # I casi di servizi hanno un giornale autonomo: non attribuire loro i dati ERP.
     servizi = bool(guide and guide[0].esercizio == "servizi-amministrazione")
-    lavoro = StatoLavoro.query.filter_by(utente_id=uid, versione="lab-srv" if servizi else "erp-ft").first()
-    tempo_servizi = tempi().get(uid, {}).get("secondi", 0) if servizi else None
+    varianti = bool(guide and guide[0].esercizio == "varianti-amministrazione")
+    lavoro = StatoLavoro.query.filter_by(utente_id=uid, versione="lab-var" if varianti else "lab-srv" if servizi else "erp-ft").first()
+    tempo_servizi = tempi().get(uid, {}).get("secondi", 0) if servizi or varianti else None
     verifica = None
     if lavoro:
         try:
@@ -278,7 +279,7 @@ def monitoraggio(uid):
               .order_by(DiarioAzione.quando.desc(), DiarioAzione.id.desc()).limit(400).all())
     return render_template("docente/monitoraggio.html", u=u, dettagli=dettagli,
                            lavoro=lavoro, verifica=verifica, diario=diario,
-                           servizi=servizi, tempo_servizi=tempo_servizi)
+                           servizi=servizi, varianti=varianti, tempo_servizi=tempo_servizi)
 
 
 @bp.route("/allievo/<int:uid>/check")
@@ -288,7 +289,9 @@ def check(uid):
     guide = AvanzamentoGuida.query.filter_by(utente_id=uid).order_by(AvanzamentoGuida.aggiornato.desc()).all()
     scelta = request.args.get("esercizio")
     g = next((x for x in guide if x.esercizio == scelta), guide[0] if guide else None)
-    if g and g.esercizio == "servizi-amministrazione":
+    if g and g.esercizio == "varianti-amministrazione":
+        lavoro = StatoLavoro.query.filter_by(utente_id=uid, versione="lab-var").first()
+    elif g and g.esercizio == "servizi-amministrazione":
         lavoro = StatoLavoro.query.filter_by(utente_id=uid, versione="lab-srv").first()
     else:
         lavoro = StatoLavoro.query.filter_by(utente_id=uid, versione=(g.versione if g and g.versione else "erp-ft")).first() \

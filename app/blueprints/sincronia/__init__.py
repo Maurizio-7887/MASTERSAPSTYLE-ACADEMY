@@ -7,7 +7,7 @@ import json
 
 from flask import Blueprint, jsonify, request
 
-from ...accesso import csrf_valido, utente_corrente
+from ...accesso import csrf_valido, utente_corrente, guida_autorizzata
 from datetime import timedelta
 
 from ...db import ArchivioLavoro, DiarioAzione, Sessione, StatoLavoro, adesso, db
@@ -151,6 +151,8 @@ def stato(versione):
     # continuano a lavorare nei propri archivi esistenti.
     if versione in {"erp-ft-doc-pistoia", "erp-ft-doc-firenze", "erp-ft-doc-dic-pistoia", "erp-ft-doc-dic-firenze", "erp-ft-doc-pianificazione", "erp-ft-doc-mrp", "erp-ft-doc-ewm"} and (u is None or not u.docente):
         return jsonify(errore="archivio di prova riservato al docente"), 403
+    if versione == "lab-var" and (u is None or not guida_autorizzata(u, "varianti-amministrazione")):
+        return jsonify(errore="laboratorio non autorizzato"), 403
     s = stato_salvato(u, versione)
     if request.method == "GET":
         return jsonify(rev=s.rev if s else 0, stato=s.dati if s else None)

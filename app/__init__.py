@@ -56,6 +56,7 @@ from .blueprints.reportistica import bp as reportistica
 from .blueprints.ripetitiva import bp as ripetitiva
 from .blueprints.riconciliazione import bp as riconciliazione
 from .blueprints.servizi import bp as servizi
+from .blueprints.varianti import bp as varianti
 from .blueprints.casi_magazzino import bp as casi_magazzino   # Magazzino 5.0: tre casi pratici (dic. 2026)   # laboratorio Aziende di servizi (corso Amministrazione Firenze)
 from .blueprints.riprendi import bp as riprendi
 from .blueprints.sincronia import bp as sincronia
@@ -64,7 +65,7 @@ from .db import inizializza, ora_italiana
 
 BLUEPRINT = [executive_api, portale, privati, public_stats, accessi, sincronia, guida, allievo, docente, riprendi,
              impostazioni, pianificazione, contabilita, controllo, personale,
-             vendite_acquisti, produzione, reportistica, alta_varieta, ripetitiva, riconciliazione, servizi, casi_magazzino, formazione,
+             vendite_acquisti, produzione, reportistica, alta_varieta, ripetitiva, riconciliazione, servizi, varianti, casi_magazzino, formazione,
              erp_dati, erp_vendite, erp_acquisti, erp_produzione, erp_controllo, erp_costi, erp_bpc, erp_magazzino, erp_inventario, erp_spedizione, erp_innovazione, erp_tesoreria, erp_finanza, erp_valute, erp_paghe, erp_copa, erp_fi, erp_cespiti, erp_chiusura,
              erp_qualita, erp_manutenzione, erp_progetti, erp_talenti, erp_gruppo, studio,
              ragioneria_quiz, ragioneria_internazionale, fico_ponte, warehouse5]

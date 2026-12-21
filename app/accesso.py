@@ -57,7 +57,7 @@ CORSI_GUIDE = {
     "magazzino-pistoia": {"dicembre-magazzino", "magazziniere-5", "casi-magazzino"},
     "executive": {"executive-assistant"},
     "controllo-gestione": {"pianificazione-forecast"},
-    "ragioneria": {"dicembre-wms", "ragioneria-wms", "ragioneria-wms-chiusura", "guidato-dic-2026", "s4-integrato", "completo-formas", "riconciliazione-mastrini", "servizi-amministrazione"},
+    "ragioneria": {"dicembre-wms", "ragioneria-wms", "ragioneria-wms-chiusura", "guidato-dic-2026", "s4-integrato", "completo-formas", "riconciliazione-mastrini", "servizi-amministrazione", "varianti-amministrazione"},
 }
 
 

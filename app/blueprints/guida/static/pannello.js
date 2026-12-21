@@ -1365,7 +1365,7 @@
   // Se non c'è spazio senza coprire un testo o un esito, resta il bordo luminoso
   // e il suggerimento nel pannello. Non cambia la guida dei corsi di magazzino.
   function evitaTestoBolla(el) {
-    if (!/^(dicembre-wms|ragioneria-wms|ragioneria-wms-chiusura|guidato-dic-2026|s4-integrato|completo-formas|riconciliazione-mastrini|servizi-amministrazione)$/.test(E.codice)) return;
+    if (!/^(dicembre-wms|ragioneria-wms|ragioneria-wms-chiusura|guidato-dic-2026|s4-integrato|completo-formas|riconciliazione-mastrini|servizi-amministrazione|varianti-amministrazione)$/.test(E.codice)) return;
     var b = bolla.getBoundingClientRect(), r = el.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
     if (!b.width || !b.height) return;
     // Ostacoli DURI (mai coperti): la casella che brilla, i messaggi del tutor/esiti, il pannello della guida.

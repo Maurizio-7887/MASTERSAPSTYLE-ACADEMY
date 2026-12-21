@@ -36,3 +36,5 @@ body.am5-futuro { min-height:100vh; margin:0; background:radial-gradient(ellipse
   .am5-futuro .msa-shell .msa-titolo { overflow-wrap:anywhere; white-space:normal; }
 }
 @media (prefers-reduced-motion:reduce) { .am5-portale,.am5-arte { transition:none; } .am5-portale:hover,.am5-portale:hover .am5-arte { transform:none; } }
+
+.am5-varianti { --accent:#f4cd8a; --aura:#bc7f34; grid-column:1/-1; }

@@ -279,24 +279,28 @@ window.FIN4 = (function () {
     var n = N(), data = n.data(i.data), f = n.fornitore(i.professionista), rif = String(i.rif || '').trim();
     if (!rif) throw Error('Scrivi il numero della parcella.'); if (X().parcelle.some(function (x) { return x.rif === rif && x.fornitore === i.professionista; })) throw Error('Parcella ' + rif + ' già registrata.');
     var onor = L.num(i.onorario, 'Onorario', 0.01), cassaP = num(i.cassa, 'Cassa previdenza %', 0, 4), ivaP = num(i.iva, 'IVA %', 0, 22), ritP = num(i.ritenuta, 'Ritenuta d\'acconto %', 0, 20);
-    var cassa = r2(onor * cassaP / 100), imp = r2(onor + cassa), iva = r2(imp * ivaP / 100), tot = r2(imp + iva), rit = r2(onor * ritP / 100), testo = String(i.testo || '').trim() || 'prestazione professionale';
-    var r = n.post({data: data, tipo: 'PARCELLA', rif: rif, descrizione: 'Parcella ' + rif + ' di ' + f.nome + ' (' + testo + '): onorario ' + L.eur(onor) + ' + cassa ' + cassaP + '% ' + L.eur(cassa) + ' + IVA ' + L.eur(iva) + ' = ' + L.eur(tot) + ' — ritenuta d\'acconto ' + ritP + '% sull\'onorario ' + L.eur(rit) + ', netto a pagare ' + L.eur(r2(tot - rit)),
-      righe: [{conto: '54', dareAvere: 'DARE', importo: imp, testo: testo + ' (onorario + cassa)'}, {conto: '14', dareAvere: 'DARE', importo: iva, testo: 'IVA ' + ivaP + '%'}, {conto: '20', dareAvere: 'AVERE', importo: tot, partner: i.professionista, testo: 'parcella ' + rif}]});
-    X().parcelle.push({rif: rif, fornitore: i.professionista, nome: f.nome, data: data, onorario: onor, cassa: cassa, iva: iva, totale: tot, ritenutaP: ritP, ritenuta: rit, netto: r2(tot - rit), testo: testo, contabile: r.numero, pagata: null, versata: null});
+    var rivalsaP = num(i.rivalsa, 'Rivalsa INPS %', 0, 0);
+    if (rivalsaP && cassaP) throw Error('Cassa professionale e rivalsa INPS sono alternative in questo caso: imposta a zero la voce non applicabile.');
+    var cassa = r2(onor * cassaP / 100), rivalsa = r2(onor * rivalsaP / 100), imp = r2(onor + cassa + rivalsa), iva = r2(imp * ivaP / 100), tot = r2(imp + iva), rit = r2((onor + rivalsa) * ritP / 100), testo = String(i.testo || '').trim() || 'prestazione professionale';
+    var r = n.post({data: data, tipo: 'PARCELLA', rif: rif, descrizione: 'Parcella ' + rif + ' di ' + f.nome + ' (' + testo + '): onorario ' + L.eur(onor) + ' + cassa ' + cassaP + '% ' + L.eur(cassa) + (rivalsa ? ' + rivalsa INPS ' + L.eur(rivalsa) : '') + ' + IVA ' + L.eur(iva) + ' = ' + L.eur(tot) + (rit ? ' — ritenuta d\'acconto ' + ritP + '% ' + (rivalsa ? 'su onorario e rivalsa ' : 'sull\'onorario ') + L.eur(rit) : ' — senza ritenuta') + ', netto a pagare ' + L.eur(r2(tot - rit)),
+      righe: [{conto: '54', dareAvere: 'DARE', importo: imp, testo: testo + (rivalsa ? ' (onorario + rivalsa)' : ' (onorario + cassa)')}, {conto: '14', dareAvere: 'DARE', importo: iva, testo: 'IVA ' + ivaP + '%'}, {conto: '20', dareAvere: 'AVERE', importo: tot, partner: i.professionista, testo: 'parcella ' + rif}]});
+    var p = {rif: rif, fornitore: i.professionista, nome: f.nome, data: data, onorario: onor, cassa: cassa, iva: iva, totale: tot, ritenutaP: ritP, ritenuta: rit, netto: r2(tot - rit), testo: testo, contabile: r.numero, pagata: null, versata: null};
+    if (rivalsa) p.rivalsa = rivalsa;
+    X().parcelle.push(p);
     n.salva(); return r;
   }
   function pagaParcella(i) {
     var n = N(), data = n.data(i.data), p = parcella(i.parcella), mezzo = i.mezzo === 'assegno' ? 'assegno' : 'bonifico', b = banca(i.banca);
     if (p.pagata) throw Error('Parcella ' + p.rif + ' già pagata il ' + L.fd(p.pagata) + '.');
     var numAss = mezzo === 'assegno' ? nuovoNumeroAssegno(i.numero) : '';
-    var r = n.post({data: data, tipo: 'PAGAMENTO_PARCELLA', rif: mezzo === 'assegno' ? numAss : 'PAG ' + p.rif, descrizione: 'Pagamento della parcella ' + p.rif + ' di ' + p.nome + ' con ' + (mezzo === 'assegno' ? 'assegno bancario n. ' + numAss : 'bonifico') + ': ' + L.eur(p.totale) + ' − ritenuta d\'acconto ' + L.eur(p.ritenuta) + ' (da versare con F24 codice 1040 entro il 16 del mese dopo) = netto ' + L.eur(p.netto),
+    var r = n.post({data: data, tipo: 'PAGAMENTO_PARCELLA', rif: mezzo === 'assegno' ? numAss : 'PAG ' + p.rif, descrizione: 'Pagamento della parcella ' + p.rif + ' di ' + p.nome + ' con ' + (mezzo === 'assegno' ? 'assegno bancario n. ' + numAss : 'bonifico') + ': ' + L.eur(p.totale) + (p.ritenuta > 0 ? ' − ritenuta d\'acconto ' + L.eur(p.ritenuta) + ' (da versare con F24 codice 1040 entro il 16 del mese dopo) = netto ' : ' (nessuna ritenuta) = netto ') + L.eur(p.netto),
       righe: [{conto: '20', dareAvere: 'DARE', importo: p.totale, partner: p.fornitore, pareggio: p.rif, testo: 'parcella ' + p.rif}, {conto: '29.10', dareAvere: 'AVERE', importo: p.ritenuta, testo: 'ritenuta d\'acconto ' + p.ritenutaP + '%'},
               {conto: mezzo === 'assegno' ? '18.10' : b, dareAvere: 'AVERE', importo: p.netto, testo: mezzo === 'assegno' ? 'assegno ' + numAss + ' in circolazione' : 'bonifico netto'}]});
     if (mezzo === 'assegno') X().assegni.push({numero: numAss, verso: 'emesso', tipo: 'bancario', partner: p.fornitore, nome: p.nome, fattura: p.rif, importo: p.netto, data: data, banca: b, stato: 'in circolazione', addebito: null, contabile: r.numero});
     p.pagata = data; p.mezzo = mezzo; p.contabilePagamento = r.numero; n.salva(); return r;
   }
   function scadenzaF24(mese) { var a = +mese.slice(0, 4), m = +mese.slice(5, 7) + 1; if (m > 12) { a++; m = 1; } var d = new Date(Date.UTC(a, m - 1, 16)), g = d.getUTCDay(); if (g === 6) d.setUTCDate(18); if (g === 0) d.setUTCDate(17); return d.toISOString().slice(0, 10); }
-  function ritenuteDelMese(mese) { return X().parcelle.filter(function (p) { return p.pagata && p.pagata.slice(0, 7) === mese && !p.versata; }); }
+  function ritenuteDelMese(mese) { return X().parcelle.filter(function (p) { return p.pagata && p.pagata.slice(0, 7) === mese && !p.versata && p.ritenuta > 0; }); }
   function versaRitenute(i) {
     var n = N(), data = n.data(i.data), mese = String(i.mese || '').trim(); if (!/^\d{4}-\d{2}$/.test(mese)) throw Error('Scrivi il mese dei pagamenti (AAAA-MM).');
     var da = ritenuteDelMese(mese); if (!da.length) throw Error('Nessuna ritenuta da versare per i pagamenti di ' + mese + '.');

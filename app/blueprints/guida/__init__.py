@@ -41,7 +41,7 @@ def registra_progresso(esercizio):
         return jsonify(errore="payload non valido"), 400
     if not csrf_valido(request.headers.get("X-CSRF") or payload.get("csrf")):
         return jsonify(errore="token non valido"), 403
-    versione = str(payload.get("versione") or "erp-ft")[:25]
+    versione = "lab-var" if esercizio == "varianti-amministrazione" else str(payload.get("versione") or "erp-ft")[:25]
     try:
         pos = int(payload["posizione"])
         totale = int(payload["totale"])
@@ -218,12 +218,12 @@ def config_guida(versione, esercizio=None, chiave=None):
         for p in lab["pagine"]:
             url[f"{bp_lab}.{p['endpoint']}"] = url_for(f"{bp_lab}.{p['endpoint']}", versione=versione)
     url["allievo.consegna"] = url_for("allievo.consegna")
-    progresso = _avanzamento(utente_corrente(), esercizio, "erp-ft" if versione in ("vuoto", "completo") and esercizio in {"dicembre-wms", "dicembre-magazzino", "dicembre-magazzino-30", "s4-integrato", "completo-formas", "magazziniere-5", "magazziniere-5-v2", "firenze-30", "executive-assistant", "pianificazione-forecast", "mrp-pianificazione", "ewm-flusso", "ragioneria-wms", "qualita-manutenzione-progetti"} else versione)
+    progresso = _avanzamento(utente_corrente(), esercizio, "lab-var" if esercizio == "varianti-amministrazione" else "erp-ft" if versione in ("vuoto", "completo") and esercizio in {"dicembre-wms", "dicembre-magazzino", "dicembre-magazzino-30", "s4-integrato", "completo-formas", "magazziniere-5", "magazziniere-5-v2", "firenze-30", "executive-assistant", "pianificazione-forecast", "mrp-pianificazione", "ewm-flusso", "ragioneria-wms", "qualita-manutenzione-progetti"} else versione)
     w5v2_profilo = _profilo_gennaio_v2(utente_corrente()) if esercizio == "magazziniere-5-v2" else None
     return {"esercizio": esercizio, "versione": versione, "chiave": chiave or f"ferro-transenne-fi-2026-{versione}-civilistico", "url": url,
             "w5v2_profilo": w5v2_profilo,
             "progress_url": url_for("guida.registra_progresso", esercizio=esercizio),
-            "progress_version": "erp-ft" if versione in ("vuoto", "completo") and esercizio in {"dicembre-wms", "dicembre-magazzino", "dicembre-magazzino-30", "s4-integrato", "completo-formas", "magazziniere-5", "magazziniere-5-v2", "firenze-30", "executive-assistant", "pianificazione-forecast", "mrp-pianificazione", "ewm-flusso", "ragioneria-wms", "qualita-manutenzione-progetti"} else versione,
+            "progress_version": "lab-var" if esercizio == "varianti-amministrazione" else "erp-ft" if versione in ("vuoto", "completo") and esercizio in {"dicembre-wms", "dicembre-magazzino", "dicembre-magazzino-30", "s4-integrato", "completo-formas", "magazziniere-5", "magazziniere-5-v2", "firenze-30", "executive-assistant", "pianificazione-forecast", "mrp-pianificazione", "ewm-flusso", "ragioneria-wms", "qualita-manutenzione-progetti"} else versione,
             "progress_csrf": csrf_token(), "progress_notes": progresso.osservazioni if progresso else {},
             # spunte già salvate sul server, per titolo: una lettura confermata non torna «da fare» se lo stato del browser si perde
             "progress_steps": {str(v.get("titolo") or ""): v.get("stato") or "" for v in (progresso.passi or {}).values() if isinstance(v, dict)} if progresso else {},

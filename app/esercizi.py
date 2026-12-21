@@ -224,6 +224,15 @@ ESERCIZI = {
             ("mag_wip", "Caso 3 · WIP dell'ordine 1000101", 380.00, 0.005),
         ],
     },
+    "varianti-amministrazione": {
+        "titolo": "Ragioneria avanzata — Professionisti e collaboratori",
+        "versione": "lab-var",
+        "attesi": [(f"var_caso{i}", f"Caso {i} · controllo finale superato", "sì", None) for i in range(1, 19)] + [
+            (f"var_banca{i}", f"Caso {i} · uscite bancarie del caso", valore, 0.005)
+            for i, valore in enumerate(
+                (2537.60, 2488.80, 2562.00, 2537.60, 2440.00, 2002.00, 2082.00, 2082.00, 2000.00,
+                 2337.20, 2690.00, 2690.00, 2252.00, 2440.00, 2635.60, 2918.24, 2467.07, 2000.00), 1)],
+    },
     "servizi-amministrazione": {
         "titolo": "Aziende di servizi — acconto e saldo (SAL), canone con risconti e ratei, parcella con ritenuta e F24, noleggio di transenne con split payment",
         "versione": "lab-srv",

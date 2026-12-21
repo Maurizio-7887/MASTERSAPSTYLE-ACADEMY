@@ -1,10 +1,10 @@
-"""Quattro accessi reali, nessun doppione, diritti e progressi immutati."""
+"""Cinque accessi reali, nessun doppione, diritti e progressi immutati."""
 from html.parser import HTMLParser
 from tests._client import app, docente, entra
 from app.db import AvanzamentoGuida, Impostazione, StatoLavoro, Utente, db
 
 URL = '/vuoto/amministrazione-5-0'
-DEST = ['/ragioneria-quiz/', '/vuoto/s4/dati/?esercizio_guida=dicembre-wms', '/vuoto/servizi/', '/ragioneria-internazionale/']
+DEST = ['/ragioneria-quiz/', '/vuoto/s4/dati/?esercizio_guida=dicembre-wms', '/vuoto/servizi/', '/ragioneria-internazionale/', '/vuoto/varianti/']
 
 class Links(HTMLParser):
     def __init__(self, html):
@@ -17,7 +17,7 @@ def html(c, url):
     assert r.status_code == 200, (url, r.status_code)
     return r.get_data(as_text=True)
 
-def test_quattro_tappe():
+def test_cinque_tappe():
     c = docente()
     for page in ('/', '/vuoto/'):
         links = Links(html(c,page)).links
@@ -30,7 +30,7 @@ def test_quattro_tappe():
     for href in DEST:
         assert any(x['href']==URL and x.get('data-ritorno-amministrazione')=='1' for x in Links(html(c,href)).links), href
     assert 'servizi-amministrazione.js' in html(c,DEST[2]) and 'Quarta tappa' in html(c,DEST[3])
-    assert html(c,'/completo/amministrazione-5-0').count('data-tappa-amministrazione=') == 4
+    assert html(c,'/completo/amministrazione-5-0').count('data-tappa-amministrazione=') == 5
     assert c.get('/inesistente/amministrazione-5-0').status_code == 404
 
 def test_accessi_e_stato_invariati():
@@ -45,7 +45,7 @@ def test_accessi_e_stato_invariati():
         db.session.add(AvanzamentoGuida(utente_id=uid,esercizio='dicembre-wms',versione='erp-ft',posizione=2,posizione_massima=3,totale=10,passi={'1':{'stato':'auto'}})); db.session.commit()
     c=entra('am5.ragioneria','am5-password-prova')
     with c.session_transaction() as s: s['guida_integrata']='ragioneria-wms'
-    assert html(c,URL).count('data-tappa-amministrazione=')==4
+    assert html(c,URL).count('data-tappa-amministrazione=')==5
     with c.session_transaction() as s: assert s['guida_integrata']=='ragioneria-wms'
     with app.app_context():
         assert {x.versione:(x.rev,x.dati) for x in StatoLavoro.query.filter_by(utente_id=uid)}=={'erp-ft':(7,'{"registrazioni":[]}'),'lab-srv':(9,'{"registrazioni":[]}')}
