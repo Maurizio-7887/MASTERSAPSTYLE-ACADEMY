@@ -20,7 +20,7 @@ with sync_playwright() as pw:
  for viewport,suffix in [({"width":1366,"height":768},"pc"),({"width":390,"height":844},"telefono")]:
   c=b.new_context(viewport=viewport);p=c.new_page();p.on("pageerror",lambda e: errors.append(str(e)))
   p.goto(base+"/accesso");p.locator('input[name=username]').fill("var.complete");p.locator('input[name=password]').fill(pwd);p.locator('button[type=submit],input[type=submit]').first.click();p.wait_for_load_state("networkidle")
-  for slug,count in [("",20),("iva",13),("banca",5),("personale",8),("cespiti",5),("bilancio",7),("prova",6)]:
+  for slug,count in [("",21),("iva",13),("banca",5),("personale",8),("cespiti",5),("bilancio",8),("prova",6)]:
    r=p.goto(base+"/vuoto/varianti/"+slug);assert r.status==200
    p.wait_for_function("window.VAR && document.querySelector('[data-caso]')")
    assert p.locator('[data-caso]').count()==count,(slug,p.locator('[data-caso]').count())
@@ -29,7 +29,7 @@ with sync_playwright() as pw:
     p.screenshot(path=str(out/f"completo-{slug}-{suffix}.png"))
    if slug=="prova":
     assert not p.locator("#var-verifica").inner_text().find("Atteso")>=0
-    assert not p.locator("#var-verifica").inner_text().find("La soluzione compare solo")<0
+    assert not p.locator("#var-verifica").inner_text().find("non dà la soluzione")<0
   c.close()
  b.close()
 server.shutdown()

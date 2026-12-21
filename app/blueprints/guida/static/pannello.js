@@ -119,7 +119,8 @@
       '<button type="button" class="msa-g-chiudi" title="Riduci">—</button></header>' +
       '<div class="msa-g-barra"><span></span></div>' +
       '<label class="msa-g-elenco"><span class="vis">Scegli il PASSO dell’esercizio (non il corso)</span><select aria-label="Scegli il passo della tua esercitazione, non il corso"></select></label>' +
-      '<div style="padding:8px;flex-shrink:0"><a href="/riprendi/" style="display:block;text-align:center;background:#b91c1c;color:white;font-weight:bold;padding:12px;border-radius:6px">↻ RICOMINCIA ESERCITAZIONE DA ZERO</a><small>La schermata successiva richiede conferma. Il lavoro corrente verrà archiviato.</small></div>' +
+      // /riprendi/ azzera l'ERP di Dicembre: da Ragioneria avanzata, che ha un archivio suo, sarebbe un danno. Lì ogni caso è già indipendente.
+      (E.codice === 'varianti-amministrazione' ? '' : '<div style="padding:8px;flex-shrink:0"><a href="/riprendi/" style="display:block;text-align:center;background:#b91c1c;color:white;font-weight:bold;padding:12px;border-radius:6px">↻ RICOMINCIA ESERCITAZIONE DA ZERO</a><small>La schermata successiva richiede conferma. Il lavoro corrente verrà archiviato.</small></div>') +
       '<div class="msa-g-corpo" aria-live="polite"></div>' +
       '<footer><button type="button" class="msa-g-ind">◀</button><span class="msa-g-num"></span><button type="button" class="msa-g-av">Avanti ▶</button></footer>' +
       '<div class="msa-g-salva-bar" style="padding:8px 12px;border-top:1px solid #ddd;display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
@@ -1382,7 +1383,7 @@
     // Il testo della scheda su cui l'allieva sta lavorando (data, documento, «che cosa succede», etichette) va letto:
     // non si copre mai. Il resto della pagina (schede già fatte o ancora chiuse) si copre il meno possibile.
     var scheda = el.closest ? el.closest('.lab-card') : null;
-    [].forEach.call(document.querySelectorAll('#lab p, #lab h1, #lab h2, #lab h3, #lab label, #lab table'), function (x) {
+    [].forEach.call(document.querySelectorAll('#lab p, #lab h1, #lab h2, #lab h3, #lab label, #lab table, #lab .var-doc'), function (x) {
       if (!x.textContent.trim() || !visibileP(x)) return;
       var q = x.getBoundingClientRect(); if (!vis(q)) return;
       if (scheda && scheda.contains(x)) duri.push(q);

@@ -18,7 +18,7 @@
         <td>{{ c.fatte }}/{{ c.totale }}
           <details><summary>Vedi</summary><ul>{% for o in c.operazioni %}<li>{{ '✓' if o.fatta else '○' }} {{ o.titolo }}{% if o.errori %}<br><small>{{ o.errori }} error{{ 'e' if o.errori == 1 else 'i' }}. Ultimo: {{ o.ultimo }}</small>{% endif %}</li>{% endfor %}</ul></details></td>
         <td>{{ c.atteso | euro if c.atteso is number else '—' }}<br><small>{{ c.voce }}</small></td>
-        <td>{% if c.ottenuto is number %}<span style="{{ '' if c.ok else 'color:#a22;font-weight:600' }}">{{ c.ottenuto | euro }}</span>{% else %}—{% endif %}</td>
+        <td>{% if c.ottenuto is number %}<span style="{{ 'color:#a22;font-weight:600' if not c.ok and c.stato == 'Da controllare' }}">{{ c.ottenuto | euro }}</span>{% else %}—{% endif %}</td>
         <td>{{ c.errori }}</td>{% if lab.codice == 'prova' %}<td>{{ c.tentativi }}</td>{% endif %}
         <td>{{ durata(c.secondi) }}</td>
       </tr>
