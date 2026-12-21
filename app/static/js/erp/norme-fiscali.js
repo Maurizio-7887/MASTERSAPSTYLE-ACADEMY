@@ -27,6 +27,8 @@
     registroAcquisti: ['art. 25 DPR 633/72', 'art. 88' + iva],
     variazione: ['art. 26 DPR 633/72', 'art. 92' + iva],
     variazioneConcorsuale: ['art. 26 c. 3-bis DPR 633/72', 'art. 92' + iva],
+    redditoSocieta: ['art. 83 DPR 917/86', 'art. 92' + redditi],
+    fondoCrediti: ['art. 106 DPR 917/86', 'art. 115' + redditi],
     forfettari: ['L. 190/2014 cc. 54-89', 'artt. 232-243' + redditi],
     forfettariIVA: ['L. 190/2014 c. 58 lett. a', 'art. 234 c. 1 lett. a' + redditi],
     forfettariRitenuta: ['L. 190/2014 c. 67', 'art. 235 c. 4' + redditi],

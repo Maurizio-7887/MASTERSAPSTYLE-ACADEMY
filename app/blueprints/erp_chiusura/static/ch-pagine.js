@@ -38,7 +38,7 @@
       var fatte = CH.X().imposte.find(function (x) { return x.anno === a; });
       var rigaV = function (v) { return [e(v[0]), v[1] ? (v[1] > 0 ? '+ ' : '− ') + eur(Math.abs(v[1])) : '—']; };
       radice.innerHTML = U.avviso(S()) + (fatte ? '<p class="lab-esito ok">✓ Imposte ' + a + ' registrate (documento ' + fatte.contabile + '): IRES ' + eur(fatte.ires) + ' · IRAP ' + eur(fatte.irap) + ' · imposte anticipate ' + eur(fatte.anticipate) + '.</p>' : '') + '<div class="lab-griglia">' +
-        L.scheda('🧾', 'IRES — dal risultato al reddito imponibile', 'art. 83 TUIR · modello Redditi SC', L.tabella(['Voce', 'Importo›'], [['Risultato prima delle imposte ' + a, eur(c.risultato)]].concat(c.variazioniIres.map(rigaV))
+        L.scheda('🧾', 'IRES — dal risultato al reddito imponibile', 'Redditi SC · art. 83 TUIR (dal 2027: art. 92 D.Lgs. 117/2026)', L.tabella(['Voce', 'Importo›'], [['Risultato prima delle imposte ' + a, eur(c.risultato)]].concat(c.variazioniIres.map(rigaV))
             .concat([{cls: 'tot', celle: ['Reddito imponibile', eur(c.base)]}, ['IRES ' + c.aliquota + '%', '<b>' + eur(c.ires) + '</b>']]))) +
         L.scheda('🏭', 'IRAP — valore della produzione', 'art. 5 D.Lgs. 446/1997', L.tabella(['Voce', 'Importo›'], [['Risultato prima delle imposte', eur(c.risultato)]].concat(c.finanziari.map(function (v) { return [e('Si toglie l\'area finanziaria: ' + v[0]), (v[1] > 0 ? '+ ' : '− ') + eur(Math.abs(v[1]))]; }))
             .concat([{cls: 'tot', celle: ['Differenza tra valore e costi della produzione', eur(c.valoreProduzione)]}]).concat(c.variazioniIrap.map(rigaV))
