@@ -17,7 +17,7 @@
     "test:sincronia": "node tests/sincronia.js",
     "test:guida": "node tests/guida.js && node tests/guida-punti.js && node tests/guida-nessun-salto-vuoto.js",
     "test:warehouse5": "python3 -m tests.test_warehouse5",
-    "test:laboratori": "node tests/laboratori.js && node tests/riconciliazione.js",
+    "test:laboratori": "node tests/laboratori.js && node tests/casi-magazzino.js && node tests/riconciliazione.js",
     "test:s4": "node tests/s4.js && node tests/s4-storni.js && node tests/atp-rfq.js && node tests/finanza.js && node tests/tesoreria-stato-parziale.js && node tests/mrp.js && node tests/wm-ewm.js && npm run test:warehouse-traditional && node tests/sd-offerte.js && node tests/sd-solleciti.js && node tests/mm-contratti-obyc.js && node tests/mm-contolavoro.js && node tests/esercizio-mrp.js && node tests/pp-capacita.js && node tests/ewm-monitor.js && node tests/esercizio-ewm.js && node tests/gruppo.js && node tests/stabilimenti.js && node tests/anagrafiche.js",
     "test:solo-integrato": "python3 tests/test_solo_integrato.py",
     "test:completo-formas": "node tests/guida-completa.js && python3 tests/test_guida_completa.py && node tests/laboratori-completi-smoke.js && node tests/magazzino-completo-smoke.js && node tests/magazzino-rf-regression.js",

@@ -1,33 +1,46 @@
-# Verifica fiscale prima della pubblicazione – Amministrazione Firenze
-Scenario didattico 2027, nessun invio reale. Verifica riferimenti 21/12/2026.
-| Caso | Regola/base | Aliquota/conti/scadenza | Fonte ufficiale | Dubbio/stato |
-|---|---|---|---|---|
-| Pacchetto 0 | Raccordo IVA | Solo testi, nessuna modifica calcolo | [GU D.Lgs. 10/2026](https://www.gazzettaufficiale.it/atto/vediMenuHTML?atto.codiceRedazionale=26G00022&atto.dataPubblicazioneGazzetta=2026-01-30&tipoSerie=serie_generale&tipoVigenza=originario) | Art. 46 DL 331/93 → 97, art. 47 → 98 (distinti); verificare testo consolidato e disposizioni transitorie, specie split payment. |
-| Pacchetto 0 | Raccordo redditi | Forfettario artt. 232–243 | [GU D.Lgs. 117/2026](https://www.gazzettaufficiale.it/atto/vediMenuHTML?atto.codiceRedazionale=26G00131&atto.dataPubblicazioneGazzetta=2026-07-03&tipoSerie=serie_generale&tipoVigenza=originario) | Non applicare modifiche della legge di bilancio 2027 non approvate. Altri articoli TUIR storici non rimappati. |
-| Pacchetto 0 | Ritenute | Autonomi art. 38, provvigioni art. 39 | [MEF art. 38](https://def.finanze.it/DocTribFrontend/getAttoNormativoDetail.do?ACTION=getArticolo&codiceOrdinamento=0000000000000380000000000000000000000000000000000000000000000000000000000000000000000000000000000000&id=%7B656DFD1E-F9EF-4BDA-B1F3-60EDE4E903B7%7D) | Attenzione: ritenute su alcuni redditi d'impresa dal 2028; società consulenza del caso 2027, non regola universale. |
-| 1.2–1.9 | Gestione separata | Parametri del 2026 usati come scenario didattico 2027 | [INPS circolare 8/2026](https://www.inps.it/content/dam/inps-site/it/scorporati/circolari-e-messaggi/2026/02/Circolare_15153/Allegati/16573_Circolare-numero-8-del-03-02-2026.pdf) | Da approvare: soglie, aliquote e profilo 2027. |
-| 1.3–1.5 | Bollo | Soglia e importo secondo documento | [AdE interpello 428/2022](https://agenziaentrate.gov.it/portale/documents/20143/4629422/Risposta%2Ball%27interpello%2Bn.%2B428%2Bdel%2B12%2Bagosto%2B2022.pdf/e15564db-6ef3-132f-f6e0-a425e55cb576) | Da approvare esenzioni e imputazione; attenzione alla disciplina specifica, non generalizzare a ogni IVA zero. |
-| 1.2 | Rivalsa facoltativa | Base ritenuta 2.080, aliquota 20%, ritenuta 416; conto 54 e 29.10; F24 simulato | [L. 662/1996, art. 1 c. 212](https://www.normattiva.it/) | Distinguere il contributo del professionista e la rivalsa fatturata. Verificare anche la fonte puntuale per le singole casse. |
-| 1.5 | Occasionale | Franchigia cumulativa 5.000; eccedenza 1.500; 33,72% = 505,80; conti 28, 29.10, 81; F24 simulato febbraio | [INPS lavoro autonomo occasionale](https://www.inps.it/it/it/dettaglio-approfondimento.schede-informative.49893.i-contributi-dei-lavoratori-autonomi-occasionali.html) | Aliquota ipotesi 2026, profilo non pensionato/non assicurato; verifica comunicazione quando dovuta. |
-| 1.6 | Contributi agente | 17% = 340, 170 per parte; conti 28.10 e 81.10, versamento trimestrale simulato | [Enasarco](https://www.enasarco.it/guida/come-si-calcola-il-contributo-previdenziale/) | Caso entro minimi/massimali annuali simulato; verificare profilo, mandato e limiti 2027. |
-| 1.6 | FIRR | Provvigioni annue 2.000; 4% = 80, 31/12/27 e pagamento marzo 2028; conti 81.20, 28.20 | [Enasarco FIRR](https://www.enasarco.it/faq-2/firr/) | AEC commercio 2025, plurimandatario, scaglioni 12.000/18.000. Da verificare per 2027. |
-| 1.9 | Amministratore | 35,03% = 700,60; quota percettore 233,53; azienda 467,07; ritenuta da prospetto 406,29; conti 27.10, 29, 28, 80.40, 81.40 | INPS circolare 8/2026; dati del caso Dicembre | Non è elaborazione reale di cedolino; verificare profilo, codice INPS e scadenza. |
-| 1.3–1.6 | CU | Riepilogo didattico, esonero forfettari dal periodo d'imposta 2024 | [D.Lgs. 1/2024, art. 3](https://www.normattiva.it/) | Confermare raccordo 2027 e modalità CU per agenti, occasionali, assimilati; nessuna trasmissione. |
+# Ragioneria avanzata: che cosa deve approvare Maurizio
 
-## Nuovi laboratori: punti di validazione (tutti da approvare)
-| Caso | Base / regola | Aliquota, conti, scadenza | Fonte ufficiale per verifica | Dubbio |
-|---|---|---|---|---|
-| 19–23 | Natura, aliquote miste, intento, reverse interno | 4/10/22%, N1/N2.2/N4/N3.5/N6.1/N6.3; 14/21/20; TD16 | [TU IVA](https://www.gazzettaufficiale.it/atto/vediMenuHTML?atto.codiceRedazionale=26G00022&atto.dataPubblicazioneGazzetta=2026-01-30&tipoSerie=serie_generale&tipoVigenza=originario) | Classificazione beni/servizi e detrazione integrale, plafond e requisiti; caso edile qualificato, non posa generica. |
-| 24–27 | Omaggi propri, acquistati e ricevuti; bollo e spese | Soglia beni estranei €50; 14/21/54/87; documento TD27 dove applicabile | [TU IVA](https://www.gazzettaufficiale.it/atto/vediMenuHTML?atto.codiceRedazionale=26G00022&atto.dataPubblicazioneGazzetta=2026-01-30&tipoSerie=serie_generale&tipoVigenza=originario) | Trattamento di volta in volta; bollo riaddebitato come accessorio imponibile nell'esempio, non universale. |
-| 28 | Auto €20.000 + IVA | Detrazione 40%, costo 22.640, tetto 18.075,99 e deduzione 20%; 01.20/14/02.20 | [Normattiva](https://www.normattiva.it/) | Quota annua piena semplificata; verifica deducibilità, eventuale semestre, carburante nel corso originale. |
-| 29 | Storico 4.000; previsionale 4.500; analitico 5.500 | 88%, storico 3.520 (6013), saldo 880 a gennaio; 25.10/10 | [AdE scadenze](https://www.agenziaentrate.gov.it/) | Calendario, contribuenti mensili, metodo e riferimento esatto. |
-| 30–34 | Corrispettivo POS, fido, compensazione, rimborso, prestito soci | POS 1%, fido 6% ACT/365 ipotesi contrattuali, credito IVA con vincoli; 11.40/58/25.20/37.20 | [AdE](https://www.agenziaentrate.gov.it/), [Banca d’Italia](https://www.bancaditalia.it/) | Visto, dichiarazione, requisiti e garanzie; F24 a saldo zero solo per compensazione effettiva di tributi. |
-| 35–42 | Ratei/ferie, INAIL, TFR, note spese, anticipazioni INPS, fringe | INAIL tariffa didattica 10‰, TFR ritenuta da prospetto, km €0,45, buoni €10/€4, fringe termico 50%, PHEV 20%, BEV 10%; conti 31/28/29/80/81 | [INAIL](https://www.inail.it/), [INPS](https://www.inps.it/), [ACI](https://www.aci.it/), [Normattiva](https://www.normattiva.it/) | CCNL e imponibili, autorizzazioni, condizioni specifiche auto/contratto, date e soglie 2027; non elaborazione paghe reale. |
-| 43–44 | Servizio UE in EUR; importazione extra UE | TD17; bolletta IVA base 11.000, 2.420 detraibile; 14/20/21/12, dazio 5% ipotetico | [ADM](https://www.adm.gov.it/), TU IVA | Verifica territorialità, dazio TARIC vero fuori caso, no doppia IVA. |
-| 45–49 | Dismissione, credito/contributo, capex, svalutazione | Credito 20% ipotetico; ammortamenti per vita utile, 01/02/34 | [OIC](https://www.fondazioneoic.eu/), [AdE](https://www.agenziaentrate.gov.it/) | Nessun incentivo promesso; controllare metodo contabile e piano prospettico. |
-| 50–56 | Assestamenti, fondi, dividendi, imposte e LIPE | Dividendi 10.000, ritenuta 2.600, netto 7.400; riserva 5% fino a 20%, IRES 24%; 22/39.60/29.30/25.20 | [Normattiva](https://www.normattiva.it/), [OIC](https://www.fondazioneoic.eu/), [AdE](https://www.agenziaentrate.gov.it/) | Requisiti deliberazione e profilo, differenze temporanee; schemi didattici non dichiarativi ufficiali. |
-| 63 | Occasionale, comunicazione preventiva | Eventi documentali e ricevuta/F24; INPS come sopra | [Ministero del Lavoro](https://www.lavoro.gov.it/), [INPS](https://www.inps.it/) | Perimetro assoggettati alla comunicazione e documenti fittizi. |
-| 64 | Plurimandatario: pregresso 29.000 e ultima provvigione 3.000 | Massimale 30.478/minimo 515 (mono 45.717/1.026) 2026; 17%, FIRR 4/2/1%; 28.10/28.20 e 81.10/81.20 | [Enasarco](https://www.enasarco.it/2026/02/minimali-e-massimali-2026/), [FIRR](https://www.enasarco.it/faq-2/firr/) | Minimo già rispettato: occorre caso di conguaglio minimo, verificare AEC e calendario 2028. |
-| P0 | Reddito imponibile e svalutazione crediti | Ex 83 e 106 TUIR → artt. 92 e 115 TU redditi | [GU D.Lgs. 117/2026](https://www.gazzettaufficiale.it/atto/vediMenuHTML?atto.codiceRedazionale=26G00131&atto.dataPubblicazioneGazzetta=2026-07-03&tipoSerie=serie_generale&tipoVigenza=originario) | Raccordo didattico, non modifica a motore o scritture. |
+Situazione al 21/12/2026. I casi sono ambientati nel 2027. Tutte le percentuali e le soglie sono in `VARIANTI_PARAMETRI.md`, divise in tre gruppi: regole in vigore (33), valori 2026 da aggiornare (14), dati inventati per l'esercizio (14).
 
-Importi, conti e scadenze effettivi per ogni operazione sono in VARIANTI_CASI_19_64.md; valori configurabili in var-parametri.js. Verificare le fonti puntuali dove è presente un collegamento istituzionale generico.
+## 1. Decisioni
+
+| N. | Decisione | Che cosa c'è adesso | Proposta |
+|---|---|---|---|
+| 1 | Valori 2027 di INPS Gestione separata ed Enasarco/FIRR | Quelli del 2026: INPS 35,03 / 33,72 / 26,07%; Enasarco 17%, minimali 515 e 1.026, massimali 30.478 e 45.717 | Tenere i valori 2026 e sostituirli quando escono le circolari (di solito a febbraio) |
+| 2 | Causale INPS nel percorso di **Dicembre** (compenso dell'amministratore) | Il testo dice **C10** con aliquota 35,03%. Per chi non ha altra copertura la causale è **CXX**; C10 è per chi è già assicurato o pensionato (24%) | Correggere solo il testo in CXX: importi e passi non cambiano. Non toccato perché il percorso è vincolato |
+| 3 | Credito d'imposta per investimenti (caso 46) | 20% inventato, dichiarato come ipotesi | Tenerlo così, oppure scegliere un incentivo vero dopo l'approvazione della legge di bilancio |
+| 4 | Pulsante «Ricomincia esercitazione da zero» in **Aziende di servizi** | Porta all'azzeramento del gestionale di Dicembre, che da lì non c'entra. In Ragioneria avanzata è stato tolto | Toglierlo anche in Aziende di servizi |
+
+## 2. Legge di bilancio 2027: non applicata
+
+Al 21/12/2026 il disegno di legge (A.C. 3174-bis-A) era ancora alla Camera, con voto finale atteso il 22 dicembre e passaggio al Senato entro il 31. Nei casi non è stato usato niente. Da ricontrollare sul testo definitivo:
+
+| Misura nel disegno di legge | Casi interessati |
+|---|---|
+| Forfettari: soglia da 85.000 a 100.000 € per le imposte sui redditi, IVA ferma a 85.000 € | 6, 7, 8 e 18: gli importi non cambiano, solo eventuali spiegazioni sulla soglia |
+| Ritenuta sui pagamenti tra imprese (art. 35) | 14: la società di consulenza oggi è senza ritenuta |
+| Blocco delle compensazioni da 50.000 a 30.000 € di debiti a ruolo (art. 36) | 32: il caso non ha debiti a ruolo |
+| Auto elettriche o ibride degli agenti: 90% e tetto 35.000 € | 28: non cambia, l'auto è dell'azienda e non di un agente |
+| Omaggi e fringe benefit ai dipendenti: soglia 1.000 € | 42: l'auto si calcola a parte |
+
+## 3. Regole controllate sulle fonti
+
+| Tema | Regola usata | Fonte |
+|---|---|---|
+| Testi unici | IVA D.Lgs. 10/2026, redditi D.Lgs. 117/2026 (forfettari artt. 232-243), ritenute D.Lgs. 33/2025 artt. 38-39: dal 1° gennaio 2027. Codici N e TD invariati | Gazzetta Ufficiale, MEF |
+| Rivalsa INPS e cassa | La rivalsa 4% entra nella base della ritenuta, la cassa no. Forfettari: né IVA né ritenuta | D.Lgs. 33/2025 art. 38; L. 662/1996 |
+| Bollo | Dovuto sulle fatture N3.5; se riaddebitato resta fuori dalla base IVA e, per il professionista, è compenso | Agenzia Entrate, risposta 428/2022 |
+| Interessi del fido | Contati al 31 dicembre, esigibili dal 1° marzo; commissione massima 0,5% a trimestre | TUB artt. 117-bis e 120 |
+| Enasarco | Minimale dovuto se c'è almeno una provvigione nell'anno, per trimestri; l'integrazione è tutta dell'azienda | Enasarco 2026 |
+| Auto | IVA al 40% (deroga europea fino al 31/12/2028); costi al 20% con tetto 18.075,99 € | Testi unici IVA e redditi |
+| Auto al dipendente | 50% del costo ACI di 15.000 km, 20% plug-in, 10% elettrica | TU redditi, art. 53 |
+| Buoni pasto | Esenti fino a 10 € elettronici e 4 € cartacei | Legge di bilancio 2026 |
+| Credito IVA | Oltre 5.000 € in compensazione serve il visto; oltre 30.000 € di rimborso serve il visto e, nei casi a rischio, la garanzia. Soglie più alte con un buon punteggio ISA | Agenzia Entrate |
+| LIPE | Righi VP2-VP14; scadenze 31 maggio, 30 settembre, 30 novembre, fine febbraio | Agenzia Entrate |
+
+## 4. Semplificazioni dichiarate alle allieve
+
+- Il dazio del caso 44, la tariffa INAIL, il tasso del fido, la commissione POS e la ritenuta sul TFR sono dati del documento, non tariffe vere.
+- LIPE e dichiarazione IVA sono schemi per capire e riconciliare: non producono il file da inviare.
+- Nessun invio reale a SdI, Agenzia delle Entrate, INPS, INAIL o Enasarco.
+- Questo controllo non sostituisce il parere di un commercialista o di un consulente del lavoro.
