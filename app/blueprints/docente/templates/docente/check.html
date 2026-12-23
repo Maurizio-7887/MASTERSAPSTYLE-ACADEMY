@@ -5,6 +5,9 @@
 {% include "docente/_menu.html" %}
 <p><a class="msa-btn" href="{{ url_for('docente.premi', uid=u.id) }}">🏆 Master Rewards · Analisi e premi</a></p>
 <p><a href="{{ url_for('docente.allievo', uid=u.id) }}">← Scheda allievo</a> · <a href="{{ url_for('docente.monitoraggio', uid=u.id) }}">🔎 Avanzamento completo e note</a> · <a href="{{ url_for('docente.pulizia_cespiti', uid=u.id) }}">🧹 Pulizia cespiti</a></p>
+{% if uso %}<section class="msa-card" style="border-left:5px solid #1f7a4d">
+<p style="margin:0"><b>{{ 'Adesso sta usando' if uso.adesso else 'Ultimo programma usato' }}:</b> {{ uso.icona }} {{ uso.nome }} · {{ uso.titolo }}{% if uso.totale %} — fase {{ uso.posizione + 1 }} di {{ uso.totale }}: {{ uso.passo }}{% endif %} <span style="font-size:12px;color:#555">({{ ora_italiana(uso.quando) }})</span> <a href="#ck-esercizio">Vai al controllo ↓</a></p>
+<p style="margin:8px 0 0;font-size:13px"><a href="{{ url_for('monitoraggio_corsi.scheda', uid=u.id) }}">Tutti i suoi corsi</a>{% for v in altri if v.iniziato and v.titolo != uso.titolo %} · <a href="{{ v.check }}">{{ v.icona }} {{ v.titolo }}</a>{% endfor %}</p></section>{% endif %}
 <section class="msa-card">
 <h2>Executive Assistant — monitoraggio individuale</h2>
 {% if executive %}
@@ -32,7 +35,7 @@
 </section>
 <section class="msa-card">
 <h2>Esercizi guidati ERP</h2><h2>Monitoraggio questionari e lacune individuali</h2><p>Consulta tutte le prove, le risposte corrette ed errate e gli argomenti da recuperare, anche se non è stato aperto un esercizio ERP.</p><a class="msa-btn" href="{{ url_for('ragioneria_quiz.docente_allievo', uid=u.id) }}">Apri monitoraggio quiz e correzioni</a></section>
-<section class="msa-card">
+<section class="msa-card" id="ck-esercizio">
   {% if g %}
   <p><b>Esercizio:</b> {{ g.esercizio }} · <b>fermo al passo {{ g.posizione + 1 }}</b> di {{ g.totale }} (il più avanti raggiunto: {{ g.posizione_massima + 1 }}) ·
      guida aggiornata {{ ora_italiana(g.aggiornato) }}{% if lavoro %} · dati ERP salvati {{ ora_italiana(lavoro.aggiornato) }} (revisione {{ lavoro.rev }}){% endif %}</p>

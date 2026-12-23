@@ -294,10 +294,21 @@ def monitoraggio(uid):
 
 @bp.route("/allievo/<int:uid>/check")
 def check(uid):
-    """⚡ Check rapido: perché l'allievo è fermo a quel passo (stessi controlli del tutor sui dati salvati + diario). Solo lettura."""
+    """⚡ Check rapido: perché l'allievo è fermo a quel passo (stessi controlli del tutor sui dati salvati + diario). Solo lettura.
+
+    Senza ?esercizio= apre il programma che l'allievo sta usando adesso (o l'ultimo che ha usato), anche se è un altro sito."""
     u = _allievo(uid)
+    uso, altri = None, []
+    if not request.args.get("esercizio"):
+        from ..monitoraggio_corsi.servizi import righe as righe_monitoraggio
+        r = righe_monitoraggio(solo=uid)[0][0]
+        uso, altri = r["uso"], r["voci"]
+        if uso and not uso.get("esercizio"):
+            if not uso.get("chiave"):
+                flash("%s %s: %s · %s" % (u.nome, "adesso sta usando" if uso["adesso"] else "ha usato per ultimo", uso["nome"], uso["passo"]), "ok")
+            return redirect(uso["check"])
     guide = AvanzamentoGuida.query.filter_by(utente_id=uid).order_by(AvanzamentoGuida.aggiornato.desc()).all()
-    scelta = request.args.get("esercizio")
+    scelta = request.args.get("esercizio") or (uso or {}).get("esercizio")
     g = next((x for x in guide if x.esercizio == scelta), guide[0] if guide else None)
     if g and g.esercizio == "varianti-amministrazione":
         lavoro = StatoLavoro.query.filter_by(utente_id=uid, versione="lab-var").first()
@@ -319,7 +330,7 @@ def check(uid):
                     for e in eventi_guida]
     executive, executive_error = monitoraggio_executive(u.email)
     return render_template("docente/check.html", u=u, g=g, guide=guide, lavoro=lavoro, ck=ck, es=ck["esercizio"],
-                           executive=executive, executive_error=executive_error, eventi_guida=return_guida)
+                           executive=executive, executive_error=executive_error, eventi_guida=return_guida, uso=uso, altri=altri)
 
 
 def monitoraggio_executive(email):

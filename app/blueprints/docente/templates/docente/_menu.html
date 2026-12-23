@@ -1,5 +1,6 @@
 <div class="msa-pagine" style="margin:0 0 14px">
   <a href="{{ url_for('docente.pannello') }}" class="{{ 'attivo' if request.endpoint == 'docente.pannello' }}">Allievi e consegne</a>
+  <a href="{{ url_for('monitoraggio_corsi.elenco') }}" class="{{ 'attivo' if request.endpoint and request.endpoint.startswith('monitoraggio_corsi.') }}">📍 Monitoraggio allievi</a>
   <a href="{{ url_for('docente.iscritti') }}" class="{{ 'attivo' if request.endpoint == 'docente.iscritti' }}">Elenco iscritti</a>
   <a href="{{ url_for('docente.rfid_pannello') }}" class="{{ 'attivo' if request.endpoint == 'docente.rfid_pannello' }}">📡 Lavori RFID</a>
   <a href="{{ url_for('docente.varco_pannello') }}" class="{{ 'attivo' if request.endpoint == 'docente.varco_pannello' }}">🚛 Varco RFID operativo</a>

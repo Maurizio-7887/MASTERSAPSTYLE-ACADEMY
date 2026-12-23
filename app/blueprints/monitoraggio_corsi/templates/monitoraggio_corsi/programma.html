@@ -1,0 +1,17 @@
+{% extends "academy/base.html" %}
+{% import "monitoraggio_corsi/_pezzi.html" as m with context %}
+{% block titolo %}Check · {{ a.nome }}{% endblock %}
+{% block testa %}{{ m.stile() }}{% endblock %}
+{% block contenuto %}
+<h1>⚡ Check — {{ u.nome if u else a.nome }}</h1>
+{% include "docente/_menu.html" %}
+<p><a href="{{ url_for('monitoraggio_corsi.elenco') }}">← Monitoraggio allievi</a>{% if u %} · <a href="{{ url_for('monitoraggio_corsi.scheda', uid=u.id) }}">Tutti i corsi di {{ u.nome }}</a>{% else %} · <a href="{{ url_for('monitoraggio_corsi.collegamenti') }}">Collega a un allievo del portale</a>{% endif %}</p>
+{% if errore %}<div class="mo-avviso">{{ errore }} Mostro gli ultimi dati ricevuti.</div>{% endif %}
+<div class="msa-card"><p style="margin:0 0 8px"><b>{{ 'Adesso sta usando' if uso and uso.adesso else 'Programma' }}:</b> {{ icona }} {{ nome }}</p>
+<a class="msa-btn" style="margin:0" href="{{ voci[0].apri }}" target="_blank" rel="noopener">Apri {{ nome }} ↗</a>
+<p class="mo-piccolo" style="margin:8px 0 0">Si apre la pagina docente di quel programma: se non sei già entrato lì, ti chiede l'accesso.</p></div>
+{% for v in voci %}<section class="msa-card">{{ m.voce(v, aperta=loop.first) }}</section>{% endfor %}
+<section class="msa-card"><h2 style="margin-top:0">Ultime azioni</h2>
+{% if a.azioni %}<div class="msa-scroll"><table class="msa-tab"><thead><tr><th>Quando</th><th>Che cosa ha fatto</th></tr></thead><tbody>{% for x in a.azioni %}<tr><td style="white-space:nowrap">{{ ora_italiana(x.quando, '%d/%m %H:%M') }}</td><td>{{ x.testo }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p>Nessuna azione registrata da questo programma.</p>{% endif %}</section>
+{% endblock %}
