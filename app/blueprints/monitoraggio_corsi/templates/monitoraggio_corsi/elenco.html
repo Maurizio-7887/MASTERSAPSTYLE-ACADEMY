@@ -1,0 +1,45 @@
+{% extends "academy/base.html" %}
+{% import "monitoraggio_corsi/_pezzi.html" as m with context %}
+{% block titolo %}Monitoraggio allievi{% endblock %}
+{% block testa %}{{ m.stile() }}{% endblock %}
+{% block contenuto %}
+<h1>Monitoraggio allievi</h1>
+{% include "docente/_menu.html" %}
+<form class="msa-card mo-filtri" method="get">
+  <label>Cerca<input type="search" name="q" value="{{ f.q }}" placeholder="nome o email"></label>
+  <label>Programma<select name="programma"><option value="">Tutti</option>{% for k, v in NOMI.items() %}<option value="{{ k }}" {{ 'selected' if f.programma == k }}>{{ v }}</option>{% endfor %}</select></label>
+  <label>Corso abilitato<select name="corso"><option value="">Tutti</option>{% for k, v in CORSI.items() %}<option value="{{ k }}" {{ 'selected' if f.corso == k }}>{{ v }}</option>{% endfor %}</select></label>
+  <label>Classe<select name="classe"><option value="">Tutte</option>{% for c in classi %}<option {{ 'selected' if f.classe == c }}>{{ c }}</option>{% endfor %}</select></label>
+  <label>Stato<select name="stato"><option value="">Tutti</option>{% for k, v in STATI.items() %}<option value="{{ k }}" {{ 'selected' if f.stato == k }}>{{ v }}</option>{% endfor %}</select></label>
+  <label><input type="checkbox" name="disattivi" value="1" {{ 'checked' if f.disattivi }}> anche disattivati</label>
+  <button class="msa-btn" style="margin:0">Filtra</button>
+  <button class="msa-btn sec" style="margin:0" name="formato" value="csv">Scarica per Excel</button>
+</form>
+<div id="mo-corpo">
+{{ m.avvisi(dati) }}
+{% if da_collegare %}<div class="mo-avviso">Account degli altri programmi da abbinare a un allievo del portale: {{ da_collegare }}. <a href="{{ url_for('monitoraggio_corsi.collegamenti') }}">Controlla e collega</a></div>{% endif %}
+<div class="mo-kpi">{% for k, v in STATI.items() %}<a class="{{ 'scelto' if f.stato == k }}" href="{{ url_for('monitoraggio_corsi.elenco', stato=k) }}"><b>{{ conta[k] }}</b>{{ v }}</a>{% endfor %}</div>
+{% if righe %}
+<div class="msa-scroll"><table class="msa-tab mo-tab">
+<thead><tr><th>Allievo</th><th>Stato</th><th>Programma in uso</th><th>Dove è arrivato</th><th>Avanzamento</th><th>Altri corsi</th><th class="n">Ore totali</th><th></th></tr></thead>
+<tbody>{% for r in righe %}<tr style="{{ '' if r.attivo else 'opacity:.55' }}">
+<td><a href="{{ r.scheda }}"><b>{{ r.nome }}</b></a><div class="mo-piccolo">{{ r.classi | join(' · ') }}{% if not r.uid %} · solo {{ r.voci[0].nome }}{% endif %}</div></td>
+<td><span class="mo-stato {{ r.stato }}">{{ STATI[r.stato] }}</span><div class="mo-piccolo">{{ ora_italiana(r.ultima) if r.ultima else '' }}</div></td>
+{% if r.uso %}{% set v = r.uso %}
+<td data-t="Programma">{{ v.icona }} {{ v.nome }}<div class="mo-piccolo">{{ v.titolo }}</div></td>
+<td data-t="Fase">{% if v.totale %}Fase {{ v.posizione + 1 }} di {{ v.totale }}<div class="mo-piccolo">{{ v.passo }}</div>{% else %}{{ v.passo }}{% endif %}</td>
+<td>{% if v.totale %}{{ m.barra(v) }}<div class="mo-piccolo">{{ v.percento }}% · mancano {{ v.mancanti }} fasi</div>{% endif %}</td>
+{% else %}<td colspan="3" class="mo-piccolo">Nessun corso iniziato</td>{% endif %}
+<td class="mo-piccolo {{ 'vuota' if r.uso and r.voci|length < 2 }}">{% for v in r.voci if not (r.uso and v.titolo == r.uso.titolo and v.prog == r.uso.prog) %}<div>{{ v.icona }} {{ v.titolo }}: {% if v.totale %}{{ v.percento }}%{% else %}{{ v.passo|lower }}{% endif %}</div>{% endfor %}</td>
+<td class="n" data-t="Ore totali">{{ durata(r.secondi) }}</td>
+<td style="white-space:nowrap"><a class="msa-btn" style="margin:0" href="{{ r.check }}">⚡ Check</a></td>
+</tr>{% endfor %}</tbody></table></div>
+{% else %}<p>Nessun allievo con questi filtri.</p>{% endif %}
+</div>
+<p class="mo-piccolo">«Al lavoro adesso» = attività negli ultimi 5 minuti. La pagina si aggiorna da sola ogni minuto. Le ore sommano il tempo nel portale e negli altri programmi collegati; per Executive Assistant e Master Hospitality il conteggio parte dal giorno in cui è stato attivato questo monitoraggio.</p>
+<script>
+setInterval(function(){ if(document.hidden) return;
+  fetch(location.href,{credentials:'same-origin'}).then(function(r){return r.ok?r.text():null}).then(function(t){ if(!t) return;
+    var n=new DOMParser().parseFromString(t,'text/html').getElementById('mo-corpo'); if(n) document.getElementById('mo-corpo').replaceWith(n); }).catch(function(){}); },60000);
+</script>
+{% endblock %}

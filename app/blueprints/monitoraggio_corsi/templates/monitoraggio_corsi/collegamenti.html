@@ -1,0 +1,23 @@
+{% extends "academy/base.html" %}
+{% import "monitoraggio_corsi/_pezzi.html" as m with context %}
+{% block titolo %}Collega gli account{% endblock %}
+{% block testa %}{{ m.stile() }}{% endblock %}
+{% macro modulo(a, scelto, testo) %}<form method="post" style="display:flex;gap:8px;flex-wrap:wrap;margin:0"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<input type="hidden" name="programma" value="{{ a.prog }}"><input type="hidden" name="chiave" value="{{ a.chiave }}">
+<select name="utente" required aria-label="Allievo del portale per {{ a.nome }}" style="max-width:260px"><option value="">— scegli l'allievo —</option>
+{% for u in utenti %}<option value="{{ u.id }}" {{ 'selected' if scelto == u.id }}>{{ u.nome }} ({{ u.username }})</option>{% endfor %}
+<option value="separato">Tienilo separato</option><option value="auto">Torna all'abbinamento automatico</option></select><button class="msa-btn" style="margin:0">{{ testo }}</button></form>{% endmacro %}
+{% block contenuto %}
+<h1>Collega gli account degli allievi</h1>
+{% include "docente/_menu.html" %}
+<p><a href="{{ url_for('monitoraggio_corsi.elenco') }}">← Monitoraggio allievi</a></p>
+{{ m.avvisi(dati) }}
+<p>Gli altri programmi hanno accessi propri. Con la stessa email l'abbinamento è automatico; se è uguale solo il nome lo propongo e confermi tu.</p>
+<h2>Da collegare</h2>
+{% if liberi %}<div class="msa-scroll"><table class="msa-tab mo-tab"><thead><tr><th>Programma</th><th>Account</th><th>Allievo del portale</th></tr></thead><tbody>
+{% for a in liberi %}<tr><td>{{ NOMI[a.prog] }}</td><td><b>{{ a.nome }}</b><div class="mo-piccolo">{{ a.username or a.email }}{% if a.classe %} · {{ a.classe }}{% endif %}</div></td>
+<td>{% if a.proposta %}<div class="mo-piccolo">Stesso nome: {{ a.proposta.nome }}</div>{% elif a.separato %}<div class="mo-piccolo">Tenuto separato da te</div>{% endif %}{{ modulo(a, a.proposta.id if a.proposta else None, 'Conferma' if a.proposta else 'Collega') }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p>Tutti gli account ricevuti sono collegati.</p>{% endif %}
+{% if collegati %}<h2>Già collegati</h2><div class="msa-scroll"><table class="msa-tab mo-tab"><thead><tr><th>Allievo</th><th>Programma</th><th>Account</th><th>Cambia</th></tr></thead><tbody>
+{% for a in collegati %}<tr><td><b>{{ a.u.nome }}</b></td><td>{{ NOMI[a.prog] }}</td><td>{{ a.nome }}<div class="mo-piccolo">{{ a.username or a.email }} · {{ a.modo }}</div></td><td>{{ modulo(a, a.u.id, 'Cambia') }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% endblock %}

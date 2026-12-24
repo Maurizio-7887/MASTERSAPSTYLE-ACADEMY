@@ -11,12 +11,12 @@ body{margin:0;background:#eef2f6;font-family:"72","Segoe UI",system-ui,Arial,san
 
 </style></head><body>
 <main class="w5">
-<div class="w5-head"><a href="{{ url_for('portale.lezioni_magazzino', versione=versione) }}" style="color:#fff;font-weight:700">← Corso Magazziniere 5.0</a><div>Ferro &amp; Transenne Srl · Master Academy</div><h1>🚀 Magazzino 5.0 — le tecnologie del magazzino del futuro</h1>
+<div class="w5-head"><a href="{{ url_for('portale.lezioni_magazzino', versione=versione) }}" style="color:#fff;font-weight:700">← Torna alle quattro tappe del corso</a><div>Ferro &amp; Transenne Srl · Master Academy</div><h1>🚀 Magazzino 5.0 — tappa 3: laboratori specialistici e digitali</h1>
 <p>Simulatori in cui lavori davvero: prendi decisioni, puoi sbagliare, Virgilio ti spiega a destra passo per passo che cosa stai facendo e perché, e alla fine ricevi una valutazione su 100 punti.</p></div>
 <div class="w5-info"><b>Come si usa</b><ul>
 <li><b>Prima studia il testo</b> (① Studia il testo): spiega come funziona la tecnologia, con esempi e una verifica finale. <b>Poi</b> apri il simulatore (②) e metti in pratica.</li><li>Ogni pagina si apre in una nuova scheda: il portale resta aperto qui.</li>
 <li>Segui <b>Virgilio</b>, il tutor sulla destra: ti mostra il percorso, cosa stiamo facendo, che cosa fare ora (il campo da usare è contornato in oro), perché e che cosa succede dopo.</li>
-<li>Il lavoro si salva da solo in questo browser, con il tuo nome utente. Per consegnarlo al docente usa <b>«Esporta risultati JSON»</b> o <b>«Scarica relazione»</b>.</li>
+<li>Il lavoro dei sei simulatori si salva online nel tuo account. Riapri lo stesso simulatore per continuare; non devi esportare o caricare file.</li>
 <li>Questi simulatori non modificano il gestionale né le tue esercitazioni ERP.</li></ul></div>
 <div class="w5-info" style="border-left-color:#137c65">
   <h2 style="margin:0 0 7px">🧠 NUOVO · Warehouse 5.0 Decision Lab</h2>
@@ -30,7 +30,7 @@ body{margin:0;background:#eef2f6;font-family:"72","Segoe UI",system-ui,Arial,san
   </a>
 </div>
 <div class="w5-info" style="border-left-color:#3e809c">
- <h2 style="margin:0 0 7px">🦺 BLOCCO 3 · Sicurezza, EPAL e CMR/ADR — laboratorio ERP sperimentale</h2>
+ <h2 style="margin:0 0 7px">🦺 Sicurezza, EPAL e CMR/ADR — operazioni del simulatore avanzato</h2>
  <p>Registra controlli preoperativi, anomalie di sicurezza, passaggi di consegne e interscambi EPAL con vettori e DDT.
  Queste operazioni usano lo stato dell'azienda didattica: aprirle non cambia nulla finché non registri esplicitamente un evento.</p>
  <p style="display:flex;flex-wrap:wrap;gap:12px">
@@ -38,10 +38,10 @@ body{margin:0;background:#eef2f6;font-family:"72","Segoe UI",system-ui,Arial,san
  <a href="{{ url_for('erp_spedizione.imballi', versione=versione, w5_lab='epal') }}" style="padding:10px 16px;background:#156a83;color:white;border-radius:8px;font-weight:700">Interscambio pallet EPAL →</a>
  </p>
  <a href="{{ url_for('erp_spedizione.ddt', versione=versione, w5_lab='international') }}" style="padding:10px 16px;background:#156a83;color:white;border-radius:8px;font-weight:700">Spedizione internazionale CMR / ADR →</a>
- <p style="font-size:.87rem">Nota: il terzo blocco non è collegato automaticamente al nuovo Gennaio; serve una verifica finale di integrazione prima del merge.</p>
+ <p style="font-size:.87rem">Queste schermate sono utilizzate nella guida avanzata di Gennaio. Segui il tutor per registrare i documenti nel momento corretto.</p>
 </div>
 <div class="w5-info" style="border-left-color:#5b7397">
-  <h2 style="margin:0 0 7px">📋 BLOCCO 4 · Inventari ciclici, doppia conta e autorizzazioni</h2>
+  <h2 style="margin:0 0 7px">📋 Inventari ciclici, doppia conta e autorizzazioni — operazioni avanzate</h2>
   <p>Programma i controlli in base alla classe ABC, attiva il blocco delle ubicazioni, conta senza vedere le quantità teoriche,
   fai ricontare da un'altra persona e richiedi l'approvazione prima delle rettifiche LI20 e LI21.
   Il nuovo modulo utilizza il motore d'inventario già presente, senza duplicare i movimenti.</p>
@@ -49,10 +49,10 @@ body{margin:0;background:#eef2f6;font-family:"72","Segoe UI",system-ui,Arial,san
      style="display:inline-block;padding:10px 16px;background:#156a83;color:white;border-radius:8px;font-weight:700">
     Apri inventario ciclico supervisionato →
   </a>
-  <p style="font-size:.87rem">Laboratorio sperimentale, separato dalla guida Gennaio attiva. Non certifica ancora le operazioni al server.</p>
+  <p style="font-size:.87rem">Nella guida Gennaio V2 le operazioni sono verificate dal server. Segui il percorso del secondo simulatore.</p>
 </div>
 <div class="w5-info" style="border-left-color:#1b7a52">
-  <h2 style="margin:0 0 7px">🎓 BLOCCO 7 · Esame pratico finale</h2>
+  <h2 style="margin:0 0 7px">🎓 Dopo la tappa 4 · Esame pratico finale</h2>
   <p>Una giornata aziendale simulata nel gestionale vero: merce difforme, reso al fornitore, pallet danneggiato, ordine urgente,
   conta a rotazione, spedizione con EPAL e CMR. Il punteggio su 100 si misura da quello che registri, con bocciatura per errori di sicurezza.</p>
   <a href="{{ url_for('warehouse5.esame_pagina', versione=versione) }}"
@@ -62,11 +62,10 @@ body{margin:0;background:#eef2f6;font-family:"72","Segoe UI",system-ui,Arial,san
 </div>
 {% if preview_teacher %}
 <div class="w5-info" style="border-left-color:#ac7026">
-  <h2>🧪 BLOCCO 5 · Gennaio V2 — anteprima per docenti</h2>
-  <p>Guida sperimentale di <b>126 passi</b>: 82 del Gennaio originale e 44 nuovi distribuiti lungo le fasi.
-     Il primo avvio è stato sostituito da un controllo <b>senza azzeramento dell'azienda</b>.
-     La continuità del saldo reale Dicembre→Gennaio e le quantità degli ordini storici
-     devono ancora essere riconciliate. <strong>Non assegnare questa anteprima alle allieve.</strong></p>
+  <h2>🧪 Tappa 4 · Gennaio V2 — anteprima per docenti</h2>
+  <p>Guida di <b>126 passi</b>: 82 del Gennaio originale e 44 nuovi distribuiti lungo le fasi.
+     Il primo avvio verifica la continuità con Dicembre <b>senza azzeramento dell'azienda</b>.
+     L'anteprima è riservata al docente; l'accesso delle allieve resta regolato dai requisiti e dall'abilitazione del corso.</p>
   <a href="{{ url_for('erp_dati.avvio', versione=versione, esercizio_guida='magazziniere-5-v2') }}"
      style="display:inline-block;padding:10px 16px;background:#a86421;color:white;border-radius:8px;font-weight:700">
      Apri l'anteprima Gennaio V2 in uno spazio docente separato →

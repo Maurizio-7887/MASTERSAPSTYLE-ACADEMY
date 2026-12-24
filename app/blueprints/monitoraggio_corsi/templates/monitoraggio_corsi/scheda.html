@@ -1,0 +1,19 @@
+{% extends "academy/base.html" %}
+{% import "monitoraggio_corsi/_pezzi.html" as m with context %}
+{% block titolo %}Avanzamento · {{ r.nome }}{% endblock %}
+{% block testa %}{{ m.stile() }}{% endblock %}
+{% block contenuto %}
+<h1>{{ r.nome }} — tutti i corsi</h1>
+{% include "docente/_menu.html" %}
+<p><a href="{{ url_for('monitoraggio_corsi.elenco') }}">← Monitoraggio allievi</a> · <a href="{{ url_for('docente.allievo', uid=r.uid) }}">Scheda allievo</a> · <a href="{{ url_for('docente.monitoraggio', uid=r.uid) }}">Note sui passi del gestionale</a></p>
+{{ m.avvisi(dati) }}
+<div class="msa-card">
+<p style="margin:0"><span class="mo-stato {{ r.stato }}">{{ STATI[r.stato] }}</span> · ultima attività {{ ora_italiana(r.ultima) if r.ultima else 'mai' }} · ore totali {{ durata(r.secondi) }}</p>
+{% if r.uso %}<p><b>{{ 'Adesso sta usando' if r.uso.adesso else 'Ultimo programma usato' }}:</b> {{ r.uso.icona }} {{ r.uso.nome }} · {{ r.uso.titolo }}</p>{% endif %}
+<a class="msa-btn" href="{{ r.check }}">⚡ Check sul programma in uso</a>
+</div>
+{% for v in r.voci %}<section class="msa-card">{{ m.voce(v) }}
+<p style="margin:8px 0 0"><a href="{{ v.check }}">{{ '⚡ Check di questo corso' if v.iniziato else 'Vedi le abilitazioni' }}</a>{% if v.apri %} · <a href="{{ v.apri }}" target="_blank" rel="noopener">Apri il programma ↗</a>{% endif %}</p></section>
+{% else %}<p>Non ha ancora iniziato nessun corso.</p>{% endfor %}
+{% if r.corsi is none %}<p class="mo-piccolo">Non ha limiti di corso nel portale: può aprire tutti gli esercizi. Qui compaiono quelli iniziati.</p>{% endif %}
+{% endblock %}

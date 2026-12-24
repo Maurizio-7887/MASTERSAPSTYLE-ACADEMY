@@ -1,0 +1,173 @@
+/* Porta del corso. Nessuna regola sui moduli ERP o sulla guida. */
+.msa-corso-futuro {
+  background: radial-gradient(ellipse at 8% 2%, #193a55 0%, transparent 42%),
+    radial-gradient(ellipse at 100% 90%, #19214a 0%, transparent 45%), #07101f;
+  min-height: 100vh;
+  color: #f3f8ff;
+}
+.msa-corso-futuro .msa-shell {
+  background: #080f1c;
+  border-bottom: 1px solid #2b4562;
+}
+.msa-lessoni.msa-ingresso-futuro {
+  max-width: 1240px;
+  padding: clamp(20px, 3vw, 44px) clamp(14px, 4vw, 36px) 40px;
+  color: #f3f8ff;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  box-sizing: border-box;
+}
+.msa-futuro-intro {
+  position: relative;
+  padding-bottom: 21px;
+  max-width: 1050px;
+}
+.msa-futuro-intro h1 {
+  margin: 0 0 14px;
+  color: #f4f9ff;
+  font-size: clamp(2.4rem, 5vw, 4rem);
+  font-weight: 850;
+  line-height: 1.08;
+  letter-spacing: -.045em;
+  text-shadow: 0 0 36px #60b7ff38;
+}
+.msa-futuro-intro p {
+  margin: 8px 0;
+  color: #d3e2f2;
+  font-size: clamp(.95rem, 1.2vw, 1.04rem);
+  line-height: 1.6;
+}
+.msa-futuro-intro b { color: #9de7ff; }
+.msa-futuro-intro .msa-futuro-nota { font-size: .82rem; color: #b7c8db; }
+.msa-course-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.msa-ingresso-futuro .msa-course-tile {
+  --accent: #6fd8ff;
+  --aura: #289fea;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  min-width: 0;
+  min-height: 238px;
+  padding: 23px 24px;
+  border: 1px solid var(--accent);
+  border-radius: 20px;
+  box-sizing: border-box;
+  background: #101f35;
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 0 12px 30px #0005, 0 0 22px color-mix(in srgb, var(--aura) 24%, transparent);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.msa-ingresso-futuro .msa-course-tile::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 0 0 0 24%;
+  background: var(--art) center right / cover no-repeat;
+  transition: transform .3s ease;
+}
+.msa-ingresso-futuro .msa-course-tile::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #0b182c 0%, #0b182cf7 35%, #0b182cbb 60%, #0b182c36 100%),
+    linear-gradient(0deg, #07111fee, transparent 70%);
+  box-shadow: inset 0 0 40px color-mix(in srgb, var(--aura) 14%, transparent);
+}
+.msa-ingresso-futuro .msa-tile-study { --accent: #83dcff; --aura: #2694ff; }
+.msa-ingresso-futuro .msa-tile-study::before { background-position: right 34%; }
+.msa-ingresso-futuro .msa-tile-erp { --accent: #ffd18a; --aura: #e8a336; }
+.msa-ingresso-futuro .msa-tile-map { --accent: #9dece4; --aura: #29c7b9; }
+.msa-ingresso-futuro .msa-tile-advanced { --accent: #d8b8ff; --aura: #8d68e5; }
+.msa-ingresso-futuro .msa-course-tile:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 36px #0008, 0 0 28px color-mix(in srgb, var(--aura) 38%, transparent);
+}
+.msa-ingresso-futuro .msa-course-tile:hover::before { transform: scale(1.035); }
+.msa-ingresso-futuro .msa-course-tile:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+.msa-tile-content {
+  min-width: 0;
+  width: 74%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.msa-tile-numero {
+  color: var(--accent);
+  font: 800 2.25rem/1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .035em;
+  border-bottom: 2px solid var(--accent);
+  padding: 0 0 8px;
+  text-shadow: 0 0 24px var(--aura);
+}
+.msa-course-tile strong {
+  color: #fff;
+  font-size: clamp(1.35rem, 2.15vw, 1.8rem);
+  line-height: 1.15;
+  letter-spacing: -.025em;
+}
+.msa-tile-detail {
+  font-size: .94rem;
+  color: #e0eaf7;
+  line-height: 1.45;
+}
+.msa-tile-action {
+  margin-top: auto;
+  padding-top: 7px;
+  color: var(--accent);
+  font-size: .91rem;
+  font-weight: 780;
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+}
+.msa-tile-action [aria-hidden] {
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+.msa-tappa-rientro { margin: 0 0 14px; }
+.msa-lessoni .msa-tappa-rientro a {
+  display: inline-block;
+  padding: 10px 15px;
+  border: 1px solid #bccfe0;
+  border-radius: 8px;
+  background: #fff;
+  color: #123b63;
+  font-weight: 750;
+  text-decoration: none;
+}
+#mappa > h1, #magazzino-avanzato > h1 {
+  margin: 0 0 12px;
+  color: #123b63;
+  font-size: clamp(1.45rem, 3vw, 2rem);
+}
+@media (max-width: 760px) {
+  .msa-course-tiles { grid-template-columns: 1fr; gap: 16px; }
+  .msa-ingresso-futuro .msa-course-tile { padding: 20px; min-height: 226px; border-radius: 16px; }
+  .msa-tile-content { width: 86%; }
+  .msa-course-tile strong { font-size: 1.45rem; }
+  .msa-ingresso-futuro .msa-course-tile::after {
+    background: linear-gradient(90deg, #0b182c 0%, #0b182cf5 32%, #0b182cce 70%, #0b182c56 100%),
+      linear-gradient(0deg, #07111fee, transparent 70%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msa-course-tile, .msa-course-tile::before { transition: none !important; }
+  .msa-course-tile:hover, .msa-course-tile:hover::before { transform: none !important; }
+}

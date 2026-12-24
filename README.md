@@ -315,3 +315,9 @@ l'inserimento di nuovi passi.
 **Nota:** il salvataggio della posizione entra in funzione alla prima
 apertura della guida aggiornata; le attività storiche antecedenti vengono
 ricostruite al meglio dai dati e dai controlli esistenti.
+
+## Monitoraggio allievi e Check sul programma in uso
+- `/docente/monitoraggio/`: un allievo per riga con stato, programma in uso, fase, percentuale e ore; filtri e scarico per Excel. Codice in `app/blueprints/monitoraggio_corsi/`.
+- ⚡ Check senza `?esercizio=` apre il programma che l'allievo sta usando adesso (o l'ultimo usato).
+- Dati da Master Payroll, Master Hospitality ed Executive Assistant: `GET /api/monitoraggio-docente`, sola lettura. Variabile `MONITOR_API_KEY` (almeno 24 caratteri, uguale su tutti i servizi); per Executive basta la `EXECUTIVE_API_KEY` già presente. Indirizzi diversi dai predefiniti: `PAYROLL_URL`, `HOSPITALITY_URL`, `EXECUTIVE_URL`.
+- Tabella nuova `monitor_collegamento` (account ↔ allievo). Test: `python -m tests.test_monitoraggio_allievi`.
