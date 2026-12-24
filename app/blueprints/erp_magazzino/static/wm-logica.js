@@ -2021,6 +2021,12 @@ window.WM4 = (function () {
         if(!x.obs.affidabile)warn('attenzione',p.data,'Inventory Optimization',x.mat,'Storico insufficiente per una scorta di sicurezza statistica.','Usare solo fabbisogni documentati; ampliare lo storico','inventory');
       });
     }
+    var sop=sopProVersions().find(v=>v.stato==='approvata');
+    if(sop){
+      var corrente=false;try{corrente=sop.data===p.snapshot&&sop.firma===sopProSignature(sopProReport(sop.parametri));}catch(e){corrente=false;}
+      if(!corrente)warn('attenzione',p.data,'S&OP',sop.id,'Scenario approvato da aggiornare: fotografia o dati variati.','Ricalcolare e salvare una nuova versione','sop');
+      sop.criticita.filter(a=>a.mese>=p.data.slice(0,7)&&a.mese<=p.fine.slice(0,7)).forEach(a=>warn('critica',p.data,'S&OP',sop.id+' · '+a.mat,'Scenario approvato, mese '+a.mese+': '+a.testo,'Verificare il piano mensile e la capacità','sop'));
+    }
     var sev={critica:0,attenzione:1};allarmi=allarmi.filter(function(a){return a.data<=p.fine;}).sort(function(a,b){return sev[a.livello]-sev[b.livello]||a.data.localeCompare(b.data)||a.area.localeCompare(b.area)||a.rif.localeCompare(b.rif);});
     var fasiAgenda=['Ricevimento','Qualità QM','Reverse Logistics','Stoccaggio','Produzione · staging','Produzione','WMS','Picking','Packing','Spedizioni','Trasporto'];
     agenda.sort(function(a,b){return a.data.localeCompare(b.data)||fasiAgenda.indexOf(a.fase)-fasiAgenda.indexOf(b.fase)||(a.ora||'99:99').localeCompare(b.ora||'99:99')||a.rif.localeCompare(b.rif);});
@@ -2592,7 +2598,281 @@ window.WM4 = (function () {
       return {mat: m, um: S().materiali[m].um, w100: r2(somma(function () { return true; }) - viaggio - dep), viaggio: viaggio, d200: dep, contabile: r2(S().giacenze[m] || 0)};
     });
   }
-  return {sopReport,sopCheck,sopReset,sopMission,sopDraft,ioReport,ioPolicy,ioSave,ioCreateRda,creaPrelievoSQ,annullaSQ,uscitaSQ,entrataQM:entrataQM,rilascioQM:rilascioQM,scartoQM:scartoQM,reverseCasi:reverseCasi,reverseApri:reverseApri,reverseAutorizza:reverseAutorizza,reverseRisolvi:reverseRisolvi,reverseRicevi:reverseRicevi,reverseEntrata:reverseEntrata,reverseQualita:reverseQualita,reverseCredito:reverseCredito,reverseConsuntivo:reverseConsuntivo,reverseVerificaRiserva:reverseVerificaRiserva,reverseVerificaCredito:reverseVerificaCredito,monitorReverse:monitorReverse,configStaging:configStaging,salvaConfigStaging:salvaConfigStaging,monitorStaging:monitorStaging,assegnaStaging:assegnaStaging,rimuoviStaging:rimuoviStaging,pianoOndate:pianoOndate,rilasciaOndataPianificata:rilasciaOndataPianificata,prioritaAttiva:prioritaAttiva,configuraPriorita:configuraPriorita,impostaUrgenzaPicking:impostaUrgenzaPicking,monitorPrioritaPicking:monitorPrioritaPicking,codaCompiti:codaCompiti,regoleReintegro:regoleReintegro,salvaRegolaReintegro:salvaRegolaReintegro,rimuoviRegolaReintegro:rimuoviRegolaReintegro,proposteReintegro:proposteReintegro,creaReintegro:creaReintegro,controlTower:controlTower,confrontaTower:confrontaTower,economiaTower:economiaTower,simulaFlussi:simulaFlussi,statoFlussi:statoFlussi,produttivitaTurno:produttivitaTurno,geometriaUbic:geometriaUbic,tragitto:tragitto,tariffeLogistica:tariffeLogistica,salvaTariffeLogistica:salvaTariffeLogistica,stimaCompito:stimaCompito,simulaTragitti:simulaTragitti,applicaSequenzaTragitti:applicaSequenzaTragitti,costiLogistica:costiLogistica,indisponibilitaRisorse:indisponibilitaRisorse,programmaIndisponibilita:programmaIndisponibilita,revocaIndisponibilita:revocaIndisponibilita,CARRELLI:CARRELLI,ABILITAZIONI:ABILITAZIONI,pianiRisorse:pianiRisorse,pianoCompito:pianoCompito,requisitoCompito:requisitoCompito,pianificaCompito:pianificaCompito,propostaRisorse:propostaRisorse,pianificaAutomatico:pianificaAutomatico,avviaCompito:avviaCompito,annullaPiano:annullaPiano,monitorRisorse:monitorRisorse,YARD_POSTI:YARD_POSTI,BAIE_GR:BAIE_GR,visiteYard:visiteYard,prenotaInbound:prenotaInbound,registraOutbound:registraOutbound,ingressoYard:ingressoYard,attraccaInbound:attraccaInbound,liberaInbound:liberaInbound,annullaVisita:annullaVisita,uscitaYard:uscitaYard,monitorYard:monitorYard,verificaMigoYard:verificaMigoYard,registraMigoYard:registraMigoYard,verificaFinestraUscita:verificaFinestraUscita,visitaTrasporto:visitaTrasporto,verificaAttraccoOut:verificaAttraccoOut,attraccoOut:attraccoOut,rilascioOut:rilascioOut,TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
+  var SOP_PRO_METHODS=['auto','media3','esponenziale','trend','stagionale'];
+  function sopProMonth(d,n){var t=new Date(d.slice(0,7)+'-01T00:00:00Z');t.setUTCMonth(t.getUTCMonth()+n);return t.toISOString().slice(0,7);}
+  function sopProEnd(m){return ctGiorno(sopProMonth(m,1)+'-01',-1);}
+  function sopProParams(i){
+    richiesto();i=i||{};var data=oggi()>W().attivo?oggi():W().attivo,metodo=i.metodo||'auto';
+    if(!SOP_PRO_METHODS.includes(metodo))throw Error('Metodo previsionale non valido.');
+    var prodotto=String(i.prodotto||''),promoMese=String(i.promoMese||''),mesi=ioNumber(i.mesi??6,'Mesi completi futuri',1,12,true);
+    if(prodotto&&!['FERT','HAWA'].includes(S().materiali[prodotto]?.tipo))throw Error('La promozione richiede un articolo vendibile.');
+    if(promoMese&&(!/^\d{4}-\d{2}$/.test(promoMese)||!ioValidDate(promoMese+'-01')||promoMese<data.slice(0,7)||promoMese>sopProMonth(data,mesi)))throw Error('Mese promozione fuori orizzonte.');
+    var centro=String(i.centro||''),centri=[...new Set(Object.values(S().materiali).flatMap(m=>Object.keys(m.ore||{})))];
+    if(centro&&!centri.includes(centro))throw Error('Centro produttivo non valido.');
+    if(i.sabato!=null&&!['si','no'].includes(i.sabato)||i.acquisti!=null&&!['si','no'].includes(i.acquisti))throw Error('Scegli sì o no per calendario e acquisti simulati.');
+    return {data,mesi,metodo,scenario:ioNumber(i.scenario??100,'Scenario domanda %',0,300,false),alpha:ioNumber(i.alpha??0.3,'Alpha',0.05,1,false),prodotto,promoMese,promo:ioNumber(i.promo??100,'Promozione %',0,300,false),ore:ioNumber(i.ore??8,'Ore/giorno per centro',1,24,false),eff:ioNumber(i.eff??85,'Efficienza %',1,100,false),centro,extra:ioNumber(i.extra??0,'Ore aggiuntive per centro',0,16,false),sabato:i.sabato==='si'?'si':'no',acquisti:i.acquisti==='no'?'no':'si'};
+  }
+  function sopProHistory(data,mat,hist){
+    var first=S().avviato;if(!ioValidDate(first))return [];
+    var from=first.endsWith('-01')?first.slice(0,7):sopProMonth(first,1),last=sopProMonth(data,-1),lim=sopProMonth(data,-48);if(from<lim)from=lim;
+    var vals={};hist.filter(x=>x.mat===mat&&x.tipo==='601').forEach(x=>vals[x.data.slice(0,7)]=(vals[x.data.slice(0,7)]||0)+x.qta);
+    var out=[];for(var m=from;m<=last;m=sopProMonth(m,1))out.push({mese:m,qta:r2(vals[m]||0)});
+    return out;
+  }
+  // Nessun fitting sul mese di verifica. Stagionale moltiplicativo su 2 cicli annuali.
+  function sopProForecast(hist,metodo,step,alpha){
+    var n=hist.length,vals=hist.map(x=>x.qta);if(n<3||!vals.some(x=>x>0))return null;
+    if(metodo==='media3')return ioStats(vals.slice(-3)).media;
+    if(metodo==='esponenziale'){var level=vals[0];vals.slice(1).forEach(y=>level=alpha*y+(1-alpha)*level);return level;}
+    if(metodo==='trend'){
+      if(n<6)return null;var y=vals.slice(-6),mu=ioStats(y).media,xm=2.5;
+      var slope=ioSum(y.map((v,j)=>(j-xm)*(v-mu)))/ioSum(y.map((v,j)=>(j-xm)**2));
+      return Math.max(0,mu+slope*(5+step-xm));
+    }
+    if(metodo==='stagionale'){
+      if(n<24)return null;var base=hist.slice(-24),mean=ioStats(base.map(x=>x.qta)).media;if(mean<=0)return null;
+      var target=sopProMonth(hist[n-1].mese,step).slice(5),factor=ioStats(base.filter(x=>x.mese.slice(5)===target).map(x=>x.qta)).media/mean;
+      return ioStats(vals.slice(-12)).media*factor;
+    }
+    return null;
+  }
+  function sopProMetrics(rows){
+    var n=rows.length;if(!n)return {n:0,mae:null,rmse:null,wape:null,mape:null,bias:null};
+    var absolute=ioSum(rows,x=>Math.abs(x.forecast-x.actual)),actual=ioSum(rows,x=>x.actual),nz=rows.filter(x=>x.actual>0),signed=ioSum(rows,x=>x.forecast-x.actual);
+    return {n,mae:r2(absolute/n),rmse:r2(Math.sqrt(ioSum(rows,x=>(x.forecast-x.actual)**2)/n)),wape:actual?r2(absolute/actual*100):null,mape:nz.length?r2(ioSum(nz,x=>Math.abs(x.forecast-x.actual)/x.actual)/nz.length*100):null,bias:r2(signed/n),biasPct:actual?r2(signed/actual*100):null};
+  }
+  function sopProModel(hist,p){
+    var aliases=['media3','esponenziale','trend','stagionale'],n=hist.length,available=aliases.filter(k=>sopProForecast(hist,k,1,p.alpha)!=null);
+    // Stesso insieme di mesi di validazione per i modelli in gara.
+    // Una stagionalità con soli 24 mesi è disponibile manualmente ma non ha ancora
+    // un backtest con training di 24 mesi, perciò non gareggia in auto.
+    var compare=available.filter(k=>n>=(k==='stagionale'?27:k==='trend'?9:6));
+    var start=Math.max(n-6,...compare.map(k=>k==='stagionale'?24:k==='trend'?6:3)),tests={};
+    aliases.forEach(k=>{
+      var rows=[];
+      for(var j=Math.max(n-6,compare.includes(k)?start:k==='stagionale'?24:k==='trend'?6:3);j<n;j++){
+        var pred=sopProForecast(hist.slice(0,j),k,1,p.alpha);if(pred!=null)rows.push({mese:hist[j].mese,forecast:r2(pred),actual:hist[j].qta});
+      }
+      tests[k]={...sopProMetrics(rows),righe:rows,comparabile:compare.includes(k)&&rows.length>=3};
+    });
+    // Scarta le origini non condivise prima di confrontare gli errori.
+    var shared=compare.length?tests[compare[0]].righe.map(r=>r.mese).filter(m=>compare.every(k=>tests[k].righe.some(r=>r.mese===m))):[];
+    compare.forEach(k=>{var rows=tests[k].righe.filter(r=>shared.includes(r.mese));tests[k]={...sopProMetrics(rows),righe:rows,comparabile:rows.length>=3};});
+    var valid=compare.filter(k=>tests[k].comparabile).sort((a,b)=>(tests[a].wape??tests[a].mae)-(tests[b].wape??tests[b].mae)||aliases.indexOf(a)-aliases.indexOf(b));
+    var scelto=p.metodo==='auto'?(valid[0]||available[0]||null):available.includes(p.metodo)?p.metodo:available[0]||null;
+    return {scelto,richiesto:p.metodo,nota:!scelto?'Storico insufficiente (3 mesi completi con almeno una vendita)':p.metodo!=='auto'&&scelto!==p.metodo?'Metodo richiesto non stimabile; fallback '+scelto:p.metodo==='auto'&&!valid.length?'Storico limitato: metodo base, backtest comparabile insufficiente':'',tests,candidati:valid};
+  }
+  function sopProPeriods(p){
+    return Array.from({length:p.mesi+1},(_,j)=>{var mese=sopProMonth(p.data,j),da=j===0?p.data:mese+'-01',a=sopProEnd(mese),giorni=ioDays(da,a)+1,lavorativi=0;
+      for(var d=da;d<=a;d=ctGiorno(d,1)){var dow=new Date(d+'T00:00:00Z').getUTCDay();if(dow!==0&&(dow!==6||p.sabato==='si'))lavorativi++;}
+      return {mese,da,a,giorni,lavorativi,parziale:j===0,righe:{},centri:{},acquisti:[],produzione:[],avvisi:[]};});
+  }
+  // Anagrafica distinta: lo stesso componente singolo usato da PP/MM, eventuale
+  // semilavorato espanso ricorsivamente. Niente BOM artificiale se non documentata.
+  function sopProBom(mat){var m=S().materiali[mat]||{},c=m.comp||(m.ferro>0?{mat:'FERRO',q:m.ferro}:null);return c&&S().materiali[c.mat]&&Number(c.q)>0?{mat:c.mat,q:Number(c.q)}:null;}
+  function sopProRouting(mat,o){var m=S().materiali[mat]||{},snap=o?.piano?.par?.snapshot,ore=snap?.ore||m.ore||{},ks=Object.keys(ore);if(o?.fasi?.length&&o.fasi.every(c=>ks.includes(c)))ks=o.fasi.slice();return ks.length&&ks.every(c=>Number.isFinite(Number(ore[c]))&&ore[c]>0)?{ore,ks,setup:Math.max(0,Number(snap?.attrezzaggio??m.attrezzaggio)||0),centroSet:snap?.centroSet||ks[0]}:null;}
+  function sopProReport(i){
+    var p=sopProParams(i),s=S(),histDoc=ioDemandHistory(p.data),hist=histDoc.righe,periods=sopProPeriods(p),mats=Object.keys(s.materiali).sort(),sales=mats.filter(m=>['FERT','HAWA'].includes(s.materiali[m].tipo)),models={},trace=window.QM4?.trMonitor?.(p.data),tl=new Map((trace?.lotti||[]).map(l=>[JSON.stringify([l.mat,l.lotto]),l])),holds=window.QM4?.trHoldSet?.(),flows=ioFlows(p.data,tl,holds),pools={},stocks={},pending=[],jobs=[],warnings=[],uncredited={},allCenters=[...new Set(mats.flatMap(m=>Object.keys(s.materiali[m].ore||{})).concat((s.produzione||[]).flatMap(o=>sopProRouting(o.materiale,o)?.ks||[])))].sort(),lead={};
+    function alert(period,mat,testo,livello='attenzione',rif=''){var a={mese:period.mese,data:period.a,mat,testo,livello,rif};period.avvisi.push(a);warnings.push(a);}
+    function bucket(d){return ioValidDate(d)?(d<p.data?p.data.slice(0,7):d.slice(0,7)):p.data.slice(0,7);}
+    mats.forEach(mat=>{
+      var ip=ioPolicy(mat),obs=ioObserved(mat,ip,p.data,hist),st=ioStock(mat,p.data,ip,obs,tl,holds);
+      stocks[mat]=st;pools[mat]=st.coorti.map(x=>({...x}));lead[mat]=ioLead(mat,ip,p.data);
+      // I PP residui sono gestiti come lavori, non come arrivi automaticamente disponibili.
+      (flows.arr[mat]||[]).filter(a=>!a.fonte.startsWith('PP')).forEach(a=>{
+        var o=a.fonte==='ODA residuo'?(s.acquisti||[]).find(x=>String(x.numero)===a.rif):null;
+        if(o?.categoria==='L'&&(!o.componente||o.componente.q*a.qta>Math.max(0,(o.inviato||0)-(o.consumato||0)))){
+          (flows.unc[mat]=flows.unc[mat]||[]).push({...a,motivo:'Conto lavoro: componenti non ancora messi a disposizione; arrivo condizionato'});
+        }else pending.push({...a,mat,nuovo:false});
+      });
+    });
+    sales.forEach(mat=>{
+      var h=sopProHistory(p.data,mat,hist),model=sopProModel(h,p),actual=ctSum(hist.filter(x=>x.tipo==='601'&&x.mat===mat&&x.data.slice(0,7)===p.data.slice(0,7)),x=>x.qta);
+      var righe=periods.map((b,j)=>{
+        var base=model.scelto?sopProForecast(h,model.scelto,j+1,p.alpha):null,bonus=p.prodotto===mat&&p.promoMese===b.mese?p.promo/100:1,mult=p.scenario/100*bonus;
+        var forecast=base==null?null:Math.max(0,Math.round(base*mult)),cons=j===0?actual:0,residuo=forecast==null?null:Math.max(0,forecast-cons);
+        var firm=ctSum((flows.dem[mat]||[]).filter(x=>['LF aperta','OR residuo','OR residuo (credito bloccato)'].includes(x.fonte)&&bucket(x.data)===b.mese),x=>x.qta);
+        return {mese:b.mese,base:base==null?null:r2(base),forecast,consuntivoCorrente:cons,residuo,firm,domanda:Math.max(firm,residuo||0),nonImpegnata:Math.max(0,(residuo||0)-firm)};
+      });
+      var h24=h.slice(-24),mean=ioStats(h24.map(x=>x.qta)).media;
+      var fattoriStagionali=h24.length===24&&mean>0?Array.from({length:12},(_,j)=>{var mese=String(j+1).padStart(2,'0');return {mese,fattore:r2(ioStats(h24.filter(x=>x.mese.slice(5)===mese).map(x=>x.qta)).media/mean)};}):[];
+      models[mat]={mat,nome:s.materiali[mat].nome,storico:h,modello:model,righe,fattoriStagionali};
+    });
+    function qStock(mat){return r2(ioSum(pools[mat]||[],x=>x.qta));}
+    function consume(mat,q){var rest=q,coh=pools[mat];coh.sort((a,b)=>(a.scadenza||'9999-12-31').localeCompare(b.scadenza||'9999-12-31')||String(a.ingresso||'').localeCompare(String(b.ingresso||'')));
+      coh.forEach(x=>{var n=Math.min(rest,x.qta);rest=r2(rest-n);x.qta=r2(x.qta-n);});return r2(q-rest);}
+    function put(mat,q,d,scadenza){if(q>1e-9)pools[mat].push({qta:r2(q),ingresso:d,scadenza:scadenza||''});}
+    function ev(o,t,k){return ctSum((o.eventi||[]).filter(e=>e.tipo===t&&!e.stornato),e=>e[k]);}
+    var qm=s.qm?.operativi||{};
+    // Lavori PP ordinati per scadenza, con fabbisogno residuo e ore non confermate.
+    (s.produzione||[]).filter(o=>!o.teco&&!o.liquidazione&&o.qta>ev(o,'101','qta')).forEach(o=>{
+      var m=s.materiali[o.materiale];if(!m)return;
+      var rt=sopProRouting(o.materiale,o),cp=o.componente||sopProBom(o.materiale),remaining=r2(o.qta-ev(o,'101','qta')),ore={};
+      var valid=!!rt&&!!cp&&mats.includes(cp.mat)&&Number(cp.q)>0&&cp.mat!==o.materiale;
+      if(rt){
+        var legacy=ctSum((o.eventi||[]).filter(e=>e.tipo==='CO11N'&&!e.stornato&&!e.centro&&!e.fase),e=>e.ore),sum=ioSum(rt.ks,c=>Number(rt.ore[c]));
+        rt.ks.forEach((c,j)=>{
+          var spec=(o.eventi||[]).filter(e=>e.tipo==='CO11N'&&!e.stornato&&(e.centro||e.fase)===c);
+          var done=o.fasi?.includes(c)?ctSum(spec,e=>e.qta):null;
+          var lavoro=done==null?Number(rt.ore[c])*o.qta-ctSum(spec,e=>e.ore)-(sum?legacy*Number(rt.ore[c])/sum:0):Number(rt.ore[c])*Math.max(0,o.qta-done);
+          ore[c]=Math.max(0,r2(lavoro+(c===rt.centroSet?Math.max(0,rt.setup-ev(o,'CO11N','attrezzaggio')):0)));
+        });
+      }
+      jobs.push({rif:String(o.numero),mat:o.materiale,qta:remaining,due:ioValidDate(o.fine)?o.fine:null,start:ioValidDate(o.data)?o.data:p.data,ore,ks:rt?.ks||[],comp:cp?.mat||'',need:valid?Math.max(0,r2(o.qta*Number(cp.q)-ev(o,'261','kg'))):null,valid,materialePronto:false,finito:false});
+    });
+    jobs.sort((a,b)=>(a.due||p.data).localeCompare(b.due||p.data)||a.rif.localeCompare(b.rif));
+    var firmBack={},forecastBack={},depBack={};
+    mats.forEach(mat=>{firmBack[mat]=0;forecastBack[mat]=0;depBack[mat]=0;});
+    for(var b of periods){
+      mats.forEach(mat=>{var row={mat,mese:b.mese,iniziale:qStock(mat),arrivi:0,arriviSimulati:0,scaduti:0,firm:0,forecast:null,domanda:0,arretratoInizio:r2(firmBack[mat]+forecastBack[mat]),fabbisognoDipendente:0,consumoDipendente:0,arretratoDipendente:0,produzioneRichiesta:0,produzioneNuova:0,produzioneEsistente:0,produzioneCondizionata:0,acquistoProposto:0,servitoFirm:0,servitoForecast:0,nuovoArretratoFirm:0,arretrato:0,stockFinale:0};
+        b.righe[mat]=row;
+        pools[mat]=pools[mat].filter(x=>{if(x.scadenza&&x.scadenza<b.a){row.scaduti=r2(row.scaduti+x.qta);return false;}return x.qta>1e-9;});
+      });
+      allCenters.forEach(c=>{
+        var used=0;if(b.parziale)(s.produzione||[]).forEach(o=>{
+          var rt=sopProRouting(o.materiale,o);if(!rt||!rt.ks.includes(c))return;var sum=ioSum(rt.ks,k=>Number(rt.ore[k]));
+          (o.eventi||[]).filter(e=>e.tipo==='CO11N'&&!e.stornato&&e.data===p.data).forEach(e=>{
+            var k=e.centro||e.fase;if(k===c)used+=(e.ore||0)+(e.attrezzaggio||0);else if(!k)used+=(sum?(e.ore||0)*rt.ore[c]/sum:0)+(c===rt.centroSet?(e.attrezzaggio||0):0);
+          });
+        });
+        var cap=Math.max(0,r2(b.lavorativi*Math.min(24,p.ore+(c===p.centro?p.extra:0))*p.eff/100-used));
+        b.centri[c]={centro:c,capacita:cap,registrate:r2(used),richieste:0,allocate:0,esistente:0,nuovo:0,saturazione:null,overload:0};
+      });
+      function receipt(a){
+        var r=b.righe[a.mat];if(a.scadenza&&a.scadenza<b.a){r.scaduti=r2(r.scaduti+a.qta);return;}
+        put(a.mat,a.qta,a.data,a.scadenza);r[a.nuovo?'arriviSimulati':'arrivi']=r2(r[a.nuovo?'arriviSimulati':'arrivi']+a.qta);
+      }
+      pending.filter(a=>a.data<=b.a).forEach(receipt);pending=pending.filter(a=>a.data>b.a);
+      function requestBuy(mat,qty,motivo){
+        var row=b.righe[mat],ip=ioPolicy(mat),r=lead[mat],later=ctSum(pending.filter(a=>a.mat===mat),a=>a.qta),need=Math.max(0,r2(qty-later-(p.acquisti==='no'?(uncredited[mat]||0):0)));
+        if(need<=1e-9)return;
+        var q=Math.ceil(Math.max(ip.minimo,need)/ip.multiplo-1e-10)*ip.multiplo;
+        // Richiesta retrodatata al più presto alla fotografia corrente; lead giorni solari.
+        var rilascio=ctGiorno(b.a,-r.days);if(rilascio<p.data)rilascio=p.data;
+        var arrivo=ctGiorno(rilascio,r.days);
+        var pr={mat,qta:q,rilascio,arrivo,lead:r.days,fonte:r.fonte,motivo,simulato:p.acquisti==='si',valore:r2(q*(s.materiali[mat].std||0)),condizionato:!!qm[mat]||!!window.QM4?.trFefo?.(mat)};
+        b.acquisti.push(pr);row.acquistoProposto=r2(row.acquistoProposto+q);
+        if(p.acquisti==='si'){
+          var a={mat,qta:q,data:arrivo,nuovo:true,fonte:'Acquisto simulato',scadenza:''};if(arrivo<=b.a)receipt(a);else pending.push(a);
+        }else {uncredited[mat]=r2((uncredited[mat]||0)+q);alert(b,mat,'Acquisto non inserito negli arrivi (scenario senza nuovi acquisti).');}
+        if(arrivo>b.a)alert(b,mat,'Lead time incompatibile con il mese richiesto: arrivo '+arrivo+'.','critica');
+        if(pr.condizionato)alert(b,mat,'Nuovo acquisto solo ipotizzato utilizzabile dopo QM/FEFO; verificare tempi e conformità.');
+      }
+      function ensure(mat,total,motivo,stack=[]){
+        if(!mats.includes(mat)||total<=qStock(mat)+1e-9)return;
+        if(stack.includes(mat)){alert(b,mat,'Ciclo in distinta: pianificazione interrotta.','critica');return;}
+        var m=s.materiali[mat],row=b.righe[mat],lack=Math.max(0,r2(total-qStock(mat)));
+        if(['ROH','HAWA'].includes(m.tipo)){requestBuy(mat,lack,motivo);return;}
+        var rt=sopProRouting(mat),cp=sopProBom(mat);
+        if(!rt||!cp){alert(b,mat,'Distinta/ciclo non documentati: nessuna produzione inventata.','critica');return;}
+        // Un lavoro esistente non ancora versato non è scorta disponibile; non
+        // duplichiamo il suo residuo con nuovi ordini.
+        var existing=ctSum(jobs.filter(j=>j.mat===mat&&!j.finito),j=>j.qta),requested=Math.max(0,Math.ceil(lack-existing-1e-9));
+        if(!requested)return;
+        row.produzioneRichiesta=r2(row.produzioneRichiesta+requested);
+        rt.ks.forEach((c,j)=>b.centri[c].richieste=r2(b.centri[c].richieste+requested*rt.ore[c]+(j===0?rt.setup:0)));
+        var feasible=requested;
+        rt.ks.forEach((c,j)=>{var a=b.centri[c],free=Math.max(0,a.capacita-a.allocate-(j===0?rt.setup:0));feasible=Math.min(feasible,Math.floor(free/rt.ore[c]+1e-9));});
+        // Fabbisogno teorico espanso anche se il centro è saturo: suggerisce
+        // acquisti solo per quantità producibile nello scenario corrente.
+        b.righe[cp.mat].fabbisognoDipendente=r2(b.righe[cp.mat].fabbisognoDipendente+requested*cp.q);
+        if(feasible>0){
+          ensure(cp.mat,r2(feasible*cp.q),mat+' · distinta',stack.concat(mat));
+          feasible=Math.min(feasible,Math.floor(qStock(cp.mat)/cp.q+1e-9));
+          // La ricorsione può avere usato gli stessi centri.
+          rt.ks.forEach((c,j)=>{var a=b.centri[c],free=Math.max(0,a.capacita-a.allocate-(j===0?rt.setup:0));feasible=Math.min(feasible,Math.floor(free/rt.ore[c]+1e-9));});
+        }
+        if(feasible>0){
+          var used=consume(cp.mat,r2(feasible*cp.q));b.righe[cp.mat].consumoDipendente=r2(b.righe[cp.mat].consumoDipendente+used);
+          rt.ks.forEach((c,j)=>{var h=r2(feasible*rt.ore[c]+(j===0?rt.setup:0)),a=b.centri[c];a.allocate=r2(a.allocate+h);a.nuovo=r2(a.nuovo+h);});
+          row.produzioneNuova=r2(row.produzioneNuova+feasible);put(mat,feasible,b.a,'');
+        }
+        b.produzione.push({mat,rif:'Proposta',richiesta:requested,fattibile:feasible,componente:cp.mat,fabbisogno:r2(requested*cp.q),consumato:r2(feasible*cp.q),condizionato:!!qm[mat]||!!window.QM4?.trFefo?.(mat),motivo});
+        if(feasible<requested)alert(b,mat,'Produzione proposta '+requested+', fattibile '+feasible+' con materiali e capacità stimati.','critica');
+        if(feasible>0&&(qm[mat]||window.QM4?.trFefo?.(mat)))alert(b,mat,'Versamento nuovo ipotizzato conforme e utilizzabile dopo QM/FEFO.');
+      }
+      // Priorità alla produzione già ordinata; riserva materiale una sola volta.
+      jobs.filter(j=>!j.finito&&bucket(j.due)<=b.mese&&j.start<=b.a).forEach(j=>{
+        var row=b.righe[j.mat];
+        if(!j.valid){alert(b,j.mat,'Ordine PP '+j.rif+' con distinta o ciclo non validi: nessun versamento.','critica',j.rif);return;}
+        if(!j.due||j.due<p.data)alert(b,j.mat,'Ordine PP senza fine pianificata o già in ritardo: carico prioritario.','critica',j.rif);
+        j.ks.forEach(c=>b.centri[c].richieste=r2(b.centri[c].richieste+j.ore[c]));
+        if(!j.materialePronto&&j.need>0){
+          var cr=b.righe[j.comp];cr.fabbisognoDipendente=r2(cr.fabbisognoDipendente+j.need);
+          ensure(j.comp,j.need,'Componenti ordine PP '+j.rif,[j.mat]);
+          if(qStock(j.comp)+1e-9<j.need){alert(b,j.mat,'Ordine PP '+j.rif+' in attesa di '+r2(j.need-qStock(j.comp))+' '+j.comp+'.','critica',j.rif);return;}
+          cr.consumoDipendente=r2(cr.consumoDipendente+consume(j.comp,j.need));j.materialePronto=true;
+        }else j.materialePronto=true;
+        for(var c of j.ks){var z=b.centri[c],h=Math.min(j.ore[c],Math.max(0,r2(z.capacita-z.allocate)));z.allocate=r2(z.allocate+h);z.esistente=r2(z.esistente+h);j.ore[c]=r2(j.ore[c]-h);if(j.ore[c]>1e-9)break;}
+        if(j.ks.every(c=>j.ore[c]<=1e-9)){
+          j.finito=true;
+          // Esistente sotto QM/FEFO: nessun accredito prima dell'esito/scadenza,
+          // a differenza dei nuovi lotti ipotetici esplicitamente conformi.
+          var cond=qm[j.mat]?.origine==='04'||!!window.QM4?.trFefo?.(j.mat);
+          if(cond){row.produzioneCondizionata=r2(row.produzioneCondizionata+j.qta);alert(b,j.mat,'PP '+j.rif+' completabile, ma versamento utilizzabile subordinato a QM/FEFO.','attenzione',j.rif);}
+          else {row.produzioneEsistente=r2(row.produzioneEsistente+j.qta);put(j.mat,j.qta,b.a,'');}
+          b.produzione.push({mat:j.mat,rif:j.rif,richiesta:j.qta,fattibile:cond?0:j.qta,componente:j.comp,fabbisogno:j.need,consumato:j.need,condizionato:cond,motivo:'Ordine esistente completabile'});
+        }else alert(b,j.mat,'PP '+j.rif+' non completabile nel mese: ore residue trasferite al successivo.','critica',j.rif);
+      });
+      // Conto lavoro: materiale da inviare, non il consumo 543 già coperto dal terzista.
+      mats.forEach(mat=>{
+        var q=r2(depBack[mat]+ctSum((flows.dem[mat]||[]).filter(x=>x.fonte==='Componenti da inviare a terzista'&&bucket(x.data)===b.mese),x=>x.qta));if(q<=0)return;
+        var row=b.righe[mat];row.fabbisognoDipendente=r2(row.fabbisognoDipendente+q);ensure(mat,q,'Componenti conto lavoro');var used=consume(mat,q);row.consumoDipendente=r2(row.consumoDipendente+used);depBack[mat]=r2(q-used);
+        if(depBack[mat]>0)alert(b,mat,'Componenti conto lavoro non coperti: '+depBack[mat]+'.','critica');
+      });
+      sales.forEach(mat=>{var row=b.righe[mat],f=models[mat].righe.find(x=>x.mese===b.mese);row.firm=f.firm;row.forecast=f.residuo;row.domanda=f.domanda;});
+      // Prima tutti gli impegni cliente, poi domanda previsionale aggiuntiva.
+      sales.slice().sort((a,c)=>firmBack[c]+b.righe[c].firm-firmBack[a]-b.righe[a].firm||a.localeCompare(c)).forEach(mat=>{
+        var row=b.righe[mat],old=firmBack[mat],q=r2(old+row.firm);if(!q)return;
+        ensure(mat,q,'Ordini cliente / arretrato');var got=consume(mat,q);firmBack[mat]=r2(q-got);row.servitoFirm=got;row.nuovoArretratoFirm=r2(Math.max(0,row.firm-Math.max(0,got-old)));
+      });
+      sales.forEach(mat=>{
+        var row=b.righe[mat],q=r2(forecastBack[mat]+Math.max(0,row.domanda-row.firm));if(!q)return;
+        ensure(mat,q,'Domanda previsionale / arretrato');var got=consume(mat,q);forecastBack[mat]=r2(q-got);row.servitoForecast=got;
+      });
+      mats.forEach(mat=>{
+        var row=b.righe[mat];row.arretrato=r2(firmBack[mat]+forecastBack[mat]);row.arretratoDipendente=depBack[mat];row.stockFinale=qStock(mat);row.valoreFinale=r2(row.stockFinale*(s.materiali[mat].std||0));
+        if(row.arretrato>0)alert(b,mat,'Domanda non coperta: '+row.arretrato+' '+s.materiali[mat].um+' (di cui ordini cliente '+firmBack[mat]+').','critica');
+      });
+      Object.values(b.centri).forEach(c=>{c.saturazione=c.capacita?r2(c.richieste/c.capacita*100):c.richieste>0?null:0;c.overload=r2(Math.max(0,c.richieste-c.capacita));
+        if(c.overload>0)alert(b,c.centro,'Carico richiesto oltre capacità: '+c.overload+' ore.','critica');});
+      b.capitale=r2(ioSum(Object.values(b.righe),r=>r.valoreFinale));b.arretratoValore=r2(ioSum(Object.values(b.righe),r=>r.arretrato*(s.materiali[r.mat].std||0)));
+    }
+    var last=periods.at(-1),ordered=periods.flatMap(b=>b.acquisti),firmTot=ioSum(periods,b=>ioSum(sales,m=>b.righe[m].firm)),firmMiss=ioSum(periods,b=>ioSum(sales,m=>b.righe[m].nuovoArretratoFirm));
+    return {parametri:p,periodi:periods,modelli:models,stock:stocks,arriviIncerto:flows.unc,lead,ppResidui:jobs.filter(j=>!j.finito).map(j=>({rif:j.rif,mat:j.mat,qta:j.qta,ore:j.ore,need:j.materialePronto?0:j.need})),arriviOltre:pending,storniNonAbbinati:histDoc.storniNonAbbinati,avvisi:warnings,kpi:{firmTot:r2(firmTot),firmServizio:firmTot?r2((firmTot-firmMiss)/firmTot*100):null,arretratoValore:last.arretratoValore,capitaleFinale:last.capitale,capitaleMedio:r2(ioSum(periods,b=>b.capitale)/periods.length),valoreAcquisti:r2(ioSum(ordered,a=>a.valore)),ordiniAcquisto:ordered.length,bottleneck:periods.reduce((n,b)=>n+Object.values(b.centri).filter(c=>c.overload>0).length,0)}};
+  }
+  // Versioni decisionali S&OP. Nessuna scrittura / ordine operativo. Il forecast
+  // congelato confronta solo i mesi futuri completi con 601 dei mesi chiusi.
+  function sopProSignature(r){
+    var payload=JSON.stringify([r.parametri,r.periodi,r.modelli,r.stock,r.arriviIncerto,r.ppResidui,r.arriviOltre]);
+    // Impronta deterministica di revisione (non una firma crittografica).
+    var h=2166136261;for(var j=0;j<payload.length;j++){h^=payload.charCodeAt(j);h=Math.imul(h,16777619);}return (h>>>0).toString(16)+':'+payload.length;
+  }
+  function sopProVersions(){return W().sopProVersions||[];}
+  function sopProSave(i){
+    var nome=String(i.nome||'').trim(),nota=String(i.nota||'').trim();
+    if(!nome||nome.length>100||!nota||nota.length>500)throw Error('Indica nome scenario e motivazione (max 100/500 caratteri).');
+    var r=sopProReport(i),a=sopProVersions(),id='SOP-'+String(a.length+1).padStart(4,'0'),v={id,nome,nota,data:r.parametri.data,stato:'bozza',firma:sopProSignature(r),parametri:r.parametri,kpi:r.kpi,forecast:Object.values(r.modelli).flatMap(m=>m.righe.slice(1).filter(x=>x.forecast!=null).map(x=>({mat:m.mat,mese:x.mese,forecast:x.forecast,metodo:m.modello.scelto}))),criticita:r.avvisi.filter(x=>x.livello==='critica').map(x=>({data:x.data,mese:x.mese,mat:x.mat,testo:x.testo}))};
+    (W().sopProVersions=W().sopProVersions||[]).push(v);N().salva();return '<p>Versione '+id+' salvata in bozza. Previsioni congelate; nessun ordine generato.</p>';
+  }
+  function sopProApprove(i){
+    richiesto();var v=sopProVersions().find(x=>x.id===String(i.versione||'')),nota=String(i.nota||'').trim(),today=oggi()>W().attivo?oggi():W().attivo;
+    if(!v||v.stato!=='bozza'||!nota||nota.length>500||i.conferma!=='si')throw Error('Seleziona una bozza, motiva la decisione e conferma.');
+    if(v.data!==today)throw Error('Fotografia non più corrente: ricalcola e salva una nuova versione prima di approvare.');
+    if(v.firma!==sopProSignature(sopProReport(v.parametri)))throw Error('Dati variati dopo il salvataggio: ricalcola e salva una nuova versione.');
+    if(v.criticita.length&&i.accetta!=='si')throw Error('Sono presenti criticità: esplicita il compromesso prima di approvare.');
+    sopProVersions().filter(x=>x.stato==='approvata').forEach(x=>{x.stato='superata';x.superataDa=v.id;});
+    v.stato='approvata';v.approvazione={data:today,nota,criticitaAccettate:!!v.criticita.length};N().salva();return '<p>'+L.esc(v.id)+' approvata come scenario di pianificazione. Nessun movimento / ordine creato.</p>';
+  }
+  function sopProAccuracy(id){
+    richiesto();var v=sopProVersions().find(x=>x.id===String(id)),data=oggi()>W().attivo?oggi():W().attivo;
+    if(!v)throw Error('Versione non trovata.');
+    var hist=ioDemandHistory(data).righe.filter(x=>x.tipo==='601'),rows=v.forecast.filter(x=>x.mese<data.slice(0,7)&&x.mese>v.data.slice(0,7)).map(x=>({...x,actual:ctSum(hist.filter(h=>h.mat===x.mat&&h.data.slice(0,7)===x.mese),h=>h.qta)}));
+    var byMat=Object.keys(S().materiali).filter(m=>rows.some(x=>x.mat===m)).map(mat=>({mat,um:S().materiali[mat].um,...sopProMetrics(rows.filter(x=>x.mat===mat))}));
+    return {versione:v.id,data,righe:rows,materiali:byMat};
+  }
+
+  return {sopProReport,sopProVersions,sopProSave,sopProApprove,sopProAccuracy,sopReport,sopCheck,sopReset,sopMission,sopDraft,ioReport,ioPolicy,ioSave,ioCreateRda,creaPrelievoSQ,annullaSQ,uscitaSQ,entrataQM:entrataQM,rilascioQM:rilascioQM,scartoQM:scartoQM,reverseCasi:reverseCasi,reverseApri:reverseApri,reverseAutorizza:reverseAutorizza,reverseRisolvi:reverseRisolvi,reverseRicevi:reverseRicevi,reverseEntrata:reverseEntrata,reverseQualita:reverseQualita,reverseCredito:reverseCredito,reverseConsuntivo:reverseConsuntivo,reverseVerificaRiserva:reverseVerificaRiserva,reverseVerificaCredito:reverseVerificaCredito,monitorReverse:monitorReverse,configStaging:configStaging,salvaConfigStaging:salvaConfigStaging,monitorStaging:monitorStaging,assegnaStaging:assegnaStaging,rimuoviStaging:rimuoviStaging,pianoOndate:pianoOndate,rilasciaOndataPianificata:rilasciaOndataPianificata,prioritaAttiva:prioritaAttiva,configuraPriorita:configuraPriorita,impostaUrgenzaPicking:impostaUrgenzaPicking,monitorPrioritaPicking:monitorPrioritaPicking,codaCompiti:codaCompiti,regoleReintegro:regoleReintegro,salvaRegolaReintegro:salvaRegolaReintegro,rimuoviRegolaReintegro:rimuoviRegolaReintegro,proposteReintegro:proposteReintegro,creaReintegro:creaReintegro,controlTower:controlTower,confrontaTower:confrontaTower,economiaTower:economiaTower,simulaFlussi:simulaFlussi,statoFlussi:statoFlussi,produttivitaTurno:produttivitaTurno,geometriaUbic:geometriaUbic,tragitto:tragitto,tariffeLogistica:tariffeLogistica,salvaTariffeLogistica:salvaTariffeLogistica,stimaCompito:stimaCompito,simulaTragitti:simulaTragitti,applicaSequenzaTragitti:applicaSequenzaTragitti,costiLogistica:costiLogistica,indisponibilitaRisorse:indisponibilitaRisorse,programmaIndisponibilita:programmaIndisponibilita,revocaIndisponibilita:revocaIndisponibilita,CARRELLI:CARRELLI,ABILITAZIONI:ABILITAZIONI,pianiRisorse:pianiRisorse,pianoCompito:pianoCompito,requisitoCompito:requisitoCompito,pianificaCompito:pianificaCompito,propostaRisorse:propostaRisorse,pianificaAutomatico:pianificaAutomatico,avviaCompito:avviaCompito,annullaPiano:annullaPiano,monitorRisorse:monitorRisorse,YARD_POSTI:YARD_POSTI,BAIE_GR:BAIE_GR,visiteYard:visiteYard,prenotaInbound:prenotaInbound,registraOutbound:registraOutbound,ingressoYard:ingressoYard,attraccaInbound:attraccaInbound,liberaInbound:liberaInbound,annullaVisita:annullaVisita,uscitaYard:uscitaYard,monitorYard:monitorYard,verificaMigoYard:verificaMigoYard,registraMigoYard:registraMigoYard,verificaFinestraUscita:verificaFinestraUscita,visitaTrasporto:visitaTrasporto,verificaAttraccoOut:verificaAttraccoOut,attraccoOut:attraccoOut,rilascioOut:rilascioOut,TIPI: TIPI, TIPI_COMPITO: TIPI_COMPITO, UDC: UDC, DEPOSITI: DEPOSITI, trasferimenti: trasferimenti, statoTrasf: statoTrasf, creaTrasferimento: creaTrasferimento,
     inviaTerzista: inviaTerzista, consumaTerzista: consumaTerzista, spedisciTrasferimento: spedisciTrasferimento, riceviTrasferimento: riceviTrasferimento, fuoriSede: fuoriSede, inArrivoW100: inArrivoW100, perLuogo: perLuogo, attivo: attivo, attiva: attiva, entrata: entrata, creaPrelievo: creaPrelievo, creaPrelievoReso: creaPrelievoReso, frazionaUdc: frazionaUdc, accorpaUdc: accorpaUdc, udcRiconfezionabili: udcRiconfezionabili, compitiDi: compitiDi, statoPrelievo: statoPrelievo,
     pianoUscitaSpedizione: pianoUscitaSpedizione, uscitaSpedizione: uscitaSpedizione, approvvigiona: approvvigiona, consumaPSA: consumaPSA, trasferisci: trasferisci, conferma: conferma, letturaUdcValida: letturaUdcValida, residuoRecupero: residuoRecupero, recuperiPendenti: recuperiPendenti, recuperaPrelievo: recuperaPrelievo, annulla: annulla, quadratura: quadratura,
     entrataBloccata: entrataBloccata, blocca: blocca, annullaBlocco: annullaBlocco, sblocca: sblocca, rottama: rottama, bloccati: bloccati, bloccato: bloccato,
