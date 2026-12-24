@@ -64,5 +64,6 @@ jobs:
       - name: Commercial warehouse enrollment and laboratory routes
         if: always()
         run: |
+          node tests/esercizio-dicembre-wms.js
           python -m tests.test_corsi_privati
           python -m tests.test_integrativi_magazzino
