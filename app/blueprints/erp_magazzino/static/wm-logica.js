@@ -2021,6 +2021,12 @@ window.WM4 = (function () {
         if(!x.obs.affidabile)warn('attenzione',p.data,'Inventory Optimization',x.mat,'Storico insufficiente per una scorta di sicurezza statistica.','Usare solo fabbisogni documentati; ampliare lo storico','inventory');
       });
     }
+    var sop=sopProVersions().find(v=>v.stato==='approvata');
+    if(sop){
+      var corrente=false;try{corrente=sop.data===p.snapshot&&sop.firma===sopProSignature(sopProReport(sop.parametri));}catch(e){corrente=false;}
+      if(!corrente)warn('attenzione',p.data,'S&OP',sop.id,'Scenario approvato da aggiornare: fotografia o dati variati.','Ricalcolare e salvare una nuova versione','sop');
+      sop.criticita.filter(a=>a.mese>=p.data.slice(0,7)&&a.mese<=p.fine.slice(0,7)).forEach(a=>warn('critica',p.data,'S&OP',sop.id+' · '+a.mat,'Scenario approvato, mese '+a.mese+': '+a.testo,'Verificare il piano mensile e la capacità','sop'));
+    }
     var sev={critica:0,attenzione:1};allarmi=allarmi.filter(function(a){return a.data<=p.fine;}).sort(function(a,b){return sev[a.livello]-sev[b.livello]||a.data.localeCompare(b.data)||a.area.localeCompare(b.area)||a.rif.localeCompare(b.rif);});
     var fasiAgenda=['Ricevimento','Qualità QM','Reverse Logistics','Stoccaggio','Produzione · staging','Produzione','WMS','Picking','Packing','Spedizioni','Trasporto'];
     agenda.sort(function(a,b){return a.data.localeCompare(b.data)||fasiAgenda.indexOf(a.fase)-fasiAgenda.indexOf(b.fase)||(a.ora||'99:99').localeCompare(b.ora||'99:99')||a.rif.localeCompare(b.rif);});
