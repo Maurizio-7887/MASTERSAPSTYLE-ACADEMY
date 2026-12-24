@@ -67,22 +67,25 @@ for slug, target in {
 base = c.get(url).get_data(as_text=True)
 assert 'id="tile-lezioni"' in base and 'id="tile-mappa"' in base
 assert 'id="tile-lezioni" href="' + url + '?lezione=' + ordine[0] + '#lezioni"' in base
-assert 'id="mappa"' in base and 'id="lezioni"' not in base
+assert 'id="mappa"' not in base and 'id="lezioni"' not in base and 'data-simulatore=' not in base
 assert 'id="manuale-tecnico"' not in base and 'id="pratica"' not in base
 assert "Indice delle lezioni" not in base and "Domande per controllare" not in base
 assert base.count('id="apri-simulatore-erp"') == 1
-assert "semilavorati in corso (WIP)" in base and "Ordini clienti (SD)" in base
-mappa = base.split('<section id="mappa" class="mc">', 1)[1]
-assert "/s4/dati/" not in mappa, "la tile ERP non va duplicata nella mappa"
+mappa = c.get(url + "?tappa=3").get_data(as_text=True)
+assert 'id="mappa"' in mappa
+avanzato = c.get(url + "?tappa=4").get_data(as_text=True)
+assert 'href="/vuoto/s4/dati/?esercizio_guida=dicembre-magazzino' not in mappa, "il primo simulatore non va duplicato nella mappa"
+assert 'id="magazzino-avanzato"' in avanzato and 'esercizio_guida=magazziniere-5-v2' in avanzato, "il secondo simulatore ha un accesso distinto"
 # La tile apre la prima lezione in una pagina distinta, non scorre sotto il catalogo.
 first = c.get(f"{url}?lezione={ordine[0]}").get_data(as_text=True)
 assert 'id="lezioni"' in first and 'id="mappa"' not in first
+assert "semilavorati in corso (WIP)" in first and "Ordini clienti (SD)" in first
 assert 'id="torna-al-corso"' in first and 'id="pratica"' in first
 for target in ("/vuoto/int10-rfid/varco", "/vuoto/int11-regex/materiali/simulatore",
                "/vuoto/magazzino-5-0/robot", "/vuoto/magazzino-5-0/drone",
                "/vuoto/magazzino-5-0/picking", "/vuoto/magazzino-5-0/vision",
                "/vuoto/magazzino-5-0/yard", "/vuoto/magazzino-5-0/asrs"):
-    assert f'href="{target}"' not in base  # dalla mappa si arriva prima alla teoria
+    assert f'href="{target}"' not in base and f'href="{target}"' not in mappa  # dalla mappa si arriva prima alla teoria
 for old in ("firenze", "pistoia"):   # corso di Firenze chiuso: i vecchi indirizzi portano al corso unico, guida completa
     redirect = c.get(f"/vuoto/lezioni-magazzino/{old}?lezione=regex")
     assert redirect.status_code == 302 and url in redirect.location and "lezione=regex" in redirect.location
@@ -115,7 +118,8 @@ for nome, guida in (("unico.firenze", "dicembre-magazzino"),   # ex Firenze: seg
     login = client.post("/accesso", data={"username": nome, "password": "password-test-locale", "csrf": token})
     assert login.status_code == 302 and login.location.endswith(url), login.location
     home = client.get(url).get_data(as_text=True)
-    assert 'id="tile-lezioni"' in home and 'id="mappa"' in home and 'id="lezioni"' not in home
+    assert 'id="tile-lezioni"' in home and 'id="mappa"' not in home and 'id="lezioni"' not in home
+    assert client.get(url + "?tappa=3").status_code == 200 and client.get(url + "?tappa=4").status_code == 200
     for slug in ordine:
         page = client.get(f"{url}?lezione={slug}")
         assert page.status_code == 200 and lezioni[slug]["titolo"] in unescape(page.get_data(as_text=True))
@@ -156,7 +160,7 @@ class SchedeIntegrative(HTMLParser):
         if tag == "img" and src_path.endswith(".webp") and "/img/warehouse5/" in src_path:
             assert a.get("alt")
             self.images[src_path.rsplit("/", 1)[-1]] = a["src"]
-catalogo = SchedeIntegrative(c.get(url).get_data(as_text=True))
+catalogo = SchedeIntegrative(c.get(url + "?tappa=3").get_data(as_text=True))
 assert catalogo.cards == ["rfid", "regex", "control-tower", "sop"]
 for k in catalogo.cards:
     assert catalogo.links["teoria-" + k] == f"{url}?lezione={k}#lezioni"

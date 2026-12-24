@@ -5,7 +5,7 @@
     <a class="msa-logo" href="{{ url_for('portale.home') }}" title="MASTERSAPSTYLE Academy — pagina iniziale">MSA</a>
     <a class="msa-titolo" href="{{ url_for('portale.ingresso', versione=versione) if versione else url_for('portale.home') }}"><b>MASTERSAPSTYLE Academy</b>{% if not navigazione_corso_amministrazione and not navigazione_corso_controllo %} · Ferro &amp; Transenne S.r.l.{% endif %}</a>
     {% if versione %}
-      {% if navigazione_corso_amministrazione or navigazione_corso_controllo %}<a class="msa-home" href="{{ url_for('portale.ingresso', versione=versione) }}">Tutti i corsi</a>
+      {% if navigazione_corso_amministrazione or navigazione_corso_controllo or navigazione_corso_magazzino %}<a class="msa-home" href="{{ url_for('portale.ingresso', versione=versione) }}">Tutti i corsi</a>
       {% elif corso_selezionato in ['dicembre-wms', 'servizi-amministrazione', 'varianti-amministrazione'] %}<a class="msa-home" data-ritorno-amministrazione="1" href="{{ url_for('portale.amministrazione_5', versione=versione) }}">← Amministrazione 5.0</a>
       {% elif corso_selezionato == 'pianificazione-forecast' %}<a class="msa-home" data-ritorno-controllo="1" href="{{ url_for('portale.controllo_gestione_5', versione=versione) }}">← Controllo di Gestione 5.0</a>
       {% else %}<a class="msa-home" href="{{ url_for('portale.ingresso', versione=versione) }}">🏠 Launchpad</a>{% endif %}
@@ -24,7 +24,7 @@
     </span>
   </div>
 </header>
-{% if versione and not navigazione_corso_amministrazione and not navigazione_corso_controllo and (request.args.get('esercizio_guida') or session.get('guida_integrata')) not in ['firenze-30', 'magazziniere-5', 'dicembre-magazzino', 'dicembre-magazzino-30'] %}
+{% if versione and not navigazione_corso_magazzino and not navigazione_corso_amministrazione and not navigazione_corso_controllo and (request.args.get('esercizio_guida') or session.get('guida_integrata')) not in ['firenze-30', 'magazziniere-5', 'dicembre-magazzino', 'dicembre-magazzino-30'] %}
 {# classe "tabs": il modulo Fabbisogno del simulatore vi aggancia la sua voce (nascosta, il menu è già qui) #}
 <nav class="msa-attivita tabs" aria-label="{{ 'Moduli' if moduli is defined else 'Attività' }}">
   <div class="msa-riga">

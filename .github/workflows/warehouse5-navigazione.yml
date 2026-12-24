@@ -1,0 +1,41 @@
+name: Magazzino 5.0 - navigazione e anteprima
+on:
+  push:
+    branches: [feature/warehouse-5-navigazione-chatgpt, feature/warehouse-5-ingresso-futuro-chatgpt]
+    paths:
+      - 'app/blueprints/portale/**'
+      - 'app/blueprints/warehouse5/templates/**'
+      - 'app/static/css/warehouse5-ingresso.css'
+      - 'app/templates/simulatore/_shell.html'
+      - 'tests/test_magazzino_ingresso_futuro.py'
+      - 'tests/test_magazzino_navigazione.py'
+      - 'tests/browser_magazzino_navigazione.py'
+      - '.github/workflows/warehouse5-navigazione.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verifica:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: .
+      MSA_NAV_SCREEN_DIR: /tmp/msa-nav-preview
+      MASTER_WAREHOUSE_JAN_V2_ENABLE: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt pytest playwright
+      - run: python -m pytest -q tests/test_magazzino_ingresso_futuro.py tests/test_magazzino_navigazione.py tests/test_warehouse5_block8_activate.py
+      - run: python tests/test_magazzino_lezioni.py
+      - run: python tests/test_warehouse5.py
+      - run: python tests/test_tre_accessi_corsi.py
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/browser_magazzino_navigazione.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: anteprima-magazzino-PC-cellulare
+          path: /tmp/msa-nav-preview/*.png
+          if-no-files-found: warn

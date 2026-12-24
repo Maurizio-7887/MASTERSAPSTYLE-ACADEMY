@@ -23,7 +23,7 @@ for nome, frase in [("drone", "non può sapere"), ("robot", "AGV e AMR a confron
 assert c.get("/vuoto/magazzino-5-0/inesistente/studio").status_code == 404
 assert c.get("/vuoto/magazzino-5-0/inesistente").status_code == 404
 assert c.get("/non-esiste/magazzino-5-0").status_code == 404
-lz = c.get("/vuoto/magazziniere").get_data(as_text=True)
+lz = c.get("/vuoto/magazziniere?tappa=3").get_data(as_text=True)
 for k in ("picking", "vision", "yard", "asrs", "drone", "robot"):
     assert f'href="/vuoto/magazziniere?lezione={k}#lezioni"' in lz
     assert f'href="/vuoto/magazziniere?lezione={k}#pratica"' in lz
@@ -89,7 +89,7 @@ class Catalogo(HTMLParser):
             self.links[a["id"]] = a.get("href")
 
 attesi = ["picking", "vision", "yard", "asrs", "drone", "robot"]
-for pagina, prefix in (("/vuoto/magazziniere", "w5-"), ("/vuoto/magazzino-5-0", "")):
+for pagina, prefix in (("/vuoto/magazziniere?tappa=3", "w5-"), ("/vuoto/magazzino-5-0", "")):
     html = c.get(pagina).get_data(as_text=True)
     catalogo = Catalogo(html)
     assert catalogo.cards == attesi, (pagina, catalogo.cards)
