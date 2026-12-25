@@ -23,6 +23,8 @@ pay = [{"chiave": "7", "nome": "Bianchi Bea", "username": "bea.b", "email": "", 
        {"chiave": "8", "nome": "=Solo Payroll", "username": "solo", "email": "", "classe": "", "attivo": True, "ultima_attivita": None, "secondi": 0, "percorsi": [], "apri": "/x"}]
 exe = [{"chiave": "3", "nome": "Ada Rossi", "username": "", "email": "ADA@prova.it", "classe": "", "attivo": True, "ultima_attivita": iso(days=2), "secondi": 60,
         "percorsi": [{"codice": "executive", "titolo": "Executive", "posizione": 1, "totale": 15, "fatti": 1, "percento": 12, "passo": "Comunicazione"}], "apri": "/admin/utente/3"}]
+scm = [{"chiave": "5", "nome": "Nino Blu", "username": "", "email": "nino@scm.it", "classe": "", "attivo": True, "ultima_attivita": iso(days=1), "secondi": 120,
+        "percorsi": [{"codice": "ciclo-acquisti", "titolo": "Ciclo acquisti", "posizione": 4, "totale": 10, "fatti": 4, "percento": 40, "passo": "Trasporto internazionale"}], "apri": "/admin/studente/5"}]
 viste, giu = [], set()
 
 
@@ -31,7 +33,7 @@ class Finto(BaseHTTPRequestHandler):
         prog = self.path.split("/")[1]
         viste.append(self.path)
         ok = self.headers.get("X-Api-Key") == K
-        righe = {"p": pay, "e": exe}.get(prog, [])
+        righe = {"p": pay, "e": exe, "s": scm}.get(prog, [])
         uno = re.search(r"allievo=(\w+)", self.path)
         if uno:
             righe = [a for a in righe if a["chiave"] == uno.group(1)]
@@ -46,7 +48,7 @@ class Finto(BaseHTTPRequestHandler):
 srv = HTTPServer(("127.0.0.1", 0), Finto)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 base = f"http://127.0.0.1:{srv.server_port}"
-os.environ.update(MONITOR_API_KEY=K, PAYROLL_URL=base + "/p", EXECUTIVE_URL=base + "/e", HOSPITALITY_URL="http://127.0.0.1:9")
+os.environ.update(MONITOR_API_KEY=K, PAYROLL_URL=base + "/p", EXECUTIVE_URL=base + "/e", HOSPITALITY_URL="http://127.0.0.1:9", SUPPLYCHAIN_URL=base + "/s")
 
 with app.app_context():
     def nuovo(user, nome, email="", **k):
@@ -79,7 +81,7 @@ assert "Al lavoro adesso" in riga("Ada Rossi") and "Fase 5 di 8" in riga("Ada Ro
 assert "Executive: 12%" in riga("Ada Rossi")                 # stessa email, senza badare alle maiuscole
 assert "Fermo da più di 7 giorni" in riga("Ciro Verdi") and "Mai entrato" in riga("Dora Neri") and "mai aperto" in riga("Dora Neri")
 assert "Al lavoro adesso" in riga("Bianchi Bea")             # solo il nome è uguale: resta separata finché il docente non conferma
-assert "Master Hospitality: non risponde" in h and "allievo del portale: 2." in h
+assert "Master Hospitality: non risponde" in h and "allievo del portale: 3." in h
 
 r = c.get(f"/docente/allievo/{ada}/check")                   # Check = programma in uso
 assert r.status_code == 200 and '"esercizio": "s4-integrato"' in testo(r) and "Adesso sta usando" in testo(r)
@@ -115,6 +117,11 @@ assert nomi("/docente/monitoraggio/?stato=fermo") == ["Ciro Verdi"] and nomi("/d
 assert nomi("/docente/monitoraggio/?corso=ragioneria") == ["Dora Neri"] and nomi("/docente/monitoraggio/?classe=Firenze") == ["Bea Bianchi"]
 csv = testo(c.get("/docente/monitoraggio/?formato=csv"))
 assert "Bea Bianchi;bea;" in csv and "'=Solo Payroll" in csv and "\n=Solo" not in csv
+
+h = testo(c.get("/docente/monitoraggio/?programma=supplychain"))        # Supply Chain: chi non ha un account qui compare lo stesso
+assert "Nino Blu" in h and "Trasporto internazionale" in riga("Nino Blu", h) and "<b>Ada Rossi</b>" not in h
+h = testo(c.get("/docente/monitoraggio/programma/supplychain/5"))
+assert "Apri Supply Chain" in h and base + "/s/admin/studente/5" in h
 
 giu.add("p")                                                 # programma fermo: restano gli ultimi dati, con l'avviso
 for d in fonti._dati.values():

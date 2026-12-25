@@ -1,4 +1,4 @@
-"""Lettura degli altri programmi (Master Payroll, Master Hospitality, Executive Assistant).
+"""Lettura degli altri programmi (Master Payroll, Master Hospitality, Executive Assistant, Supply Chain).
 
 Solo lettura, da server a server, con la chiave MONITOR_API_KEY. Se un programma non risponde si mostrano gli ultimi
 dati ricevuti e un avviso chiaro: il pannello docente non si blocca mai.
@@ -13,6 +13,7 @@ PROGRAMMI = {
     "executive": {"nome": "Executive Assistant", "icona": "🗂️", "var": "EXECUTIVE_URL", "url": "https://web-production-d641f.up.railway.app"},
     "payroll": {"nome": "Master Payroll", "icona": "💶", "var": "PAYROLL_URL", "url": "https://masterpayroll-academy-production.up.railway.app"},
     "hospitality": {"nome": "Master Hospitality", "icona": "🏨", "var": "HOSPITALITY_URL", "url": "https://web-production-c8d41.up.railway.app"},
+    "supplychain": {"nome": "Supply Chain", "icona": "🚚", "var": "SUPPLYCHAIN_URL", "url": "https://web-production-15943.up.railway.app"},
 }
 VALIDITA = 30          # secondi: oltre, si richiedono i dati nuovi
 ATTESA = (3, 8)        # secondi per collegarsi / per avere la risposta
