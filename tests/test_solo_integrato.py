@@ -7,6 +7,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from flask import url_for
 from tests._client import app, docente
+from tests._prerequisiti import prepara
 from app.pagine import MODULI, LABORATORI, MODULI_ARCHIVIO
 
 class Links(HTMLParser):
@@ -101,6 +102,7 @@ assert 'value="erp-ft"' in html
 assert 'value="vuoto"' not in html and 'value="lab-hmlv"' not in html
 assert 's4-magazzino' in html and 'guidato-dic-2026' not in html
 
+prepara('lab-erp-finale.json')
 fixture = Path(__file__).parent / 'lab-erp-finale.json'
 stato = fixture.read_text()
 sync = config(a.get('/vuoto/').get_data(as_text=True), 'MSA_SYNC')

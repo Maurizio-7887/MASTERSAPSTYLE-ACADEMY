@@ -8,7 +8,7 @@ Poi controlla che le operazioni 2027 aggiungano controlli soltanto in coda, senz
 Esecuzione: python3 -m tests.test_report_2027_invariato
 """
 import copy
-import importlib.util
+import importlib
 import json
 import subprocess
 import sys
@@ -22,12 +22,16 @@ from app.esercizi import attesi_esercizio  # noqa: E402
 
 def esercizi_di_prima():
     rif = "origin/main" if subprocess.run(["git", "rev-parse", "-q", "--verify", "origin/main"], cwd=ROOT, capture_output=True).returncode == 0 else "main"
-    sorgente = subprocess.run(["git", "show", rif + ":app/esercizi.py"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
-    tmp = Path(tempfile.mkdtemp(prefix="msa-esercizi-prima-")) / "esercizi_prima.py"
-    tmp.write_text(sorgente, encoding="utf-8")
-    spec = importlib.util.spec_from_file_location("esercizi_prima", tmp)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
+    # il modulo di prima con i file che legge, in un pacchetto a sé: gli import relativi restano sulla versione di prima
+    radice = Path(tempfile.mkdtemp(prefix="msa-esercizi-prima-"))
+    for f in ("app/esercizi.py", "app/varianti_attesi.py", "app/blueprints/varianti/attesi.json"):
+        dest = radice / f.replace("app/", "app_prima/", 1)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(subprocess.run(["git", "show", rif + ":" + f], cwd=ROOT, capture_output=True, check=True).stdout)
+    (radice / "app_prima" / "__init__.py").write_text("", encoding="utf-8")
+    sys.path.insert(0, str(radice))
+    mod = importlib.import_module("app_prima.esercizi")
+    assert Path(mod.__file__).is_relative_to(radice), mod.__file__
     return mod.attesi_esercizio
 
 

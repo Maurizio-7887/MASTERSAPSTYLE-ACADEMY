@@ -9,10 +9,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tests._client import app, csrf, docente, entra  # noqa: E402
+from tests._prerequisiti import ORIGINE, prepara  # noqa: E402
 
 from app.blueprints.sincronia import registra_battito  # noqa: E402
 from app.db import Consegna, Sessione, Utente, adesso, db  # noqa: E402
 
+prepara(*ORIGINE)
 FINALE = json.loads((Path(__file__).parent / "stato-finale.json").read_text(encoding="utf-8"))["stato"]
 errori, passi = [], 0
 
