@@ -121,7 +121,7 @@ MODULI_MAG = [
          ("INT04", "Picking e packing"), ("INT05", "Caricamento e trasporti"), ("INT06", "Pianificazione delle scorte"),
          ("INT07", "Sicurezza del magazzino"), ("INT08", "Dashboard e KPI"), ("INT09", "Prova pratica finale"))]),
     ("Scorte, previsioni, KPI e lean · MasterSupplyChain Academy", 36.5,
-     "I 16 moduli del percorso «Magazzino e Magazziniere 5.0» sulla piattaforma MasterSupplyChain: scorte e riordino, ricevimento, "
+     "I 18 moduli del percorso «Magazzino e Magazziniere 5.0» sulla piattaforma MasterSupplyChain: scorte e riordino, ricevimento, "
      "magazzino operativo, trasporti, resi, KPI, finanza, previsioni, tecnologie, sostenibilità, lean e rischio, con quiz ed esercitazioni.",
      [], []),
 ]
@@ -140,7 +140,7 @@ CORSI = {
         "gratis": ["valorizzazione", "dove-merce", "inventario-differenze"],
         "scm": True,
         "sottotitolo": "Un mese nel magazzino di Ferro & Transenne in quattro unità (contabilità di magazzino, inventari, WMS e spedizioni, "
-                       "innovazione 5.0 con il laboratorio RFID & Smart Warehouse), sei simulatori del Magazzino 5.0 con il tutor Virgilio e i 16 moduli "
+                       "innovazione 5.0 con il laboratorio RFID & Smart Warehouse), sei simulatori del Magazzino 5.0 con il tutor Virgilio e i 18 moduli "
                        "di scorte, KPI e lean della MasterSupplyChain Academy.",
     },
 }
