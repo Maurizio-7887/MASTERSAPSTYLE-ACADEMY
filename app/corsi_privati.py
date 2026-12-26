@@ -4,6 +4,8 @@ Una sola fonte per ore, moduli, lezioni collegate («Che situazione hai?») e ap
 L'esame unisce teoria (domande estratte) e pratica: il confronto automatico del lavoro salvato nel sistema
 integrato con i numeri attesi dell'esercizio guidato del corso (esercizi.ESERCIZI).
 """
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from .blueprints.formazione.wms_testi import VERIFICA
 
 # modulo: (titolo, ore, contenuti, lezioni «Che situazione hai?», app del simulatore [(endpoint, etichetta)])
@@ -126,6 +128,24 @@ MODULI_MAG = [
      [], []),
 ]
 
+FINE_LANCIO = date(2026, 12, 31)      # come sul sito (listino_executive.py): dal giorno dopo vale il prezzo pieno
+
+
+def _oggi():
+    return datetime.now(ZoneInfo("Europe/Rome")).date()
+
+
+class _Corso(dict):
+    """Scheda del corso: «prezzo» è quello di oggi, «prezzo_pieno» (barrato) c'è solo durante il lancio."""
+    def __getitem__(self, chiave):
+        if _oggi() > FINE_LANCIO:
+            if chiave == "prezzo":
+                return super().__getitem__("prezzo_pieno")
+            if chiave == "prezzo_pieno":
+                return None
+        return super().__getitem__(chiave)
+
+
 CORSI = {
     "erp": {
         "titolo": "Master ERP Enterprise: dal ciclo attivo alla produzione", "breve": "Master ERP Enterprise", "prefisso": "ERP",
@@ -144,6 +164,7 @@ CORSI = {
                        "di scorte, KPI e lean della MasterSupplyChain Academy.",
     },
 }
+CORSI = {_k: _Corso(_v) for _k, _v in CORSI.items()}
 for _c in CORSI.values():
     _c["ore"] = sum(m[1] for m in _c["moduli"])
 
