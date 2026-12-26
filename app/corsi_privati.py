@@ -120,7 +120,7 @@ MODULI_MAG = [
          ("INT01", "Organizzazione del magazzino fisico"), ("INT02", "Barcode, lotti e scadenze"), ("INT03", "Stoccaggio WMS"),
          ("INT04", "Picking e packing"), ("INT05", "Caricamento e trasporti"), ("INT06", "Pianificazione delle scorte"),
          ("INT07", "Sicurezza del magazzino"), ("INT08", "Dashboard e KPI"), ("INT09", "Prova pratica finale"))]),
-    ("Scorte, previsioni, KPI e lean · MasterSupplyChain Academy", 36.5,
+    ("Scorte, previsioni, KPI e lean · MasterSupplyChain Academy", 44.5,
      "I 18 moduli del percorso «Magazzino e Magazziniere 5.0» sulla piattaforma MasterSupplyChain: scorte e riordino, ricevimento, "
      "magazzino operativo, trasporti, resi, KPI, finanza, previsioni, tecnologie, sostenibilità, lean e rischio, con quiz ed esercitazioni.",
      [], []),

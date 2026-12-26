@@ -2,7 +2,7 @@ from tests._client import app, docente, csrf
 from app.db import db, Utente, Iscrizione
 from app.corsi_privati import CORSI
 
-assert CORSI["magazzino"]["ore"] == 106
+assert CORSI["magazzino"]["ore"] == 114
 base = "/corsi/magazzino/laboratori/"
 anon = app.test_client()
 d = docente()
@@ -58,5 +58,5 @@ p = d.get("/docente/laboratori-magazzino").get_data(as_text=True)
 assert "3/8 passi" in p and "Prova &lt;/script&gt; relazione" in p
 assert a.get("/docente/laboratori-magazzino").status_code in (302, 403)
 pub = anon.get("/corsi/magazzino").get_data(as_text=True)
-assert "106 ore" in pub and "REGEX" in pub and "marchio degli" not in pub
+assert "114 ore" in pub and "REGEX" in pub and "marchio degli" not in pub
 print("INT01-09: accessi, salvataggio online e pannello docente OK")
