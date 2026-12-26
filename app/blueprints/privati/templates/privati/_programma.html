@@ -6,14 +6,11 @@
     <h3 style="margin:6px 0">{{ m[0] }}</h3>
     <p style="font-size:13px;margin:0 0 8px">{{ m[2] }}</p>
     {% if links %}
-      {% if slug == 'magazzino' and m[0][:3] == 'INT' %}
-        <div style="font-size:13px">🧪 {% if not prova %}<a href="{{ url_for('privati.laboratorio_integrativo', nome=m[0][:5]|lower) }}" target="_blank" rel="noopener">Apri il laboratorio</a>{% else %}🔒 Laboratorio riservato agli iscritti{% endif %}</div>
-      {% endif %}
       {% for s in m[3] %}{% set aperta = (not prova) or (s in c.gratis) %}
         <div style="font-size:13px">🎓 {% if aperta %}<a href="{{ url_for('formazione.' ~ s.replace('-', '_'), versione='vuoto') }}">{{ caso_titolo(s) }}</a>{% else %}<span title="Si apre con l'iscrizione">🔒 {{ caso_titolo(s) }}</span>{% endif %}</div>
       {% endfor %}
       {% for x in m[4] %}{% set ep, et = x[0], x[1] %}
-        <div style="font-size:13px">🖥️ {% if not prova %}<a href="{{ url_for(ep, versione='vuoto', esercizio_guida=x[2]) if x|length > 2 else url_for(ep, versione='vuoto') }}">{{ et }}</a>{% else %}<span title="Si apre con l'iscrizione">🔒 {{ et }}</span>{% endif %}</div>
+        <div style="font-size:13px">🖥️ {% if not prova %}<a href="{% if x|length > 3 %}{{ url_for(ep, **(x[3] if ep.startswith('privati.') else dict(x[3], versione='vuoto'))) }}{% elif x|length > 2 %}{{ url_for(ep, versione='vuoto', esercizio_guida=x[2]) }}{% else %}{{ url_for(ep, versione='vuoto') }}{% endif %}">{{ et }}</a>{% else %}<span title="Si apre con l'iscrizione">🔒 {{ et }}</span>{% endif %}</div>
       {% endfor %}
       {% if c.scm and loop.last %}<div style="font-size:13px">🔗 {% if not prova %}<a href="{{ scm_url }}" target="_blank" rel="noopener">MasterSupplyChain Academy</a>{% if isc and isc.codice_scm %} · codice di attivazione <b>{{ isc.codice_scm }}</b>{% else %} · il codice di attivazione arriva dal docente{% endif %}{% else %}🔒 MasterSupplyChain Academy{% endif %}</div>{% endif %}
     {% else %}
@@ -21,11 +18,11 @@
     {% endif %}
   </div>
 {% endfor %}
-{% if slug == 'magazzino' %}
+{% if slug == 'magazzino' and links %}
   <div class="msa-card" style="text-align:left">
     <div class="l">Magazzino 5.0 · simulatori</div>
-    <h3 style="margin:6px 0">Piazzale, picking, visione, droni e robot</h3>
-    <p style="font-size:13px;margin:0 0 8px">Yard Management, Smart Picking, Vision Control, inventario con droni e robot AMR/AGV: per ognuno prima il testo da studiare, poi il simulatore con il tutor Virgilio e la valutazione su 100.</p>
+    <h3 style="margin:6px 0">Tutti i simulatori in una pagina</h3>
+    <p style="font-size:13px;margin:0 0 8px">Per ognuno prima il testo da studiare, poi il simulatore con il tutor Virgilio e la valutazione su 100.</p>
     {% if links %}<div style="font-size:13px">🚀 {% if not prova %}<a id="privati-magazzino-5-0" href="{{ url_for('warehouse5.indice', versione='vuoto') }}" target="_blank" rel="noopener">Apri i simulatori Magazzino 5.0</a>{% else %}🔒 Simulatori riservati agli iscritti{% endif %}</div>{% endif %}
   </div>
 {% endif %}

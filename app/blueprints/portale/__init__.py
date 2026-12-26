@@ -521,6 +521,20 @@ def _salva_stato_lab(slot, leggi, maxlen):
     return {"ok": True, "inviato": inviato}
 
 
+@bp.route("/api/laboratori-magazzino/<nome>/stato", methods=["POST"])
+def laboratorio_breve_stato(nome):
+    """Salvataggio automatico dei laboratori brevi INT01-INT09 (corso privato Magazziniere 5.0), per allievo."""
+    from ...accesso import csrf_valido
+    from ..privati import _attiva, laboratori as lab
+    u = utente_corrente()
+    if u is None or u.docente or not _attiva(u, "magazzino") or not csrf_valido(request.headers.get("X-CSRF")):
+        return {"ok": False}, 403
+    if nome not in lab.LAB:
+        abort(404)
+    ok, http = lab.salva(nome, u, (request.get_json(silent=True) or {}).get("stato"))
+    return {"ok": ok}, http
+
+
 @bp.route("/api/int10-varco/stato", methods=["POST"])
 def int10v_stato():
     """Salva il lavoro del varco operativo (automatico) e, con invia=true, lo consegna al docente."""

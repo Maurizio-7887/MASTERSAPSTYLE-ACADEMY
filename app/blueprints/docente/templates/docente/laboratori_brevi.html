@@ -1,0 +1,23 @@
+{% extends "academy/base.html" %}
+{% block titolo %}Laboratori brevi del magazzino{% endblock %}
+{% block contenuto %}
+<h1>Laboratori brevi · Magazziniere 5.0 (INT01–INT09)</h1>
+{% include "docente/_menu.html" %}
+<p>Un allievo compare qui appena lavora su uno dei nove laboratori. Apri «Risposte e relazione» per leggere le risposte, il registro delle operazioni e il testo da valutare.
+<a href="{{ url_for('privati.laboratorio_integrativo', nome='correttore') }}" target="_blank" rel="noopener">Correttore della prova INT09</a></p>
+{% for x in righe %}
+<h2><a href="{{ url_for('docente.allievo', uid=x.u.id) }}">{{ x.u.nome }}</a></h2>
+<div class="msa-scroll"><table class="msa-tab">
+<tr><th>Laboratorio</th><th>A che punto è</th><th class="n">Tentativi</th><th class="n">Tempo</th><th>Ultimo salvataggio</th></tr>
+{% for nome, d in elenco.items() %}{% set l = x.lab.get(nome) %}
+<tr><td><a href="{{ url_for('privati.laboratorio_integrativo', nome=nome) }}" target="_blank" rel="noopener">{{ nome|upper }}</a> · {{ d[1] }}</td>
+{% if l %}<td>{{ '✅ ' if l.completo }}{{ l.stato }}</td><td class="n">{{ l.tentativi }}</td><td class="n">{{ durata(l.secondi) }}</td><td>{{ ora_italiana(l.aggiornato) }}</td></tr>
+{% if l.relazione or l.risposte or l.registro %}<tr><td colspan="5"><details><summary>Risposte e relazione di {{ nome|upper }}</summary>
+{% if l.relazione %}<p><b>Relazione da valutare</b></p><p style="white-space:pre-wrap">{{ l.relazione }}</p>{% endif %}
+{% if l.registro %}<p><b>Registro delle operazioni</b></p><ol>{% for v in l.registro %}<li>{{ v }}</li>{% endfor %}</ol>{% endif %}
+{% if l.risposte %}<p><b>Risposte</b> (fase-domanda)</p><p>{% for k, v in l.risposte %}{{ k }}: {{ v }}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
+</details></td></tr>{% endif %}
+{% else %}<td colspan="4">Non ancora iniziato</td></tr>{% endif %}{% endfor %}
+</table></div>
+{% else %}<p>Nessun allievo ha ancora lavorato sui laboratori brevi.</p>{% endfor %}
+{% endblock %}

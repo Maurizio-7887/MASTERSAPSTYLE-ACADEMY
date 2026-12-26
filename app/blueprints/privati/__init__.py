@@ -350,32 +350,30 @@ def azzera_tentativi(iid):
     return redirect(url_for(".docente"))
 
 
-# Laboratori integrativi del solo corso commerciale Magazziniere 5.0.
+# Laboratori brevi INT01-INT09 del solo corso commerciale Magazziniere 5.0: salvati online, visibili al docente.
+def _allievo_magazzino():
+    u = utente_corrente()
+    if u is not None and not u.docente and not _attiva(u, "magazzino"):
+        abort(403)
+    return u
+
+
 @bp.route("/magazzino/laboratori/<nome>")
 def laboratorio_integrativo(nome):
-    from pathlib import Path
-    from flask import send_from_directory
-    u = utente_corrente()
+    from flask import make_response, send_from_directory
+    from ...accesso import csrf_token
+    from . import laboratori as lab
+    u = _allievo_magazzino()
     if u is None:
         return redirect(url_for("accessi.accesso", prossima=request.path))
-    if not u.docente and not _attiva(u, "magazzino"):
-        abort(403)
-    files = {
-        "int01": "INT01_Magazzino_Fisico.html",
-        "int02": "INT02_Barcode_Lotti_Scadenze.html",
-        "int03": "INT03_Stoccaggio_WMS.html",
-        "int04": "INT04_Picking_Packing.html",
-        "int05": "INT05_Caricamento_Trasporti.html",
-        "int06": "INT06_Pianificazione_Scorte.html",
-        "int07": "INT07_Sicurezza_Magazzino.html",
-        "int08": "INT08_Dashboard_KPI.html",
-        "int09": "INT09_Prova_Pratica_Finale.html",
-        "correttore": "Correttore_Docente_INT09.html",
-    }
-    if nome not in files:
+    if nome == "correttore":
+        if not u.docente:
+            abort(403)
+        r = send_from_directory(lab.CARTELLA, "Correttore_Docente_INT09.html")
+    elif nome in lab.LAB:
+        torna = url_for("docente.laboratori_brevi") if u.docente else url_for("privati.area", slug="magazzino")
+        r = make_response(lab.pagina(nome, u, csrf_token(), url_for("portale.laboratorio_breve_stato", nome=nome), torna))
+    else:
         abort(404)
-    if nome == "correttore" and not u.docente:
-        abort(403)
-    response = send_from_directory(Path(__file__).resolve().parent.parent / "portale" / "materiali_integrativi", files[nome])
-    response.headers["Cache-Control"] = "no-store"
-    return response
+    r.headers["Cache-Control"] = "no-store"
+    return r

@@ -799,6 +799,22 @@ def regex_pannello():
     return render_template("docente/regex.html", righe=righe, mai=mai)
 
 
+@bp.route("/laboratori-magazzino")
+def laboratori_brevi():
+    """Laboratori brevi INT01-INT09: per ogni allievo passi fatti, tentativi, tempo, risposte e relazione da leggere."""
+    from ..privati import laboratori as lab
+    righe = {}
+    for r in StatoLavoro.query.filter(StatoLavoro.versione.like("w5int-%")).order_by(StatoLavoro.aggiornato.desc()).all():
+        nome = r.versione[6:]
+        x = lab.riepilogo(nome, r.dati) if nome in lab.LAB else None
+        u = Utente.query.get(r.utente_id)
+        if x is None or u is None:
+            continue
+        x.update(aggiornato=r.aggiornato, secondi=lab.secondi(u.id, nome))
+        righe.setdefault(u.id, {"u": u, "lab": {}})["lab"][nome] = x
+    return render_template("docente/laboratori_brevi.html", righe=list(righe.values()), elenco=lab.LAB)
+
+
 @bp.route("/varco")
 def varco_pannello():
     """Lavori del varco RFID operativo (INT10): passi completati, anomalie, tempo, invio; dettaglio con il registro degli eventi."""
