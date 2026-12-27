@@ -71,6 +71,11 @@
     // il riquadro di partenza qui ha un altro nome
     var nome = function (v) { return typeof v === 'string' ? v.replace(/«Dicembre in magazzino[^»]*»/g, '«Dal piano alla porta del cliente»') : Array.isArray(v) ? v.map(nome) : v && typeof v === 'object' ? Object.keys(v).reduce(function (o, k) { o[k] = nome(v[k]); return o; }, {}) : v; };
     ['percorso', 'nota', 'attesa', 'grande', 'fai', 'vedi', 'campi', 'punti'].forEach(function (k) { if (p[k] && JSON.stringify(p[k]).indexOf('Dicembre in magazzino') >= 0) p[k] = k === 'punti' ? p[k].map(function (d) { return Object.assign({}, d, {serve: nome(d.serve)}); }) : nome(p[k]); });
+    if (p.titolo === 'ME21N: riordino urgente di 500 kg') {   // niente conti già fatti: il giudizio è la tappa da COO
+      p.grande = 'L’UFFICIO ACQUISTI TI CHIEDE UN RIORDINO URGENTE. 200 kg sono stati buttati: ne ordini altri 500, a un prezzo più alto.';
+      p.attesa = 'Ordine 4500000002 per 500 kg, in attesa di consegna.';
+      p.vedi = ['Ordine 4500000002 per 500 kg'];
+    }
     if (p.titolo === 'ME21N: riordino urgente di 500 kg') p.nota = 'Registra l’ordine come ti viene chiesto. Se serviva davvero lo giudichi alla fine di questa fase. ' + (p.nota || '');
     if (p.titolo === 'Consegna il lavoro al docente') {
       p.campi = [['Lavoro', 'Sistema integrato'], ['Esercizio', 'Dal piano alla porta del cliente (Executive Master COO, bonus operativo)'], ['Nota', 'La decisione che cambieresti, in due righe']];

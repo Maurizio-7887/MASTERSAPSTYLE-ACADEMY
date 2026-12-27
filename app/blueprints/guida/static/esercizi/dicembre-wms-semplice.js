@@ -173,7 +173,7 @@
     'MIRO: registra la fattura del ferro': ['ARRIVA LA FATTURA DEL FORNITORE. Si registra collegandola all’ordine: il sistema controlla che ordine, merce arrivata e fattura tornino.',
       [APRI, R('Riquadro «Fattura fornitore», menu «Con riferimento all’ordine»', 'Scegli', '4500000001'), R('Casella «Numero fattura del fornitore»', 'Scrivi', 'FR-2026-871'), R('Casella «Prezzo fatturato»', 'Lasciala vuota (= prezzo dell’ordine)'), R('Casella «Data»', 'Scrivi', '05/12/2026'), R('Sotto', 'Premi «Registra fattura»')],
       ['Fattura registrata per 3.000 kg (anche quelli rotti: il trasporto era a nostro rischio)', 'Poi qui nel pannello ricostruisci la scrittura']],
-    'ME21N: riordino urgente di 500 kg': ['RIORDINA IL FERRO. Con i 200 kg buttati ne resta troppo poco: ne ordini altri 500 kg, consegna urgente (costa un po’ di più).',
+    'ME21N: riordino urgente di 500 kg': ['RIORDINA IL FERRO. I 2.800 kg rimasti bastano per gli ordini in corso (ne servono 2.560), ma poi a scaffale ne resterebbero solo 240: ne ordini altri 500 per la scorta, consegna urgente (costa un po’ di più).',
       [APRI, R('Riquadro «Crea ordine d’acquisto», menu «Fornitore»', 'Scegli «F100 Acciaierie Umbre»'), R('Menu «Materiale»', 'Scegli', 'FERRO'), R('Casella «Quantità»', 'Scrivi', '500'), R('Casella «Prezzo netto €/unità»', 'Scrivi', '1,08'), R('Casella «Data»', 'Scrivi', '05/12/2026'), R('Sotto', 'Premi «Salva ordine»')],
       ['Ordine 4500000002 da 540 €']],
     'MIGO 101: ricevi i 500 kg urgenti': ['ARRIVA IL FERRO URGENTE. Questa volta è tutto buono.',

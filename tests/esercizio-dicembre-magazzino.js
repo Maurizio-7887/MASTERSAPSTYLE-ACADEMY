@@ -41,6 +41,11 @@ const completo = f => { if (!S30) f(); };
   ok(E.passi.every(p => /^(SEI|HAI) /.test(p.scena || '') && p.scenaBreve), 'ogni passo dice «SEI IN … ORA STAI FACENDO …»');
   ok(E.passi.filter(p => p.puntiRF).every(p => p.punti.every(d => d.ripeti && !/Fatto/.test(d.serve))), 'pistola RF: punti legati al compito, senza «✓ Fatto» da premere');
   ok(new Set(E.passi.map(p => p.titolo)).size === E.passi.length, 'titoli unici (il progresso si salva per titolo)');
+  {
+    const u = E.passi.find(p => /riordino urgente/.test(p.titolo)), t = JSON.stringify(u);
+    ok(!/troppo poco|non basta più|manca alla produzione/.test(t), 'riordino urgente: niente conto sbagliato (2.800 kg bastano per 2.560)');
+    ok(COO ? !/2\.560|240/.test(t) : /240/.test(t), 'riordino urgente: conto spiegato ai magazzinieri, lasciato da scoprire al COO');
+  }
   if (COO) {
     const tappe = E.passi.filter(p => /^Da COO: /.test(p.titolo));
     ok(!E.passi.some(p => /Dicembre in magazzino/.test(JSON.stringify([p.percorso, p.nota, p.attesa, p.grande, p.fai, p.vedi, p.campi]))), 'nessun rimando al nome del corso di magazzino');
