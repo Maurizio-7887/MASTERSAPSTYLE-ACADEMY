@@ -87,7 +87,7 @@ def consegna():
     visibili = {"erp-ft": "Sistema integrato"}
     visibili.update({v: "Archivio storico · " + LAVORI[v] for v in lavori if v != "erp-ft" and v in LAVORI})
     return render_template("allievo/consegna.html", lavori=riepilogo_lavori(u), versioni=visibili,
-                           scelte={v: [x for x in scelte(v) if x[0] != "coo-operativo" or guida_autorizzata(u, x[0])] for v in visibili})
+                           scelte={v: [x for x in scelte(v) if not x[0].startswith("coo-") or guida_autorizzata(u, x[0])] for v in visibili})
 
 
 @bp.route("/consegna/<int:cid>")

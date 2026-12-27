@@ -21,7 +21,7 @@
       '<ol class="lab-elenco"><li><b>Sei centri di costo</b> con gli stessi codici delle paghe: 4100 Magazzino e 4200 Produzione (centri di servizio), 4210 Taglio, 4220 Piegatura, 4230 Saldatura (centri produttivi), 4300 Amministrazione.</li>' +
       '<li><b>Un tipo di attività ORE</b> per ogni centro produttivo: è la tariffa €/h che entrerà nel costo standard.</li>' +
       '<li><b>Il ciclo standard della transenna TR-STD</b>: 8 kg di ferro, 0,25 h Taglio, 0,20 h Piegatura, 0,40 h Saldatura, senza attrezzaggio.</li>' +
-      '<li><b>Valori di partenza del caso</b> (li ritroverai e li confermerai nelle pagine KP06 e KP26): 36.000 € di personale per reparto produttivo, 18.000 € di costi comuni di stabilimento, 1.500 ore all’anno per reparto, 1.200 transenne di volume annuo.</li></ol>' +
+      '<li><b>Valori di partenza del caso</b> (li ritroverai e li confermerai nelle pagine KP06 e KP26): 36.000 € di personale per reparto produttivo, 18.000 € di costi comuni di stabilimento, 1.500 ore all’anno per reparto' + (S().corsoStandard ? '' : ', 1.200 transenne di volume annuo') + '.</li></ol>' +
       '<p><b>Che cosa NON fa.</b> Non registra niente in contabilità, non crea ordini e non cambia gli ordini o i saldi già esistenti. Il vecchio percorso con tariffa unica e sovraccosti resta solo per i lavori fatti prima.</p>' +
       '<p><b>Dopo:</b> 2 KP06 costi → 3 KP26 ore → 4 KSU7/KSUB ribaltamento di piano → 5 KSPI tariffe → 6 CK11N/CK24 costo standard. Meglio farlo in un’azienda nuova, prima dei movimenti di magazzino.</p>' +
       L.modulo('cpm-start', [['conferma', 'Per confermare scrivi ATTIVA', 'text']], [['start', 'Apri il piano CO']]));
@@ -106,14 +106,18 @@
           '<p class="lab-nota"><b>Capacità</b>: ore disponibili nell’anno (calendario × persone/macchine). <b>Ore pianificate</b>: la base su cui dividi i costi del centro per ottenere la tariffa; non possono superare la capacità. Caso: 1.500 e 1.500 per ogni reparto.</p>' +
           L.modulo('kp26', campi, [['kp26', 'Salva le attività pianificate']])) +
         L.scheda('📦', 'Volumi annui dei prodotti', 'LTP · MS01 · scenario di pianificazione a lungo termine',
-          '<p class="lab-nota">Pezzi previsti per tutto l’anno, non il lotto di un ordine. Servono a calcolare le ore richieste e la saturazione. Caso: 1.200 TR-STD, 0 per gli altri.</p>' +
+          '<p class="lab-nota">Pezzi previsti per tutto l’anno, non il lotto di un ordine. Servono a calcolare le ore richieste e la saturazione. ' + (S().corsoStandard ? 'Qui provi due scenari: segui i numeri del pannello.' : 'Caso: 1.200 TR-STD, 0 per gli altri.') + '</p>' +
           L.modulo('ltp', Object.keys(m.standard).map(function (mat) { return ['vol_' + mat, mat + ' · pezzi/anno', 'num', m.volumi[mat] || 0]; }), [['ltp', 'Salva i volumi']])) + '</div>' +
         L.scheda('📊', 'Ore richieste dal volume e saturazione', 'KP26 ↔ LTP · CM01',
           L.tabella(['Centro', 'Capacità h›', 'Ore pianificate h›', 'Ore richieste dal volume h›', 'Saturazione %›'], rep.centri.map(function (r) {
             return [cp.CODICE[r.centro] + ' ' + r.centro, n0(r.capacita), n0(r.orePiano), n0(r.oreRichieste), n0(r.saturazione) + (r.saturazione > 100 ? ' ⚠ sovraccarico' : '')]; })) +
-          '<p class="lab-nota">Le ore richieste (1.200 × 0,25 = 300 h al Taglio) non sostituiscono le ore pianificate: la tariffa si calcola sulla capacità che decidi di pagare; la parte non usata diventa varianza di assorbimento.</p>');
+          '<p class="lab-nota">Le ore richieste (' + (S().corsoStandard ? 'pezzi × ore del ciclo' : '1.200 × 0,25 = 300 h al Taglio') + ') non sostituiscono le ore pianificate: la tariffa si calcola sulla capacità che decidi di pagare; la parte non usata diventa varianza di assorbimento.</p>');
       L.collega(radice, 'kp26', {kp26: cp.salvaKP26}, rendi);
-      L.collega(radice, 'ltp', {ltp: cp.salvaVolumi}, rendi);
+      L.collega(radice, 'ltp', {ltp: function (i) {
+        var r = cp.salvaVolumi(i);   // «Dal piano alle varianze»: lo scenario alto resta agli atti anche dopo aver salvato quello sostenibile
+        if (S().corsoStandard && Number(((cp.modello() || {}).volumi || {})['TR-STD']) === 4200) { S().cooStandard = Object.assign({}, S().cooStandard, {ltpAlto: true}); N.salva(); }
+        return r;
+      }}, rendi);
     },
 
     // ── KSU7/KSUB piano · KSU1/KSU5 consuntivo: ribaltamento dei centri di servizio ──

@@ -26,7 +26,8 @@ for url in ("/", "/vuoto/"):
     parser = Tiles()
     parser.feed(landing)
     actual = dict(parser.found)
-    attesi = {**expected, "coo-operativo": "/vuoto/s4/dati/?esercizio_guida=coo-operativo"} if url == "/vuoto/" else expected   # il bonus COO solo nel Launchpad del docente
+    attesi = {**expected, "coo-operativo": "/vuoto/s4/dati/?esercizio_guida=coo-operativo",
+              "coo-standard": "/vuoto/s4/dati/?esercizio_guida=coo-standard"} if url == "/vuoto/" else expected   # il bonus COO solo nel Launchpad del docente
     assert len(parser.found) == len(attesi), (url, parser.found)
     assert actual == attesi, (url, actual)
     for _, target in parser.found:

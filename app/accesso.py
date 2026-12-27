@@ -50,13 +50,15 @@ def csrf_valido(token):
 
 CORSI_MAGAZZINO = {"magazzino-firenze", "magazzino-pistoia", "magazzino-unico"}
 
+ESERCIZI_COO = ("coo-operativo", "coo-standard")
+
 CORSI_GUIDE = {
     "magazzino-unico": {"dicembre-magazzino", "magazziniere-5", "casi-magazzino"},
     # Corso di Firenze chiuso il 17/12/2026: chi era abilitato a Firenze segue il corso completo Magazzino 5.0 (ex Pistoia).
     "magazzino-firenze": {"dicembre-magazzino", "magazziniere-5", "casi-magazzino"},
     "magazzino-pistoia": {"dicembre-magazzino", "magazziniere-5", "casi-magazzino"},
     "executive": {"executive-assistant"},
-    "coo": {"coo-operativo"},   # bonus dell'Executive Master COO (MASTER-ACADEMY): account creato da coo_ponte
+    "coo": set(ESERCIZI_COO),   # bonus dell'Executive Master COO (MASTER-ACADEMY): account creato da coo_ponte
     "controllo-gestione": {"pianificazione-forecast"},
     "ragioneria": {"dicembre-wms", "ragioneria-wms", "ragioneria-wms-chiusura", "guidato-dic-2026", "s4-integrato", "completo-formas", "riconciliazione-mastrini", "servizi-amministrazione", "varianti-amministrazione"},
 }
@@ -84,7 +86,7 @@ def guida_autorizzata(u, esercizio):
         except (ValueError, TypeError, AttributeError):
             return False
     corsi = corsi_assegnati(u)
-    if esercizio == "coo-operativo":          # bonus a pagamento: mai aperto a chi non ha corsi assegnati (corsi is None)
+    if esercizio in ESERCIZI_COO:             # bonus a pagamento: mai aperto a chi non ha corsi assegnati (corsi is None)
         return bool(u) and (u.docente or "coo" in (corsi or ()))
     return corsi is None or any(esercizio in CORSI_GUIDE[c] for c in corsi)
 
@@ -106,8 +108,8 @@ def controlla_accesso():
     if u.deve_cambiare_password and ep not in {"accessi.password", "accessi.esci"} and not api:
         return redirect(url_for("accessi.password"))
     corsi = corsi_assegnati(u)
-    if corsi is None and "coo-operativo" in (request.args.get("esercizio_guida"), request.form.get("esercizio") if request.method == "POST" and not api else None,
-                                             (request.view_args or {}).get("esercizio")) and not guida_autorizzata(u, "coo-operativo"):
+    chiesti = {request.args.get("esercizio_guida"), request.form.get("esercizio") if request.method == "POST" and not api else None, (request.view_args or {}).get("esercizio")}
+    if corsi is None and chiesti & set(ESERCIZI_COO) and not guida_autorizzata(u, "coo-operativo"):
         abort(403, "Questo esercizio è riservato agli iscritti dell'Executive Master COO.")
     if corsi is not None:
         if ep.startswith(("ragioneria_quiz.", "ragioneria_internazionale.")) and "ragioneria" not in corsi:

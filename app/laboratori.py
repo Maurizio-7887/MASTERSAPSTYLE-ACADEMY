@@ -28,6 +28,8 @@ def render_lab(blueprint, endpoint):
             slot = "erp-ft-doc-dic-firenze"
         elif corso == "coo-operativo":
             slot = "erp-ft-doc-dic-coo"
+        elif corso == "coo-standard":
+            slot = "erp-ft-doc-coo-standard"
         elif corso == "pianificazione-forecast":
             slot = "erp-ft-doc-pianificazione"
         elif corso == "mrp-pianificazione":

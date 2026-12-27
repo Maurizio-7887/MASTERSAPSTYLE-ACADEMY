@@ -410,6 +410,26 @@ ESERCIZI["coo-operativo"] = {
 }
 
 
+# Secondo bonus dell'Executive Master COO: il ciclo CO del corso Amministrazione, con un ordine che non va come il piano.
+ESERCIZI["coo-standard"] = {
+    "titolo": "Dal piano alle varianze (Executive Master COO)",
+    "versione": "erp-ft",
+    "attesi": [
+        ("cs_avvio", "Azienda 2027 avviata", "sì", None),
+        ("cs_budget", "Budget dei centri di produzione (KP06)", 126000.00, 0.05),
+        ("cs_ltp", "Volume del piano di lungo periodo (LTP)", 3000, 0),
+        ("cs_tariffa", "Tariffe dei tre reparti (KSPI)", "28.00/28.00/28.00", None),
+        ("cs_std", "Costo standard della TR-STD (CK11N, CK24)", 35.08, 0.005),
+        ("cs_prezzo", "Varianza di prezzo del ferro", 70.00, 0.005),
+        ("cs_quantita", "Varianza di quantità del ferro", 38.00, 0.005),
+        ("cs_ore", "Varianza delle ore di lavorazione", 112.00, 0.005),
+        ("cs_lotto", "Varianza di lotto", 18.48, 0.005),
+        ("cs_totale", "Varianza totale dell'ordine (KO88)", 181.90, 0.005),
+        ("cs_ml", "Material Ledger di febbraio chiuso (CKMLCP)", "sì", None),
+    ],
+}
+
+
 # Firenze (30 ore) condivide i documenti logistici del Magazziniere 5.0,
 # ma il voto riguarda SOLO scorte, WMS, picking, SSCC, inventario e quadratura.
 # Nessun indicatore ricavato da Dare/Avere o da conti di contabilità generale.

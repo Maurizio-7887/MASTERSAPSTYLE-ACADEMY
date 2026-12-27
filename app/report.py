@@ -415,6 +415,21 @@ class Lavoro:
                 "pf_actual_fino": bpc.get("actualFino") or 0,
                 "pf_f3": versione("FORECAST", "F3"), "pf_f6": versione("FORECAST", "F6"), "pf_f9": versione("FORECAST", "F9"),
             })
+            # «Dal piano alle varianze» (Executive Master COO): budget dei centri, LTP, tariffe, standard, varianze dell'ordine da 80 pezzi
+            cpm, ocs = costing.get("cpm") or {}, next((o for o in s.get("produzione") or [] if o.get("materiale") == "TR-STD" and o.get("qta") == 80), {})
+            var = {str(x.get("cat", "")): x.get("v") or 0 for x in (ocs.get("liquidazione") or {}).get("categorie") or []}
+            per_causa = lambda *nomi: round(sum(v for k, v in var.items() if k.startswith(nomi)), 2)   # noqa: E731
+            base.update({
+                "cs_avvio": "sì" if s.get("corsoStandard") else "no",
+                "cs_budget": round(sum(sum(x or 0 for x in r.values()) for r in ((cpm.get("piano") or {}).get("0") or {}).values()), 2),
+                "cs_ltp": (cpm.get("volumi") or {}).get("TR-STD") or 0,
+                "cs_tariffa": "/".join(f"{x:.2f}" for x in ((cpm.get("kspi") or {}).get("tariffe") or {}).values()),
+                "cs_std": ((costing.get("stime") or {}).get("TR-STD") or {}).get("unitario") or 0,
+                "cs_prezzo": round(sum(x.get("pd") or 0 for x in s.get("mlPD") or [] if x.get("mat") == "FERRO"), 2),
+                "cs_quantita": per_causa("Quantità materiale"), "cs_ore": per_causa("Quantità attività — lavorazione"), "cs_lotto": per_causa("Varianza di LOTTO"),
+                "cs_totale": round((ocs.get("liquidazione") or {}).get("varianza") or 0, 2),
+                "cs_ml": "sì" if any(c.get("periodo") == "2027-02" for c in costing.get("ml") or []) else "no",
+            })
             # «Executive Assistant»: il negozio di informatica Pixel & Bit, settembre-dicembre 2026 con chiusura e riapertura
             def se(conto):
                 return sc(conto, fino="2026-12-31")
