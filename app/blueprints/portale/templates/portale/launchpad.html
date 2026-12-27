@@ -46,6 +46,11 @@
       <p>Dal piano alla porta del cliente: domanda, acquisti, produzione, magazzino e libro giornale, con una decisione da COO alla fine di ogni fase.</p>
       <strong>APRI L’ESERCITAZIONE →</strong>
     </a>
+<a class="msa-tile grande g-impostazioni" data-corso="coo-standard" href="{{ url_for('erp_dati.avvio',versione=versione,esercizio_guida='coo-standard') }}" style="border:2px solid #0f2238;border-radius:13px">
+      <span class="ic" aria-hidden="true">📐</span><b>EXECUTIVE MASTER COO · BUDGET E VARIANZE</b>
+      <p>Dal piano alle varianze: budget dei centri, piano di lungo periodo, tariffe, costo standard, ordine reale e scostamenti per causa.</p>
+      <strong>APRI L’ESERCITAZIONE →</strong>
+    </a>
 {% endif %}
     {% if corsi_visibili is none or 'executive' in corsi_visibili %}
 <a class="msa-tile grande g-impostazioni" data-corso="executive-assistant" href="{{ url_for('erp_dati.avvio',versione=versione,esercizio_guida='executive-assistant') }}" style="border:2px solid #c9a227;border-radius:13px">

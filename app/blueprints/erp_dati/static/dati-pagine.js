@@ -117,6 +117,24 @@
         L.collega(radice, 'pfm', {pfm: function () { var r = window.S4.chiudiMesePianificazione(N); return '<p class="lab-nota">Registrata la ' + L.esc(r.descrizione.toLowerCase()) + ' (documento ' + r.numero + ').</p>'; }}, rendi);
         return;
       }
+      // «Dal piano alle varianze» (Executive Master COO): saldi di apertura 2027, ciclo CO e un ordine reale. Il COO legge le scritture, non le ricostruisce.
+      if (guidaCorso === 'coo-standard' || S().corsoStandard) {
+        var nonSuo = haAzienda && !S().corsoStandard;
+        radice.innerHTML = L.scheda('📐', 'Dal piano alle varianze · Executive Master COO', 'budget dei centri, piano di lungo periodo, costo standard, consuntivo e scostamenti',
+          nonSuo
+            ? '<div class="lab-esito errore">⚠️ Questo account contiene già un\'azienda di un altro esercizio. Per proteggere i documenti esistenti questa esercitazione non parte qui: usa un account dedicato, senza cancellare niente.</div>'
+            : S().corsoStandard
+              ? '<div class="lab-esito ok">✓ Azienda avviata il ' + L.fd(S().avviato) + '. Segui il pannello a destra: riparte dall’ultimo passo salvato.</div>'
+              : '<div class="lab-esito ok">📐 La Ferro &amp; Transenne apre il 2027 con 500 transenne a magazzino. Avviala una sola volta, poi il pannello ti guida passo per passo.</div>' +
+                L.modulo('sv', [['data', 'Data di avvio (fissa)', 'date', '2027-01-02']], [['sv', 'Avvia l’azienda 2027']]) +
+                '<p class="lab-nota">La contabilità si scrive da sola: tu costruisci il piano, registri quello che succede e spieghi la differenza.</p>') + info;
+        L.collega(radice, 'sv', {sv: function (v) {
+          if (v.data !== '2027-01-02') throw Error('In questo esercizio la data di avvio è fissa: 02/01/2027.');
+          S().quizContabile = false;
+          var r = SD.avviaSistema(v); S().corsoStandard = true; N.salva(); return r;
+        }}, rendi);
+        return;
+      }
       var mostra = function (c) {
         [].forEach.call(radice.querySelectorAll('[data-pannello]'), function (d) { d.hidden = d.getAttribute('data-pannello') !== c; });
         [].forEach.call(radice.querySelectorAll('[data-scelta]'), function (b) { b.classList.toggle('att', b.getAttribute('data-scelta') === c); });

@@ -46,11 +46,11 @@
     <a class="lab-btn sec" href="{{ url_for('portale.lezioni_magazzino', versione=versione, lezione='sop', _anchor='pratica') }}">← Torna alla lezione S&amp;OP</a>
     <a class="lab-btn sec" href="{{ url_for('erp_dati.avvio', versione=versione, esercizio_guida=corso_selezionato, riprendi=1) }}">Riprendi l’esercizio ERP separato</a>
   </nav>
-  {% elif corso_attivo == 'coo-operativo' %}
+  {% elif corso_attivo in ['coo-operativo', 'coo-standard'] %}
   <nav aria-label="Bonus operativo del corso COO" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;background:#0f2238;border-radius:9px;color:#fff">
-    <strong style="font-size:.95rem;margin-right:5px">EXECUTIVE MASTER COO · Dal piano alla porta del cliente</strong>
+    <strong style="font-size:.95rem;margin-right:5px">EXECUTIVE MASTER COO · {{ 'Dal piano alle varianze' if corso_attivo == 'coo-standard' else 'Dal piano alla porta del cliente' }}</strong>
     {% if session.get('coo_ritorno') %}<a href="{{ url_for('coo_ponte.torna') }}" style="padding:8px 12px;border-radius:7px;background:#efac24;color:#0f2238;text-decoration:none;font-weight:700">← Torna al corso e rispondi</a>{% endif %}
-    <span style="font-size:.88rem;color:#d9e3ed">Segui il pannello a destra. Alla fine di ogni fase c’è una tappa «Da COO».</span>
+    <span style="font-size:.88rem;color:#d9e3ed">Segui il pannello a destra. {{ 'Annota i numeri: le domande sono nel corso.' if corso_attivo == 'coo-standard' else 'Alla fine di ogni fase c’è una tappa «Da COO».' }}</span>
   </nav>
   {% elif corso_attivo in ['firenze-30', 'magazziniere-5', 'dicembre-magazzino', 'dicembre-magazzino-30'] %}
   <nav aria-label="Strumenti del corso di magazzino" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:9px 12px;background:#eaf3fa;border:1px solid #b9d1e1;border-radius:9px;color:#183b58">

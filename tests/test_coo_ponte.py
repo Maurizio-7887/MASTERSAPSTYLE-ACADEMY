@@ -81,6 +81,23 @@ with app.app_context():
     db.session.commit()
 assert torna(a)["controlli"] == []                                                # lavoro illeggibile: niente errore 500
 
+# secondo esercizio, «Dal piano alle varianze»: account e azienda separati, stessa persona
+s2, r = entra(biglietto(esercizio="coo-standard"))
+assert r.status_code == 303 and "esercizio_guida=coo-standard" in r.headers["Location"]
+h2 = s2.get(r.headers["Location"]).get_data(as_text=True)
+g2 = json.loads(re.search(r"window.MSA_GUIDA = (.*?);</script>", h2).group(1))
+assert g2["esercizio"] == "coo-standard" and "Dal piano alle varianze" in h2 and "/static/guida/esercizi/coo-standard.js" in h2 and "Torna al corso" in h2
+for ep in ("erp_controllo.kp06", "erp_controllo.kp26", "erp_controllo.kspi", "erp_costi.calcolo", "erp_costi.chiusura", "erp_costi.ml", "erp_acquisti.ordini", "erp_produzione.avanzamento", "erp_controllo.report"):
+    assert s2.get(g2["url"][ep]).status_code == 200, ep
+y2 = json.loads(re.search(r"window.MSA_SYNC = (.*?);</script>", h2).group(1))
+dati2 = (Path(__file__).parent / "fixtures" / "coo-standard-finale.json").read_text()
+assert s2.post("/api/stato/erp-ft", json={"csrf": y2["csrf"], "stato": dati2}).status_code == 200
+assert s2.post("/api/guida/progresso/coo-standard", json={"csrf": y2["csrf"], "posizione": 0, "totale": 3, "passi": passi, "versione": "erp-ft"}).status_code == 200
+e = torna(s2)
+assert e["username"] == "coo-varianze-anna" and e["esercizio"] == "coo-standard" and len(e["controlli"]) == 11 and all(x["ok"] for x in e["controlli"]), e["controlli"]
+assert torna(a)["username"] == "coo-anna" and torna(a)["esercizio"] == "coo-operativo"
+assert entra(biglietto(esercizio="dicembre-wms"))[1].status_code == 410          # solo i due esercizi del COO
+
 # un allievo d'aula senza corsi assegnati vede tutto il resto, non il bonus a pagamento
 from tests._client import entra as accedi   # noqa: E402
 with app.app_context():
@@ -90,10 +107,11 @@ with app.app_context():
     db.session.commit()
 aula = accedi("aula.libera", "password-test-locale")
 assert 'data-corso="coo-operativo"' not in aula.get("/vuoto/").get_data(as_text=True)
-assert aula.get("/vuoto/s4/dati/?esercizio_guida=coo-operativo").status_code == 403
+for codice in ("coo-operativo", "coo-standard"):
+    assert aula.get(f"/vuoto/s4/dati/?esercizio_guida={codice}").status_code == 403
 assert aula.get("/vuoto/s4/dati/?esercizio_guida=dicembre-wms").status_code == 200
 for pagina in ("/riprendi/", "/area/consegna"):
-    assert 'value="coo-operativo"' not in aula.get(pagina).get_data(as_text=True), pagina
+    assert 'value="coo-' not in aula.get(pagina).get_data(as_text=True), pagina
 assert 'value="coo-operativo"' in a.get("/area/consegna").get_data(as_text=True)
 d = docente()
 assert 'data-corso="coo-operativo"' in d.get("/vuoto/").get_data(as_text=True)
@@ -101,6 +119,8 @@ assert d.get("/ponte-coo/torna").status_code == 404
 assert "Anna Verdi" in d.get("/docente/?gruppo=coo").get_data(as_text=True)
 hd = d.get("/vuoto/s4/dati/?esercizio_guida=coo-operativo").get_data(as_text=True)
 assert '"slot": "erp-ft-doc-dic-coo"' in hd                                       # il docente prova in un archivio suo
+hs = d.get("/vuoto/s4/dati/?esercizio_guida=coo-standard").get_data(as_text=True)
+assert '"slot": "erp-ft-doc-coo-standard"' in hs
 with app.app_context():
     db.session.get(Utente, uid).attivo = False
     db.session.commit()
