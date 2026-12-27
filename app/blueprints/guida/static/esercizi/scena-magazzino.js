@@ -9,7 +9,7 @@
 (function () {
   'use strict';
   var E = window.MSA_ESERCIZIO;
-  if (!E || !E.passi || ['dicembre-magazzino', 'dicembre-magazzino-30'].indexOf(E.codice) < 0) return;
+  if (!E || !E.passi || ['dicembre-magazzino', 'dicembre-magazzino-30', 'coo-operativo'].indexOf(E.codice) < 0) return;
 
   var LUOGO = [
     [/^erp_magazzino\.rf$/, 'SEI IN MAGAZZINO, tra gli scaffali, con la pistola RF in mano'],

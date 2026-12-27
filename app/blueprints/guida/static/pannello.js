@@ -133,7 +133,7 @@
   var bottone = radice.querySelector('.msa-g-apri'), pannello = radice.querySelector('.msa-g-pannello');
   // anche nella barra blu in alto, ben visibile
   var dx = document.querySelector('.msa-shell .msa-dx');
-  if (dx && E.codice !== 'firenze-30' && E.codice !== 'magazziniere-5' && E.codice !== 'dicembre-magazzino' && E.codice !== 'dicembre-magazzino-30') {
+  if (dx && E.codice !== 'firenze-30' && E.codice !== 'magazziniere-5' && E.codice !== 'dicembre-magazzino' && E.codice !== 'dicembre-magazzino-30' && E.codice !== 'coo-operativo') {
     var b2 = document.createElement('button');
     b2.type = 'button'; b2.className = 'msa-g-shell'; b2.textContent = '📘 Esercizio passo passo';
     b2.addEventListener('click', function () { apri(pannello.hidden); });
@@ -297,14 +297,14 @@
     if (E.codice === 'magazziniere-5-v2' && p.dove.query) Object.keys(p.dove.query).forEach(function(k){url.searchParams.set(k,p.dove.query[k]);});
     // La selezione esplicita appartiene alla scheda del corso, non alla
     // sessione condivisa con altre schede del docente.
-    if (E.codice === 'magazziniere-5' || E.codice === 'firenze-30' || E.codice === 'dicembre-magazzino' || E.codice === 'dicembre-magazzino-30')
+    if (E.codice === 'magazziniere-5' || E.codice === 'firenze-30' || E.codice === 'dicembre-magazzino' || E.codice === 'dicembre-magazzino-30' || E.codice === 'coo-operativo')
       url.searchParams.set('esercizio_guida', E.codice);
     return url.href;
   }
   // Corsi di magazzino: il corso appartiene alla SCHEDA, non alla sessione condivisa fra le schede.
   // Ogni link interno (Launchpad, menu, moduli) si porta dietro ?esercizio_guida=<corso di questa scheda>:
   // Firenze e Pistoia aperti insieme non si scambiano la guida. I link esterni e le API non cambiano.
-  var CORSI_SCHEDA = ['magazziniere-5', 'firenze-30', 'dicembre-magazzino', 'dicembre-magazzino-30'];
+  var CORSI_SCHEDA = ['magazziniere-5', 'firenze-30', 'dicembre-magazzino', 'dicembre-magazzino-30', 'coo-operativo'];
   if (CORSI_SCHEDA.indexOf(E.codice) >= 0) {
     document.addEventListener('click', function (ev) {
       var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
@@ -319,7 +319,7 @@
   // Arrivando dal pulsante del corso, riprendi direttamente sulla schermata
   // del passo salvato. Nessuna seconda scelta, nessuna modifica al database
   // e nessuna navigazione forzata durante il normale uso del simulatore.
-  if ((E.codice === 'magazziniere-5' || E.codice === 'firenze-30' || E.codice === 'dicembre-magazzino' || E.codice === 'dicembre-magazzino-30') &&
+  if ((E.codice === 'magazziniere-5' || E.codice === 'firenze-30' || E.codice === 'dicembre-magazzino' || E.codice === 'dicembre-magazzino-30' || E.codice === 'coo-operativo') &&
       new URLSearchParams(location.search).get('riprendi') === '1') {
     ls(APERTA + '-' + E.codice, '1');
     var destinazioneRipresa = urlPasso(PASSI[pos]);
@@ -537,7 +537,7 @@
     if (p.nuovo) h += '<div class="msa-g-nuovo">🆕 Passo nuovo: aggiunto per la tua preparazione. Se il tutor ti ha riportato qui da più avanti non hai sbagliato niente: fai questi passi e poi torni dov’eri.</div>';
     // Per Firenze e Pistoia i collegamenti a teoria e UF9 sono nella
     // barra didattica della pagina ERP. Qui il tutor mostra solo il passo.
-    if (p.principiante && E.codice !== 'magazziniere-5' && E.codice !== 'firenze-30' && E.codice !== 'dicembre-magazzino' && E.codice !== 'dicembre-magazzino-30') {
+    if (p.principiante && E.codice !== 'magazziniere-5' && E.codice !== 'firenze-30' && E.codice !== 'dicembre-magazzino' && E.codice !== 'dicembre-magazzino-30' && E.codice !== 'coo-operativo') {
       // Il promemoria generico non viene ripetuto nei corsi magazzinieri:
       // le istruzioni puntuali sono già nel suggeritore «ORA TOCCA A TE».
       // Lezione parlata per chi non ha mai utilizzato un gestionale.

@@ -18,7 +18,7 @@
   var corsoMagazzino = guidaCorso === 'firenze-30' || guidaCorso === 'magazziniere-5';
   // «Dicembre in magazzino» (magazzinieri, senza ragioneria): Pistoia 80 ore completo, Firenze 30 ore essenziale.
   // Stessa azienda di Dicembre che nasce il 01/12/2026, creata senza quiz Dare/Avere. Non tocca un archivio di un altro esercizio.
-  var dicembreMagazzino = guidaCorso === 'dicembre-magazzino' || guidaCorso === 'dicembre-magazzino-30';
+  var dicembreMagazzino = guidaCorso === 'dicembre-magazzino' || guidaCorso === 'dicembre-magazzino-30' || guidaCorso === 'coo-operativo';
   var PAGINE = {
     avvio: function () {
       // Il reset non deve mai comparire automaticamente nel percorso didattico.
@@ -76,7 +76,8 @@
         var suo = haAzienda && S().corsoMagazzino === 'dicembre-magazzino';
         var estraneo = haAzienda && !suo;
         var essenziale = guidaCorso === 'dicembre-magazzino-30';
-        radice.innerHTML = L.scheda('📦', essenziale ? 'Dicembre in magazzino · essenziale (Firenze 30 ore)' : 'Dicembre in magazzino', 'magazzinieri · vendite, acquisti, produzione e WMS · nessuna scrittura da fare',
+        var bonusCOO = guidaCorso === 'coo-operativo';
+        radice.innerHTML = L.scheda('📦', bonusCOO ? 'Dal piano alla porta del cliente · Executive Master COO' : essenziale ? 'Dicembre in magazzino · essenziale (Firenze 30 ore)' : 'Dicembre in magazzino', bonusCOO ? 'vendite, acquisti, produzione, magazzino e lettura del giornale' : 'magazzinieri · vendite, acquisti, produzione e WMS · nessuna scrittura da fare',
           (estraneo
             ? '<div class="lab-esito errore">⚠️ Questo account contiene già un\'azienda di un altro esercizio. Per proteggere i documenti esistenti l\'esercizio di magazzino non parte qui: accedi con un account dedicato, senza cancellare niente.</div>'
             : suo

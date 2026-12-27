@@ -71,7 +71,7 @@ class GruppoAllievo(db.Model):
     creato = db.Column(db.DateTime, default=adesso, nullable=False)
 
 
-GRUPPI = {"aula": "Aula", "executive": "Executive Assistant (online)"}
+GRUPPI = {"aula": "Aula", "executive": "Executive Assistant (online)", "coo": "Executive Master COO (online)"}
 
 
 def gruppo_di(uid):

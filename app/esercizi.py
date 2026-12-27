@@ -402,6 +402,14 @@ ESERCIZI["dicembre-magazzino-30"] = {
 }
 
 
+# Bonus dell'Executive Master COO: stesse operazioni di «Dicembre · essenziale», più le tappe di decisione e di lettura del giornale.
+ESERCIZI["coo-operativo"] = {
+    "titolo": "Dal piano alla porta del cliente (Executive Master COO, bonus operativo)",
+    "versione": "erp-ft",
+    "attesi": list(ESERCIZI["dicembre-magazzino-30"]["attesi"]),
+}
+
+
 # Firenze (30 ore) condivide i documenti logistici del Magazziniere 5.0,
 # ma il voto riguarda SOLO scorte, WMS, picking, SSCC, inventario e quadratura.
 # Nessun indicatore ricavato da Dare/Avere o da conti di contabilità generale.
@@ -567,7 +575,7 @@ def attesi_esercizio(codice, stato=None):
         # Quei lavori erano corretti con le regole di allora: li confrontiamo con i numeri di allora (nessuna migrazione).
         attesi = [(k, _S4_SLOTTING_STORICO[k][0], _S4_SLOTTING_STORICO[k][1], tol) if k in _S4_SLOTTING_STORICO
                   else (k, label, v, tol) for k, label, v, tol in attesi]
-    if codice in ("dicembre-magazzino", "dicembre-magazzino-30") and stato is not None and _dicembre_con_ammanco_ferro(stato):
+    if codice in ("dicembre-magazzino", "dicembre-magazzino-30", "coo-operativo") and stato is not None and _dicembre_con_ammanco_ferro(stato):
         # stessi 12 kg nel corso magazzino: cambia solo la giacenza del ferro (niente imposte né utile)
         attesi = [(k, label.replace("ferro kg", "ferro kg (dopo l'ammanco di 12)"), "728/" + v[4:], tol)
                   if k == "dc_scorte" and isinstance(v, str) and v.startswith("740/") else (k, label, v, tol)

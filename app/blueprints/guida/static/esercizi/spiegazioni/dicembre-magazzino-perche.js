@@ -209,6 +209,10 @@
 }};
   window.MSA_PERCHE['dicembre-magazzino'] = P;
   window.MSA_PERCHE['dicembre-magazzino-30'] = P;
+  // COO: gli stessi perché, tranne il riordino urgente (2.800 kg buoni bastano per i 2.560 che servono: è una decisione da giudicare)
+  window.MSA_PERCHE['coo-operativo'] = Object.assign({}, P, {passi: Object.assign({}, P.passi, {
+    'ME21N: riordino urgente di 500 kg': "L'ufficio acquisti ha fretta: 200 kg sono andati persi e riordina a un prezzo più alto. Tu registra l'ordine come ti viene chiesto, ma tieni il conto: nella tappa da COO giudicherai se serviva davvero."
+  })});
   window.MSA_PERCHE['dicembre-wms'] = P;          // gli stessi passi di magazzino dell'esercizio completo con ragioneria
   window.MSA_PERCHE['completo-formas'] = P;
   // due passi che avevano ancora il testo generico «ESEGUI: …»
@@ -219,4 +223,5 @@
   window.MSA_PERCHE_PASSI = window.MSA_PERCHE_PASSI || {};
   window.MSA_PERCHE_PASSI['dicembre-magazzino'] = X;
   window.MSA_PERCHE_PASSI['dicembre-magazzino-30'] = X;
+  window.MSA_PERCHE_PASSI['coo-operativo'] = X;
 })();
