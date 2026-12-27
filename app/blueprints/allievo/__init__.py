@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
-from ...accesso import utente_corrente
+from ...accesso import guida_autorizzata, utente_corrente
 from ...db import ROMA, Consegna, Sessione, StatoLavoro, db
 from ...esercizi import ESERCIZI, scelte
 from ...pagine import LAB_SLOTS, VERSIONI
@@ -87,7 +87,7 @@ def consegna():
     visibili = {"erp-ft": "Sistema integrato"}
     visibili.update({v: "Archivio storico · " + LAVORI[v] for v in lavori if v != "erp-ft" and v in LAVORI})
     return render_template("allievo/consegna.html", lavori=riepilogo_lavori(u), versioni=visibili,
-                           scelte={v: scelte(v) for v in visibili})
+                           scelte={v: [x for x in scelte(v) if x[0] != "coo-operativo" or guida_autorizzata(u, x[0])] for v in visibili})
 
 
 @bp.route("/consegna/<int:cid>")

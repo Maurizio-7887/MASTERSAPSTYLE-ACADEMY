@@ -16,7 +16,7 @@ from ..docente.pulizia import marca
 from ..varianti.convalida import cancella_lavoro, difetto
 
 SLOT_VALIDI = set(VERSIONI) | set(LAB_SLOTS) | {
-    "erp-ft-doc-pistoia", "erp-ft-doc-firenze", "erp-ft-doc-dic-pistoia", "erp-ft-doc-dic-firenze", "erp-ft-doc-pianificazione", "erp-ft-doc-mrp", "erp-ft-doc-ewm"
+    "erp-ft-doc-pistoia", "erp-ft-doc-firenze", "erp-ft-doc-dic-pistoia", "erp-ft-doc-dic-firenze", "erp-ft-doc-dic-coo", "erp-ft-doc-pianificazione", "erp-ft-doc-mrp", "erp-ft-doc-ewm"
 }  # le due prove del docente sono indipendenti dall'azienda principale
 
 bp = Blueprint("sincronia", __name__, template_folder="templates", static_folder="static", static_url_path="/static/sincronia")
@@ -150,7 +150,7 @@ def stato(versione):
     u = utente_corrente()
     # Le prove isolate sono riservate al docente; le normali classi
     # continuano a lavorare nei propri archivi esistenti.
-    if versione in {"erp-ft-doc-pistoia", "erp-ft-doc-firenze", "erp-ft-doc-dic-pistoia", "erp-ft-doc-dic-firenze", "erp-ft-doc-pianificazione", "erp-ft-doc-mrp", "erp-ft-doc-ewm"} and (u is None or not u.docente):
+    if versione in {"erp-ft-doc-pistoia", "erp-ft-doc-firenze", "erp-ft-doc-dic-pistoia", "erp-ft-doc-dic-firenze", "erp-ft-doc-dic-coo", "erp-ft-doc-pianificazione", "erp-ft-doc-mrp", "erp-ft-doc-ewm"} and (u is None or not u.docente):
         return jsonify(errore="archivio di prova riservato al docente"), 403
     if versione == "lab-var" and (u is None or not guida_autorizzata(u, "varianti-amministrazione")):
         return jsonify(errore="laboratorio non autorizzato"), 403

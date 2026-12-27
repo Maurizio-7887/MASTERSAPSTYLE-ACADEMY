@@ -43,6 +43,7 @@ from .blueprints.studio import bp as studio
 from .blueprints.erp_vendite import bp as erp_vendite
 from .blueprints.formazione import bp as formazione
 from .blueprints.fico_ponte import bp as fico_ponte
+from .blueprints.coo_ponte import bp as coo_ponte
 from .blueprints.guida import bp as guida
 from .blueprints.impostazioni import bp as impostazioni
 from .blueprints.personale import bp as personale
@@ -69,7 +70,7 @@ BLUEPRINT = [executive_api, portale, privati, public_stats, accessi, sincronia, 
              vendite_acquisti, produzione, reportistica, alta_varieta, ripetitiva, riconciliazione, servizi, varianti, varianti_api, casi_magazzino, formazione,
              erp_dati, erp_vendite, erp_acquisti, erp_produzione, erp_controllo, erp_costi, erp_bpc, erp_magazzino, erp_inventario, erp_spedizione, erp_innovazione, erp_tesoreria, erp_finanza, erp_valute, erp_paghe, erp_copa, erp_fi, erp_cespiti, erp_chiusura,
              erp_qualita, erp_manutenzione, erp_progetti, erp_talenti, erp_gruppo, studio,
-             ragioneria_quiz, ragioneria_internazionale, fico_ponte, warehouse5, monitoraggio_corsi]
+             ragioneria_quiz, ragioneria_internazionale, fico_ponte, coo_ponte, warehouse5, monitoraggio_corsi]
 
 
 def create_app():

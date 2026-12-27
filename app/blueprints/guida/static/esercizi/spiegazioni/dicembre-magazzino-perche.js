@@ -16,7 +16,7 @@
  "Merce da mettere a posto: che cosa aspetta in ricevimento?": "Un fascio nella zona di arrivo è già nostro ma nessuno sa dove sia: finché non è a scaffale con un indirizzo, il carrellista non lo trova. Questo elenco è la lista dei compiti del ricevimento.",
  "RF: metti a dimora i 3 fasci buoni in catasta": "La pistola RF guida il carrellista: legge l'etichetta, dice dove portare la merce e registra l'indirizzo. Così la merce si ritrova sempre, anche dopo mesi.",
  "Quarantena: decidi sui 200 kg schiacciati": "I pezzi rovinati non possono tornare in vendita né restare fra i buoni. Dopo il controllo si decide: si sblocca se sono buoni, si rottama se sono da buttare. Rottamare è una perdita per l'azienda e il programma la registra.",
- "ME21N: riordino urgente di 500 kg": "Persi i 200 kg rotti, il ferro non basta più per la produzione: l'ufficio acquisti riordina subito, accettando un prezzo più alto per l'urgenza. Succede ogni settimana nelle fabbriche.",
+ "ME21N: riordino urgente di 500 kg": "I 2.800 kg buoni bastano per la produzione, che ne usa 2.560, ma dopo resterebbero solo 240 kg. L'ufficio acquisti ricostituisce la scorta e accetta un prezzo più alto per l'urgenza: è una scelta di prudenza, non una necessità.",
  "MIGO 101: ricevi i 500 kg urgenti": "Stesso movimento 101 del passo 10, ma stavolta nessun pezzo danneggiato: cambia solo il campo «Di cui danneggiati». Ripeterlo serve a capire che il processo è sempre lo stesso.",
  "RF: metti a dimora il fascio urgente": "Il sistema sceglie lo scaffale con una regola (qui: dove c'è già ferro). Le regole di allocazione fanno risparmiare spazio e passi al carrellista.",
  "CO01: un ordine per 300 transenne": "L'ordine di produzione è il foglio di lavoro dei reparti: quante transenne, con quanto ferro, in quali fasi. Un ordine solo per tutta la lavorazione, altrimenti i costi si disperdono su più fogli.",
@@ -209,6 +209,10 @@
 }};
   window.MSA_PERCHE['dicembre-magazzino'] = P;
   window.MSA_PERCHE['dicembre-magazzino-30'] = P;
+  // COO: gli stessi perché, tranne il riordino urgente (2.800 kg buoni bastano per i 2.560 che servono: è una decisione da giudicare)
+  window.MSA_PERCHE['coo-operativo'] = Object.assign({}, P, {passi: Object.assign({}, P.passi, {
+    'ME21N: riordino urgente di 500 kg': "L'ufficio acquisti ha fretta: 200 kg sono andati persi e riordina a un prezzo più alto. Tu registra l'ordine come ti viene chiesto, ma tieni il conto: nella tappa da COO giudicherai se serviva davvero."
+  })});
   window.MSA_PERCHE['dicembre-wms'] = P;          // gli stessi passi di magazzino dell'esercizio completo con ragioneria
   window.MSA_PERCHE['completo-formas'] = P;
   // due passi che avevano ancora il testo generico «ESEGUI: …»
@@ -219,4 +223,5 @@
   window.MSA_PERCHE_PASSI = window.MSA_PERCHE_PASSI || {};
   window.MSA_PERCHE_PASSI['dicembre-magazzino'] = X;
   window.MSA_PERCHE_PASSI['dicembre-magazzino-30'] = X;
+  window.MSA_PERCHE_PASSI['coo-operativo'] = X;
 })();

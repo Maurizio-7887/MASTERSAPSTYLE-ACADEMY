@@ -1,4 +1,4 @@
-"""Four distinct visible course-access tiles, sharing one existing ERP engine."""
+"""Distinct visible course-access tiles (the teacher also sees the COO bonus), sharing one existing ERP engine."""
 from html.parser import HTMLParser
 from tests._client import docente
 from app.pagine import VERSIONI
@@ -26,8 +26,9 @@ for url in ("/", "/vuoto/"):
     parser = Tiles()
     parser.feed(landing)
     actual = dict(parser.found)
-    assert len(parser.found) == 4, (url, parser.found)
-    assert actual == expected, (url, actual)
+    attesi = {**expected, "coo-operativo": "/vuoto/s4/dati/?esercizio_guida=coo-operativo"} if url == "/vuoto/" else expected   # il bonus COO solo nel Launchpad del docente
+    assert len(parser.found) == len(attesi), (url, parser.found)
+    assert actual == attesi, (url, actual)
     for _, target in parser.found:
         assert c.get(target).status_code == 200, target
     course_page = c.get("/vuoto/magazziniere").get_data(as_text=True)

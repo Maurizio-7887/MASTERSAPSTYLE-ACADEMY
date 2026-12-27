@@ -198,7 +198,7 @@
     // Non cancelliamo documenti, scritture, esiti o tentativi storici.
     var corso = new URLSearchParams(location.search).get('esercizio_guida');
     var slot = ((window.LAB_PAGINA || {}).slot || '');
-    var soloMagazzino = corso === 'magazziniere-5' || corso === 'firenze-30' || corso === 'dicembre-magazzino' || corso === 'dicembre-magazzino-30' || /^erp-ft-doc-dic-/.test(slot) ||
+    var soloMagazzino = corso === 'magazziniere-5' || corso === 'firenze-30' || corso === 'dicembre-magazzino' || corso === 'dicembre-magazzino-30' || corso === 'coo-operativo' || /^erp-ft-doc-dic-/.test(slot) ||
       slot === 'erp-ft-doc-pistoia' || slot === 'erp-ft-doc-firenze';
     if (soloMagazzino) S.quizContabile = false;
     var N = {

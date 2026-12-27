@@ -2,7 +2,7 @@
 {% if guida is not defined or not guida %}{% set guida = config_guida(versione) %}{% endif %}
 {% if guida %}
 <link rel="stylesheet" href="{{ url_for('guida.static', filename='pannello.css') }}">
-{% if guida.esercizio in ['dicembre-magazzino-30', 'dicembre-magazzino', 'dicembre-wms', 'firenze-30', 'magazziniere-5', 'ragioneria-wms'] %}
+{% if guida.esercizio in ['coo-operativo', 'dicembre-magazzino-30', 'dicembre-magazzino', 'dicembre-wms', 'firenze-30', 'magazziniere-5', 'ragioneria-wms'] %}
 <details id="msa-ripeti-menu" style="position:fixed;top:125px;right:20px;z-index:9997;width:min(340px,90vw);background:white;color:#222;border:1px solid #ccc;border-radius:10px;padding:10px;box-shadow:0 4px 16px #0002">
 <summary style="cursor:pointer;font-weight:700">Continua o ripeti l’esercitazione</summary>
 <section style="padding:10px 0"><strong>Continua l’esercitazione</strong><p>Riprendi dall’ultimo passo salvato.</p><button type="button" onclick="this.closest('details').open=false" style="width:100%;background:#185abd;color:white;border:0;border-radius:6px;padding:10px;font-weight:700;cursor:pointer">CONTINUA ESERCIZIO</button></section>
@@ -29,9 +29,10 @@
 {% endif %}
 {% if guida.esercizio == 'firenze-30' %}<script src="{{ url_for('guida.static', filename='esercizi/magazziniere-5.js') }}"></script>{% endif %}
 {# Dicembre in magazzino: stessi passi di Dicembre, poi il filtro che toglie la ragioneria #}
-{% if guida.esercizio in ['dicembre-magazzino', 'dicembre-magazzino-30'] %}<script src="{{ url_for('guida.static', filename='esercizi/dicembre-wms.js') }}"></script>
+{% if guida.esercizio in ['dicembre-magazzino', 'dicembre-magazzino-30', 'coo-operativo'] %}<script src="{{ url_for('guida.static', filename='esercizi/dicembre-wms.js') }}"></script>
 <script src="{{ url_for('guida.static', filename='esercizi/dicembre-wms-semplice.js') }}"></script>{% endif %}
-{% if guida.esercizio == 'dicembre-magazzino-30' %}<script src="{{ url_for('guida.static', filename='esercizi/dicembre-magazzino.js') }}"></script>{% endif %}
+{% if guida.esercizio in ['dicembre-magazzino-30', 'coo-operativo'] %}<script src="{{ url_for('guida.static', filename='esercizi/dicembre-magazzino.js') }}"></script>{% endif %}
+{% if guida.esercizio == 'coo-operativo' %}<script src="{{ url_for('guida.static', filename='esercizi/dicembre-magazzino-30.js') }}"></script>{% endif %}
 {% if guida.esercizio == 'riconciliazione-mastrini' %}<script src="{{ url_for('riconciliazione.static', filename='ric-dati.js') }}"></script>{% endif %}
 {% if guida.esercizio == 'magazziniere-5-v2' %}
 {# ANTEPRIMA DOCENTE: prima l'originale e i validatori, poi il compositore. #}
@@ -54,12 +55,12 @@
 {% if guida.esercizio in spieg %}<script src="{{ url_for('guida.static', filename='esercizi/spiegazioni/' ~ spieg[guida.esercizio] ~ '.js') }}"></script>
 <script src="{{ url_for('guida.static', filename='esercizi/spiegazioni/applica.js') }}"></script>{% endif %}
 {# Dicembre in magazzino: «sei in… ora stai facendo…» su ogni passo e pistola RF legata al compito mostrato #}
-{% if guida.esercizio in ['dicembre-magazzino', 'dicembre-magazzino-30'] %}<script src="{{ url_for('guida.static', filename='esercizi/scena-magazzino.js') }}"></script>{% endif %}
+{% if guida.esercizio in ['dicembre-magazzino', 'dicembre-magazzino-30', 'coo-operativo'] %}<script src="{{ url_for('guida.static', filename='esercizi/scena-magazzino.js') }}"></script>{% endif %}
 {# luce su OGNI passo: dove l'esercizio non ha i punti scritti a mano, li crea dai campi del passo #}
 <script src="{{ url_for('guida.static', filename='esercizi/luce-automatica.js') }}"></script>
 {% if guida.esercizio == 'magazziniere-5-v2' %}<script src="{{ url_for('guida.static', filename='esercizi/magazziniere-5-v2-luce.js') }}"></script>{% endif %}
 {# «perché lo facciamo»: la frase concreta per ogni passo e per ogni casella/pulsante, accanto a «cosa stiamo facendo» #}
-{% if guida.esercizio in ('dicembre-magazzino', 'dicembre-magazzino-30', 'magazziniere-5', 'firenze-30', 'dicembre-wms', 'completo-formas') %}<script src="{{ url_for('guida.static', filename='esercizi/spiegazioni/dicembre-magazzino-perche.js') }}"></script>
+{% if guida.esercizio in ('dicembre-magazzino', 'dicembre-magazzino-30', 'coo-operativo', 'magazziniere-5', 'firenze-30', 'dicembre-wms', 'completo-formas') %}<script src="{{ url_for('guida.static', filename='esercizi/spiegazioni/dicembre-magazzino-perche.js') }}"></script>
 {% if guida.esercizio in ('magazziniere-5', 'firenze-30') %}<script src="{{ url_for('guida.static', filename='esercizi/spiegazioni/magazziniere-perche.js') }}"></script>{% endif %}
 {% if guida.esercizio in ('dicembre-wms', 'completo-formas') %}<script src="{{ url_for('guida.static', filename='esercizi/spiegazioni/dicembre-wms-perche.js') }}"></script>{% endif %}
 <script src="{{ url_for('guida.static', filename='esercizi/spiegazioni/applica-perche.js') }}"></script>{% endif %}
@@ -72,7 +73,7 @@
 <script src="{{ url_for('guida.static', filename='pannello.js') }}"></script>
 {# corso Amministrazione (Firenze): «Cronologia passaggi» e «Cosa è successo nel sistema?» — si aggiungono al pannello senza cambiarne la logica #}
 {# dal 19/12/2026 anche nei corsi Magazzino 5.0 (Firenze e Pistoia): «i suggerimenti di Diana vanno bene per tutti i corsi» #}
-{% if guida.esercizio in ['dicembre-wms', 'ragioneria-wms', 'ragioneria-wms-chiusura', 'guidato-dic-2026', 's4-integrato', 'completo-formas', 'riconciliazione-mastrini', 'servizi-amministrazione', 'varianti-amministrazione', 'magazziniere-5', 'firenze-30', 'dicembre-magazzino', 'dicembre-magazzino-30', 'casi-magazzino'] %}
+{% if guida.esercizio in ['dicembre-wms', 'ragioneria-wms', 'ragioneria-wms-chiusura', 'guidato-dic-2026', 's4-integrato', 'completo-formas', 'riconciliazione-mastrini', 'servizi-amministrazione', 'varianti-amministrazione', 'magazziniere-5', 'firenze-30', 'dicembre-magazzino', 'dicembre-magazzino-30', 'coo-operativo', 'casi-magazzino'] %}
 <script src="{{ url_for('guida.static', filename='cosa-successo.js') }}"></script>
 <script src="{{ url_for('guida.static', filename='cronologia.js') }}"></script>
 <script src="{{ url_for('guida.static', filename='percorso.js') }}"></script>

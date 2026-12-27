@@ -9,7 +9,7 @@
 (function () {
   'use strict';
   var E = window.MSA_ESERCIZIO;
-  if (!E || !E.passi || ['dicembre-magazzino', 'dicembre-magazzino-30'].indexOf(E.codice) < 0) return;
+  if (!E || !E.passi || ['dicembre-magazzino', 'dicembre-magazzino-30', 'coo-operativo'].indexOf(E.codice) < 0) return;
 
   var LUOGO = [
     [/^erp_magazzino\.rf$/, 'SEI IN MAGAZZINO, tra gli scaffali, con la pistola RF in mano'],
@@ -124,7 +124,7 @@
 "Merce da mettere a posto": "La merce scaricata sta in banchina: prima di lavorare bisogna sapere cosa aspetta di essere portato a scaffale.",
 "RF: metti a dimora i 3 fasci": "Il magazziniere porta i fasci agli scaffali e conferma con la pistola: così il sistema sa ESATTAMENTE dove trovarli domani.",
 "Quarantena: decidi": "La merce rovinata non si usa e non si vende: si decide se buttarla (rottamare) o ripararla. È il controllo qualità all’arrivo.",
-"ME21N: riordino urgente": "Il ferro buttato manca alla produzione: si riordina subito la quantità persa, come fa un buon buyer.",
+"ME21N: riordino urgente": "L’ufficio acquisti ricostituisce la scorta dopo i 200 kg buttati. Con la consegna urgente il ferro costa di più.",
 "MIGO 101: ricevi i 500 kg": "Arriva il ferro urgente: si registra l’entrata così la produzione può contarci.",
 "RF: metti a dimora il fascio urgente": "Anche il fascio urgente va a scaffale con la pistola: niente merce «parcheggiata» senza posto.",
 "CO01: un ordine per 300": "L’ordine di produzione è il «foglio di lavoro» della fabbrica: dice quante transenne fare, entro quando e quanto ferro serve.",

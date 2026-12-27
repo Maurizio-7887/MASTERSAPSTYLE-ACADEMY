@@ -13,8 +13,9 @@ const inizio = righe.findIndex(r => r.startsWith('const PAGINE')), fine = righe.
 const {PAGINE, LOGICA} = new Function(righe.slice(inizio, fine + 1).join('\n') + '; return {PAGINE, LOGICA};')();
 // node tests/esercizio-dicembre-magazzino.js     → Pistoia 80 ore, completo
 // node tests/esercizio-dicembre-magazzino.js 30  → Firenze 30 ore, essenziale
-const S30 = process.argv[2] === '30', CODICE = S30 ? 'dicembre-magazzino-30' : 'dicembre-magazzino';
-const GUIDA = ['dicembre-wms.js', 'dicembre-wms-semplice.js', 'dicembre-magazzino.js'].concat(S30 ? ['dicembre-magazzino-30.js'] : [], ['scena-magazzino.js', 'luce-automatica.js']);
+// node tests/esercizio-dicembre-magazzino.js coo → bonus dell'Executive Master COO (stesse operazioni dell'essenziale + tappe da COO)
+const COO = process.argv[2] === 'coo', S30 = COO || process.argv[2] === '30', CODICE = COO ? 'coo-operativo' : S30 ? 'dicembre-magazzino-30' : 'dicembre-magazzino';
+const GUIDA = ['dicembre-wms.js', 'dicembre-wms-semplice.js', 'dicembre-magazzino.js'].concat(S30 ? ['dicembre-magazzino-30.js'] : [], COO ? ['coo-operativo.js'] : [], ['scena-magazzino.js', 'luce-automatica.js']);
 const completo = f => { if (!S30) f(); };
 
 // 0 · la guida da sola: elenco dei passi, niente ragioneria nei testi
@@ -24,9 +25,9 @@ const completo = f => { if (!S30) f(); };
   const E = w.MSA_ESERCIZIO;
   ok(E.codice === CODICE && E.verificaRagioneria === false, 'esercizio magazzino senza verifica di ragioneria');
   ok(E.mancanti.length === 0, 'tutti i passi di magazzino trovati nella versione con ragioneria: ' + E.mancanti.join(' | '));
-  ok(S30 ? E.passi.length >= 45 && E.passi.length <= 60 : E.passi.length >= 88, 'passi di magazzino: ' + E.passi.length);
+  ok(COO ? E.passi.length === 64 : S30 ? E.passi.length >= 45 && E.passi.length <= 60 : E.passi.length >= 88, 'passi di magazzino: ' + E.passi.length);
   const rag = E.passi.filter(p => p.ragioneria);
-  ok(S30 ? rag.length === 0 : rag.length === 8, 'libro giornale spiegato: ' + (S30 ? 'assente a Firenze' : '8 passi di lettura a Pistoia') + ' (' + rag.length + ')');
+  ok(COO ? rag.length === 2 : S30 ? rag.length === 0 : rag.length === 8, 'libro giornale spiegato: ' + (S30 ? 'assente a Firenze' : '8 passi di lettura a Pistoia') + ' (' + rag.length + ')');
   ok(rag.every(p => !p.fatto && p.dove.ep === 'erp_magazzino.giornale'), 'i passi del libro giornale sono letture sulla pagina giusta');
   ok(E.passi.every(p => !p.contabile), 'nessun passo contabile');
   const vietati = /F-90|FB60|F-53|F-28|MIRO|VF01|SdI|mutuo|leasing|stipend|paghe|ratei|risconti|AFAB|IRES|IRAP|chiudi l.esercizio|Riapri i conti|KO88|giornale|mastrin/i, iva = /\bIVA\b/;
@@ -34,12 +35,26 @@ const completo = f => { if (!S30) f(); };
   ok(!E.passi.some(ragioneria), 'nessun passo di ragioneria: ' + E.passi.filter(ragioneria).map(p => p.titolo).join(' | '));
   const testo = p => [p.attesa, p.nota, p.grande].concat((p.campi || []).map(c => c.join(' ')), p.vedi || [], (p.punti || []).map(q => q.serve)).join(' ');
   const contabile = /\b[DA] \d{2}\b|scrittur|Dare\b|Avere\b|\bconto \d|giornale|ricostruisci|\bIVA\b|€/;
-  const sporchi = E.passi.filter(p => !p.ragioneria && !(!S30 && p.titolo === 'Consegna il lavoro al docente') && contabile.test(testo(p).replace(/Prezzo netto €\/unità/g, '')));
+  const sporchi = E.passi.filter(p => !p.ragioneria && !p.coo && !(!S30 && p.titolo === 'Consegna il lavoro al docente') && contabile.test(testo(p).replace(/Prezzo netto €\/unità/g, '')));
   ok(sporchi.length === 0, 'testi senza conti, Dare/Avere ed euro: ' + sporchi.map(p => p.titolo + ' → ' + (testo(p).match(contabile) || [])[0]).join(' | '));
   ok(E.passi.every(p => p.g && p.titolo), 'ogni passo ha gruppo e titolo');
   ok(E.passi.every(p => /^(SEI|HAI) /.test(p.scena || '') && p.scenaBreve), 'ogni passo dice «SEI IN … ORA STAI FACENDO …»');
   ok(E.passi.filter(p => p.puntiRF).every(p => p.punti.every(d => d.ripeti && !/Fatto/.test(d.serve))), 'pistola RF: punti legati al compito, senza «✓ Fatto» da premere');
   ok(new Set(E.passi.map(p => p.titolo)).size === E.passi.length, 'titoli unici (il progresso si salva per titolo)');
+  {
+    const u = E.passi.find(p => /riordino urgente/.test(p.titolo)), t = JSON.stringify(u);
+    ok(!/troppo poco|non basta più|manca alla produzione/.test(t), 'riordino urgente: niente conto sbagliato (2.800 kg bastano per 2.560)');
+    ok(COO ? !/2\.560|240/.test(t) : /240/.test(t), 'riordino urgente: conto spiegato ai magazzinieri, lasciato da scoprire al COO');
+  }
+  if (COO) {
+    const tappe = E.passi.filter(p => /^Da COO: /.test(p.titolo));
+    ok(!E.passi.some(p => /Dicembre in magazzino/.test(JSON.stringify([p.percorso, p.nota, p.attesa, p.grande, p.fai, p.vedi, p.campi]))), 'nessun rimando al nome del corso di magazzino');
+    ok(tappe.length === 6, 'sei tappe da COO: ' + tappe.length);
+    ok(tappe.every(p => !p.fatto && p.reale && p.fai.length >= 3), 'tappe da COO: letture guidate, nessuna operazione');
+    const gruppi = [...new Set(E.passi.map(p => p.g))];
+    ok(gruppi.length === 8 && gruppi.every((g, i) => g.startsWith((i + 1) + ' · ')), 'otto fasi in ordine: ' + gruppi.join(' | '));
+    ok(gruppi.every(g => (E.passi.find(p => p.g === g).virgilio || '').length > 100), 'Virgilio apre ogni fase');
+  }
   w.close();
 }
 
@@ -136,7 +151,7 @@ const ordineDi = mat => p.S().produzione.find(o => o.materiale === mat).numero;
 
 // 0-1 · l'azienda nasce dal riquadro «Dicembre in magazzino», senza quiz
 p = apri('erp_dati', 'avvio', true); fino('Prima di cominciare');
-ok(/Dicembre in magazzino/.test(p.testo()) && !!p.lab.querySelector('[data-prefisso="cs"]'), 'riquadro «Dicembre in magazzino» con il pulsante di creazione');
+ok((COO ? /Dal piano alla porta del cliente/ : /Dicembre in magazzino/).test(p.testo()) && !!p.lab.querySelector('[data-prefisso="cs"]'), 'riquadro «Dicembre in magazzino» con il pulsante di creazione');
 ok(!p.lab.querySelector('#cs-capitale'), 'il magazziniere non scrive il capitale');
 p.fai('cs', {data: '2026-12-01'}); ok(!!p.S().costituzione && p.S().costituzione.data === '2026-12-01', 'azienda creata il 01/12/2026'); fino('Crea l’azienda');
 ok(p.S().quizContabile === false && p.S().corsoMagazzino === 'dicembre-magazzino', 'azienda marcata: niente quiz anche fuori dall’indirizzo del corso');
