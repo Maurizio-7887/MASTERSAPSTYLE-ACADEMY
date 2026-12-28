@@ -95,3 +95,10 @@ a = entra("allievo-uf9", "password-allievo-uf9")
 assert a.get("/vuoto/uf9-pistoia/materiali/laboratorio-2").status_code == 200
 assert a.get("/vuoto/uf9-pistoia/materiali/correttore").status_code == 403
 print("OK Laboratorio 2: materiali in pagina, correttore riservato al docente")
+
+# 28/12/2026: FIFO spiegato (228 kg = 728 - 500) e nuvoletta in un punto vuoto, mai sopra le caselle.
+for nome in ("Laboratorio_2_Inventari_UF9_Firenze.html", "Correttore_Lab2_Inventari_UF9_Firenze.html"):
+    testo = (root / "app/blueprints/portale/materiali_uf9" / nome).read_text(encoding="utf-8")
+    assert "728 − 500 = 228 kg" in testo and "answers:{fifo:768,lifo:728,cmp:736.82,std:691.60}" in testo
+assert "function pilPosto(" in (root / "app/blueprints/portale/materiali_uf9/Laboratorio_2_Inventari_UF9_Firenze.html").read_text(encoding="utf-8")
+print("OK laboratorio 2: FIFO spiegato e nuvoletta nel punto vuoto")

@@ -237,6 +237,10 @@ window.WM4 = (function () {
     return {stato: !t.length ? (c.ondata === 'in attesa' ? 'A' : '') : completo ? 'C' : prel > 0 || !aperti.length ? 'B' : 'A',
       aperti: aperti.length, prelevato: prel, mancante: mancante, compiti: t};
   }
+  // giorno dell'ultimo prelievo confermato con la pistola per una consegna: prima di allora non si imballa e non si spedisce
+  function ultimoPrelievo(consegna) {
+    return W().compiti.reduce(function(m,t){return t.consegna===consegna&&t.tipo==='PICK'&&t.stato==='confermato'&&String(t.confermato||'')>m?String(t.confermato):m;},'');
+  }
   function pianoUscitaSpedizione(c,q,data) {
     if(!Number.isFinite(q)||q<=0)throw Error('Quantità di uscita non valida.');
     if(!W().ubicazioni['GI-ZONE']||W().ubicazioni['GI-ZONE'].blocco)throw Error('Zona GI-ZONE non disponibile.');
@@ -244,8 +248,9 @@ window.WM4 = (function () {
     var disp=r2(qs.reduce(function(s,x){return s+x.qta;},0));
     if(disp+1e-9<q)throw Error('In zona di spedizione mancano '+r2(q-disp)+' della consegna '+c.numero+'. Nessuna merce scaricata.');
     if(disp>q+1e-9)throw Error('In GI-ZONE la quantità supera quella della consegna '+c.numero+'. Verifica i prelievi prima di spedire.');
-    if(data&&W().compiti.some(function(t){return t.consegna===c.numero&&t.tipo==='PICK'&&t.stato==='confermato'&&t.confermato>data;}))
-      throw Error('Uscita merci anteriore alla conferma RF del prelievo.');
+    var prelevata=ultimoPrelievo(c.numero);
+    if(data&&prelevata>data)
+      throw Error('Data troppo presto: hai scritto il '+L.fd(data)+', ma con la pistola RF la merce della consegna '+c.numero+' è stata prelevata il '+L.fd(prelevata)+'. Prima si preleva, poi si imballa e si spedisce: nella casella «Data» scrivi '+L.fd(prelevata)+' (o un giorno dopo) e ripremi il pulsante.');
     qs.forEach(x=>traceCheck(x,data||oggi()));var lotti={};qs.forEach(function(x){if(x.lotto)lotti[x.lotto]=r2((lotti[x.lotto]||0)+x.qta);});
     return {quanti:qs,lotti:Object.keys(lotti).map(function(l){return {lotto:l,qta:lotti[l]};})};
   }

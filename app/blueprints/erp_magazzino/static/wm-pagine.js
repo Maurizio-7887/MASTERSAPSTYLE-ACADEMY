@@ -870,6 +870,7 @@
         var rd = radice.querySelector('#rf-data');
         rd.setAttribute('data-creato', sel.creato);
         if (!rd.value || rd.value < sel.creato) { rd.value = sel.creato; ls('s4-rf-data', sel.creato); rd.insertAdjacentHTML('afterend', '<small class="rf-data-nota" style="display:block;color:#7a5b00">Data portata al ' + L.fd(sel.creato) + ', giorno del compito</small>'); }
+        else if (rd.value > sel.creato) rd.insertAdjacentHTML('afterend', '<small class="rf-data-nota" style="display:block;color:#7a5b00">⚠ Il compito è del ' + L.fd(sel.creato) + ': se lavori quel giorno, cambia la data qui</small>');
       }
       radice.querySelectorAll('.rf-schede button').forEach(function (b) { b.onclick = function () { if (scheda === b.dataset.s) return; radice.dataset.rf = b.dataset.s; rendi(); }; });
       var campi = Array.prototype.slice.call(radice.querySelectorAll('.rf-corpo input:not([readonly])'));

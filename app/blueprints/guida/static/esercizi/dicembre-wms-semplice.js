@@ -483,6 +483,16 @@
     'Non devi inventarlo né scriverlo tu: lo crea il programma quando imballi. ' +
     'La stessa etichetta serve a caricare il collo sul camion e a rintracciarlo nel DDT. ' +
     'Il prefisso GS1 di questa esercitazione è simulato.';
+  // la data dell'imballo è quella dei prelievi: se l'allieva li ha confermati il 15/12, la guida non può dirle 14/12
+  function dataImballo(consegna) {
+    var g = '2026-12-14';
+    try {
+      ((window.MSA_STATO_CORRENTE().wm || {}).compiti || []).forEach(function (t) {
+        if (t.consegna === consegna && t.tipo === 'PICK' && t.stato === 'confermato' && String(t.confermato || '') > g) g = String(t.confermato);
+      });
+    } catch (e) { /* nessuna azienda aperta: resta la data della guida */ }
+    return g;
+  }
   function puntiImballo(consegna, quantita, colli) {
     return [
       {t:'leggi',nome:'Dove andare: Spedizione → Imballo',
@@ -493,8 +503,8 @@
         serve:'EUR è il pallet europeo. La regola di confezionamento stabilisce peso e capacità; non scegliere un collo incompatibile.'},
       {t:'campo',sel:'#im-perCollo',nome:'Pezzi per collo',valore:String(quantita),
         serve:'Indica ' + quantita + ' transenne per pallet. Le quantità rimaste vanno nell’ultimo collo; nessuna transenna va inventata o persa.'},
-      {t:'campo',sel:'#im-data',nome:'Data imballaggio',valore:'2026-12-14',
-        serve:'Usa 14/12/2026: il collo viene preparato prima del carico camion.'},
+      {t:'campo',sel:'#im-data',nome:'Data imballaggio',valore:'2026-12-14',valoreDaStato:function(){return dataImballo(consegna);},
+        serve:'È il giorno in cui hai prelevato la merce con la pistola: prima si preleva, poi si imballa.'},
       {t:'pulsante',sel:'[data-prefisso="im"] [data-azione="im"]',nome:'Crea i colli (SSCC)',
         serve:'Premi UNA volta. Ora il programma genera ' + colli + ' colli con ' + colli +
           ' numeri SSCC differenti. Non ripetere il comando se i colli risultano già generati.'},
@@ -550,6 +560,10 @@
       p.punti = puntiCaricoBeta();
       p.grande = 'I CODICI SSCC SI CREANO NELL’IMBALLO E SI LEGGONO NEL CARICO RF. Devi usare 4 codici diversi, uno per pallet.';
     }
+    var conImballo = p.titolo === 'Imballa Beta in 4 colli SSCC' ? '80000001' : p.titolo === 'Imballa Delta in 3 colli SSCC' ? '80000002' : '';
+    if (conImballo) p.fai.forEach(function (r) {
+      if (r.dove === 'Casella «Data»') Object.defineProperty(r, 'valore', {enumerable: true, get: function () { return dataImballo(conImballo).split('-').reverse().join('/'); }});
+    });
     if (!p.punti || !p.punti.length) p.punti = microPassi(p);
     if (!p.grande) p.grande = 'ESEGUI: ' + String(p.titolo || 'Passaggio') +
       '. Apri la schermata indicata e completa UNA azione alla volta. La guida evidenzia cosa fare; soltanto il gestionale può confermare che l’operazione è realmente registrata.';

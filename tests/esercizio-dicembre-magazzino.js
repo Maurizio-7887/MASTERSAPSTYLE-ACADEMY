@@ -228,6 +228,17 @@ const cb = p.S().consegne[0].numero, cd = p.S().consegne[1].numero;
 p = apri('erp_spedizione', 'imballi');
 bene(p.fai('ib', {imballo: 'EUR', lung: '120', larg: '80', alt: '15', tara: '25', portata: '1000', impilabile: 'si', sopra: '700'}), 'misure EUR');
 bene(p.fai('rc', {materiale: 'TR-STD', imballo: 'EUR', pezzi: '50', alt: '125'}), 'regola TR-STD'); fino('Misure del pallet EUR');
+// l'allieva che ha confermato i prelievi il 15/12: il 14 è rifiutato con la data giusta scritta, e la guida propone il 15 (caso del passo 57)
+p = apri('erp_spedizione', 'imballo');
+{ const prima = memoria, s = p.S(), dataGuida = () => [p.w.MSA_ESERCIZIO.passi.find(x => /^Imballa Beta/.test(x.titolo))].map(x => [x.punti.find(d => d.sel === '#im-data').valoreDaStato({S: p.S()}), x.fai.find(r => r.dove === 'Casella «Data»').valore].join(' '))[0];
+  ok(dataGuida() === '2026-12-14 14/12/2026', 'data dell’imballo nella guida: ' + dataGuida());
+  s.wm.compiti.filter(x => x.tipo === 'PICK').forEach(x => { x.confermato = '2026-12-15'; }); memoria = null; p.w.localStorage.setItem(CHIAVE, JSON.stringify(s));
+  p = apri('erp_spedizione', 'imballo');
+  ok(dataGuida() === '2026-12-15 15/12/2026', 'la guida segue la data dei prelievi: ' + dataGuida());
+  const r = p.fai('im', {consegna: cb, imballo: 'EUR', perCollo: '50', data: '2026-12-14'});
+  ok(/lab-esito ko/.test(r) && /scrivi 15\/12\/2026/.test(r) && !p.S().sped.colli.length, 'il rifiuto dice quale data scrivere: ' + r.slice(0, 200));
+  bene(p.fai('im', {consegna: cb, imballo: 'EUR', perCollo: '50', data: '2026-12-15'}), 'imballo Beta il 15/12');
+  ultima.localStorage.setItem(CHIAVE, prima); memoria = prima; }
 p = apri('erp_spedizione', 'imballo'); bene(p.fai('im', {consegna: cb, imballo: 'EUR', perCollo: '50', data: '2026-12-14'}), 'imballo Beta'); fino('Beta in 4 colli');
 p = apri('erp_spedizione', 'imballo'); bene(p.fai('im', {consegna: cd, imballo: 'EUR', perCollo: '40', data: '2026-12-14'}), 'imballo Delta'); fino('Delta in 3 colli');
 p = apri('erp_spedizione', 'trasporti'); bene(p.fai('vt', {consegne: cb + ', ' + cd, vettore: 'V10', targa: 'AA000AA', autista: 'Mario Esempio', porto: 'franco', data: '2026-12-15'}), 'trasporto'); fino('Crea un trasporto');
