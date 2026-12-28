@@ -46,8 +46,8 @@
     var fine = function () { try { return !!(window.MSA_STATO_CORRENTE && p.fatto({S: window.MSA_STATO_CORRENTE()})); } catch (e) { return false; } };
     return [tabRF('compiti', '📦 Compiti'),
       {t: 'campo', sel: '#rf-data', nome: 'Data di lavoro (in alto)', valoreDa: ['#rf-data', 'data-creato'],
-       serve: 'Il giorno in cui fai il lavoro: è quello del compito. La pistola lo propone da sola; se è diverso sceglilo dal calendario.',
-       fatto: function (h, el) { return fine() || (!!el && !!el.value && (singolo ? el.value === '2026-12-13' : el.value >= (el.getAttribute('data-creato') || ''))); }},
+       serve: 'Il giorno in cui fai il lavoro: è quello del compito. Se in alto c’è rimasta un’altra data, cambiala: i passi dopo partono da questo giorno.',
+       fatto: function (h, el) { return fine() || (!!el && !!el.value && (singolo ? el.value === '2026-12-13' : (!el.getAttribute('data-creato') || el.value === el.getAttribute('data-creato')))); }},
       {t: 'campo', sel: '#rf-da', nome: '1 · Ubicazione di ORIGINE', valoreDa: ['#rf-da', 'data-atteso'],
        serve: 'Sei davanti allo scaffale da cui prendi la merce: «spari» la sua etichetta. Se sbagli scaffale la pistola te lo dice.',
        fatto: function (h, el) { return fine() || (!!el && maiusc(el.value) === maiusc(el.getAttribute('data-atteso'))); }},
