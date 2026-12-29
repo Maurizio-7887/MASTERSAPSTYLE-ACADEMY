@@ -8,6 +8,39 @@
   var ls = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (x) { return null; } };
   var nonAttivo = function () { return WM.attivo() ? '' : '<div class="lab-esito ko">⚠ Il WMS non è ancora attivo: vai su <b>Magazzino → Struttura e attivazione</b>.</div>'; };
   var um = function (m) { return (S().materiali[m] || {}).um || 'pz'; };
+  // Le missioni di quarantena non condividono materiale, quantità o data.
+  function contestoQuarantena() {
+    var E = window.MSA_ESERCIZIO, G = window.MSA_GUIDA || {}, corso = (E || {}).codice || G.esercizio;
+    var titolo = '';
+    try {
+      if (E && window.MSA_GUIDA_API) titolo = (E.passi[window.MSA_GUIDA_API.passo()] || {}).titolo || '';
+      var query = new URLSearchParams(location.search);
+      if (!corso) corso = query.get('esercizio_guida');
+      if (!titolo) titolo = query.get('passo') || '';
+      if (!titolo && E) { var pos = sessionStorage.getItem('msa-guida-pos-' + E.codice); if (pos !== null) titolo = (E.passi[Number(pos)] || {}).titolo || ''; }
+    } catch (x) { /* contesto non disponibile: schermata neutra */ }
+    if (corso === 'magazziniere-5') {
+      if (/^(Blocca un pallet di TR-ALTA|RF: porta il pallet in quarantena)/.test(titolo)) return {mat:'TR-ALTA', qta:50, data:'2027-01-13', blocca:/^Blocca/.test(titolo)};
+      if (/^(Blocca il reso:|RF: porta il reso in quarantena)/.test(titolo)) return {mat:'TR-STD', qta:10, data:'2027-01-19', blocca:/^Blocca/.test(titolo)};
+    }
+    if (/^(dicembre-magazzino(-30)?|dicembre-wms|coo-operativo)$/.test(corso || '')) return {mat:'TR-STD', qta:50, data:'2026-12-13', dicembre:true};
+    return null;
+  }
+  function compitoQuarantena(t, c) {
+    return !!c && t.tipo === 'BLOCCO' && t.mat === c.mat && Number(t.qta) === c.qta && t.a === 'Q-ZONE' && t.creato === c.data;
+  }
+  function bloccaGuidato(i) {
+    var c = contestoQuarantena();
+    if (c && c.blocca) {
+      var errati = (W().compiti || []).filter(function(t) { return t.tipo === 'BLOCCO' && t.stato === 'aperto' && t.creato === c.data && !compitoQuarantena(t,c); });
+      if (errati.length) throw Error('Prima annulla solo il compito BLOCCO errato ancora aperto (' + errati.map(function(t){return t.numero+' · '+t.mat+' · '+t.qta+' pz';}).join(', ') + ') in FI → Storni e annullamenti (LT15). Non azzerare.');
+      var q = WM.quanti(function(x){return String(x.udc) === String(i.udc);})[0];
+      if (!q || q.mat !== c.mat || Number(q.qta) !== c.qta || (String(i.qta || '').trim() && Number(String(i.qta).replace(',','.')) !== c.qta)) throw Error('Per questo passo seleziona una UdC da '+c.qta+' pz '+c.mat+' e lascia vuota la quantità. Nessun movimento registrato.');
+      if (i.data !== c.data) throw Error('Imposta la data '+fd(c.data)+' prima di procedere. Nessun movimento registrato.');
+      if ((W().compiti || []).some(function(t){return compitoQuarantena(t,c) && t.stato !== 'annullato';})) throw Error('Il movimento corretto è già registrato. Non ripetere il 344: prosegui con il tutor.');
+    }
+    return WM.blocca(i);
+  }
   var tabCompiti = function (lista, vuoto) {
     return L.tabella(['Compito', 'Tipo', 'Creato', 'Materiale', 'Prevista›', 'Effettiva›', 'UdC', 'Da', 'A', 'Rif.', 'Stato', 'Risorsa', 'Diff.›'], lista.map(function (t) {
       return [t.numero, WM.TIPI_COMPITO[t.tipo], fd(t.creato), t.mat, t.qta + ' ' + um(t.mat), t.stato === 'confermato' ? t.qtaEff + ' ' + um(t.mat) : '—', t.udc, '<b>' + t.da + '</b>', '<b>' + t.a + '</b>', t.rif, t.stato === 'aperto' ? '<b>aperto</b>' : e(t.stato) + ' ' + fd(t.confermato), e(t.risorsa), t.diff ? t.diff : '']; }), vuoto || 'Nessun compito.');
@@ -808,19 +841,20 @@
       var corpo = '';
       if (!radice.dataset.daUrl) { radice.dataset.daUrl = '1'; try { var cu = new URLSearchParams(location.search).get('compito'); if (cu) radice.dataset.compito = cu; } catch (x) { /* nessun parametro */ } }
       if (scheda === 'compiti') {
-        var ap = WM.codaCompiti(WM.oggi()), quarantena = ap.filter(function(t) { return t.tipo === 'BLOCCO' && t.mat === 'TR-STD' && Number(t.qta) === 50 && t.a === 'Q-ZONE' && t.creato === '2026-12-13'; }), sel = radice.dataset.compito && ap.find(function (t) { return String(t.numero) === String(radice.dataset.compito); }) || (quarantena.length === 1 ? quarantena[0] : null) || ap.find(function(t){var p=WM.pianoCompito(t.numero);return p&&p.risorsa===ris;}) || ap.find(function (t) { return t.risorsa === ris; }) || ap[0];
+        var ap = WM.codaCompiti(WM.oggi()), cq = contestoQuarantena(), quarantena = ap.filter(function(t) { return compitoQuarantena(t,cq); }), sel = radice.dataset.compito && ap.find(function (t) { return String(t.numero) === String(radice.dataset.compito); }) || (quarantena.length === 1 ? quarantena[0] : null) || ap.find(function(t){var p=WM.pianoCompito(t.numero);return p&&p.risorsa===ris;}) || ap.find(function (t) { return t.risorsa === ris; }) || ap[0];
         if (!sel && WM.recuperiPendenti().length) {
           corpo = '<p class="lab-nota">Nessun compito da confermare al momento. Le differenze già registrate richiedono un recupero prima di proseguire.</p>';
         } else if (!sel) {
-          var storico = (w.compiti || []).filter(function(t){return t.tipo==='BLOCCO' && t.mat==='TR-STD' && Number(t.qta)===50 && t.a==='Q-ZONE';});
-          var pallet = (w.quant || []).filter(function(q){return q.mat==='TR-STD' && Number(q.qta)>0;});
-          var mov344 = (S().movimenti || []).filter(function(m){return String(m.tipo)==='344' && m.mat==='TR-STD' && m.data==='2026-12-13';});
+          var storico = (w.compiti || []).filter(function(t){return t.tipo==='BLOCCO' && (!cq || t.mat===cq.mat);});
+          var materiali = cq ? [cq.mat] : Array.from(new Set(storico.map(function(t){return t.mat;})));
+          var pallet = (w.quant || []).filter(function(q){return materiali.indexOf(q.mat)>=0 && Number(q.qta)>0;});
+          var mov344 = (S().movimenti || []).filter(function(m){return String(m.tipo)==='344' && (!cq || (m.mat===cq.mat && m.data===cq.data));});
           var link = new URL(location.href); link.pathname = link.pathname.replace(/\/rf\/?$/, '/compiti');
-          corpo = '<style>@keyframes msaRfPulse{0%,100%{box-shadow:0 0 0 0 #ff9800}50%{box-shadow:0 0 0 5px #ffcf80;background:#ffbd55}}@media(prefers-reduced-motion:reduce){[style*="msaRfPulse"]{animation:none!important}}</style><div class="lab-esito"><b>Nessun compito aperto — verifica del pallet</b><p>Non compilare i campi del tutor: non sono disponibili. Non ripetere il 344 e non azzerare.</p>' +
-            '<p>Movimenti 344 TR-STD del 13/12: '+mov344.length+'</p>' +
-            '<b>Storico compiti di quarantena</b>' + L.tabella(['Compito','UdC','Origine','Destinazione','Stato'], storico.map(function(t){return [e(t.numero),e(t.udc),e(t.da),e(t.a),e(t.stato)];}), 'Nessun compito BLOCCO da 50 transenne trovato.') +
-            '<b>Ubicazioni attuali delle transenne</b>' + L.tabella(['UdC','Ubicazione','Quantità'],pallet.map(function(q){return [e(q.udc),e(q.ubic),n0(q.qta)];}), 'Nessuna transenna presente.') +
-            '<p>Stock bloccato TR-STD: '+n0(Number((S().bloccato||{})['TR-STD']||0))+' pz.</p><a class="lab-btn" style="display:block;width:100%;box-sizing:border-box;background:#ff9800!important;color:#171717!important;border:2px solid #a34a00!important;border-radius:8px;padding:12px;margin:8px 0;font-weight:800;font-size:16px;text-align:center;animation:msaRfPulse 1.4s ease-in-out 4" href="'+e(link.href)+'">Visualizza tutti i compiti di magazzino</a><p>Salva il lavoro e invia al docente una foto di questo riquadro.</p></div>';
+          corpo = '<style>@keyframes msaRfPulse{0%,100%{box-shadow:0 0 0 0 #ff9800}50%{box-shadow:0 0 0 5px #ffcf80;background:#ffbd55}}@media(prefers-reduced-motion:reduce){[style*="msaRfPulse"]{animation:none!important}}</style><div class="lab-esito"><b>Nessun compito aperto — verifica del pallet</b><p>Non ci sono campi da compilare. Verifica lo storico e il passo del tutor; non duplicare un movimento già registrato e non azzerare.</p>' +
+            '<p>Movimenti 344'+(cq?' '+e(cq.mat)+' del '+fd(cq.data):' registrati')+': '+mov344.length+'</p>' +
+            '<b>Storico compiti di quarantena</b>' + L.tabella(['Compito','Materiale','Quantità','Data','UdC','Origine','Destinazione','Stato'], storico.map(function(t){return [e(t.numero),e(t.mat),n0(t.qta),fd(t.creato),e(t.udc),e(t.da),e(t.a),e(t.stato)];}), 'Nessun compito BLOCCO trovato.') +
+            '<b>Ubicazioni attuali dei materiali</b>' + L.tabella(['Materiale','UdC','Ubicazione','Quantità'],pallet.map(function(q){return [e(q.mat),e(q.udc),e(q.ubic),n0(q.qta)];}), 'Nessuna UdC corrispondente.') +
+            materiali.map(function(m){return '<p>Stock bloccato '+e(m)+': '+n0(WM.bloccato(m))+' '+um(m)+'.</p>';}).join('')+'<a class="lab-btn" style="display:block;width:100%;box-sizing:border-box;background:#ff9800!important;color:#171717!important;border:2px solid #a34a00!important;border-radius:8px;padding:12px;margin:8px 0;font-weight:800;font-size:16px;text-align:center;animation:msaRfPulse 1.4s ease-in-out 4" href="'+e(link.href)+'">Visualizza tutti i compiti di magazzino</a><p>Salva il lavoro e invia al docente una foto di questo riquadro.</p></div>';
         }
         else {
           var parz = sel.tipo === 'PICK' || sel.tipo === 'STAGING', piano=WM.pianoCompito(sel.numero);
@@ -894,6 +928,9 @@
       if (okb) okb.onclick = function () {
         var out = radice.querySelector('#rf-esito'), g = function (id) { return radice.querySelector(id).value; };
         try {
+          var atteso = contestoQuarantena();
+          if (atteso && !atteso.dicembre && !atteso.blocca && !compitoQuarantena(sel,atteso)) throw Error('Il tutor richiede il BLOCCO di '+atteso.qta+' pz '+atteso.mat+' verso Q-ZONE. Seleziona il compito corretto; se hai bloccato merce errata, annulla il BLOCCO aperto in LT15. Nessun movimento registrato.');
+          if (atteso && !atteso.dicembre && !atteso.blocca && g('#rf-data') !== atteso.data) throw Error('Imposta la data '+fd(atteso.data)+'. Nessun movimento registrato.');
           if (sel.tipo === 'BLOCCO' && sel.mat === 'TR-STD' && Number(sel.qta) === 50 && sel.a === 'Q-ZONE' && sel.creato === '2026-12-13' && g('#rf-data') !== sel.creato) throw new Error('Per questo compito imposta la data di lavoro al 13/12/2026 prima di confermare. Nessun movimento registrato.');
            var html = WM.conferma({compito: sel.numero, da: g('#rf-da'), udc: g('#rf-udc'), qta: g('#rf-qta'), a: g('#rf-a'), risorsa: radice.querySelector('#rf-ris').value, data: radice.querySelector('#rf-data').value,ora:radice.querySelector('#rf-ora')?radice.querySelector('#rf-ora').value:'',carrello:radice.querySelector('#rf-carrello')?radice.querySelector('#rf-carrello').value:''});
           if (navigator.vibrate) navigator.vibrate(120);
@@ -1052,15 +1089,17 @@
       if (!WM.attivo()) { radice.innerHTML = nonAttivo(); return; }
       var bl = WM.bloccati(), inQ = bl.filter(function (q) { return !q.inViaggio; });
       var scaffale = WM.quanti(function (q) { return q.qta > 0 && ['001', '002', '902'].indexOf((W().ubicazioni[q.ubic] || {}).tipo) >= 0 && WM.riservato(q.id) === 0; });
-      scaffale.sort(function(a,b){return Number(b.mat==='TR-STD')-Number(a.mat==='TR-STD');});
+      var cq = contestoQuarantena();
+      if (cq) scaffale.sort(function(a,b){return Number(b.mat===cq.mat && Number(b.qta)===cq.qta)-Number(a.mat===cq.mat && Number(a.qta)===cq.qta);});
+      var indicazione = cq ? ' Per questa esercitazione cerca '+cq.qta+' pz '+e(cq.mat)+', data '+fd(cq.data)+'.' : ' Segui materiale e quantità indicati dal tutor del tuo esercizio.';
       var etQ = function (q) { return q.udc + ' · ' + n0(q.qta) + ' ' + um(q.mat) + ' ' + q.mat + ' · ' + q.ubic; };
       var incoerenti = Object.keys(S().materiali).filter(function(m) {
         return Math.abs(WM.bloccato(m) - bl.reduce(function(s,q){return s+(q.mat===m ? Number(q.qta) : 0);},0)) > 1e-6;
       });
       var avvisoBlocchi = incoerenti.length ? '<div class="lab-esito ko" role="alert">Stock bloccato non coerente con le UdC: '+incoerenti.map(e).join(', ')+'. Non ripetere il movimento 344 e non azzerare il lavoro. Chiedi al docente di verificare i movimenti e i compiti annullati.</div>' : '';
 
-      radice.innerHTML = U.avviso(S()) + avvisoBlocchi + '<div class="lab-esito"><b>Uno stato, tre passaggi — non due tipi di blocco diversi</b><ol><li><b>1 · Metti in quarantena:</b> scegli una UdC e la quantità. Nel passo 41 scegli 50 pz TR-STD, non FERRO o SL-TAGLIO. La merce passa da libera a bloccata (344); rimane nostra, ma non è disponibile.</li><li><b>2 · Conferma lo spostamento in RF:</b> porta la merce a Q-ZONE e conferma il compito. Prima della conferma è ancora all’origine, ma già bloccata. Per annullare un BLOCCO aperto usa FI → Storni e annullamenti (LT15): viene registrato il 343.</li><li><b>3 · Decidi dopo il controllo:</b> rottama la parte inutilizzabile (555), poi sblocca il residuo buono (343), oppure scegli una sola operazione per tutta la UdC.</li></ol><p>"Merce bloccata" descrive lo <b>stato</b>; "Metti in quarantena una UdC" è l’<b>azione</b> che lo genera. Non è il blocco di un’ubicazione per l’inventario: quello impedisce movimenti durante la conta, ma non dichiara merce difettosa.</p></div><div class="lab-griglia">' +
-        L.scheda('🚫', '1 · Metti in quarantena una UdC', 'MIGO 344 · da libero a bloccato', L.modulo('bl', [['udc', 'Unità di carico (leggi l\'etichetta)', 'select', '', U.lista(scaffale, etQ, '— nessuna UdC bloccabile —', function (q) { return q.udc; })],
+      radice.innerHTML = U.avviso(S()) + avvisoBlocchi + '<div class="lab-esito"><b>Uno stato, tre passaggi — non due tipi di blocco diversi</b><ol><li><b>1 · Metti in quarantena:</b> scegli una UdC e la quantità. '+indicazione+' La merce passa da libera a bloccata (344); rimane nostra, ma non è disponibile.</li><li><b>2 · Conferma lo spostamento in RF:</b> porta la merce a Q-ZONE e conferma il compito. Prima della conferma è ancora all’origine, ma già bloccata. Per annullare un BLOCCO aperto usa FI → Storni e annullamenti (LT15): viene registrato il 343.</li><li><b>3 · Decidi dopo il controllo:</b> rottama la parte inutilizzabile (555), poi sblocca il residuo buono (343), oppure scegli una sola operazione per tutta la UdC.</li></ol><p>"Merce bloccata" descrive lo <b>stato</b>; "Metti in quarantena una UdC" è l’<b>azione</b> che lo genera. Non è il blocco di un’ubicazione per l’inventario: quello impedisce movimenti durante la conta, ma non dichiara merce difettosa.</p></div><div class="lab-griglia">' +
+        L.scheda('🚫', '1 · Metti in quarantena una UdC', 'MIGO 344 · da libero a bloccato', L.modulo('bl', [['udc', 'Unità di carico (leggi l\'etichetta)', 'select', '', [['','— seleziona la UdC indicata dal tutor —']].concat(U.lista(scaffale, etQ, '— nessuna UdC bloccabile —', function (q) { return q.udc; }).filter(function(o){return o[0];}))],
           ['qta', 'Quantità da controllare (vuoto = tutta l\'UdC)', 'num'], ['motivo', 'Motivo', 'text', 'pallet urtato dal carrello'], ['data', 'Data', 'date']], [['bl', 'Metti in quarantena e crea il compito RF', 'rosso']]) +
           '<p class="lab-nota">La giacenza contabile non cambia: cambia il <b>tipo di stock</b> (libero → bloccato). Il compito si conferma con la pistola RF quando il pallet è davvero in quarantena.</p>') +
         L.scheda('🔎', '3 · Decidi sulla merce arrivata in quarantena', 'MIGO 343 · 555', L.modulo('dq', [['udc', 'UdC in quarantena', 'select', '', U.lista(inQ, etQ, '— quarantena vuota —', function (q) { return q.udc; })],
@@ -1070,7 +1109,7 @@
           return [q.udc, q.mat, n0(q.qta) + ' ' + um(q.mat), q.inViaggio ? q.ubic + ' → Q-ZONE' : '<b>Q-ZONE</b>', e(q.rif || ''), q.inViaggio ? '2 · Conferma in RF il compito ' + q.inViaggio : '3 · Pronta per controllo e decisione']; }), 'Nessuna merce bloccata.') +
           L.tabella(['Materiale', 'Giacenza contabile›', 'di cui bloccata›', 'Stock non bloccato (prima di riserve/compiti)›'], Object.keys(S().materiali).map(function (m) { var b = WM.bloccato(m); return [m, n0(S().giacenze[m]) + ' ' + um(m), b ? '<b>' + n0(b) + '</b>' : '0', n0((S().giacenze[m] || 0) - b)]; }))) +
         L.scheda('📜', 'Registro dei blocchi', 'MB51 · 101 bloccato · 344 · 343 · 555', L.tabella(['Data', 'Movimento', 'Materiale', 'Q.tà›', 'UdC', 'Motivo', 'Rif.'], (W().blocchi || []).slice().reverse().map(function (x) { return [fd(x.data), x.tipo, x.mat, n0(x.qta), x.udc, e(x.motivo), x.rif]; }), 'Nessun movimento.'));
-      L.collega(radice, 'bl', {bl: WM.blocca}, rendi);
+      L.collega(radice, 'bl', {bl: bloccaGuidato}, rendi);
       L.collega(radice, 'dq', {sb: WM.sblocca, ro: WM.rottama}, rendi);
     },
     lotti: function () {
