@@ -12,6 +12,16 @@
   var nReg = function (h, tipo, f) { return regs(h).filter(function (r) { return r.tipo === tipo && (!f || f(r)); }).length; };
   var wm = function (h) { return h.S.wm || {}; };
   var compiti = function (h, tipo) { return (wm(h).compiti || []).filter(function (t) { return t.tipo === tipo && t.stato !== 'annullato'; }); };
+  var blocchiMissione = function(h, mat, qta, data) {
+    return compiti(h,'BLOCCO').filter(function(t){return t.mat===mat && Number(t.qta)===qta && t.a==='Q-ZONE' && t.creato===data;});
+  };
+  var rientroQuarantena = function(h, confermato) {
+    return blocchiMissione(h,'TR-ALTA',50,'2027-01-13').some(function(b){
+      return b.stato==='confermato' && !!b.udc && compiti(h,'PUTAWAY').some(function(t){
+        return t.udc===b.udc && t.mat===b.mat && Number(t.qta)===50 && t.da==='Q-ZONE' && t.creato==='2027-01-13' && (!confermato || t.stato==='confermato');
+      });
+    });
+  };
   var confermati = function (h, tipo, n) { return compiti(h, tipo).filter(function (t) { return t.stato === 'confermato'; }).length >= n; };
   var ordine = function (h, rif) { return (h.S.ordini || []).find(function (o) { return typeof o.rif === 'string' && typeof rif === 'string' && o.rif.trim().toUpperCase() === rif.trim().toUpperCase(); }); };
   var consegna = function (h, rif) { var o = ordine(h, rif); return o && (h.S.consegne || []).find(function (c) { return c.ordine === o.numero; }); };
@@ -140,19 +150,19 @@
      nota: 'Lettura: spunta a mano. Se la colata fosse difettosa sapremmo in un minuto quali transenne e quali clienti coinvolge.'},
     // ══════════ UF 10 · movimenti interni e quarantena ══════════
     {g: 'UF 10 · 4 · Movimenti interni', data: '13/01/2027', titolo: 'Blocca un pallet di TR-ALTA urtato dal carrello (344)', dove: {ep: M + 'bloccato'}, percorso: 'WMS → Merce bloccata e danneggiata → Metti in quarantena',
-     campi: [['Unità di carico', 'il primo pallet TR-ALTA dell’elenco'], ['Quantità', 'vuoto = tutto il pallet (50)'], ['Motivo', 'pallet urtato dal carrello, da controllare'], ['Data', '13/01/2027'], ['Pulsante', 'Metti in quarantena e crea il compito RF']],
+     campi: [['Unità di carico', 'una UdC da 50 pz TR-ALTA (NON TR-STD): leggi il materiale prima di selezionare'], ['Quantità', 'vuoto = tutto il pallet (50)'], ['Motivo', 'pallet urtato dal carrello, da controllare'], ['Data', '13/01/2027'], ['Pulsante', 'Metti in quarantena e crea il compito RF']],
      attesa: 'Movimento 344: 50 TR-ALTA da liberi a bloccati, non vendibili. Compito BLOCCO verso Q-ZONE. Nessuna scrittura: la merce resta nostra e a bilancio.',
-     fatto: function (h) { return compiti(h, 'BLOCCO').some(function (t) { return t.mat === 'TR-ALTA'; }); }},
+     nota: 'Se hai bloccato TR-STD per errore, annulla solo il compito BLOCCO ancora aperto in FI → Storni e annullamenti (LT15): movimento 343. Non azzerare e non confermare il materiale errato in RF.', fatto: function (h) { return blocchiMissione(h,'TR-ALTA',50,'2027-01-13').length > 0; }},
     {g: 'UF 10 · 4 · Movimenti interni', data: '13/01/2027', titolo: 'RF: porta il pallet in quarantena', dove: {ep: M + 'rf'}, percorso: 'WMS → Pistola RF → Compiti',
-     campi: [['Data', '13/01/2027'], ['Compito', 'il BLOCCO verso Q-ZONE']], attesa: 'Il pallet è in Q-ZONE; il suo scaffale è libero.', nota: rf,
-     fatto: function (h) { return compiti(h, 'BLOCCO').some(function (t) { return t.mat === 'TR-ALTA' && t.stato === 'confermato'; }); }},
+     campi: [['Data', '13/01/2027'], ['Compito', 'il BLOCCO di 50 TR-ALTA verso Q-ZONE (non TR-STD)']], attesa: 'Il pallet è in Q-ZONE; il suo scaffale è libero.', nota: rf,
+     fatto: function (h) { return blocchiMissione(h,'TR-ALTA',50,'2027-01-13').some(function(t){return t.stato==='confermato';}); }},
     {g: 'UF 10 · 4 · Movimenti interni', data: '13/01/2027', titolo: 'Controllo superato: sblocca il pallet (343)', dove: {ep: M + 'bloccato'}, percorso: 'WMS → Merce bloccata e danneggiata → Decidi sulla merce in quarantena',
      campi: [['UdC in quarantena', 'il pallet TR-ALTA'], ['Esito del controllo', 'imballo integro, merce buona'], ['Pulsante', 'Sblocca: è buona (343)'], ['Data', '13/01/2027']],
      attesa: 'Movimento 343: i 50 TR-ALTA tornano liberi; nasce un PUTAWAY da Q-ZONE.',
-     fatto: function (h) { return (h.S.movimenti || []).some(function (m) { return m.tipo === '343' || m.bwart === '343' || m.mov === '343'; }) || confermati(h, 'PUTAWAY', 10) || compiti(h, 'PUTAWAY').length >= 10; }},
+     fatto: function (h) { return rientroQuarantena(h,false); }},
     {g: 'UF 10 · 4 · Movimenti interni', data: '13/01/2027', titolo: 'RF: rimetti a scaffale il pallet sbloccato', dove: {ep: M + 'rf'}, percorso: 'WMS → Pistola RF → Compiti',
      campi: [['Data', '13/01/2027'], ['Compito', 'il PUTAWAY da Q-ZONE']], attesa: 'Q-ZONE vuota; 200 TR-ALTA disponibili.', nota: rf,
-     fatto: function (h) { return confermati(h, 'PUTAWAY', 10); }},
+     fatto: function (h) { return rientroQuarantena(h,true); }},
     {g: 'UF 10 · 4 · Movimenti interni', data: '13/01/2027', titolo: 'LT10: sposta un pallet di TR-PED in fondo al magazzino', dove: {ep: M + 'compiti'}, percorso: 'WMS → Compiti → Trasferimento',
      campi: [['Unità di carico da spostare', 'dal menu, la riga «… · 50 pz TR-PED · in 01-05-1»: il numero all’inizio è l’unità di carico, non si scrive a mano'], ['Destinazione', '03-04-1'], ['Motivo', 'riordino della corsia 01'], ['Data', '13/01/2027']],
      attesa: 'Un compito TRASF verso 03-04-1. Nessuna scrittura.', fatto: function (h) { return compiti(h, 'TRASF').some(function (t) { return t.a === '03-04-1'; }); }},
@@ -245,10 +255,10 @@
      campi: [['Data', '19/01/2027'], ['Compito', 'il PUTAWAY da 10 TR-STD']], nota: rf, fatto: function (h) { return confermati(h, 'PUTAWAY', 11); }},
     {g: 'UF 10 · 7 · Resi', data: '19/01/2027', titolo: 'Blocca il reso: va controllato', dove: {ep: M + 'bloccato'}, percorso: 'WMS → Merce bloccata e danneggiata → Metti in quarantena',
      campi: [['Unità di carico', 'la UdC da 10 TR-STD del reso'], ['Quantità', 'vuoto = tutta'], ['Motivo', 'reso cliente: saldature difettose'], ['Data', '19/01/2027']],
-     attesa: '344 e compito BLOCCO verso Q-ZONE: un reso difettoso non deve finire in una nuova spedizione.', fatto: function (h) { return compiti(h, 'BLOCCO').some(function (t) { return t.mat === 'TR-STD'; }); }},
+     attesa: '344 e compito BLOCCO verso Q-ZONE: un reso difettoso non deve finire in una nuova spedizione.', fatto: function (h) { return blocchiMissione(h,'TR-STD',10,'2027-01-19').length > 0; }},
     {g: 'UF 10 · 7 · Resi', data: '19/01/2027', titolo: 'RF: porta il reso in quarantena', dove: {ep: M + 'rf'}, percorso: 'WMS → Pistola RF → Compiti',
      campi: [['Data', '19/01/2027'], ['Compito', 'il BLOCCO del reso']], nota: rf,
-     fatto: function (h) { return compiti(h, 'BLOCCO').some(function (t) { return t.mat === 'TR-STD' && t.stato === 'confermato'; }); }},
+     fatto: function (h) { return blocchiMissione(h,'TR-STD',10,'2027-01-19').some(function(t){return t.stato==='confermato';}); }},
     {g: 'UF 8 · 7 · Resi', data: '19/01/2027', titolo: 'Rottama il reso non riparabile (555)', contabile: true, dove: {ep: M + 'bloccato'}, percorso: 'WMS → Merce bloccata e danneggiata → Decidi sulla merce in quarantena',
      campi: [['UdC in quarantena', 'il reso da 10 TR-STD'], ['Esito del controllo', 'saldature non riparabili'], ['Pulsante', 'Rottama: da buttare (555)'], ['Data', '19/01/2027']],
      attesa: 'D 69 Rottamazioni / A 13 Prodotti finiti 314.', fatto: function (h) { return nReg(h, 'ROTTAMAZIONE', function (r) { return /TR-STD/.test(r.descrizione); }) > 0; }},
