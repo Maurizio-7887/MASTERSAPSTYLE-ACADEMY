@@ -354,6 +354,62 @@ def monitoraggio_executive(email):
         return None, "Executive Assistant non raggiungibile."
 
 
+@bp.route("/allievo/<int:uid>/rettifica-ondata", methods=["GET", "POST"])
+def rettifica_ondata(uid):
+    """Corregge solo l'incidente di data ONDA-1, senza toccare guida e movimenti."""
+    import hashlib
+    import hmac
+    import json
+    from .pulizia import segna
+    from .rettifica_ondata import RettificaRifiutata, prepara_rettifica
+
+    u = _allievo(uid)
+    st = StatoLavoro.query.filter_by(utente_id=u.id, versione="erp-ft").first()
+    g = AvanzamentoGuida.query.filter_by(utente_id=u.id, esercizio="magazziniere-5",
+                                         versione="erp-ft").first()
+    errore, modifiche, firma = None, [], ""
+    try:
+        if not st or not g:
+            raise RettificaRifiutata("Non esiste un lavoro della guida Magazziniere 5.0.")
+        titolo = (g.passi or {}).get(str(g.posizione), {}).get("titolo")
+        if titolo not in {"Imballa Beta in colli SSCC", "Imballa Delta in colli SSCC",
+                          "VT01N: un camion per le due consegne"}:
+            raise RettificaRifiutata("L'allievo non risulta nella fase di imballo anteriore alla spedizione.")
+        originale, rev = st.dati, st.rev
+        nuovo, modifiche = prepara_rettifica(json.loads(originale))
+        firma = hashlib.sha256(originale.encode("utf-8")).hexdigest()
+        if request.method == "POST":
+            if not modifiche:
+                raise RettificaRifiutata("Nessuna data da rettificare.")
+            if (request.form.get("rev", type=int) != rev or
+                not hmac.compare_digest(request.form.get("firma", ""), firma) or
+                request.form.get("allievo_fermo") != "si"):
+                raise RettificaRifiutata("Stato cambiato o conferma mancante: rivedi l'anteprima.")
+            motivo = "Rettifica docente ONDA-1: 14/02/2027 → 14/01/2027"
+            payload = json.dumps(segna(nuovo, motivo), ensure_ascii=False, separators=(",", ":"))
+            # Compare-and-swap: nessuna scrittura se nel frattempo lo stato è cambiato.
+            aggiornate = StatoLavoro.query.filter_by(id=st.id, utente_id=u.id,
+                       versione="erp-ft", rev=rev, dati=originale).update(
+                       {StatoLavoro.dati: payload, StatoLavoro.rev: rev + 1,
+                        StatoLavoro.aggiornato: adesso()}, synchronize_session=False)
+            if aggiornate != 1:
+                db.session.rollback()
+                raise RettificaRifiutata("Il lavoro è cambiato: nessuna rettifica eseguita.")
+            db.session.add(ArchivioLavoro(utente_id=u.id, versione="erp-ft", dati=originale,
+                                         motivo="Prima della " + motivo))
+            db.session.commit()
+            flash(f"Rettifica eseguita: {len(modifiche)} date, copia precedente in archivio. "
+                  f"{u.nome} può riaprire il programma e riprendere la guida. "
+                  "Non ripetere il prelievo o l'imballo già registrato.", "ok")
+            return redirect(url_for("docente.check", uid=u.id, esercizio="magazziniere-5"))
+    except (RettificaRifiutata, ValueError, TypeError, KeyError, AttributeError) as e:
+        errore = str(e) if isinstance(e, RettificaRifiutata) else "Dati non leggibili: rettifica non eseguita."
+        modifiche = []
+    return render_template("docente/rettifica_ondata.html", u=u, st=st,
+                           modifiche=modifiche, errore=errore, firma=firma)
+
+
+
 @bp.route("/allievo/<int:uid>/pulizia-cespiti", methods=["GET", "POST"])
 def pulizia_cespiti(uid):
     """🧹 Toglie i cespiti comprati per errore (o annulla una vendita sbagliata) nel lavoro salvato dell'allievo. Copia di sicurezza prima."""

@@ -1,0 +1,27 @@
+{% extends "academy/base.html" %}
+{% block titolo %}Rettifica date ONDA-1 · {{ u.nome }}{% endblock %}
+{% block contenuto %}
+<h1>Rettifica date ONDA-1 — {{ u.nome }}</h1>
+{% include "docente/_menu.html" %}
+<p><a href="{{ url_for('docente.check', uid=u.id, esercizio='magazziniere-5') }}">← Torna al Check rapido</a></p>
+<section class="msa-card">
+  <h2>Magazziniere 5.0 · prelievo e imballaggio</h2>
+  <p>Corregge esclusivamente il caso didattico del 14 febbraio invece del 14 gennaio 2027, sulle consegne Beta e Delta prima del trasporto. Nessun movimento, quantità, SSCC, scrittura contabile o passo del tutor verrà cancellato o ricreato.</p>
+  {% if errore %}<p role="alert"><strong>Rettifica non disponibile:</strong> {{ errore }}</p>
+  {% elif modifiche %}
+  <p><strong>{{ modifiche|length }} date da rettificare.</strong> Questa è un'anteprima: il lavoro non è stato modificato.</p>
+  <div class="msa-scroll"><table class="msa-tab">
+  <thead><tr><th>Tipo</th><th>Riferimento</th><th>Consegna</th><th>Data salvata</th><th>Data corretta</th></tr></thead>
+  <tbody>{% for m in modifiche %}<tr><td>{{ m.tipo }}</td><td>{{ m.riferimento }}</td><td>{{ m.consegna }}</td><td>{{ m.da }}</td><td>{{ m.a }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <form method="post" class="msa-form">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="rev" value="{{ st.rev }}">
+    <input type="hidden" name="firma" value="{{ firma }}">
+    <p>Il salvataggio crea una copia di sicurezza nell'archivio del docente. Non eseguire se l'allievo sta ancora lavorando.</p>
+    <label><input type="checkbox" name="allievo_fermo" value="si" required> L'allievo ha salvato e chiuso tutte le finestre del gestionale.</label>
+    <p><button class="msa-btn" type="submit">Rettifica solo queste date e archivia l'originale</button></p>
+  </form>
+  {% else %}<p>Nessuna data da correggere per ONDA-1. Torna al controllo e verifica il passo corrente.</p>{% endif %}
+</section>
+{% endblock %}

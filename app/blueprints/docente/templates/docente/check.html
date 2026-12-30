@@ -37,6 +37,7 @@
 <h2>Esercizi guidati ERP</h2><h2>Monitoraggio questionari e lacune individuali</h2><p>Consulta tutte le prove, le risposte corrette ed errate e gli argomenti da recuperare, anche se non è stato aperto un esercizio ERP.</p><a class="msa-btn" href="{{ url_for('ragioneria_quiz.docente_allievo', uid=u.id) }}">Apri monitoraggio quiz e correzioni</a></section>
 <section class="msa-card" id="ck-esercizio">
   {% if g %}
+  {% if g.esercizio == 'magazziniere-5' and g.versione == 'erp-ft' and 43 <= g.posizione <= 45 %}<p><a class="msa-btn" href="{{ url_for('docente.rettifica_ondata', uid=u.id) }}">Rettifica date ONDA-1 (anteprima)</a></p>{% endif %}
   <p><b>Esercizio:</b> {{ g.esercizio }} · <b>fermo al passo {{ g.posizione + 1 }}</b> di {{ g.totale }} (il più avanti raggiunto: {{ g.posizione_massima + 1 }}) ·
      guida aggiornata {{ ora_italiana(g.aggiornato) }}{% if lavoro %} · dati ERP salvati {{ ora_italiana(lavoro.aggiornato) }} (revisione {{ lavoro.rev }}){% endif %}</p>
   {% if guide|length > 1 %}<p style="font-size:13px">Altri esercizi iniziati: {% for x in guide %}{% if x.id != g.id %}<a href="{{ url_for('docente.check', uid=u.id, esercizio=x.esercizio) }}">{{ x.esercizio }} (passo {{ x.posizione + 1 }})</a> {% endif %}{% endfor %}</p>{% endif %}

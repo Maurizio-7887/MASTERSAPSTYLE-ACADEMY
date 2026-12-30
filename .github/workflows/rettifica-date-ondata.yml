@@ -1,0 +1,25 @@
+name: Rettifica date ONDA-1 Magazziniere
+on:
+  push:
+    branches: [fix/w5-rettifica-date-ondata-docente]
+    paths:
+      - 'app/blueprints/docente/**'
+      - 'tests/test_rettifica_ondata*.py'
+      - '.github/workflows/rettifica-date-ondata.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rettifica:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: .
+      MASTER_WAREHOUSE_JAN_V2_ENABLE: '0'
+      EXECUTIVE_URL: 'http://127.0.0.1:9'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests/test_rettifica_ondata.py tests/test_rettifica_ondata_route.py
