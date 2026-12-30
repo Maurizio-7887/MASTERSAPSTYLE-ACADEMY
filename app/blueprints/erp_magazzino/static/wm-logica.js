@@ -915,10 +915,23 @@ window.WM4 = (function () {
     logBlocco({data: data, tipo: '555 rottamazione', mat: q.mat, qta: qta, udc: q.udc, motivo: motivo, rif: r.numero});
     if(!opzioni.differisciSalvataggio)n.salva(); return r;
   }
-  function bloccati() {
-    var u = W().ubicazioni;
-    return quanti(function (q) { return q.qta > 0 && u[q.ubic] && u[q.ubic].tipo === '980'; }).concat(
-      aperti().filter(function (t) { return t.tipo === 'BLOCCO'; }).map(function (t) { var q = W().quant.find(function (x) { return x.id === t.quant; }); return Object.assign({}, q, {inViaggio: t.numero}); }));
+  function bloccati(includiRientri) {
+    var u = W().ubicazioni, ap = aperti(), out = [];
+    // Il 343 libera lo stock IM subito: fino alla conferma RF il quanto
+    // resta fisicamente in Q-ZONE, riservato al PUTAWAY di rientro.
+    // Riconosci solo il compito univoco e coerente generato dallo sblocco.
+    quanti(function (q) { return q.qta > 0 && u[q.ubic] && u[q.ubic].tipo === '980'; }).forEach(function (q) {
+      var ts = ap.filter(function (t) { return t.quant === q.id; }), t = ts[0];
+      var rientro = ts.length === 1 && t.tipo === 'PUTAWAY' && t.da === q.ubic &&
+        q.ubic === 'Q-ZONE' && t.mat === q.mat && String(t.udc) === String(q.udc) &&
+        Math.abs(t.qta - q.qta) < 1e-9 && /^sblocco:/.test(String(t.motivo || '')) &&
+        u[t.a] && ['001', '002'].indexOf(u[t.a].tipo) >= 0;
+      if (!rientro) out.push(q);
+      else if (includiRientri) out.push(Object.assign({}, q, {inRientro: t.numero, rientroA: t.a}));
+    });
+    return out.concat(ap.filter(function (t) { return t.tipo === 'BLOCCO'; }).map(function (t) {
+      var q = W().quant.find(function (x) { return x.id === t.quant; }); return Object.assign({}, q, {inViaggio: t.numero});
+    }));
   }
   // Ricevimento QM: il 101 IM/FI è già stato registrato dal chiamante.
   function entrataQM(l){
