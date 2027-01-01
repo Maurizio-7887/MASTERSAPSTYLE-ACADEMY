@@ -13,6 +13,7 @@
   {% if u %}l'email del tuo account ({{ u.username }}){% else %}nome, cognome ed email{% endif %}: ti rispondiamo con le coordinate del bonifico
   o con il link di pagamento PayPal. Appena il pagamento arriva, il docente attiva il corso sul tuo account.</p>
   {% if paypal %}<p><a class="msa-btn" href="{{ paypal }}" target="_blank" rel="noopener">Paga via PayPal</a> <span style="font-size:12px;color:var(--f-attenuato)">Nella nota scrivi il corso e la tua email.</span></p>{% endif %}
+  <p><b>Ci hai ripensato?</b> Se hai acquistato come privato, di norma hai 14 giorni per recedere, salvo le eccezioni di legge: <a href="https://www.mauriziogustinicchiconsulting.it/recesso">recedere dal contratto qui</a>.</p>
   {% if not u %}<p><a class="msa-btn" href="{{ url_for('privati.iscriviti', slug=slug) }}">Crea l'account e prova gratis</a> <a href="{{ url_for('privati.corso_pubblico', slug=slug) }}" style="margin-left:12px">Il programma</a></p>
   {% else %}<p><a href="{{ url_for('privati.area', slug=slug) }}">← Torna al tuo corso</a></p>{% endif %}
 </div>
